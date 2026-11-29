@@ -1466,7 +1466,31 @@ html:root[data-font='cascivo'] :where(.pg-display .pg-mark) {
 /* The hero is narrower in Condensed, so it can grow; the floor keeps
    "STYLESHEET." inside 320px. */
 html:root[data-font='cascivo'] :where(.pg-display--hero) {
-  font-size: clamp(3.25rem, 8.6vw + 1.25rem, 8.5rem);
+  font-size: clamp(3.25rem, 6.6vw + 1.25rem, 7.75rem);
+  line-height: 0.8;
+  letter-spacing: -0.005em;
+}
+
+/* Fit to the default stack's presence: Arial Black is ~20% wider and a full 900,
+   so Condensed at 800 and the same size reads thin and small beside it. Run the
+   display group at the family's heaviest weight, a larger size on the same
+   clamps, and slightly positive tracking so the heavy narrow caps do not clot. */
+html:root[data-font='cascivo'] :where(.pg-display, .pg-stat-value, .pg-figure-value, .pg-step-num) {
+  font-weight: 900;
+  letter-spacing: 0.004em;
+}
+
+html:root[data-font='cascivo'] :where(.pg-display--section) {
+  font-size: clamp(2.25rem, 4vw, 3.5rem);
+  line-height: 0.94;
+}
+
+html:root[data-font='cascivo'] :where(.pg-stat-value) {
+  font-size: clamp(2.5rem, 4vw, 3.9rem);
+}
+
+html:root[data-font='cascivo'] :where(.pg-figure-value) {
+  font-size: 4.25rem;
 }
 
 html:root[data-font='cascivo'] :where(.pg-display--tile, .pg-display--sub, .pg-theme-card-title) {
@@ -1487,6 +1511,8 @@ html:root[data-font='cascivo']
   font-family: var(--cascivo-font-serif);
   font-weight: 400;
   line-height: 1.5;
+  text-wrap: pretty;
+  hyphens: manual;
 }
 
 /* Body in Sans: 450 sits between the default stack's 500 and the font's
