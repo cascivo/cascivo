@@ -10,6 +10,7 @@ the rounds further (higher k).
 
 NAME = 'Cascivo Condensed'
 PS = 'CascivoCondensed'
+MAX_ERR = 1.0  # cu2qu tolerance (build.MAX_ERR, Sans 2.5): at 2.5 units the Black rounds showed flats and kinks in 136 px headlines
 ITALIC = False
 
 WIDTH = (0.76, 0.70, 0.58)  # counter factor at Thin, Regular, Black
@@ -63,6 +64,13 @@ import glyphs as _GL  # noqa: E402  the engine has loaded glyphs.py before this 
 # Black's bowl and arch joins (glyphs.BLACK_JOIN, Sans 0.45): narrower counters put the d b p q a g 9 6 joins closer to the
 # far side, and at 12-14 px Black the crotches filled in. Set for this family's build only.
 _GL.BLACK_JOIN = BLACK_JOIN = 0.36
+
+# The Y's arms and stem as one outline (glyphs.Y_DRAWN_JOIN): drawn as strokes, the steep arms' cut turned horizontal, stood over the
+# stem's top (a white seam at 400-900) and out past its sides (two ledges)
+_GL.Y_DRAWN_JOIN = True
+
+# The ! keeps white over its dot (glyphs.EXCLAM_GAP, as the ?): with DOT_UP the Black dot rose into the stem
+_GL.EXCLAM_GAP = 0.07
 
 # Double quotes' pitch at Black (Sans +0.08 of a mark): 572 units wide against Roboto Condensed's 408, its two wedges read as two blobs
 _GL.QUOTE_GAP_HEAVY = QUOTE_GAP_HEAVY = -0.22

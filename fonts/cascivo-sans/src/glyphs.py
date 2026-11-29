@@ -360,6 +360,12 @@ def _X(g, p):
     g.sb = (0.1, 0.1)
 
 
+# Y_DRAWN_JOIN: draw the Y as one outline (a family sets it; glyphs.py's module flags, as BLACK_JOIN). Condensed's steep arms ended in a
+# horizontal cut wider than the stem (geom._open_sides turns a 'v' cut on a steep stroke), which stood 7 units out each side of the
+# stem as two ledges in 136 px headlines. Upright only: an italic would draw the arms sheared, not penned.
+Y_DRAWN_JOIN = False
+
+
 @glyph('Y', 0x59)
 def _Y(g, p):
     w = p.Hd * (1.04 + 0.05 * p.heavy + CAPW_BLACK['Y'][p.italic] * capw(p))  # Black's was 0.87x Inter's width
@@ -370,12 +376,29 @@ def _Y(g, p):
     # Each arm's outer edge meets the stem's edge at the join and the arm runs on inside the stem to its middle, where it ends on an
     # upright face. Ended in a flat cut at the join, an arm is wider than the stem there, and its far corner stood out as a ledge on
     # the other side (8 units at Regular, 16 at Black, 33 in the italic's Black).
+    if Y_DRAWN_JOIN:
+        # The arms and stem as one outline, every edge meeting exactly (a family flag: Sans's strokes already give this shape)
+        (ax, _), (bx, _) = g.diag(0, p.cap, c - p.V / 2, yj, 'l', 'l', ws=1.0)
+        g.strokes.pop()
+        h = g.hw(bx - ax, yj - p.cap, 1.0)
+        yc = p.cap - (p.cap - yj) * (c - h - ax) / (bx - ax)  # the crotch: where the arms' inner edges cross the middle
+        xl, xr = c - p.V / 2, c + p.V / 2
+        pts = [(ax - h, p.cap), (ax + h, p.cap), (c, yc), (w - ax - h, p.cap), (w - ax + h, p.cap), (xr, yj), (xr, 0), (xl, 0), (xl, yj)]
+        g.raw.append(orient([L(q, pts[(i + 1) % len(pts)]) for i, q in enumerate(pts)], outer=True))
+        g.ht = 'c'
+        g.sb = (0.08, 0.08)
+        return
+    low = yj
     for x0, xe, side in ((0, c - p.V / 2, 'l'), (w, c + p.V / 2, 'r')):
         (ax, ay), (bx, by) = g.diag(x0, p.cap, xe, yj, side, side, ws=1.0, exact=(False, True))
         g.strokes.pop()
         xm = c + (1 if side == 'l' else -1)  # a unit past the middle, so the two faces overlap and leave no seam
         g.line((ax, ay), (xm, by + (xm - bx) * (by - ay) / (bx - ax)), ws=1.0, caps=('h', 'v'))
-    g.vstem(c - p.V / 2, 0, yj + 2)
+        low = max(low, min(contour_bounds(k)[1] for k in expand(g.strokes[-1], p.V, p.H)))
+    # A steep arm (Condensed's) has its 'v' end cut turned horizontal (geom._open_sides: a vertical cut along it is a sliver), and that
+    # cut sat 3-11 units over yj: a white seam crossed the Y between arms and stem at every weight from 400 up. The stem reaches the
+    # arms' lowest point, so it always runs into them (test_y_arms_meet_stem).
+    g.vstem(c - p.V / 2, 0, low + 2)
     g.ht = 'c'
     g.sb = (0.08, 0.08)
 
@@ -2360,10 +2383,16 @@ def _quotedbl(g, p):
     g.ht = 'c'
 
 
+# EXCLAM_GAP: white kept between the ! stem and its dot, as a share of the cap height (the ? keeps 0.07); 0 leaves Sans's fixed foot at
+# 0.27 cap. A family that enlarges its dots sets it: Condensed's Black dot (DOT_UP) rose 6 units into the stem and the ! read as a bar.
+EXCLAM_GAP = 0.0
+
+
 @glyph('exclam', 0x21)
 def _exclam(g, p):
     d = p.dot
-    g.line((d / 2, p.cap), (d / 2, p.cap * 0.27), w=p.V * 1.04, taper=(1, 0.78))
+    foot = max(p.cap * 0.27, d + p.cap * EXCLAM_GAP) if EXCLAM_GAP else p.cap * 0.27
+    g.line((d / 2, p.cap), (d / 2, foot), w=p.V * 1.04, taper=(1, 0.78))
     g.dot(d / 2, 0)
     g.sb = (1, 1)
     g.ht = 'c'

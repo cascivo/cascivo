@@ -1,5 +1,15 @@
 # Cascivo Condensed changelog
 
+## Round 11 (display headlines)
+
+- Y: a white seam crossed it between arms and stem at every weight from 400 up (the steep arms' end cut turned horizontal and sat
+  3-11 units over the stem's top), and the cut stood 7 units out each side of the stem. Now one outline (`glyphs.Y_DRAWN_JOIN`).
+- Rounds smoother at headline sizes: cu2qu tolerance 2.5 -> 1.0 units (`MAX_ERR`); at 136 px on a 2x screen 2.5 units showed as
+  flats and kinks in O C G S 0 3 8.
+- `!`: the Black dot (DOT_UP) rose 6 units into the stem; the stem now stops 0.07 cap above the dot, as the `?` (`EXCLAM_GAP`).
+- WOFF2 Latin 31,132 -> 32,156 bytes (+3.3%, the tighter curve fit). Sheets: `specimens/round-next/headline-*.png`.
+- Regression tests: no diagonal letter splits into pieces at 100-900 / opsz 8-48, Y is one contour, `!` keeps 30+ units of white.
+
 ## Round 10 (visual)
 
 - Bold and Black t are narrower: their foot was drawn only three quarters of the way to Black's short foot (the thinner stems read as

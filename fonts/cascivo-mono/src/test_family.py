@@ -18,6 +18,18 @@ BOX = set(range(0x2500, 0x25A0)) | set(range(0xE0B0, 0xE0B4))
 LOCATIONS = [{'wght': w, 'opsz': z} for w in (100, 400, 700, 900) for z in (8, 14, 48)]
 
 
+def ink_pieces(path, ch, wght, opsz):
+    """8-connected pieces of ink in the glyph (the engine's nonzero raster, 1 px per unit): a seam between two strokes splits one."""
+    import sys
+
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'cascivo-sans', 'src'))
+    import quality
+    from scipy import ndimage
+
+    glyph = TTFont(path).getBestCmap()[ord(ch)]
+    return ndimage.label(quality.raster(path, glyph, wght, opsz), structure=[[1, 1, 1]] * 3)[1]
+
+
 class MonoFont(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -377,6 +389,13 @@ class MonoFont(unittest.TestCase):
         g4, g9 = (self.bounds({'wght': w, 'opsz': 14}, '`') for w in (400, 900))
         self.assertLess(g9[2] - g9[0], (g4[2] - g4[0]) * 1.5)
         self.assertLess(g9[3] - g9[1], g4[3] - g4[1])
+
+    def test_y_arms_meet_stem(self):
+        # the arms' cut stood over the stem's top at 400-900 (a white seam); the stem now runs up into them (glyphs._Y)
+        for w in (100, 400, 700, 800, 900):
+            for o in (8, 14, 48):
+                for ch in 'YKXVWAkxyvw':
+                    self.assertEqual(ink_pieces(TTF, ch, w, o), 1, (ch, w, o))
 
 
 if __name__ == '__main__':
