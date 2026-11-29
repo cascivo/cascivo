@@ -1440,8 +1440,11 @@ html:root[data-font='cascivo']
   letter-spacing: -0.012em;
   line-height: 0.92;
   /* case: punctuation and dashes sit at cap height; lining tabular figures keep
-     "1.9×" and "78.6 KB" on the cap line and the stat columns aligned. */
-  font-feature-settings: 'case';
+     "1.9×" and "78.6 KB" on the cap line and the stat columns aligned. ss02: the
+     plain I. The default I is slabbed so I, l and 1 differ in text, but these lines
+     are all caps, and the slab read as a stray serif face in "UI." and
+     "ADJECTIVES" and set the I 17 units tighter than its neighbours. */
+  font-feature-settings: 'case', 'ss02';
   font-variant-numeric: lining-nums tabular-nums;
 }
 
@@ -1466,7 +1469,32 @@ html:root[data-font='cascivo'] :where(.pg-display .pg-mark) {
 /* The hero is narrower in Condensed, so it can grow; the floor keeps
    "STYLESHEET." inside 320px. */
 html:root[data-font='cascivo'] :where(.pg-display--hero) {
-  font-size: clamp(3.25rem, 8.6vw + 1.25rem, 8.5rem);
+  font-size: clamp(3.25rem, 6.6vw + 1.25rem, 7.75rem);
+  line-height: 0.8;
+  letter-spacing: -0.005em;
+}
+
+/* Fit to the default stack's presence: Arial Black is ~20% wider and a full 900,
+   so Condensed at 800 and the same size reads thin and small beside it. Run the
+   display group at the family's heaviest weight, a larger size on the same
+   clamps. Tracking stays slightly negative: at +0.004em the 900 caps sat 0.47 of
+   the H counter apart and lines read as spaced-out, monospaced type. */
+html:root[data-font='cascivo'] :where(.pg-display, .pg-stat-value, .pg-figure-value, .pg-step-num) {
+  font-weight: 900;
+  letter-spacing: -0.006em;
+}
+
+html:root[data-font='cascivo'] :where(.pg-display--section) {
+  font-size: clamp(2.25rem, 4vw, 3.5rem);
+  line-height: 0.94;
+}
+
+html:root[data-font='cascivo'] :where(.pg-stat-value) {
+  font-size: clamp(2.5rem, 4vw, 3.9rem);
+}
+
+html:root[data-font='cascivo'] :where(.pg-figure-value) {
+  font-size: 4.25rem;
 }
 
 html:root[data-font='cascivo'] :where(.pg-display--tile, .pg-display--sub, .pg-theme-card-title) {
@@ -1487,6 +1515,8 @@ html:root[data-font='cascivo']
   font-family: var(--cascivo-font-serif);
   font-weight: 400;
   line-height: 1.5;
+  text-wrap: pretty;
+  hyphens: manual;
 }
 
 /* Body in Sans: 450 sits between the default stack's 500 and the font's

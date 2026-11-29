@@ -38,6 +38,18 @@ def has_counter(ch, wght, opsz):
     return sum(1 for v in im.getdata() if v == 255) > 40
 
 
+def ink_pieces(path, ch, wght, opsz):
+    """8-connected pieces of ink in the glyph (the engine's nonzero raster, 1 px per unit): a seam between two strokes splits one."""
+    import sys
+
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'cascivo-sans', 'src'))
+    import quality
+    from scipy import ndimage
+
+    glyph = TTFont(path).getBestCmap()[ord(ch)]
+    return ndimage.label(quality.raster(path, glyph, wght, opsz), structure=[[1, 1, 1]] * 3)[1]
+
+
 class CondensedTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -251,6 +263,50 @@ class CondensedTest(unittest.TestCase):
         pen = BoundsPen(gs)
         gs[f.getBestCmap()[ord(ch)]].draw(pen)
         return pen.bounds
+
+    # ---- display round: joins and seams in 136 px headlines ----
+
+    def test_diagonal_joins_have_no_seam(self):
+        # The Y's steep arms ended in a horizontal cut 3-11 units over its stem's top: a white seam split it at 400-900
+        for w in (100, 400, 700, 850, 900):
+            for o in (8, 14, 48):
+                for ch in 'AKMNVWXYZkvwxyz47':
+                    self.assertEqual(ink_pieces(TTF, ch, w, o), 1, (ch, w, o))
+
+    def test_y_is_one_outline(self):
+        # drawn as one outline (glyphs.Y_DRAWN_JOIN): as strokes, the arms' cut stood 7 units out each side of the stem
+        for w in (400, 900):
+            f = instancer.instantiateVariableFont(TTFont(TTF), {'wght': w, 'opsz': 48})
+            self.assertEqual(f['glyf']['Y'].numberOfContours, 1, w)
+
+    def test_m_diagonals_flush_with_stems(self):
+        # glyphs.M_FLUSH_JOIN: hung from the outer corners, Black's thinner diagonals left 23-29 units of the stems' inner faces
+        # showing at the top, a stub at each inner corner in 115 px headlines
+        for w in (100, 400, 700, 900):
+            for o in (8, 14, 48):
+                f = instancer.instantiateVariableFont(TTFont(TTF), {'wght': w, 'opsz': o})
+                coords, ends, _ = f['glyf']['M'].getCoordinates(f['glyf'])
+                contours = [list(coords[a + 1 if i else 0 : b + 1]) for i, (a, b) in enumerate(zip([-1, *ends], ends))]
+                cap = max(y for _, y in coords)
+                stems = sorted((c for c in contours if len({x for x, _ in c}) == 2), key=lambda c: c[0][0])
+                self.assertEqual(len(stems), 2, (w, o))
+                inner = (max(x for x, _ in stems[0]), min(x for x, _ in stems[1]))
+                tops = [x for c in contours if c not in stems for x, y in c if y == cap]
+                for x in inner:
+                    self.assertTrue(any(abs(t - x) <= 1 for t in tops), (w, o, x, tops))
+
+    def test_exclam_dot_clear_of_stem(self):
+        # DOT_UP's Black dot rose 6 units into the stem and the ! read as one bar (glyphs.EXCLAM_GAP)
+        for w in (400, 700, 900):
+            for o in (8, 14, 48):
+                f = instancer.instantiateVariableFont(TTFont(TTF), {'wght': w, 'opsz': o})
+                self.assertEqual(ink_pieces(TTF, '!', w, o), 2, (w, o))
+                g = f['glyf']['exclam']
+                g.recalcBounds(f['glyf'])
+                coords, ends, _ = g.getCoordinates(f['glyf'])
+                stem = min(y for _, y in coords[: ends[0] + 1])
+                dot = max(y for _, y in coords[ends[0] + 1 :])
+                self.assertGreaterEqual(stem - dot, 30, (w, o))
 
 
 if __name__ == '__main__':

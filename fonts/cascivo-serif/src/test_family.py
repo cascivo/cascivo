@@ -72,6 +72,18 @@ def adv(path, ch, wght=400):
     return gs[f.getBestCmap()[ord(ch)]].width
 
 
+def ink_pieces(path, ch, wght, opsz):
+    """8-connected pieces of ink in the glyph (the engine's nonzero raster, 1 px per unit): a seam between two strokes splits one."""
+    import sys
+
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'cascivo-sans', 'src'))
+    import quality
+    from scipy import ndimage
+
+    glyph = TTFont(path).getBestCmap()[ord(ch)]
+    return ndimage.label(quality.raster(path, glyph, wght, opsz), structure=[[1, 1, 1]] * 3)[1]
+
+
 class SerifFamily(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -406,6 +418,12 @@ class SerifFamily(unittest.TestCase):
     def test_woff2_budget(self):
         self.assertLess(os.path.getsize(os.path.join(FONTS, 'CascivoSerif[opsz,wght].woff2')), 120_000)
         self.assertLess(os.path.getsize(os.path.join(FONTS, 'CascivoSerif-Latin[opsz,wght].woff2')), 50_000)
+
+    def test_exclam_dot_clear_of_stem(self):
+        # at 800-900 the dot met the stem and the ! read as one bar (glyphs.EXCLAM_GAP)
+        for w in (400, 700, 800, 900):
+            for o in (8, 14, 48):
+                self.assertEqual(ink_pieces(TTF, '!', w, o), 2, (w, o))
 
 
 if __name__ == '__main__':

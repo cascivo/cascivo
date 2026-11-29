@@ -16,6 +16,7 @@ import family as _hooks  # fonts/cascivo-sans/src/family.py: the override decora
 
 NAME = 'Cascivo Mono'
 PS = 'CascivoMono'
+MAX_ERR = 1.0  # cu2qu tolerance (build.MAX_ERR, Sans 2.5): at 2.5 units the Black rounds showed flats and kinks in 136 px headlines
 ITALIC = False
 
 W = 600  # the one advance, at every weight and optical size

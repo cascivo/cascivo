@@ -15,8 +15,12 @@ from geom import C, L, _open_sides, arc, orient, seg_point
 import glyphs as _G
 from glyphs import term_taper
 
+# The ! keeps white over its dot (glyphs.EXCLAM_GAP, as the ?): at 800-900 its dot met the stem and the ! read as one bar
+_G.EXCLAM_GAP = 0.07
+
 NAME = 'Cascivo Serif'
 PS = 'CascivoSerif'
+MAX_ERR = 1.0  # cu2qu tolerance (build.MAX_ERR, Sans 2.5): at 2.5 units the Black rounds showed flats and kinks in 136 px headlines
 VERSION = '0.1.0'
 ITALIC = True
 

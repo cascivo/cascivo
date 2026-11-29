@@ -3,6 +3,10 @@
 Serif sibling of Cascivo Sans, built by the Sans engine through the family hooks (fonts/PLAN-families.md).
 Upright and (round 7) italic, axes wght 100-900 and opsz 8-48, same cmap as Sans, engine kerning kept.
 
+Round 11 (display): the `!` stem stops 0.07 cap above its dot (`EXCLAM_GAP`; at 800-900 the dot met the stem), and the cu2qu
+tolerance is 1.0 units (`MAX_ERR`, Sans 2.5) for smoother rounds at headline sizes (Latin WOFF2 37,800 -> 39,580 bytes). Open:
+white nicks where the bracketed serifs meet the X and Y diagonals, and C G c serif corners that split off at some weights.
+
 What `src/family.py` does:
 
 - `tune(p)`: hairlines (`H`) at 0.84 (Thin) / 0.62 (Regular) / 0.48 (Black) of Sans's, crossbars (`bar`) at that factor ^0.6 (thin bars opened P R e counters past Source Serif's); sidebearings +4%. o's H/V contrast at 400 / 900 is 0.54 / 0.36 (Source Serif 0.54 / 0.32; v1 0.61 / 0.45).

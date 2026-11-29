@@ -1,5 +1,10 @@
 # Cascivo Mono changelog
 
+## Round 11 (display)
+
+- Y: a seam between arms and stem at 400-900 (steep arms whose end cut sat over the stem's top); the stem now runs up into the arms.
+- cu2qu tolerance 2.5 -> 1.0 units (`MAX_ERR`): smoother rounds at large sizes. WOFF2 Latin 27,392 -> 28,324 bytes.
+
 ## Round 10 (visual)
 
 - `~` 1.3x heavier pen (1.15x at Black): 0.69 -> 0.91x JetBrains Mono's ink at Regular.
