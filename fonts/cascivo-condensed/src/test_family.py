@@ -279,6 +279,22 @@ class CondensedTest(unittest.TestCase):
             f = instancer.instantiateVariableFont(TTFont(TTF), {'wght': w, 'opsz': 48})
             self.assertEqual(f['glyf']['Y'].numberOfContours, 1, w)
 
+    def test_m_diagonals_flush_with_stems(self):
+        # glyphs.M_FLUSH_JOIN: hung from the outer corners, Black's thinner diagonals left 23-29 units of the stems' inner faces
+        # showing at the top, a stub at each inner corner in 115 px headlines
+        for w in (100, 400, 700, 900):
+            for o in (8, 14, 48):
+                f = instancer.instantiateVariableFont(TTFont(TTF), {'wght': w, 'opsz': o})
+                coords, ends, _ = f['glyf']['M'].getCoordinates(f['glyf'])
+                contours = [list(coords[a + 1 if i else 0 : b + 1]) for i, (a, b) in enumerate(zip([-1, *ends], ends))]
+                cap = max(y for _, y in coords)
+                stems = sorted((c for c in contours if len({x for x, _ in c}) == 2), key=lambda c: c[0][0])
+                self.assertEqual(len(stems), 2, (w, o))
+                inner = (max(x for x, _ in stems[0]), min(x for x, _ in stems[1]))
+                tops = [x for c in contours if c not in stems for x, y in c if y == cap]
+                for x in inner:
+                    self.assertTrue(any(abs(t - x) <= 1 for t in tops), (w, o, x, tops))
+
     def test_exclam_dot_clear_of_stem(self):
         # DOT_UP's Black dot rose 6 units into the stem and the ! read as one bar (glyphs.EXCLAM_GAP)
         for w in (400, 700, 900):

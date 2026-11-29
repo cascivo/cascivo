@@ -20,6 +20,18 @@ describe('Cascivo Fonts type system', () => {
     expect(selectors).not.toMatch(/eyebrow/)
   })
 
+  it('sets the caps-only headlines with the plain I and no positive tracking', () => {
+    const [, , body] = display as RegExpMatchArray
+    // the slabbed default I read as a stray serif face in "UI." and "ADJECTIVES"
+    expect(body).toMatch(/font-feature-settings:\s*'case',\s*'ss02'/)
+    const heavy = css.match(
+      /html:root\[data-font='cascivo'\] :where\(\.pg-display, \.pg-stat-value[^)]*\)\s*\{([^}]*)\}/,
+    )?.[1]
+    expect(heavy).toMatch(/font-weight:\s*900/)
+    // +0.004em at 900 spread the narrow caps into monospaced-looking lines
+    expect(heavy).toMatch(/letter-spacing:\s*-0\.\d+em/)
+  })
+
   it('assigns each family its role', () => {
     expect(tokens).toMatch(/--cascivo-font-display:\s*'Cascivo Condensed'/)
     expect(tokens).toMatch(/--cascivo-font-sans:\s*'Cascivo Sans'/)

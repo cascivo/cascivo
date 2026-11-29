@@ -322,12 +322,23 @@ def _W(g, p):
     g.sb = (0.08, 0.08)
 
 
+# M_FLUSH_JOIN: the M's diagonals hang from the stems' inner top corners (a family sets it, as Y_DRAWN_JOIN). Hung from the outer
+# corners, a diagonal thinner than the stem (ws < 1) left its inner edge 8-10 units inside the stem's top, so the stem's inner face
+# showed for 23-29 units before the diagonal took over: a stub at each inner top corner of Condensed's 115 px headlines. Upright only.
+M_FLUSH_JOIN = False
+
+
 @glyph('M', 0x4D)
 def _M(g, p):
     w = p.Hw * (1.24 + M_BLACK * p.heavy)
     g.vstem(0, 0, p.cap).vstem(w - p.V, 0, p.cap)
     # heavier diagonals at Regular (0.87x the references' ink) and, less, at Black (0.88-0.92x)
     ws = 0.94 - 0.04 * p.heavy
+    if M_FLUSH_JOIN and not p.italic:
+        g.diag(p.V, p.cap, w / 2, 0, 'r', 'c', ws=ws)
+        g.diag(w - p.V, p.cap, w / 2, 0, 'l', 'c', ws=ws)
+        g.ht = 'c'
+        return
     g.diag(exact_shift(g, w / 2, -p.cap, ws), p.cap, w / 2, 0, 'l', 'c', ws=ws)
     g.diag(w - exact_shift(g, -w / 2, -p.cap, ws), p.cap, w / 2 + _vertex_step(g, w / 2, p.cap, ws), 0, 'r', 'c', ws=ws)
     g.ht = 'c'
