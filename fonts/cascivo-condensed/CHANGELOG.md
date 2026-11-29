@@ -9,6 +9,10 @@
 - `!`: the Black dot (DOT_UP) rose 6 units into the stem; the stem now stops 0.07 cap above the dot, as the `?` (`EXCLAM_GAP`).
 - WOFF2 Latin 31,132 -> 32,156 bytes (+3.3%, the tighter curve fit). Sheets: `specimens/round-next/headline-*.png`.
 - Regression tests: no diagonal letter splits into pieces at 100-900 / opsz 8-48, Y is one contour, `!` keeps 30+ units of white.
+- M: Black's diagonals (ws 0.90) hung from the stems' outer top corners, so their inner edges started 8-10 units inside the stems
+  and the stems' inner faces showed for 23-29 units: a stub at both inner top corners in headlines. They now hang from the inner
+  corners (`glyphs.M_FLUSH_JOIN`; test_m_diagonals_flush_with_stems). WOFF2 Latin 32,156 -> 32,148 bytes.
+- Site: all-caps headlines set `ss02` (the plain I); the default slabbed I read as a stray serif face in "UI." and "ADJECTIVES".
 
 ## Round 10 (visual)
 

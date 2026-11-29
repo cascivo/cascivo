@@ -69,6 +69,10 @@ _GL.BLACK_JOIN = BLACK_JOIN = 0.36
 # stem's top (a white seam at 400-900) and out past its sides (two ledges)
 _GL.Y_DRAWN_JOIN = True
 
+# The M's diagonals flush with its stems' inner top corners (glyphs.M_FLUSH_JOIN): Black's thinner diagonals left a stub of the stems'
+# inner faces at the top
+_GL.M_FLUSH_JOIN = True
+
 # The ! keeps white over its dot (glyphs.EXCLAM_GAP, as the ?): with DOT_UP the Black dot rose into the stem
 _GL.EXCLAM_GAP = 0.07
 

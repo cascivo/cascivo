@@ -4,6 +4,6 @@ export const FAMILY_SIZES: Record<string, number> = {
   'mono/CascivoMono[opsz,wght].ttf': 210664,
   'serif/CascivoSerif-Latin[opsz,wght].woff2': 39580,
   'serif/CascivoSerif[opsz,wght].ttf': 303388,
-  'condensed/CascivoCondensed-Latin[opsz,wght].woff2': 32156,
+  'condensed/CascivoCondensed-Latin[opsz,wght].woff2': 32148,
   'condensed/CascivoCondensed[opsz,wght].ttf': 269012,
 }
