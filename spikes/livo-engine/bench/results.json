@@ -1,0 +1,94 @@
+{
+  "a": {
+    "sizes": {
+      "runtimeGzip": 9094,
+      "runtimeRouterQueryGzip": 9413,
+      "benchAppsGzip": 6147
+    },
+    "ops": {
+      "create 10k rows": 168.1,
+      "update every 10th": 67.7,
+      "swap rows": 23.6,
+      "clear 10k rows": 21.3,
+      "todomvc add 1k + toggle all + clear": 147.6
+    },
+    "leak": {
+      "cycles": 20,
+      "msPerCycle": 213.1,
+      "before": {
+        "heapMB": 1.35,
+        "nodes": 20,
+        "listeners": 17
+      },
+      "after": {
+        "heapMB": 1.4,
+        "nodes": 20,
+        "listeners": 17
+      },
+      "growthMB": 0.05,
+      "pass": true
+    },
+    "leakControl": {
+      "cycles": 5,
+      "msPerCycle": 231.1,
+      "before": {
+        "heapMB": 33.52,
+        "nodes": 120024,
+        "listeners": 17
+      },
+      "after": {
+        "heapMB": 114.48,
+        "nodes": 420034,
+        "listeners": 17
+      },
+      "growthMB": 80.96,
+      "pass": false
+    }
+  },
+  "b": {
+    "sizes": {
+      "runtimeGzip": 13117,
+      "runtimeRouterQueryGzip": 13417,
+      "benchAppsGzip": 7607
+    },
+    "ops": {
+      "create 10k rows": 180.6,
+      "update every 10th": 70.4,
+      "swap rows": 20,
+      "clear 10k rows": 23.5,
+      "todomvc add 1k + toggle all + clear": 123.7
+    },
+    "leak": {
+      "cycles": 20,
+      "msPerCycle": 197.1,
+      "before": {
+        "heapMB": 1.43,
+        "nodes": 20,
+        "listeners": 17
+      },
+      "after": {
+        "heapMB": 1.47,
+        "nodes": 20,
+        "listeners": 17
+      },
+      "growthMB": 0.04,
+      "pass": true
+    },
+    "leakControl": {
+      "cycles": 5,
+      "msPerCycle": 209,
+      "before": {
+        "heapMB": 30.66,
+        "nodes": 120024,
+        "listeners": 17
+      },
+      "after": {
+        "heapMB": 104.54,
+        "nodes": 420034,
+        "listeners": 17
+      },
+      "growthMB": 73.88,
+      "pass": false
+    }
+  }
+}
