@@ -1,0 +1,33 @@
+# livo P0a resource room spike: one Durable Object per tenant+resource on cascivo-worker.
+# Own workspace root (like apps/examples/track-lite-htmx/worker); see RESULT.md to run it.
+[workspace]
+
+[package]
+name = "livo-room-spike"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+cascivo-server = { path = "../../crates/cascivo-server", default-features = false, features = [
+  "workers",
+] }
+cascivo-worker = { path = "../../crates/cascivo-worker", default-features = false, features = [
+  "room",
+] }
+console_error_panic_hook = "0.1.7"
+getrandom = { version = "0.4.3", features = ["wasm_js"] }
+worker = { version = "0.9.0", features = ["http"] }
+
+[dev-dependencies]
+serde_json = "1.0.154"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

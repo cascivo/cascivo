@@ -17,16 +17,20 @@ exclude = ["tests/"]
 [dependencies]
 axum = { version = "0.8.9", default-features = false }
 cascivo-server = { path = "../cascivo-server", default-features = false, features = ["workers"] }
+futures-util = { version = "0.3.34", default-features = false, features = ["std"], optional = true }
 getrandom = "0.4.3"
+serde = { version = "1.0.229", features = ["derive"], optional = true }
 serde_json = "1.0.154"
 tower-service = "0.3.3"
 worker = { version = "0.9.0", features = ["http", "axum"] }
 
 [features]
-default = ["d1", "r2", "kv"]
+default = ["d1", "r2", "kv", "room"]
 d1 = ["worker/d1"]
 r2 = []
 kv = []
+# Resource rooms (Durable Object + D1 + WebSocket patches); see `room` module docs.
+room = ["d1", "dep:serde", "dep:futures-util"]
 
 [dev-dependencies]
 cascivo-web = { path = "../cascivo-web", default-features = false }
