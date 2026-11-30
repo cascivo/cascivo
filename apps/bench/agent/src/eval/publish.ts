@@ -8,6 +8,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve, sep } from 'node:path'
 import { PUBLISHED_ARMS } from '../arms.ts'
+import { parseBakeoffSection, type BakeoffSection } from '../bakeoff/section.ts'
 import { MODELS } from '../models.ts'
 import { evalDoc, type EvalDocRun } from '../report.ts'
 import { aggregate, INFRA_THRESHOLD, validity, type AggregateRow } from './aggregate.ts'
@@ -35,6 +36,11 @@ export interface EvalsJson {
     cascivoVersion: string
     passAt1: Record<string, Record<string, number>>
   }[]
+  /**
+   * The P0 bake-off analysis (src/bakeoff). Optional and absent from every published file
+   * until a bake-off is run, so schemaVersion stays 1 and older readers ignore it.
+   */
+  bakeoff?: BakeoffSection
 }
 
 export const RESULTS_DIR = 'apps/bench/agent/results'
@@ -168,7 +174,7 @@ function passAt1(run: EvalRun): Record<string, Record<string, number>> {
 }
 
 /** `evals.json` for a set of valid runs. */
-export function buildEvalsJson(entries: EvalEntry[]): EvalsJson {
+export function buildEvalsJson(entries: EvalEntry[], bakeoff?: BakeoffSection): EvalsJson {
   const latest = latestRun(entries)
   const picked = newestPerModel(entries)
   return {
@@ -189,6 +195,26 @@ export function buildEvalsJson(entries: EvalEntry[]): EvalsJson {
             costUsd: latest.run.spentUsd,
           },
     history: history(entries),
+    ...(bakeoff === undefined ? {} : { bakeoff }),
+  }
+}
+
+/**
+ * Boundary check for an evals.json read back from disk: the shape this module writes, with the
+ * optional `bakeoff` section validated when present. Unknown keys are tolerated, as the site does.
+ */
+export function validateEvalsJson(raw: unknown): EvalsJson {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw))
+    throw new Error('evals.json: the document is not an object')
+  const doc = raw as Record<string, unknown>
+  if (doc.schemaVersion !== 1) throw new Error('evals.json: schemaVersion is not 1')
+  if (!Array.isArray(doc.history)) throw new Error('evals.json: history is not an array')
+  if (doc.latest !== null && (typeof doc.latest !== 'object' || Array.isArray(doc.latest)))
+    throw new Error('evals.json: latest is not an object or null')
+  const { bakeoff, ...rest } = doc
+  return {
+    ...(rest as unknown as Omit<EvalsJson, 'bakeoff'>),
+    ...(bakeoff === undefined ? {} : { bakeoff: parseBakeoffSection(bakeoff) }),
   }
 }
 

@@ -1,0 +1,19 @@
+{
+  "arm": "lang-ts",
+  "language": "typescript",
+  "task": "backend-notes-api",
+  "note": "Language check (PROPOSAL §5, §7.2): the same backend task in TypeScript. A risk check, not a gate.",
+  "starter": {
+    "kind": "worker-style-handler",
+    "path": "baselines/lang/ts/worker.ts",
+    "status": "a bare `fetch(request)` handler that answers 404, served by baselines/lang/ts/serve.ts on PORT; Node only, no Cloudflare runtime"
+  },
+  "room": {
+    "path": "TODO-W2",
+    "status": "TODO-W2: @cascivo/livo/server and its resource room do not exist yet; this task is plain HTTP on an in-memory store"
+  },
+  "build": "node --check baselines/lang/ts/serve.ts",
+  "run": "PORT=$PORT node baselines/lang/ts/serve.ts",
+  "baseUrlEnv": "BASE_URL",
+  "eval": "tasks-practice/backend-notes-api/EVAL.ts"
+}

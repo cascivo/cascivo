@@ -12,8 +12,8 @@
     "lib": ["ES2023", "DOM"],
     "types": ["node"]
   },
-  "include": ["src", "tasks"],
+  "include": ["src", "tasks", "tasks-practice"],
   // Built and type-checked by the score-phase tests themselves; one fails tsc on purpose. Task
   // canaries are apps for their starters (cascivo or shadcn), checked against those, not here.
-  "exclude": ["src/eval/__fixtures__/apps", "tasks/*/fixtures"]
+  "exclude": ["src/eval/__fixtures__/apps", "tasks/*/fixtures", "tasks-practice/*/fixtures"]
 }

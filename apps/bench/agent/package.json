@@ -5,6 +5,7 @@
   "scripts": {
     "bench": "node src/cli.ts",
     "eval": "node src/eval-cli.ts",
+    "bakeoff": "node src/bakeoff/cli.ts",
     "test": "vp test",
     "check": "tsc --noEmit"
   },

@@ -173,3 +173,24 @@ link, `tsc` and audit, so it proves the pipeline and measures nothing about a mo
 results are not committed.
 
 A full run is 5 prompts × 2 arms × `--runs` agent sessions, on the key's account.
+
+## P0 bake-off (`src/bakeoff`)
+
+The livo vs React + TanStack gate from `docs/proposals/rich-client/PROPOSAL.md` §5: median cost
+per passing app (task-weighted median) and cost per pass, both with a bootstrap 90% CI, and a
+Newcombe-Wilson plus task-cluster non-inferiority test on pass@1, per model, for `livo` and
+`livo-no-generate` against the baseline. The parameters are `PREREG_PARAMS` (`prereg.ts`) and
+cannot be changed from the command line (`--exploratory` runs never set `gatePass`). The definitions are pre-registered in the header of `src/bakeoff/stats.ts`.
+
+```sh
+pnpm --filter bench-agent bakeoff dry --out /tmp/run.json --seed 1   # fake model, no network
+pnpm --filter bench-agent bakeoff analyze --in /tmp/run.json --models a,b,c --tasks t1,..,t6 \
+  --attempts 10                                                      # gate verdict as JSON
+pnpm --filter bench-agent bakeoff power --pass-b 0.7 --margin 0.1    # attempts needed (quick search)
+node src/bakeoff/power-table.ts   # rewrites docs/proposals/rich-client/p0/power-table.json (all cores)
+```
+
+`bakeoff run` is live and paid: it needs `--max-usd` (no default), `OPENAI_API_KEY` for the
+non-Anthropic model, and a `--scorer` module. Claude sessions still go through `eval generate`.
+The analysis is an optional `bakeoff` key of `apps/site/public/evals.json`
+(`buildEvalsJson(entries, section)`); documents without it stay valid.

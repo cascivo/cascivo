@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Tickets</title>
+  </head>
+  <body>
+    <h1>Tickets</h1>
+    <div id="error"></div>
+    <ul id="list"></ul>
+    <script>
+      const LABELS = {
+        open: 'Open',
+        'in-progress': 'In progress',
+        done: 'Done',
+        blocked: 'Blocked',
+      }
+      const list = document.getElementById('list')
+      const error = document.getElementById('error')
+      fetch('/api/tickets')
+        .then((r) => r.json())
+        .then((rows) => {
+          for (const t of rows) {
+            const li = document.createElement('li')
+            const label = document.createElement('label')
+            label.append(document.createTextNode(t.title + ' '))
+            const select = document.createElement('select')
+            select.setAttribute('aria-label', 'Status for ' + t.title)
+            for (const [value, text] of Object.entries(LABELS)) select.add(new Option(text, value))
+            select.value = t.status
+            let committed = t.status
+            select.onchange = async () => {
+              const next = select.value
+              error.innerHTML = ''
+              const res = await fetch('/api/tickets/' + t.id, {
+                method: 'PATCH',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ status: next }),
+              })
+              if (res.ok) return void (committed = next)
+              error.innerHTML = '<p role="alert">Could not save</p>'
+            }
+            li.append(label, select)
+            list.append(li)
+          }
+        })
+    </script>
+  </body>
+</html>

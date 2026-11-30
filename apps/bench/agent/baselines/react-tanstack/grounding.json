@@ -1,0 +1,55 @@
+{
+  "arm": "react-tanstack",
+  "equalGrounding": "Context7 plus TanStack llms.txt, the same context budget as the cascivo/livo arm (PROPOSAL §5)",
+  "estimator": "chars/4",
+  "tolerance": 0.1,
+  "contextBudgetTokens": 1799,
+  "cascivoSide": {
+    "agentsMd": "packages/cli/src/commands/create.ts agentsMd()",
+    "tools": "packages/mcp/src/server.ts registerTool name+title+description, filtered to CASCIVO_SAFE_TOOLS",
+    "agentsMdTokens": 689,
+    "toolTokens": 1110,
+    "toolCount": 21,
+    "total": 1799
+  },
+  "baselineSide": {
+    "agentsMdTokens": 1631,
+    "toolTokens": 153,
+    "total": 1784
+  },
+  "mcpServers": [
+    {
+      "name": "context7",
+      "url": "https://mcp.context7.com/mcp",
+      "allowedTools": [
+        {
+          "name": "resolve-library-id",
+          "title": "Resolve library ID",
+          "readOnly": true,
+          "description": "Resolves a package or product name to a Context7-compatible library ID and returns the matching libraries. Call this before query-docs unless the caller already gave an ID of the form /org/project. Choose by name match, description relevance, snippet count and source reputation, and say which one you chose and why."
+        },
+        {
+          "name": "query-docs",
+          "title": "Query documentation",
+          "readOnly": true,
+          "description": "Retrieves current documentation and code examples for a library by its Context7-compatible ID. Pass a specific question, not a topic word. Do not call it more than three times for one question; use the best answer you have."
+        }
+      ]
+    }
+  ],
+  "llmsTxt": [
+    {
+      "name": "TanStack Router",
+      "url": "https://tanstack.com/router/latest/llms.txt"
+    },
+    {
+      "name": "TanStack Query",
+      "url": "https://tanstack.com/query/latest/llms.txt"
+    }
+  ],
+  "allowedTools": [
+    "mcp__context7__resolve-library-id",
+    "mcp__context7__query-docs",
+    "WebFetch:tanstack.com"
+  ]
+}
