@@ -2212,9 +2212,15 @@ importers:
         specifier: 1.9.20
         version: 1.9.20
     devDependencies:
+      '@cascivo/css':
+        specifier: workspace:*
+        version: link:../css
       '@types/node':
         specifier: 'catalog:'
         version: 25.9.2
+      axe-core:
+        specifier: 4.11.4
+        version: 4.11.4
       babel-preset-solid:
         specifier: ^1.9.0
         version: 1.9.19(@babel/core@7.29.7(supports-color@8.1.1))(solid-js@1.9.20)

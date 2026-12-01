@@ -3,24 +3,40 @@
   "version": "0.0.0",
   "private": true,
   "description": "livo: signal-driven rich-client runtime, router, data and forms on Solid's engine (MVP, see docs/proposals/rich-client/mvp/PLAN.md)",
+  "files": [
+    "src",
+    "!src/**/*.test.*",
+    "!src/**/*.check.tsx",
+    "dist"
+  ],
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "*.css"
+  ],
   "exports": {
     "./package.json": "./package.json",
     ".": {
       "types": "./src/index.ts",
       "default": "./src/index.ts"
-    }
+    },
+    "./ui": {
+      "types": "./src/ui/index.ts",
+      "default": "./src/ui/index.ts"
+    },
+    "./ui.css": "./dist/ui.css"
   },
   "scripts": {
     "check": "tsc --noEmit",
-    "test": "vp test"
+    "test": "vp test",
+    "build": "node scripts/build-ui-css.ts"
   },
   "dependencies": {
     "solid-js": "1.9.20"
   },
   "devDependencies": {
+    "@cascivo/css": "workspace:*",
     "@types/node": "catalog:",
+    "axe-core": "catalog:",
     "babel-preset-solid": "^1.9.0",
     "jsdom": "catalog:",
     "typescript": "catalog:",
