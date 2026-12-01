@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { buildPowerTable, formatPowerTable, gridPoints, powerRows } from './power-table.ts'
+import {
+  buildPowerTable,
+  computeTypeI,
+  formatPowerTable,
+  gridPoints,
+  powerRows,
+} from './power-table.ts'
 
-const grid = { passB: [0.8], margin: [0.1, 0.15], costCv: [0.5], trueSaving: [0.3] }
+const grid = { passB: [0.8], margin: [0.1, 0.15], costCv: [0.5], trueSaving: [0.3], tasks: [6] }
 // One model and one arm, few simulations: the structure is under test, not the numbers.
 const a = {
   searchSims: 20,
@@ -39,9 +45,21 @@ describe('power table', () => {
     expect(row?.reached).toBe(false)
     expect(formatPowerTable(row === undefined ? [] : [row])).toContain('+')
   })
+  it('expands the task counts', () => {
+    expect(gridPoints({ ...grid, tasks: [6, 12] }).map((p) => p.tasks)).toEqual([6, 12, 6, 12])
+  })
+  it('measures the type I error with livo worse by exactly the margin', () => {
+    const r = computeTypeI(
+      { passB: 0.8, passT: 0, margin: 0.1, costCv: 0.4, trueSaving: 0.3, tasks: 6 },
+      15,
+      { ...a, confirmSims: 80, confirmBootIters: 60 },
+    )
+    expect(r.passT).toBeCloseTo(0.7, 9)
+    expect(r.falsePassRate).toBeLessThanOrEqual(0.15)
+  })
   it('documents its assumptions and prints a table', () => {
     const doc = buildPowerTable([grid], a)
-    expect(doc.assumptions).toMatchObject({ tasks: 6, targetPower: 0.8, seed: 2, confirmSims: 30 })
+    expect(doc.assumptions).toMatchObject({ targetPower: 0.8, seed: 2, confirmSims: 30 })
     expect(formatPowerTable(doc.rows).split('\n')).toHaveLength(3)
   })
 })

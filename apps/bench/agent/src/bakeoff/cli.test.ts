@@ -54,11 +54,11 @@ describe('bakeoff cli', () => {
       ])
       expect(code).toBe(0)
       const section = JSON.parse(out) as {
-        models: unknown[]
+        arms: unknown[]
         gatePass: boolean
         exploratory: boolean
       }
-      expect(section.models).toHaveLength(3)
+      expect(section.arms).toHaveLength(2)
       expect(section.exploratory).toBe(true)
       expect(section.gatePass).toBe(false)
     },
@@ -86,6 +86,10 @@ describe('bakeoff cli', () => {
       '20',
       '--boot',
       '50',
+      '--tasks',
+      '6',
+      '--models',
+      '1',
     ])
     expect(code).toBe(0)
     expect(out).toContain('attempts/cell')

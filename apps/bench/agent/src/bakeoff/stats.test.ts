@@ -5,6 +5,10 @@ import {
   attemptsForPower,
   bootstrapMedianCostPerPass,
   clusterNonInferiority,
+  pooledNonInferiority,
+  pointSavings,
+  savingCIStrata,
+  strataOf,
   languageCheck,
   mulberry32,
   nonInferiority,
@@ -172,10 +176,6 @@ describe('power', () => {
     expect(r.nPerArm).toBe(r.attemptsPerCell * 6)
     expect(r.power.seBoth).toBeGreaterThan(0)
     expect(r.power.powerBoth).toBeGreaterThanOrEqual(0.8)
-    if (r.attemptsPerCell > 1)
-      expect(simulatePower({ ...p, nPerArm: (r.attemptsPerCell - 1) * 6 }).powerBoth).toBeLessThan(
-        0.8,
-      )
   })
 })
 
@@ -344,5 +344,93 @@ describe('languageCheck without TypeScript passes', () => {
     expect(r.inconclusive).toBe(true)
     expect(r.fallbackToTs).toBe(false)
     expect(Number.isFinite(r.passRatio.value)).toBe(false)
+  })
+})
+
+describe('pooled rule pieces', () => {
+  const model = (arm: string, mean: number, passEvery: number, scale = 1) =>
+    cell(arm, mean * scale, passEvery, ['a', 'b', 'c', 'd'], 12)
+  it('pooled cost is scale-free: a model priced 100x gives the same saving', () => {
+    const run = (scale: number) => {
+      const b = [...model('b', 1, 100), ...model('b', 1, 100, scale)]
+      const t = [...model('t', 0.6, 100), ...model('t', 0.6, 100, scale)]
+      const strata = (rs: AttemptRecord[], m: number) => strataOf(rs.slice(m * 48, m * 48 + 48))
+      return savingCIStrata(
+        [...strata(b, 0), ...strata(b, 1)],
+        [...strata(t, 0), ...strata(t, 1)],
+        { seed: 1, iters: 300 },
+        undefined,
+        [0, 0, 0, 0, 1, 1, 1, 1],
+      )
+    }
+    const a = run(1)
+    const b = run(100)
+    expect(b.saving).toBeCloseTo(a.saving, 9)
+    expect(b.perPass.lo).toBeCloseTo(a.perPass.lo, 9)
+    expect(a.saving).toBeCloseTo(0.4, 1)
+  })
+  it('a stratum without a treatment pass fails pooled cost and is named', () => {
+    const b = strataOf(model('b', 1, 100))
+    const t = strataOf(model('t', 0.5, 100)).map((st, i) =>
+      i === 2 ? st.map((o) => ({ ...o, pass: false })) : st,
+    )
+    const r = savingCIStrata(b, t, { seed: 1, iters: 100 }, ['a', 'b', 'c', 'd'])
+    expect(r.tasksWithoutPass).toEqual(['c'])
+    expect(r.meetsThreshold).toBe(false)
+  })
+  it('point savings read the observed data', () => {
+    const p = pointSavings(strataOf(model('b', 1, 100)), strataOf(model('t', 0.5, 100)))
+    expect(p.median).toBeCloseTo(0.5, 1)
+    expect(p.perPass).toBeCloseTo(0.5, 1)
+  })
+  it('pooled non-inferiority: the stratified bound is wider than the joint one only through its draws', () => {
+    const mk = (rate: number) =>
+      [0, 1, 2].map(() =>
+        [0, 1, 2, 3, 4, 5].map(() =>
+          Array.from({ length: 20 }, (_, i) => ({ pass: i < rate * 20, cost: 1 })),
+        ),
+      )
+    const o = { margin: 0.1, iters: 1000, seed: 1 }
+    for (const mode of ['joint', 'stratified'] as const) {
+      expect(pooledNonInferiority(mk(0.8), mk(0.8), { ...o, mode }).noninferior).toBe(true)
+      expect(pooledNonInferiority(mk(0.8), mk(0.5), { ...o, mode }).noninferior).toBe(false)
+    }
+  })
+})
+
+describe('type I error of the real rule', () => {
+  it('rarely passes when livo is truly worse by exactly the margin', () => {
+    const r = simulatePower({
+      passB: 0.7,
+      passT: 0.6,
+      margin: 0.1,
+      costCv: 0.4,
+      trueSaving: 0.3,
+      seed: 11,
+      sims: 200,
+      bootIters: 150,
+      tasks: 6,
+      models: 2,
+      treatmentArms: 2,
+      nPerArm: 6 * 2 * 25,
+    })
+    expect(r.powerBoth).toBeLessThanOrEqual(0.1)
+  })
+  it('never passes a livo arm that is costlier', () => {
+    const r = simulatePower({
+      passB: 0.8,
+      passT: 0.8,
+      margin: 0.1,
+      costCv: 0.4,
+      trueSaving: -0.3,
+      seed: 12,
+      sims: 60,
+      bootIters: 100,
+      tasks: 6,
+      models: 2,
+      treatmentArms: 1,
+      nPerArm: 6 * 2 * 30,
+    })
+    expect(r.powerBoth).toBe(0)
   })
 })

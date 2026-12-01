@@ -177,9 +177,9 @@ A full run is 5 prompts × 2 arms × `--runs` agent sessions, on the key's accou
 ## P0 bake-off (`src/bakeoff`)
 
 The livo vs React + TanStack gate from `docs/proposals/rich-client/PROPOSAL.md` §5: median cost
-per passing app (task-weighted median) and cost per pass, both with a bootstrap 90% CI, and a
-Newcombe-Wilson plus task-cluster non-inferiority test on pass@1, per model, for `livo` and
-`livo-no-generate` against the baseline. The parameters are `PREREG_PARAMS` (`prereg.ts`) and
+per passing app (median over model x task strata) and cost per pass, both with a bootstrap 90% CI,
+and a pooled task-cluster non-inferiority test on pass@1, for each of `livo` and `livo-no-generate`
+against the baseline, plus a per-model sign-consistency check; both arms must pass. The parameters are `PREREG_PARAMS` (`prereg.ts`) and
 cannot be changed from the command line (`--exploratory` runs never set `gatePass`). The definitions are pre-registered in the header of `src/bakeoff/stats.ts`.
 
 ```sh

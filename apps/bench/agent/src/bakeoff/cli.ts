@@ -32,7 +32,7 @@ const USAGE = `Usage: bakeoff <subcommand> [options]
       tasks and attempts per cell are required; the parameters are PREREG_PARAMS and fixed.
       --exploratory [--seed n] [--iters n] [--margin x] lets you vary them; gatePass is then false.
   power [--pass-b 0.6,0.7,0.8] [--margin 0.10,0.15] [--cv 0.4,0.8] [--saving 0.25,0.30]
-        [--tasks 6] [--models 3] [--task-sd 0.15] [--target 0.8] [--sims 200] [--boot 100] [--seed 1]
+        [--tasks 6,12] [--models 3] [--task-sd 0.15] [--target 0.8] [--sims 200] [--boot 100] [--seed 1]
       Attempts per cell for the target power of the real gate rule (a quick search; the
       committed table is power-table.ts). Comma lists make a grid.
   run --models a,b --max-usd <n> --prompts-dir <dir> --scorer <module> --out <file>
@@ -194,9 +194,9 @@ export async function main(argv: readonly string[], env: Env, out: Out): Promise
       margin: nums(v.margin, [0.1, 0.15], '--margin'),
       costCv: nums(v.cv, [0.4, 0.8], '--cv'),
       trueSaving: nums(v.saving, [0.25, 0.3], '--saving'),
+      tasks: nums(v.tasks, [6, 12], '--tasks'),
     }
     const rows = powerRows(grid, {
-      tasks: num(v.tasks, 6, '--tasks'),
       models: num(v.models, 3, '--models'),
       taskSd: num(v['task-sd'], 0.15, '--task-sd'),
       targetPower: num(v.target, 0.8, '--target'),

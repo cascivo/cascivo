@@ -12,6 +12,7 @@ async function make(
   costs: { base: number; ng: number; livo: number },
   pass = 1,
   extraArms: string[] = [],
+  models = ['fake-a'],
 ) {
   const armsCfg = {
     'react-tanstack': { passProb: pass, costMean: costs.base },
@@ -24,7 +25,7 @@ async function make(
     provider: new FakeProvider({ seed: 8, arms: armsCfg }),
     tasks,
     arms: ['react-tanstack', 'livo-no-generate', 'livo', ...extraArms],
-    models: ['fake-a'],
+    models,
     attempts: 30,
     maxUsd: 1e6,
     seed: 8,
@@ -45,9 +46,10 @@ describe('analyze with the registered parameters', () => {
       expect(s.gatePass).toBe(true)
       expect(s.exploratory).toBe(false)
       expect(s.preregistered.iters).toBe(PREREG_PARAMS.iters)
-      const m = s.models[0]
-      expect(m?.arms.map((a) => a.arm)).toEqual(['livo-no-generate', 'livo'])
-      expect(m?.arms.every((a) => a.costPass && a.nonInferior && a.pass)).toBe(true)
+      expect(s.arms.map((a) => a.arm)).toEqual(['livo-no-generate', 'livo'])
+      expect(s.arms.every((a) => a.costPass && a.nonInferior && a.signConsistent && a.pass)).toBe(
+        true,
+      )
       expect(s.language).toBeNull()
       expect(s.pilot?.requiredAttemptsPerCell).toBeGreaterThan(0)
     },
@@ -55,7 +57,7 @@ describe('analyze with the registered parameters', () => {
   it('fails the gate when livo-no-generate is not cheaper, even if livo is', SLOW, async () => {
     const s = analyze(await make({ base: 1, ng: 0.95, livo: 0.5 }), config)
     expect(s.gatePass).toBe(false)
-    const arms = s.models[0]?.arms
+    const arms = s.arms
     expect(arms?.find((a) => a.arm === 'livo')?.pass).toBe(true)
     expect(arms?.find((a) => a.arm === 'livo-no-generate')?.pass).toBe(false)
   })
@@ -67,7 +69,7 @@ describe('analyze with the registered parameters', () => {
         r.arm === 'livo' && i % 2 === 0 ? { ...r, status: 'fail-eval' as const } : r,
       ),
     }
-    const livo = analyze(worse, config).models[0]?.arms.find((a) => a.arm === 'livo')
+    const livo = analyze(worse, config).arms.find((a) => a.arm === 'livo')
     expect(livo?.nonInferior).toBe(false)
     expect(livo?.pass).toBe(false)
   })
@@ -86,7 +88,7 @@ describe('what the gate refuses', () => {
     expect(s.exploratory).toBe(true)
     expect(s.gatePass).toBe(false)
     expect(s.preregistered.iters).toBe(200)
-    expect(s.models[0]?.pass).toBe(true)
+    expect(s.arms.every((a) => a.pass)).toBe(true)
   })
   it('names a short cell, a missing model and an unsealed task', async () => {
     const run = await good()
@@ -109,6 +111,41 @@ describe('what the gate refuses', () => {
       records: run.records.map((r, i) => (i === 0 ? { ...r, task: 'master-detail' } : r)),
     }
     expect(() => analyze(leaked, config, explo)).toThrow(/master-detail/)
+  })
+  it('pools models of different prices: scaling one model changes nothing', async () => {
+    const run = await make({ base: 1, ng: 0.6, livo: 0.5 }, 1, [], ['fake-a', 'fake-b'])
+    const dear = {
+      ...run,
+      records: run.records.map((r) =>
+        r.model === 'fake-b' && r.usage !== null
+          ? { ...r, usage: { ...r.usage, costUsd: r.usage.costUsd * 100 } }
+          : r,
+      ),
+    }
+    const two = { ...config, models: ['fake-a', 'fake-b'] }
+    const a = analyze(run, two, explo).arms[1]
+    const b = analyze(dear, two, explo).arms[1]
+    expect(b?.saving.value).toBeCloseTo(a?.saving.value ?? NaN, 9)
+    expect(b?.savingPerPass.lo).toBeCloseTo(a?.savingPerPass.lo ?? NaN, 9)
+  })
+  it('needs every model to be sign-consistent, however good the pooled result', SLOW, async () => {
+    const run = await make({ base: 1, ng: 0.3, livo: 0.3 }, 1, [], ['fake-a', 'fake-b', 'fake-c'])
+    // On model c both livo arms cost 30% MORE than the baseline; the other two are 70% cheaper.
+    const skew = {
+      ...run,
+      records: run.records.map((r) =>
+        r.model === 'fake-c' && r.arm !== 'react-tanstack' && r.usage !== null
+          ? { ...r, usage: { ...r.usage, costUsd: (r.usage.costUsd * 1.3) / 0.3 } }
+          : r,
+      ),
+    }
+    const s = analyze(skew, { ...config, models: ['fake-a', 'fake-b', 'fake-c'] })
+    const livo = s.arms.find((a) => a.arm === 'livo')
+    expect(livo?.costPass).toBe(true)
+    expect(livo?.nonInferior).toBe(true)
+    expect(livo?.perModel.map((m) => m.signOk)).toEqual([true, true, false])
+    expect(livo?.signConsistent).toBe(false)
+    expect(s.gatePass).toBe(false)
   })
   it('refuses a run the budget cap stopped', async () => {
     const run = { ...(await good()), budgetExhausted: true }
@@ -134,10 +171,8 @@ describe('what the gate refuses', () => {
     const records = run.records.map((r) =>
       r.arm === 'livo' && r.task === 't3' ? { ...r, status: 'fail-eval' as const } : r,
     )
-    const livo = analyze({ ...run, records }, config, explo).models[0]?.arms.find(
-      (a) => a.arm === 'livo',
-    )
-    expect(livo?.tasksWithoutPass).toEqual(['t3'])
+    const livo = analyze({ ...run, records }, config, explo).arms.find((a) => a.arm === 'livo')
+    expect(livo?.tasksWithoutPass).toEqual(['fake-a/t3'])
     expect(livo?.costPass).toBe(false)
     expect(livo?.saving.value).toBeNull()
   })

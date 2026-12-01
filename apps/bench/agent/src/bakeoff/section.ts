@@ -9,6 +9,18 @@ export interface Ci {
   hi: number | null
 }
 
+/** One registered model's own numbers: the sign-consistency check (CIs are for information only). */
+export interface ModelCheck {
+  model: string
+  passDiff: number | null
+  saving: Ci
+  savingPerPass: Ci
+  tasksWithoutPass: string[]
+  /** passDiff >= -margin and both point savings > 0. */
+  signOk: boolean
+}
+
+/** One livo arm against the baseline, pooled over the registered models. */
 export interface ArmVerdict {
   /** The treatment arm: `livo` or `livo-no-generate`. */
   arm: string
@@ -16,32 +28,26 @@ export interface ArmVerdict {
   baselinePasses: number
   treatmentN: number
   treatmentPasses: number
-  /** Median cost of passing attempts, with its bootstrap CI. */
-  baselineMedianCostUsd: Ci
-  treatmentMedianCostUsd: Ci
-  /** 1 - median_t / median_b. */
+  /** Pooled task-weighted median saving: geometric mean over model x task strata of the median ratio. */
   saving: Ci
-  /** Secondary: the same on total spend / passes. */
+  /** Pooled cost per pass: per-model ratio of spend over passes, geometric mean over models. */
   savingPerPass: Ci
-  /** Tasks where either arm has no passing attempt (any fails part A). */
+  /** "model/task" strata where either arm has no passing attempt (any fails the cost test). */
   tasksWithoutPass: string[]
   /** Share of bootstrap resamples dropped as undefined. */
   droppedShare: number
-  /** Part A: both co-primary savings (task-weighted median, cost per pass) have CI lower bound >= threshold. */
+  /** (1) Both co-primary pooled savings have CI lower bound >= threshold. */
   costPass: boolean
   passDiff: number | null
-  /** Newcombe-Wilson lower bound of pass@1_t - pass@1_b. */
-  passDiffLower: number | null
-  /** Lower bound of the task-cluster bootstrap; part B needs both bounds above -margin. */
+  /** Lower bound of the model-stratified task bootstrap. */
+  passDiffLowerStratified: number | null
+  /** Lower bound of the joint task-cluster bootstrap. */
   passDiffLowerCluster: number | null
-  /** Part B. */
+  /** (2) Both lower bounds are above -margin. */
   nonInferior: boolean
-  pass: boolean
-}
-
-export interface ModelVerdict {
-  model: string
-  arms: ArmVerdict[]
+  perModel: ModelCheck[]
+  /** (3) Every registered model has signOk. */
+  signConsistent: boolean
   pass: boolean
 }
 
@@ -93,8 +99,9 @@ export interface BakeoffSection {
   config: { models: string[]; attemptsPerCell: number; tasks: string[] }
   /** Exploratory analyses (non-registered parameters) never set gatePass. */
   exploratory: boolean
-  models: ModelVerdict[]
-  /** Every registered model, task and cell is present and valid, and both livo arms pass for every model. */
+  /** One verdict per livo arm; the gate needs both. */
+  arms: ArmVerdict[]
+  /** Every registered model, task and cell is present and valid, and both livo arms pass the pooled tests and every model's sign check. */
   gatePass: boolean
   /** Why gatePass is false for a reason other than a failed test; empty otherwise. */
   gateReasons: string[]
@@ -146,6 +153,21 @@ function ci(o: Record<string, unknown>, k: string, path: string): Ci {
   }
 }
 
+const strList = (o: Record<string, unknown>, k: string, path: string) =>
+  list(o, k, path, (v, p) => (typeof v === 'string' ? v : fail(p, 'a string')))
+
+function parseModelCheck(raw: unknown, path: string): ModelCheck {
+  const o = obj(raw, path)
+  return {
+    model: str(o, 'model', path),
+    passDiff: numOrNull(o, 'passDiff', path),
+    saving: ci(o, 'saving', path),
+    savingPerPass: ci(o, 'savingPerPass', path),
+    tasksWithoutPass: strList(o, 'tasksWithoutPass', path),
+    signOk: bool(o, 'signOk', path),
+  }
+}
+
 function parseArm(raw: unknown, path: string): ArmVerdict {
   const o = obj(raw, path)
   return {
@@ -154,19 +176,17 @@ function parseArm(raw: unknown, path: string): ArmVerdict {
     baselinePasses: num(o, 'baselinePasses', path),
     treatmentN: num(o, 'treatmentN', path),
     treatmentPasses: num(o, 'treatmentPasses', path),
-    tasksWithoutPass: list(o, 'tasksWithoutPass', path, (v, p) =>
-      typeof v === 'string' ? v : fail(p, 'a string'),
-    ),
-    droppedShare: num(o, 'droppedShare', path),
-    baselineMedianCostUsd: ci(o, 'baselineMedianCostUsd', path),
-    treatmentMedianCostUsd: ci(o, 'treatmentMedianCostUsd', path),
     saving: ci(o, 'saving', path),
     savingPerPass: ci(o, 'savingPerPass', path),
+    tasksWithoutPass: strList(o, 'tasksWithoutPass', path),
+    droppedShare: num(o, 'droppedShare', path),
     costPass: bool(o, 'costPass', path),
     passDiff: numOrNull(o, 'passDiff', path),
-    passDiffLower: numOrNull(o, 'passDiffLower', path),
+    passDiffLowerStratified: numOrNull(o, 'passDiffLowerStratified', path),
     passDiffLowerCluster: numOrNull(o, 'passDiffLowerCluster', path),
     nonInferior: bool(o, 'nonInferior', path),
+    perModel: list(o, 'perModel', path, parseModelCheck),
+    signConsistent: bool(o, 'signConsistent', path),
     pass: bool(o, 'pass', path),
   }
 }
@@ -239,14 +259,7 @@ export function parseBakeoffSection(raw: unknown, path = 'bakeoff'): BakeoffSect
     },
     config: parseConfig(o.config, `${path}.config`),
     exploratory: bool(o, 'exploratory', path),
-    models: list(o, 'models', path, (v, p) => {
-      const m = obj(v, p)
-      return {
-        model: str(m, 'model', p),
-        arms: list(m, 'arms', p, parseArm),
-        pass: bool(m, 'pass', p),
-      }
-    }),
+    arms: list(o, 'arms', path, parseArm),
     gatePass: bool(o, 'gatePass', path),
     gateReasons: list(o, 'gateReasons', path, (v, p) =>
       typeof v === 'string' ? v : fail(p, 'a string'),

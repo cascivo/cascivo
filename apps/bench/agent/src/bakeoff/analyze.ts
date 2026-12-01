@@ -1,8 +1,10 @@
 /**
- * The P0 gate, per model, for each livo arm against the baseline (PROPOSAL.md §5). Part A, both
- * co-primary cost savings (task-weighted median, cost per pass) have a 90% CI lower bound of at
- * least 15%; part B, pass@1 is non-inferior within the margin by Newcombe-Wilson AND by a
- * task-cluster bootstrap. Every registered model and both livo arms must pass.
+ * The P0 gate (PROPOSAL.md §5), two tests, one per livo arm against the baseline, pooled over the
+ * registered models (intersection-union: both must pass, no multiplicity correction). Per arm:
+ * (1) both co-primary pooled savings (median over model x task strata, cost per pass) have a 90%
+ * CI lower bound of at least 15%; (2) pooled pass@1 is non-inferior by a model-stratified task
+ * bootstrap AND a joint task-cluster bootstrap; (3) every registered model is sign-consistent
+ * (pass@1 difference >= -margin, both savings > 0). Per-model CIs are reported for information.
  *
  * The parameters are PREREG_PARAMS and cannot be changed by the caller; the registered models,
  * tasks and attempts per cell are required input, and a run that does not match them (a missing
@@ -17,17 +19,16 @@ import type {
   BakeoffSection,
   Ci,
   LanguageBlock,
-  ModelVerdict,
+  ModelCheck,
   PilotBlock,
 } from './section.ts'
 import {
   alignStrata,
   attemptsForPower,
-  bootstrapMedianCostPerPass,
-  clusterNonInferiority,
+  passDiffOf,
+  pooledNonInferiority,
   hashSeed,
   languageCheck,
-  nonInferiority,
   pilotVariance,
   savingCIStrata,
 } from './stats.ts'
@@ -54,12 +55,13 @@ const LANGUAGE = ['lang-rust', 'lang-ts'] as const
 const MAX_REASONS = 20
 
 const DEFINITION =
-  'cost, co-primary: (1) per-task median costUsd of passing attempts, saving = 1 - geometric mean over tasks of ' +
-  'median_t/median_b, (2) cost per pass = total spend of all attempts / passes; both need the CI lower bound >= ' +
-  'savingThreshold; a task without a pass in either arm fails; resamples with an undefined baseline are dropped ' +
-  '(at most maxDroppedShare). Infra-errors cost 0 and count as failures. pass@1: Newcombe-Wilson lower bound and ' +
-  'task-cluster bootstrap lower bound of pT - pB must both exceed -margin (one-sided alpha). Bootstrap resamples ' +
-  'attempts within task.'
+  'per livo arm: (1) pooled cost, co-primary: geometric mean over model x task strata of the per-stratum median ' +
+  'passing costUsd ratio, and the geometric mean over models of the (spend of all attempts / passes) ratio; both ' +
+  'CI lower bounds >= savingThreshold; a stratum without a pass in either arm fails; resamples with an undefined ' +
+  'baseline are dropped (at most maxDroppedShare). (2) pooled pass@1 non-inferiority: the one-sided alpha lower bound ' +
+  'of pT - pB from a model-stratified task bootstrap and from a joint task bootstrap must both exceed -margin. ' +
+  '(3) every registered model has pass@1 difference >= -margin and both point savings > 0. Infra-errors cost 0 and ' +
+  'count as failures. Both arms must pass; no multiplicity correction.'
 
 const fin = (x: number): number | null => (Number.isFinite(x) ? x : null)
 const ci = (value: number, lo: number, hi: number): Ci => ({
@@ -125,72 +127,83 @@ export function analyze(
   const inScope = (model: string, arm: string) =>
     run.records.filter((r) => r.model === model && r.arm === arm && config.tasks.includes(r.task))
 
-  const models: ModelVerdict[] = []
-  for (const model of config.models) {
-    const base = inScope(model, BASELINE_ARM)
-    if (base.length === 0) continue
-    const arms: ArmVerdict[] = []
-    for (const arm of TREATMENTS) {
-      const t = inScope(model, arm)
-      if (t.length === 0) continue
-      const aligned = alignStrata(base, t)
-      const s = savingCIStrata(
-        aligned.a,
-        aligned.b,
-        { seed: hashSeed(seed, model, arm), iters, level, threshold, maxDroppedShare },
-        aligned.tasks,
+  const taskOrder = [...config.tasks].sort()
+  const baseByModel = config.models.map((m) => inScope(m, BASELINE_ARM))
+  const arms: ArmVerdict[] = []
+  for (const arm of TREATMENTS) {
+    const treatByModel = config.models.map((m) => inScope(m, arm))
+    if (treatByModel.every((r) => r.length === 0)) continue
+    // Per model, aligned over the sealed task list, so strata line up across models.
+    const aligned = config.models.map((_, i) =>
+      alignStrata(baseByModel[i] ?? [], treatByModel[i] ?? [], taskOrder),
+    )
+    const baseStrata = aligned.map((x) => x.a)
+    const treatStrata = aligned.map((x) => x.b)
+    const ids = config.models.flatMap((m) => taskOrder.map((t) => `${m}/${t}`))
+    const groups = config.models.flatMap((_, i) => taskOrder.map(() => i))
+    const pooled = savingCIStrata(
+      baseStrata.flat(),
+      treatStrata.flat(),
+      { seed: hashSeed(seed, arm, 'pooled'), iters, level, threshold, maxDroppedShare },
+      ids,
+      groups,
+    )
+    const stratified = pooledNonInferiority(baseStrata, treatStrata, {
+      margin,
+      alpha,
+      iters,
+      seed: hashSeed(seed, arm, 'stratified'),
+      mode: 'stratified',
+    })
+    const cluster = pooledNonInferiority(baseStrata, treatStrata, {
+      margin,
+      alpha,
+      iters,
+      seed: hashSeed(seed, arm, 'cluster'),
+      mode: 'joint',
+    })
+    const nonInferior = stratified.noninferior && cluster.noninferior
+    const perModel: ModelCheck[] = config.models.map((model, i) => {
+      const b = baseStrata[i] ?? []
+      const t = treatStrata[i] ?? []
+      const own = savingCIStrata(
+        b,
+        t,
+        { seed: hashSeed(seed, arm, model), iters, level, threshold, maxDroppedShare },
+        taskOrder,
       )
-      const baseCost = bootstrapMedianCostPerPass(base, {
-        seed: hashSeed(seed, model, 'base'),
-        iters,
-        level,
-      })
-      const tc = bootstrapMedianCostPerPass(t, {
-        seed: hashSeed(seed, model, arm, 'cost'),
-        iters,
-        level,
-      })
-      const ni = nonInferiority({
-        passesT: passes(t),
-        nT: t.length,
-        passesB: passes(base),
-        nB: base.length,
-        margin,
-        alpha,
-      })
-      const cluster = clusterNonInferiority(aligned.a, aligned.b, {
-        margin,
-        alpha,
-        iters,
-        seed: hashSeed(seed, model, arm, 'cluster'),
-      })
-      const nonInferior = ni.noninferior && cluster.noninferior
-      arms.push({
-        arm,
-        baselineN: base.length,
-        baselinePasses: passes(base),
-        treatmentN: t.length,
-        treatmentPasses: passes(t),
-        tasksWithoutPass: s.tasksWithoutPass,
-        droppedShare: s.droppedShare,
-        baselineMedianCostUsd: ci(baseCost.median, baseCost.lo, baseCost.hi),
-        treatmentMedianCostUsd: ci(tc.median, tc.lo, tc.hi),
-        saving: ci(s.saving, s.lo, s.hi),
-        savingPerPass: ci(s.perPass.saving, s.perPass.lo, s.perPass.hi),
-        costPass: s.meetsThreshold,
-        passDiff: fin(ni.diff),
-        passDiffLower: fin(ni.lower),
-        passDiffLowerCluster: fin(cluster.lower),
-        nonInferior,
-        pass: s.meetsThreshold && nonInferior,
-      })
-    }
-    if (arms.length > 0)
-      models.push({
+      const diff = passDiffOf(b, t)
+      return {
         model,
-        arms,
-        pass: arms.length === TREATMENTS.length && arms.every((a) => a.pass),
-      })
+        passDiff: fin(diff),
+        saving: ci(own.saving, own.lo, own.hi),
+        savingPerPass: ci(own.perPass.saving, own.perPass.lo, own.perPass.hi),
+        tasksWithoutPass: own.tasksWithoutPass,
+        signOk: diff >= -margin && own.saving > 0 && own.perPass.saving > 0,
+      }
+    })
+    const signConsistent = perModel.every((m) => m.signOk)
+    const base = baseByModel.flat()
+    const treat = treatByModel.flat()
+    arms.push({
+      arm,
+      baselineN: base.length,
+      baselinePasses: passes(base),
+      treatmentN: treat.length,
+      treatmentPasses: passes(treat),
+      saving: ci(pooled.saving, pooled.lo, pooled.hi),
+      savingPerPass: ci(pooled.perPass.saving, pooled.perPass.lo, pooled.perPass.hi),
+      tasksWithoutPass: pooled.tasksWithoutPass,
+      droppedShare: pooled.droppedShare,
+      costPass: pooled.meetsThreshold,
+      passDiff: fin(cluster.diff),
+      passDiffLowerStratified: fin(stratified.lower),
+      passDiffLowerCluster: fin(cluster.lower),
+      nonInferior,
+      perModel,
+      signConsistent,
+      pass: pooled.meetsThreshold && nonInferior && signConsistent,
+    })
   }
 
   return {
@@ -211,12 +224,12 @@ export function analyze(
       tasks: [...config.tasks],
     },
     exploratory,
-    models,
+    arms,
     gatePass:
       !exploratory &&
       gateReasons.length === 0 &&
-      models.length === config.models.length &&
-      models.every((m) => m.pass),
+      arms.length === TREATMENTS.length &&
+      arms.every((a) => a.pass),
     gateReasons,
     language: languageBlock(run, { seed, iters, level }),
     pilot: pilotBlock(run, config, params),
@@ -266,15 +279,15 @@ function pilotBlock(run: EvalRun, config: PreregConfig, params: PreregParams): P
       costCv: mean(base.map((e) => e.costCv)),
       trueSaving: plannedSaving,
       seed: hashSeed(params.seed, 'power'),
-      sims: 100,
-      bootIters: 100,
+      sims: 60,
+      bootIters: 60,
       tasks: config.tasks.length,
       models: config.models.length,
       taskSd: mean(base.map((e) => e.taskSd)),
       threshold: params.threshold,
       alpha: params.alpha,
     },
-    60,
+    40,
   )
   return {
     arms: estimates,

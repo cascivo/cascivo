@@ -69,20 +69,28 @@ Fixed parameters (`PREREG_PARAMS`, `src/bakeoff/prereg.ts`; the CLI cannot overr
 `--exploratory` run can never set `gatePass`): iters 10,000, margin M, saving threshold 0.15,
 level 0.90, alpha 0.05, seed 20260101, max dropped share 0.01, infra limit 0.10.
 
-For each livo arm L in {`livo`, `livo-no-generate`} and each model:
+For each livo arm L in {`livo`, `livo-no-generate`} (option A: one pooled test per arm, decided by
+the user 2026-12-01), pooling the registered models and tasks as strata:
 
-1. **Cost:** the **lower** bound of the 90% CI of the saving is at least 0.15 for **both**
-   co-primary measures. (The proposal's "CI upper bound at least 15% cheaper" is read as: even
+1. **Cost (pooled):** the **lower** bound of the 90% CI of the saving is at least 0.15 for **both**
+   co-primary measures. Task-weighted: geometric mean over model×task strata of the per-stratum
+   median passing-cost ratio (scale-free, so models with different prices pool). Cost per pass:
+   per-model total spend over passes, geometric mean across models. A stratum with no pass is
+   saving −∞ and fails. (The proposal's "CI upper bound at least 15% cheaper" is read as: even
    the pessimistic end is at least 15% cheaper.)
-2. **Non-inferiority:** both the Newcombe–Wilson one-sided 95% lower bound and the task-cluster
-   bootstrap lower bound of pass@1_L − pass@1_baseline exceed −M. (Inference is conditional on
-   the sealed tasks; attempts within a task are correlated, hence the cluster check.)
+2. **Non-inferiority (pooled):** two bootstraps, model-stratified (tasks resampled within each
+   model) and joint (same tasks for every model); both one-sided 5% lower bounds of
+   pass@1_L − pass@1_baseline must exceed −M. Inference is conditional on the sealed tasks.
+2b. **Sign consistency (per model, required):** for every registered model the observed pass@1
+   difference is at least −M and both observed savings are above 0. Per-model CIs are reported
+   for information only.
 3. **Validity:** the gate is not evaluated (`gatePass=false`, reason recorded) if the budget cap
    stopped the run, a task×arm×model cell has more than 10% infra-errors, a registered model, arm
    or cell is missing or short of the registered attempt count, or a record belongs to a task
    outside the sealed list (practice tasks throw).
-4. The **gate passes** iff 1 and 2 hold for both L and **every** registered model (an
-   intersection-union test: family-wise α ≤ 0.05, no multiplicity correction needed). Anything
+4. The **gate passes** iff 1, 2 and 2b hold for both L (an intersection-union over 2 arms:
+   no multiplicity correction needed; simulated false-pass rate 0.3–1.0% when livo is worse by
+   exactly M). Anything
    else is **fail** for kill criterion 1; there is no "mixed" outcome. What a partial result
    means is a user decision made **after** it is reported and recorded as an amendment, never a
    rescue of the gate.
@@ -119,49 +127,41 @@ For each livo arm L in {`livo`, `livo-no-generate`} and each model:
 
 ## 8. PROPOSED values (for the user to approve; not decided)
 
-### 8.1 Finding that needs a decision before approval: the gate as written is underpowered
+### 8.1 Power under the implemented rule (option A, pooled)
 
-The Opus review forced the power simulation to use the **real** rule (per model, both livo arms
-against a shared baseline per model, all must pass; task as a random effect, between-task sd 0.15;
-arm×task interaction sd 0.10; baseline pass@1 0.7, livo equal; true saving 30%; cost CV 0.4).
-`power-table.json` (1000 sims, MC standard error ≤ 0.015):
+Simulated on the real rule: pooled tests per arm, sign consistency, validity; baseline pass@1 0.7,
+livo equal, saving 0.30, between-task sd 0.15, arm×task interaction sd 0.10, 3 models, 1000 sims
+and 1000 bootstrap iterations for confirmed rows (`power-table.json`, SE ≤ 0.016). Power at the
+search cap of 40 attempts per cell:
 
-| Rule and design | Attempts per cell | Joint power |
-| --- | --- | --- |
-| 6 sealed tasks, M = 0.10 | 60 (max searched) | 0.10 (CV 0.4), 0.02 (CV 0.8) |
-| 6 sealed tasks, M = 0.15 | 60 | 0.30 (CV 0.4), 0.07 (CV 0.8) |
-| 12 tasks, M = 0.15 (indicative, 300 sims) | 30 | about 0.36 |
-| 20 tasks, M = 0.15 (indicative, 300 sims) | 15 | non-inferiority 0.70, joint about 0.08 |
+| Margin | Cost CV | 6 tasks | 12 tasks |
+| --- | --- | --- | --- |
+| 0.10 | 0.4 | 0.39 | 0.59 |
+| 0.10 | 0.8 | 0.30 | 0.56 |
+| 0.15 | 0.4 | 0.63 | **80% at 36 per cell** |
+| 0.15 | 0.8 | 0.50 | 0.78 |
 
-No searched row reaches 80%. More attempts do not fix it: the limit is the number of tasks (task
-heterogeneity) and six simultaneous tests (3 models × 2 arms) all needing to pass. With the arm×task
-interaction at 0 the same cell reaches 0.77, so the result is sensitive to that assumption, which the
-pilot will estimate. **If the gate is run as written, a truly equal-or-better livo usually fails.**
-
-Options (all PROPOSED; the code implements the strict rule above, option A is not implemented):
-
-- **A (recommended).** Decide the gate on a **single pooled test per livo arm** with model and task
-  as strata (one cost test pair, one non-inferiority test per arm: two tests, not six), and require
-  that no model's point estimate is worse than the margin on pass@1 or has a negative saving
-  (sign-consistency, reported per model). Needs a code change in `analyze` and a re-simulation.
-- **B.** Keep the strict rule, raise tasks to about 20 and widen M to 0.15, and accept about 15
-  attempts per cell (about 5,400 attempts per arm ≈ 4x the budget below). Probably unaffordable.
-- **C.** Keep the strict rule and the budget as is and accept that the likely outcome is "fail".
-  Not recommended: it would stop the project (PROPOSAL §6) on a test designed to fail.
+Only 2 of 52 rows reach 80%. **At M = 0.10 the gate is not adequately powered with 12 tasks even at
+40 attempts per cell (power 0.56–0.59); it is decidable at M = 0.15 with 12 tasks and about 36–40
+attempts per cell.** The binding limit is task count and the arm×task interaction, not attempts.
+A false pass (livo worse by exactly M) occurs 0.3–1.0% of the time, so the rule errs on the
+side of failing. The pilot re-estimates the interaction (if it is near 0 the power is much higher).
+Reporting rule: a gate result on a design with simulated power below 80% is reported as
+"underpowered", with the power figure.
 
 ### 8.2 Other PROPOSED values
 
 | Item | Proposal | Why |
 | --- | --- | --- |
-| Margin M (absolute pass@1) | **0.10** in code today; **0.15** if option A is not chosen | 0.10 is the "not materially worse" reading; the simulation shows it also costs the most power. **User to confirm** |
+| Margin M (absolute pass@1) | **0.10** in code today; **0.15** for an adequately powered gate (§8.1) | **User to decide.** 0.10 is the "not materially worse" reading but leaves the gate at about 0.6 power |
 | Sealed gate tasks | **at least 12** (reviewer writes them) | the 6-task design cannot be powered, §8.1 |
-| Attempts per task × arm × model | **15**, re-set after the pilot by `pilotVariance` + `attemptsForPower` (take the pilot's value if higher, cap 30; if still `reached:false` the result is reported as underpowered, not rounded up) | the 10 in PROPOSAL §5 is a floor |
+| Attempts per task × arm × model | **36** at M = 0.15 with 12 tasks (**15** is not enough), re-set after the pilot by `pilotVariance` + `attemptsForPower` (cap 40; if `reached:false` the result is reported as underpowered, not rounded up) | the 10 in PROPOSAL §5 is a floor |
 | Models | Sonnet 5.5, Haiku 5.5, **one non-Anthropic** | PROPOSAL §5 |
 | Non-Anthropic model | an OpenAI-compatible hosted small coding model (proposed: OpenAI's current small GPT model; alternative: an open-weight coder such as Qwen3-Coder or DeepSeek via OpenRouter) | the provider is OpenAI-compatible and keyed by env (`OPENAI_API_KEY`, `OPENAI_BASE_URL`). **User to name the exact model id and price table** |
 | Tuning budget per champion | **10 iterations, $150**, practice tasks only, same for both arms | fills `{{TUNING_ITERATIONS}}`, `{{TUNING_USD}}` in both champion files |
 | P0a spend (pilot + language check + tuning) | about **$450**, hard cap **$600** | pilot 90 attempts ≈ $75, language check 90 ≈ $75, tuning $300 |
-| P0b gate run | 3 arms × 12 tasks × 3 models × 15 = 1,620 attempts ≈ **$1,500** | assumed mean per attempt: Sonnet $1.5, Haiku $0.4, other $0.5; replaced by pilot numbers |
-| P0 hard cap (all runs) | **$2,500** | about 1.4x the estimate; over means stop (§6) |
+| P0b gate run | 3 arms × 12 tasks × 3 models × 36 = 3,888 attempts ≈ **$3,600** (15/cell: 1,620 ≈ $1,500) | assumed mean per attempt: Sonnet $1.5, Haiku $0.4, other $0.5; replaced by pilot numbers |
+| P0 hard cap (all runs) | **$2,500** at 15/cell; **about $4,500** at 36/cell | over means stop (§6). The cheaper design (15/cell) is underpowered; **user to decide** |
 
 ### Outside reviewer brief (PROPOSED)
 
