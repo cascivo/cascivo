@@ -1,0 +1,9 @@
+{
+  // Type-checks tests and bench too (tsconfig.json stays the published-source check).
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": ["src", "bench"],
+  "exclude": []
+}

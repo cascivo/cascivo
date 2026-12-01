@@ -2,8 +2,12 @@
  * livo frozen API (docs/proposals/rich-client/mvp/PLAN.md §2). Types only; workstreams implement
  * against these and may not change a signature without an Opus review.
  *
+ * - §2 change (W1, needs Opus approval): `Link` props widened to
+ *   `Omit<JSX.AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & { to; replace? }` so `class`, `aria-current`,
+ *   `target` etc. pass through to the `<a>`.
+ *
  * Deviations from §2 as written (minimum needed to type-check):
- * - `JSX` comes from `solid-js` until W1 ships `jsx.d.ts` (Solid's namespace minus `className`/`htmlFor`).
+ * - `JSX` is Solid's namespace; W1's `jsx.d.ts` (`jsxImportSource` "@cascivo/livo") re-exports the same types minus `className`/`htmlFor`.
  * - `PreactSignal<T>` is a structural stand-in (value, peek, subscribe): `@preact/signals-core` is not a dep.
  * - `query` is overloaded: Endpoint -> Query<O>, and a `ResourceList<T>` (`res.list`) -> Query<T[]>.
  * - `endpoint`'s `I` is phantom (carried on an optional `__input` field) so inference keeps it.
@@ -110,11 +114,12 @@ export declare function createRouter(
 ): Router
 export declare function Router(props: { router: Router }): JSX.Element
 export declare const Outlet: Component
-export declare function Link(props: {
-  to: string
-  replace?: boolean
-  children?: JSX.Element
-}): JSX.Element
+export declare function Link(
+  props: Omit<JSX.AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & {
+    to: string
+    replace?: boolean
+  },
+): JSX.Element
 export declare function navigate(to: string, opts?: { replace?: boolean }): void
 export declare const location: Derived<{ path: string; search: URLSearchParams }>
 
