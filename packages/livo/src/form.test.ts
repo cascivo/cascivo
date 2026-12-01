@@ -219,6 +219,65 @@ describe('livo form', () => {
     expect(f.field('name').error).toBeUndefined()
   })
 
+  it('re-validates on input once touched or errored, never on first input of an untouched field', () => {
+    const { f } = make()
+    const email = f.field('email')
+    const type = (v: string) =>
+      fire(Object.assign(document.createElement('input'), { value: v }), email.input.onInput)
+    type('nope')
+    expect(email.error).toBeUndefined()
+    expect(email.touched).toBe(false)
+    email.input.onBlur()
+    expect(email.error).toBe('bad email')
+    type('a@b')
+    expect(email.error).toBeUndefined()
+    type('broken')
+    expect(email.error).toBe('bad email')
+  })
+
+  it('input re-validates a server-errored field and touches nothing else', () => {
+    const { f } = make()
+    f.setServerErrors({ errors: { name: 'taken' } })
+    fire(
+      Object.assign(document.createElement('input'), { value: 'x' }),
+      f.field('name').input.onInput,
+    )
+    expect(f.field('name').error).toBeUndefined()
+    expect(f.field('email').touched).toBe(false)
+  })
+
+  it('submitted turns true only after onSubmit resolves', async () => {
+    const bad = make()
+    await bad.f.submit()
+    expect(bad.f.submitted).toBe(false)
+    const srv = make(
+      vi.fn(async () => {
+        throw new ValidationError(422, { errors: { name: 'taken' } })
+      }),
+    )
+    srv.f.field('name').input.onInput({
+      target: Object.assign(document.createElement('input'), { value: 'n' }),
+    } as unknown as Event)
+    srv.f.field('email').input.onInput({
+      target: Object.assign(document.createElement('input'), { value: 'a@b' }),
+    } as unknown as Event)
+    await srv.f.submit()
+    expect(srv.f.submitted).toBe(false)
+    const boom = make(
+      vi.fn(async () => {
+        throw new Error('x')
+      }),
+    )
+    boom.f.field('name').input.onInput({
+      target: Object.assign(document.createElement('input'), { value: 'n' }),
+    } as unknown as Event)
+    boom.f.field('email').input.onInput({
+      target: Object.assign(document.createElement('input'), { value: 'a@b' }),
+    } as unknown as Event)
+    await expect(boom.f.submit()).rejects.toThrow('x')
+    expect(boom.f.submitted).toBe(false)
+  })
+
   it('is reactive', () => {
     const { f } = make()
     const seen: (string | undefined)[] = []

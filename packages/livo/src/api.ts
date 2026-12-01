@@ -1,3 +1,4 @@
+import type { FIELD_ERROR } from './field-error.ts'
 /**
  * livo frozen API (docs/proposals/rich-client/mvp/PLAN.md §2). Types only; workstreams implement
  * against these and may not change a signature without an Opus review.
@@ -234,6 +235,12 @@ export interface FieldInput {
   onBlur: (e?: Event) => void
   'aria-invalid': boolean
   'aria-describedby': string | undefined
+  /**
+   * The field's current error, under a symbol key so a native spread (`<input {...input} />`) emits
+   * nothing for it. `Input`, `Textarea`, `Checkbox` and `Select` read it, so a spread alone renders
+   * the error; their explicit `error` prop wins.
+   */
+  readonly [FIELD_ERROR]?: string | undefined
 }
 export interface Field<V = unknown> {
   readonly value: V
@@ -246,6 +253,7 @@ export interface Form<S extends StandardSchemaV1> {
   validate(names?: (keyof Input<S>)[]): boolean
   submit(e?: Event): Promise<void>
   readonly submitting: boolean
+  /** True once `onSubmit` has resolved; stays false after a failed validation, a 422 or a rejection. */
   readonly submitted: boolean
   readonly errors: Record<string, string>
   readonly dirty: boolean

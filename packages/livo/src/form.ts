@@ -8,6 +8,7 @@ import type {
   StandardIssue,
   StandardSchemaV1,
 } from './api.ts'
+import { FIELD_ERROR } from './field-error.ts'
 import { batch, createSignal } from './data-runtime.ts'
 import { fieldErrors, HttpError, isObj, ValidationError } from './http.ts'
 
@@ -38,7 +39,7 @@ export function form<S extends StandardSchemaV1>(opts: {
   const touch = (ns: readonly string[]) =>
     setTouched((t) => ({ ...t, ...Object.fromEntries(ns.map((n) => [n, true])) }))
 
-  function validate(only?: readonly (keyof Input<S>)[]): boolean {
+  function validate(only?: readonly (keyof Input<S>)[], quiet = false): boolean {
     const r = opts.schema['~standard'].validate(values())
     if (r instanceof Promise)
       throw new TypeError('livo form: validate() needs a synchronous schema')
@@ -46,7 +47,7 @@ export function form<S extends StandardSchemaV1>(opts: {
     const found: Dict<string> = {}
     for (const i of r.issues ?? []) found[keyOf(i)] ??= i.message
     batch(() => {
-      touch(checked)
+      if (!quiet) touch(checked)
       setErrors((prev) => {
         const next = only ? { ...prev } : {}
         for (const n of checked) delete next[n]
@@ -70,7 +71,6 @@ export function form<S extends StandardSchemaV1>(opts: {
     if (submitting()) return
     batch(() => {
       setSubmitting(true)
-      setSubmitted(true)
     })
     try {
       const r = await opts.schema['~standard'].validate(values())
@@ -86,6 +86,8 @@ export function form<S extends StandardSchemaV1>(opts: {
       setErrors({})
       try {
         await opts.onSubmit(r.value)
+        // Only a resolved onSubmit counts: a failed validation, a 422 or any rejection stays false.
+        setSubmitted(true)
       } catch (err) {
         if (err instanceof ValidationError || (err instanceof HttpError && err.status === 422))
           setServerErrors(err.body)
@@ -141,12 +143,16 @@ export function form<S extends StandardSchemaV1>(opts: {
             if (kind === 'boolean') set(t instanceof HTMLInputElement && t.checked)
             else if (kind === 'number') set(t.value === '' ? NaN : Number(t.value))
             else set(t.value)
+            // A touched or errored field re-validates as the user types, so a fix clears its error
+            // at once; a pristine one stays quiet until its first blur. `quiet` leaves touched alone.
+            if (touched()[name] === true || errors()[name] !== undefined) validate([name], true)
           },
           onBlur: () => {
             validate([name])
           },
           'aria-invalid': !!err,
           'aria-describedby': err ? `${fid}-error` : undefined,
+          [FIELD_ERROR]: err,
         }
       },
     }

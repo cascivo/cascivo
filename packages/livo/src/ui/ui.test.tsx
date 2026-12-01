@@ -5,7 +5,8 @@ import { createSignal, type JSX } from 'solid-js'
 import { render } from 'solid-js/web'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Contract, ContractPart } from '../../../css/src/contract.ts'
-import type { FieldInput } from '../api.ts'
+import type { FieldInput, StandardSchemaV1 } from '../api.ts'
+import { form } from '../form.ts'
 import {
   Alert,
   Badge,
@@ -364,6 +365,73 @@ describe('spread of form.field(x).input', () => {
     expect(el.querySelector<HTMLSelectElement>('#s')!.value).toBe('b')
     el.querySelector('#i')!.dispatchEvent(new InputEvent('input', { bubbles: true }))
     expect(onInput).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('form error from the spread alone', () => {
+  interface V {
+    a: string
+    agree: boolean
+  }
+  const schema: StandardSchemaV1<V> = {
+    '~standard': {
+      version: 1,
+      vendor: 'test',
+      validate: (v) => {
+        const o = typeof v === 'object' && v !== null ? { ...v } : {}
+        const a = Object.entries(o).find(([k]) => k === 'a')?.[1]
+        const g = Object.entries(o).find(([k]) => k === 'agree')?.[1]
+        const issues = []
+        if (a === '') issues.push({ message: 'a required', path: ['a'] })
+        if (g !== true) issues.push({ message: 'must agree', path: ['agree'] })
+        return issues.length ? { issues } : { value: Object.assign({} as V, o) }
+      },
+    },
+  }
+  const mk = () => form({ schema, initial: { a: '', agree: false }, onSubmit: async () => {} })
+  const cases: [string, string, (f: ReturnType<typeof mk>) => JSX.Element, 'a' | 'agree'][] = [
+    ['Input', 'input', (f) => <Input label="A" {...f.field('a').input} />, 'a'],
+    ['Textarea', 'textarea', (f) => <Textarea label="A" {...f.field('a').input} />, 'a'],
+    [
+      'Select',
+      'select',
+      (f) => <Select label="A" {...f.field('a').input} options={[{ value: '', label: '-' }]} />,
+      'a',
+    ],
+    ['Checkbox', 'input', (f) => <Checkbox label="A" {...f.field('agree').input} />, 'agree'],
+  ]
+  for (const [name, tag, view, key] of cases) {
+    it(`${name} renders and clears the error with no error prop`, () => {
+      const f = mk()
+      const el = mount(() => view(f))
+      const ctl = el.querySelector(tag)!
+      expect(el.querySelector('[role="alert"]')).toBeNull()
+      f.validate([key])
+      const alert = el.querySelector('[role="alert"]')!
+      expect(alert.textContent).toBe(f.field(key).error)
+      expect(ctl.getAttribute('aria-invalid')).toBe('true')
+      expect(ctl.getAttribute('aria-describedby')).toContain(alert.id)
+      expect(ctl.hasAttribute('error')).toBe(false)
+      f.reset()
+      expect(el.querySelector('[role="alert"]')).toBeNull()
+      expect(ctl.hasAttribute('aria-invalid')).toBe(false)
+    })
+  }
+
+  it('an explicit error prop wins over the spread', () => {
+    const f = mk()
+    f.validate(['a'])
+    const el = mount(() => <Input label="A" {...f.field('a').input} error="mine" />)
+    expect(el.querySelector('[role="alert"]')!.textContent).toBe('mine')
+  })
+
+  it('a native input spread stays free of the error carrier', () => {
+    const f = mk()
+    f.validate(['a'])
+    const el = mount(() => <input {...f.field('a').input} />)
+    expect([...el.querySelector('input')!.getAttributeNames()].sort()).toEqual(
+      ['aria-describedby', 'aria-invalid', 'id', 'name'].sort(),
+    )
   })
 })
 

@@ -1,3 +1,4 @@
+import { FIELD_ERROR } from '../field-error.ts'
 import { c } from './classes.ts'
 import type { JSX } from '../jsx.d.ts'
 import { Show } from '../runtime.ts'
@@ -7,6 +8,8 @@ import { describedBy, type Ev, type Html, invalid } from './internal.ts'
 export interface InputProps extends Omit<Html<'input'>, 'size' | 'onInput'> {
   label?: JSX.Element
   error?: string | undefined
+  /** Spread-carried error (`form.field(x).input`); the `error` prop wins. */
+  [FIELD_ERROR]?: string | undefined
   description?: JSX.Element
   size?: 'sm' | 'md' | 'lg'
   onInput?: (e: Ev<HTMLInputElement, InputEvent>) => void
@@ -26,9 +29,10 @@ export function Input(props: InputProps): JSX.Element {
     'aria-describedby',
   ])
   const uid = createUniqueId()
+  const err = () => l.error ?? props[FIELD_ERROR]
   const id = () => l.id ?? rest.name ?? uid
   return (
-    <div class={c.input.wrapper} data-state={l.error ? 'error' : 'idle'} data-size={l.size ?? 'md'}>
+    <div class={c.input.wrapper} data-state={err() ? 'error' : 'idle'} data-size={l.size ?? 'md'}>
       <Show when={l.label}>
         <label class={c.input.label} for={id()}>
           {l.label}
@@ -38,19 +42,19 @@ export function Input(props: InputProps): JSX.Element {
         {...rest}
         id={id()}
         class={c.input.input}
-        aria-invalid={invalid(l['aria-invalid'], l.error)}
-        aria-describedby={describedBy(l['aria-describedby'], id(), l.error, l.description)}
+        aria-invalid={invalid(l['aria-invalid'], err())}
+        aria-describedby={describedBy(l['aria-describedby'], id(), err(), l.description)}
         onInput={(e) => {
           l.onInput?.(e)
           l.onValueChange?.(e.currentTarget.value)
         }}
       />
-      <Show when={l.error}>
+      <Show when={err()}>
         <span class={c.input.error} id={`${id()}-error`} role="alert">
-          {l.error}
+          {err()}
         </span>
       </Show>
-      <Show when={!l.error && l.description}>
+      <Show when={!err() && l.description}>
         <span class={c.input.hint} id={`${id()}-hint`}>
           {l.description}
         </span>

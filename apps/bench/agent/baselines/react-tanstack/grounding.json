@@ -3,14 +3,14 @@
   "equalGrounding": "Context7 plus TanStack llms.txt, the same context budget as the livo arm (PROPOSAL \u00a75, PLAN \u00a75)",
   "estimator": "chars/4",
   "tolerance": 0.1,
-  "contextBudgetTokens": 1950,
+  "contextBudgetTokens": 1889,
   "livoSide": {
     "agentsMd": "apps/bench/agent/baselines/livo/starter/AGENTS.md",
     "tools": "none: no livo MCP server in the MVP (PLAN \u00a75)",
-    "agentsMdTokens": 1950,
+    "agentsMdTokens": 1889,
     "toolTokens": 0,
     "toolCount": 0,
-    "total": 1950
+    "total": 1889
   },
   "baselineSide": {
     "agentsMdTokens": 1631,

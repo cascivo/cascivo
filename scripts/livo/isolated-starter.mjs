@@ -24,8 +24,11 @@ function step(name, cmd, args, cwd) {
   process.stdout.write(`ok  ${name}\n`)
 }
 
-/** Runs the whole path; resolves to the temp dir (removed unless `keep`). */
-export function isolatedStarter({ keep = false, starter = STARTER } = {}) {
+/**
+ * Runs the whole path. `inspect(distDir)` runs after the build, before the temp dir is removed
+ * (unless `keep`), and its result is returned.
+ */
+export function isolatedStarter({ keep = false, starter = STARTER, inspect } = {}) {
   const work = mkdtempSync(join(tmpdir(), 'livo-isolated-'))
   try {
     const app = join(work, 'app')
@@ -44,6 +47,7 @@ export function isolatedStarter({ keep = false, starter = STARTER } = {}) {
     symlinkSync(join(deps, 'node_modules'), join(app, 'node_modules'), 'dir')
     step('vite build', join(deps, 'node_modules/.bin/vite'), ['build'], app)
     step('tsc --noEmit', join(deps, 'node_modules/.bin/tsc'), ['--noEmit'], app)
+    return inspect?.(join(app, 'dist'))
   } finally {
     if (!keep) rmSync(work, { recursive: true, force: true })
   }

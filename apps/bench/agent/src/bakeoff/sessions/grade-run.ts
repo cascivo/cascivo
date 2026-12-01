@@ -233,8 +233,17 @@ const minimalEnv = (home: string, port?: number): SpawnEnv => ({
  * livo starter may depend on workspace packages that `npm install` cannot resolve outside the
  * monorepo; if so, install with pnpm from the repo root instead.
  */
+export interface ScorerOptions {
+  /**
+   * Names of grader env vars (e.g. `HTTPS_PROXY`, `NODE_EXTRA_CA_CERTS`) passed to `npm install`
+   * only, for a sandbox whose registry access needs a proxy. Install runs with
+   * `--ignore-scripts`, so no builder code sees them; the build, server and EVAL never do.
+   */
+  installEnv?: readonly string[]
+}
+
 export const makeScorer =
-  (io: ScorerIO): Scorer =>
+  (io: ScorerIO, opts: ScorerOptions = {}): Scorer =>
   async (ctx) => {
     const work = mkdtempSync(join(tmpdir(), 'grade-score-'))
     try {
@@ -283,7 +292,7 @@ export const makeScorer =
         ['install', '--ignore-scripts', '--no-audit', '--no-fund'],
         deps,
         300_000,
-        minimalEnv(home),
+        { ...pick(opts.installEnv ?? []), ...minimalEnv(home) },
       )
       if (inst.code !== 0) return 'fail-build'
       try {
@@ -308,6 +317,15 @@ export const makeScorer =
     }
   }
 
+const pick = (names: readonly string[]): SpawnEnv =>
+  Object.fromEntries(
+    names.flatMap((n) => {
+      const v = process.env[n]
+      return v === undefined ? [] : [[n, v]]
+    }),
+  )
+
 export const realScorer: Scorer = makeScorer(realIO)
+export const scorerWith = (opts: ScorerOptions): Scorer => makeScorer(realIO, opts)
 
 export const defaultRepo = (): string => resolve(import.meta.dirname, '../../../../..')

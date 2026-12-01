@@ -1,3 +1,4 @@
+import { FIELD_ERROR } from '../field-error.ts'
 import { c } from './classes.ts'
 import type { JSX } from '../jsx.d.ts'
 import { Show } from '../runtime.ts'
@@ -10,6 +11,8 @@ export interface CheckboxProps extends Omit<
 > {
   label?: JSX.Element
   error?: string | undefined
+  /** Spread-carried error (`form.field(x).input`); the `error` prop wins. */
+  [FIELD_ERROR]?: string | undefined
   description?: JSX.Element
   onInput?: (e: Ev<HTMLInputElement>) => void
   onValueChange?: (checked: boolean) => void
@@ -28,6 +31,7 @@ export function Checkbox(props: CheckboxProps): JSX.Element {
     'aria-describedby',
   ])
   const uid = createUniqueId()
+  const err = () => l.error ?? props[FIELD_ERROR]
   const id = () => l.id ?? rest.name ?? uid
   // Uncontrolled use still needs `data-state` to follow the box; a `checked` prop wins.
   const [local, setLocal] = createSignal(false)
@@ -47,8 +51,8 @@ export function Checkbox(props: CheckboxProps): JSX.Element {
           id={id()}
           class={c.checkbox.input}
           checked={checked()}
-          aria-invalid={invalid(l['aria-invalid'], l.error)}
-          aria-describedby={describedBy(l['aria-describedby'], id(), l.error, l.description)}
+          aria-invalid={invalid(l['aria-invalid'], err())}
+          aria-describedby={describedBy(l['aria-describedby'], id(), err(), l.description)}
           onChange={(e) => {
             const next = e.currentTarget.checked
             // Controlled: the parent owns the value, so undo a toggle it did not accept.
@@ -62,12 +66,12 @@ export function Checkbox(props: CheckboxProps): JSX.Element {
           <span class={c.checkbox.label}>{l.label}</span>
         </Show>
       </label>
-      <Show when={l.error}>
+      <Show when={err()}>
         <p class={c.field.error} id={`${id()}-error`} role="alert">
-          {l.error}
+          {err()}
         </p>
       </Show>
-      <Show when={!l.error && l.description}>
+      <Show when={!err() && l.description}>
         <p class={c.field.description} id={`${id()}-hint`}>
           {l.description}
         </p>

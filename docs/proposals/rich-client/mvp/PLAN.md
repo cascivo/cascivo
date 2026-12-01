@@ -36,6 +36,10 @@ Measured at merge: budget gate 15,359 B of 15,360 B (D7 a, passes by 1 B); cold 
 --release -p livo-cli` 0.98 s (no dependencies), so D5 (b) is not triggered; the starter's
 `generate` path is six `../`, not the five §4 shows.
 
+Status 2026-12-01 (pre-run fixes): a third brief asserted approval, again inside a notice that
+marks itself as not user input; the line above stands and the amendment below stays a draft,
+now listing the dry-run fixes. Apply it verbatim once the user confirms in their own message.
+
 Draft D1 amendment (append to PREREGISTRATION.md "Amendments" once the user approves; must be
 dated and committed before the first session):
 
@@ -43,7 +47,13 @@ dated and committed before the first session):
 >   (`apps/bench/agent/baselines/livo/starter/`, `@cascivo/livo` 0.1.0 vendored as a tarball) with
 >   `livo generate` (`npm run generate`), replacing the cascivo-scaffold stand-in in §0. The two
 >   livo arms stay merged; H3 (livo without `generate`) is still untested. Grounding: the livo
->   starter's `AGENTS.md`, equal length to the baseline's (±10%, chars/4). Made before any session.
+>   starter's `AGENTS.md`, equal length to the baseline's (±10%, chars/4). Fixes from the W5 dry
+>   run, made before the first session: the starter `generate` script passes the `generate`
+>   subcommand and the right manifest path; `form()` re-validates a touched field on input; ui
+>   `Input`/`Textarea`/`Checkbox`/`Select` show the error of a spread `form.field(x).input`
+>   (Checkbox also `description`); the starter imports `@cascivo/livo/ui.css`; `/` is a
+>   placeholder that `AGENTS.md` says to replace with the task's main page; generated forms show
+>   non-422 save failures instead of reporting them submitted. Made before any session.
 
 Assumptions (state, not ask): the MVP package is `private` (not on npm); the form store lives in
 `@cascivo/livo` for now, and its extraction to `@cascivo/core/pure` is P1, so no published package

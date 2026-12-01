@@ -1,3 +1,4 @@
+import { FIELD_ERROR } from '../field-error.ts'
 import { c } from './classes.ts'
 import type { JSX } from '../jsx.d.ts'
 import { For, Show } from '../runtime.ts'
@@ -13,6 +14,8 @@ export interface SelectOption {
 export interface SelectProps extends Omit<Html<'select'>, 'size' | 'onInput' | 'value'> {
   label?: JSX.Element
   error?: string | undefined
+  /** Spread-carried error (`form.field(x).input`); the `error` prop wins. */
+  [FIELD_ERROR]?: string | undefined
   description?: JSX.Element
   size?: 'sm' | 'md' | 'lg'
   options?: readonly SelectOption[]
@@ -39,6 +42,7 @@ export function Select(props: SelectProps): JSX.Element {
     'aria-describedby',
   ])
   const uid = createUniqueId()
+  const err = () => l.error ?? props[FIELD_ERROR]
   const id = () => l.id ?? rest.name ?? uid
   let el: HTMLSelectElement | undefined
   // `value` as an attribute runs before the options exist; set it once they are in the DOM.
@@ -49,11 +53,7 @@ export function Select(props: SelectProps): JSX.Element {
     if (el && l.value !== undefined) el.value = String(l.value)
   })
   return (
-    <div
-      class={c.select.wrapper}
-      data-state={l.error ? 'error' : 'idle'}
-      data-size={l.size ?? 'md'}
-    >
+    <div class={c.select.wrapper} data-state={err() ? 'error' : 'idle'} data-size={l.size ?? 'md'}>
       <Show when={l.label}>
         <label class={c.select.label} for={id()}>
           {l.label}
@@ -65,8 +65,8 @@ export function Select(props: SelectProps): JSX.Element {
           ref={(e) => (el = e)}
           id={id()}
           class={c.select.select}
-          aria-invalid={invalid(l['aria-invalid'], l.error)}
-          aria-describedby={describedBy(l['aria-describedby'], id(), l.error, l.description)}
+          aria-invalid={invalid(l['aria-invalid'], err())}
+          aria-describedby={describedBy(l['aria-describedby'], id(), err(), l.description)}
           onInput={(e) => {
             l.onInput?.(e)
             l.onValueChange?.(e.currentTarget.value)
@@ -84,12 +84,12 @@ export function Select(props: SelectProps): JSX.Element {
         </select>
         <span class={c.select.chevron} aria-hidden="true" />
       </div>
-      <Show when={l.error}>
+      <Show when={err()}>
         <span class={c.select.error} id={`${id()}-error`} role="alert">
-          {l.error}
+          {err()}
         </span>
       </Show>
-      <Show when={!l.error && l.description}>
+      <Show when={!err() && l.description}>
         <span class={c.select.hint} id={`${id()}-hint`}>
           {l.description}
         </span>

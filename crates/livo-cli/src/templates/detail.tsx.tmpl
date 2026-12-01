@@ -17,9 +17,6 @@ export function __S__Detail(props: { params: { id: string } }) {
       <Show when={record.status === 'error'}>
         <p role="alert">__S__ not found</p>
       </Show>
-      <Show when={save.error}>
-        <p role="alert">Could not save __sl__</p>
-      </Show>
       <Show when={record.data}>
         {(row) => (
           <__S__Form

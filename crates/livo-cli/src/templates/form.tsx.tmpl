@@ -1,4 +1,4 @@
-import { Link, Show, ValidationError, mutation, navigate } from '@cascivo/livo'
+import { HttpError, Link, Show, mutation, navigate, signal } from '@cascivo/livo'
 import { form } from '@cascivo/livo/form'
 import { create__S__, list__P__ } from './api'
 import { __s__InputSchema, type __S__Input } from './schema'
@@ -12,19 +12,27 @@ export function __S__Form(props: {
   onSubmit: (value: __S__Input) => Promise<void>
   submitLabel?: string
 }) {
+  // A non-422 failure (network, 5xx) is shown here, in one place for New and Edit.
+  const failed = signal(false)
   const f = form({
     schema: __s__InputSchema,
     initial: props.initial ?? EMPTY,
-    // A 422 is rethrown: the form store maps a ValidationError to the fields (setServerErrors).
-    // Any other failure is shown by the page (role="alert") and must not go unhandled here.
-    onSubmit: (value) =>
-      props.onSubmit(value).catch((err: unknown) => {
-        if (err instanceof ValidationError) throw err
-      }),
+    // A 422 is rethrown: the form store maps it to the fields (setServerErrors). Any other
+    // failure is caught here, so `submit` never rejects unhandled.
+    onSubmit: (value) => {
+      failed.value = false
+      return props.onSubmit(value).catch((err: unknown) => {
+        if (err instanceof HttpError && err.status === 422) throw err
+        failed.value = true
+      })
+    },
   })
 __DECLS__
   return (
     <form onSubmit={(e) => void f.submit(e)} noValidate>
+      <Show when={failed.value}>
+        <p role="alert">Could not save __sl__</p>
+      </Show>
 __FIELDS__
       <button type="submit" class="cv-button-button" disabled={f.submitting}>
         {props.submitLabel ?? 'Save'}
@@ -41,9 +49,6 @@ export function __S__New() {
       <p>
         <Link to="/__r__">Back to __pl__</Link>
       </p>
-      <Show when={create.error}>
-        <p role="alert">Could not save __sl__</p>
-      </Show>
       <__S__Form
         onSubmit={async (value) => {
           await create.run(value)

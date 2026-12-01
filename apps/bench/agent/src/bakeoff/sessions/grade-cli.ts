@@ -10,6 +10,7 @@ import {
   gradeBranches,
   realGit,
   realScorer,
+  scorerWith,
   type GradeDeps,
 } from './grade-run.ts'
 
@@ -43,13 +44,18 @@ export async function main(
         costs: { type: 'string' },
         out: { type: 'string', default: 'session-grade' },
         repo: { type: 'string' },
+        'install-env': { type: 'string' },
       },
     })
     if (values.branches === undefined || values.costs === undefined)
       throw new Error(
-        'usage: grade-cli --branches <file|a,b> --costs costs.json [--out dir] [--repo path]',
+        'usage: grade-cli --branches <file|a,b> --costs costs.json [--out dir] [--repo path] [--install-env A,B]',
       )
     const branches = readBranches(values.branches)
+    const installEnv = (values['install-env'] ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => s !== '')
     const costsRaw: unknown = JSON.parse(readFileSync(values.costs, 'utf8'))
     const costs = parseCosts(costsRaw)
     // Fail on missing costs before spending minutes building apps.
@@ -60,7 +66,7 @@ export async function main(
       )
     const full: GradeDeps = {
       git: deps.git ?? realGit,
-      scorer: deps.scorer ?? realScorer,
+      scorer: deps.scorer ?? (installEnv.length > 0 ? scorerWith({ installEnv }) : realScorer),
       repo: resolve(values.repo ?? deps.repo ?? defaultRepo()),
       ...(deps.base === undefined ? {} : { base: deps.base }),
     }
