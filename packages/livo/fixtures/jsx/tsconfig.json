@@ -1,0 +1,13 @@
+{
+  "extends": "../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "preserve",
+    "jsxImportSource": "@cascivo/livo",
+    "allowImportingTsExtensions": true,
+    "types": [],
+    // Starter tsconfigs need this too: without it `import 'react'` (side-effect form) is silently allowed.
+    "noUncheckedSideEffectImports": true,
+    "noEmit": true
+  },
+  "files": ["ok.tsx"]
+}

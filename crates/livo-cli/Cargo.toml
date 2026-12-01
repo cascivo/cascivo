@@ -1,0 +1,13 @@
+[package]
+name = "livo-cli"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+description = "livo command line (stub): generate and scaffold livo apps"
+license = "MIT"
+repository = "https://github.com/cascivo/cascivo"
+publish = false
+
+[[bin]]
+name = "livo"
+path = "src/main.rs"

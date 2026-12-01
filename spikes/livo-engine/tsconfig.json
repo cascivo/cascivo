@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "preserve",
+    "jsxImportSource": "solid-js",
+    "allowImportingTsExtensions": true,
+    "types": ["node"],
+    // Apps import `livo`; the type check binds it to Engine A's facade (Engine B mirrors it).
+    "paths": { "livo": ["./src/a/livo.ts"], "livo/web": ["./src/a/web.ts"] }
+  },
+  "include": ["src", "bench", "vite.config.ts"]
+}

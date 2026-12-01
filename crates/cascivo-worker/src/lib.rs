@@ -16,13 +16,16 @@
 //! Handlers that await a binding (D1, R2, KV) hold `!Send` JS futures; axum wants `Send`
 //! handler futures, so mark them `#[worker::send]` (Workers is single-threaded).
 //!
-//! Features (all default): `kv` ([`KvStore`]), `d1` ([`D1`]), `r2` ([`R2`], [`Upload`]).
+//! Features (all default): `kv` ([`KvStore`]), `d1` ([`D1`]), `r2` ([`R2`], [`Upload`]),
+//! `room` ([`room`]: a resource room Durable Object with D1 and WebSocket patches).
 
 mod extract;
 #[cfg(feature = "kv")]
 mod kv;
 #[cfg(feature = "r2")]
 mod r2;
+#[cfg(feature = "room")]
+pub mod room;
 mod serve;
 
 #[cfg(feature = "d1")]

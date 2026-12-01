@@ -1,0 +1,1236 @@
+{
+  "description": "Attempts per cell (task x model x arm) for 80% power of the REAL P0 gate rule, by seeded Monte Carlo (src/bakeoff/stats.ts simulatePower): per livo arm a pooled cost test over model x task strata, pooled non-inferiority (model-stratified and joint task bootstrap) and per-model sign consistency; both arms must pass. attemptsPerCell is capped at maxPerCell; reached:false means the cap was not enough. typeI: the share of simulations that pass the gate although livo is truly worse by exactly the margin.",
+  "assumptions": {
+    "models": 3,
+    "treatmentArms": 2,
+    "targetPower": 0.8,
+    "taskSd": 0.15,
+    "armTaskSd": 0.1,
+    "taskCostSd": 0.3,
+    "armTaskCostSd": 0.1,
+    "searchSims": 200,
+    "searchBootIters": 100,
+    "confirmSims": 1000,
+    "confirmBootIters": 1000,
+    "seed": 20260101,
+    "threshold": 0.15,
+    "alpha": 0.05,
+    "maxPerCell": 40
+  },
+  "grids": [
+    {
+      "passB": [
+        0.6,
+        0.7,
+        0.8
+      ],
+      "margin": [
+        0.1,
+        0.15
+      ],
+      "costCv": [
+        0.4,
+        0.8
+      ],
+      "trueSaving": [
+        0.25,
+        0.3
+      ],
+      "tasks": [
+        6,
+        12
+      ]
+    },
+    {
+      "passB": [
+        0.7
+      ],
+      "margin": [
+        0.1,
+        0.15
+      ],
+      "costCv": [
+        0.4
+      ],
+      "trueSaving": [
+        0.3
+      ],
+      "passTDelta": [
+        -0.03
+      ],
+      "tasks": [
+        6,
+        12
+      ]
+    }
+  ],
+  "rows": [
+    {
+      "passB": 0.6,
+      "passT": 0.6,
+      "margin": 0.1,
+      "costCv": 0.4,
+      "trueSaving": 0.25,
+      "tasks": 6,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 720,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.47,
+        "both": 0.28,
+        "se": 0.014198591479439079
+      }
+    },
+    {
+      "passB": 0.6,
+      "passT": 0.6,
+      "margin": 0.1,
+      "costCv": 0.4,
+      "trueSaving": 0.25,
+      "tasks": 12,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 1440,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.753,
+        "both": 0.559,
+        "se": 0.015700923539715746
+      }
+    },
+    {
+      "passB": 0.6,
+      "passT": 0.6,
+      "margin": 0.1,
+      "costCv": 0.4,
+      "trueSaving": 0.3,
+      "tasks": 6,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 720,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.47,
+        "both": 0.412,
+        "se": 0.015564575162849772
+      }
+    },
+    {
+      "passB": 0.6,
+      "passT": 0.6,
+      "margin": 0.1,
+      "costCv": 0.4,
+      "trueSaving": 0.3,
+      "tasks": 12,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 1440,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.769,
+        "both": 0.708,
+        "se": 0.014378317008607092
+      }
+    },
+    {
+      "passB": 0.6,
+      "passT": 0.6,
+      "margin": 0.1,
+      "costCv": 0.8,
+      "trueSaving": 0.25,
+      "tasks": 6,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 720,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.502,
+        "both": 0.143,
+        "se": 0.011070275515993266
+      }
+    },
+    {
+      "passB": 0.6,
+      "passT": 0.6,
+      "margin": 0.1,
+      "costCv": 0.8,
+      "trueSaving": 0.25,
+      "tasks": 12,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 1440,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.773,
+        "both": 0.37,
+        "se": 0.015267612779999367
+      }
+    },
+    {
+      "passB": 0.6,
+      "passT": 0.6,
+      "margin": 0.1,
+      "costCv": 0.8,
+      "trueSaving": 0.3,
+      "tasks": 6,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 720,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.488,
+        "both": 0.316,
+        "se": 0.014701836619960105
+      }
+    },
+    {
+      "passB": 0.6,
+      "passT": 0.6,
+      "margin": 0.1,
+      "costCv": 0.8,
+      "trueSaving": 0.3,
+      "tasks": 12,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 1440,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.781,
+        "both": 0.654,
+        "se": 0.015042739112276061
+      }
+    },
+    {
+      "passB": 0.6,
+      "passT": 0.6,
+      "margin": 0.15,
+      "costCv": 0.4,
+      "trueSaving": 0.25,
+      "tasks": 6,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 720,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.837,
+        "both": 0.385,
+        "se": 0.015387494922826133
+      }
+    },
+    {
+      "passB": 0.6,
+      "passT": 0.6,
+      "margin": 0.15,
+      "costCv": 0.4,
+      "trueSaving": 0.25,
+      "tasks": 12,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 1440,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.986,
+        "both": 0.578,
+        "se": 0.015617810345883958
+      }
+    },
+    {
+      "passB": 0.6,
+      "passT": 0.6,
+      "margin": 0.15,
+      "costCv": 0.4,
+      "trueSaving": 0.3,
+      "tasks": 6,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 720,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.835,
+        "both": 0.664,
+        "se": 0.014936666294725875
+      }
+    },
+    {
+      "passB": 0.6,
+      "passT": 0.6,
+      "margin": 0.15,
+      "costCv": 0.4,
+      "trueSaving": 0.3,
+      "tasks": 12,
+      "attemptsPerCell": 37,
+      "attemptsPerArm": 1332,
+      "reached": true,
+      "power": {
+        "nonInferiority": 0.983,
+        "both": 0.815,
+        "se": 0.012279047194306243
+      }
+    },
+    {
+      "passB": 0.6,
+      "passT": 0.6,
+      "margin": 0.15,
+      "costCv": 0.8,
+      "trueSaving": 0.25,
+      "tasks": 6,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 720,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.844,
+        "both": 0.167,
+        "se": 0.01179453263168999
+      }
+    },
+    {
+      "passB": 0.6,
+      "passT": 0.6,
+      "margin": 0.15,
+      "costCv": 0.8,
+      "trueSaving": 0.25,
+      "tasks": 12,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 1440,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.983,
+        "both": 0.379,
+        "se": 0.015341414537127925
+      }
+    },
+    {
+      "passB": 0.6,
+      "passT": 0.6,
+      "margin": 0.15,
+      "costCv": 0.8,
+      "trueSaving": 0.3,
+      "tasks": 6,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 720,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.829,
+        "both": 0.462,
+        "se": 0.01576565888252058
+      }
+    },
+    {
+      "passB": 0.6,
+      "passT": 0.6,
+      "margin": 0.15,
+      "costCv": 0.8,
+      "trueSaving": 0.3,
+      "tasks": 12,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 1440,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.977,
+        "both": 0.762,
+        "se": 0.01346684818359515
+      }
+    },
+    {
+      "passB": 0.7,
+      "passT": 0.7,
+      "margin": 0.1,
+      "costCv": 0.4,
+      "trueSaving": 0.25,
+      "tasks": 6,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 720,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.426,
+        "both": 0.3,
+        "se": 0.014491376746189439
+      }
+    },
+    {
+      "passB": 0.7,
+      "passT": 0.7,
+      "margin": 0.1,
+      "costCv": 0.4,
+      "trueSaving": 0.25,
+      "tasks": 12,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 1440,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.609,
+        "both": 0.512,
+        "se": 0.01580683396509244
+      }
+    },
+    {
+      "passB": 0.7,
+      "passT": 0.7,
+      "margin": 0.1,
+      "costCv": 0.4,
+      "trueSaving": 0.3,
+      "tasks": 6,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 720,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.41,
+        "both": 0.388,
+        "se": 0.015409607392792329
+      }
+    },
+    {
+      "passB": 0.7,
+      "passT": 0.7,
+      "margin": 0.1,
+      "costCv": 0.4,
+      "trueSaving": 0.3,
+      "tasks": 12,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 1440,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.605,
+        "both": 0.59,
+        "se": 0.01555313473226539
+      }
+    },
+    {
+      "passB": 0.7,
+      "passT": 0.7,
+      "margin": 0.1,
+      "costCv": 0.8,
+      "trueSaving": 0.25,
+      "tasks": 6,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 720,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.369,
+        "both": 0.128,
+        "se": 0.010564847372300274
+      }
+    },
+    {
+      "passB": 0.7,
+      "passT": 0.7,
+      "margin": 0.1,
+      "costCv": 0.8,
+      "trueSaving": 0.25,
+      "tasks": 12,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 1440,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.609,
+        "both": 0.327,
+        "se": 0.014834790190629594
+      }
+    },
+    {
+      "passB": 0.7,
+      "passT": 0.7,
+      "margin": 0.1,
+      "costCv": 0.8,
+      "trueSaving": 0.3,
+      "tasks": 6,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 720,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.409,
+        "both": 0.3,
+        "se": 0.014491376746189439
+      }
+    },
+    {
+      "passB": 0.7,
+      "passT": 0.7,
+      "margin": 0.1,
+      "costCv": 0.8,
+      "trueSaving": 0.3,
+      "tasks": 12,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 1440,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.604,
+        "both": 0.563,
+        "se": 0.01568537535413163
+      }
+    },
+    {
+      "passB": 0.7,
+      "passT": 0.7,
+      "margin": 0.15,
+      "costCv": 0.4,
+      "trueSaving": 0.25,
+      "tasks": 6,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 720,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.746,
+        "both": 0.383,
+        "se": 0.015372410351015223
+      }
+    },
+    {
+      "passB": 0.7,
+      "passT": 0.7,
+      "margin": 0.15,
+      "costCv": 0.4,
+      "trueSaving": 0.25,
+      "tasks": 12,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 1440,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.896,
+        "both": 0.607,
+        "se": 0.015445096309184997
+      }
+    },
+    {
+      "passB": 0.7,
+      "passT": 0.7,
+      "margin": 0.15,
+      "costCv": 0.4,
+      "trueSaving": 0.3,
+      "tasks": 6,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 720,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.738,
+        "both": 0.629,
+        "se": 0.015276092432294327
+      }
+    },
+    {
+      "passB": 0.7,
+      "passT": 0.7,
+      "margin": 0.15,
+      "costCv": 0.4,
+      "trueSaving": 0.3,
+      "tasks": 12,
+      "attemptsPerCell": 36,
+      "attemptsPerArm": 1296,
+      "reached": true,
+      "power": {
+        "nonInferiority": 0.894,
+        "both": 0.822,
+        "se": 0.012096115078817663
+      }
+    },
+    {
+      "passB": 0.7,
+      "passT": 0.7,
+      "margin": 0.15,
+      "costCv": 0.8,
+      "trueSaving": 0.25,
+      "tasks": 6,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 720,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.73,
+        "both": 0.167,
+        "se": 0.01179453263168999
+      }
+    },
+    {
+      "passB": 0.7,
+      "passT": 0.7,
+      "margin": 0.15,
+      "costCv": 0.8,
+      "trueSaving": 0.25,
+      "tasks": 12,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 1440,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.894,
+        "both": 0.453,
+        "se": 0.015741378592740853
+      }
+    },
+    {
+      "passB": 0.7,
+      "passT": 0.7,
+      "margin": 0.15,
+      "costCv": 0.8,
+      "trueSaving": 0.3,
+      "tasks": 6,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 720,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.708,
+        "both": 0.5,
+        "se": 0.015811388300841896
+      }
+    },
+    {
+      "passB": 0.7,
+      "passT": 0.7,
+      "margin": 0.15,
+      "costCv": 0.8,
+      "trueSaving": 0.3,
+      "tasks": 12,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 1440,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.892,
+        "both": 0.777,
+        "se": 0.013163244280951409
+      }
+    },
+    {
+      "passB": 0.8,
+      "passT": 0.8,
+      "margin": 0.1,
+      "costCv": 0.4,
+      "trueSaving": 0.25,
+      "tasks": 6,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 720,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.222,
+        "both": 0.163,
+        "se": 0.011680368144883106
+      }
+    },
+    {
+      "passB": 0.8,
+      "passT": 0.8,
+      "margin": 0.1,
+      "costCv": 0.4,
+      "trueSaving": 0.25,
+      "tasks": 12,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 1440,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.24,
+        "both": 0.21,
+        "se": 0.01288021738946979
+      }
+    },
+    {
+      "passB": 0.8,
+      "passT": 0.8,
+      "margin": 0.1,
+      "costCv": 0.4,
+      "trueSaving": 0.3,
+      "tasks": 6,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 720,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.225,
+        "both": 0.219,
+        "se": 0.013078187947877183
+      }
+    },
+    {
+      "passB": 0.8,
+      "passT": 0.8,
+      "margin": 0.1,
+      "costCv": 0.4,
+      "trueSaving": 0.3,
+      "tasks": 12,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 1440,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.24,
+        "both": 0.236,
+        "se": 0.013427732496590778
+      }
+    },
+    {
+      "passB": 0.8,
+      "passT": 0.8,
+      "margin": 0.1,
+      "costCv": 0.8,
+      "trueSaving": 0.25,
+      "tasks": 6,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 720,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.229,
+        "both": 0.075,
+        "se": 0.008329165624478841
+      }
+    },
+    {
+      "passB": 0.8,
+      "passT": 0.8,
+      "margin": 0.1,
+      "costCv": 0.8,
+      "trueSaving": 0.25,
+      "tasks": 12,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 1440,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.222,
+        "both": 0.129,
+        "se": 0.010599952830083727
+      }
+    },
+    {
+      "passB": 0.8,
+      "passT": 0.8,
+      "margin": 0.1,
+      "costCv": 0.8,
+      "trueSaving": 0.3,
+      "tasks": 6,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 720,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.244,
+        "both": 0.2,
+        "se": 0.01264911064067352
+      }
+    },
+    {
+      "passB": 0.8,
+      "passT": 0.8,
+      "margin": 0.1,
+      "costCv": 0.8,
+      "trueSaving": 0.3,
+      "tasks": 12,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 1440,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.24,
+        "both": 0.226,
+        "se": 0.013225883713385657
+      }
+    },
+    {
+      "passB": 0.8,
+      "passT": 0.8,
+      "margin": 0.15,
+      "costCv": 0.4,
+      "trueSaving": 0.25,
+      "tasks": 6,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 720,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.448,
+        "both": 0.261,
+        "se": 0.013888088421377507
+      }
+    },
+    {
+      "passB": 0.8,
+      "passT": 0.8,
+      "margin": 0.15,
+      "costCv": 0.4,
+      "trueSaving": 0.25,
+      "tasks": 12,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 1440,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.485,
+        "both": 0.351,
+        "se": 0.015093011627902497
+      }
+    },
+    {
+      "passB": 0.8,
+      "passT": 0.8,
+      "margin": 0.15,
+      "costCv": 0.4,
+      "trueSaving": 0.3,
+      "tasks": 6,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 720,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.438,
+        "both": 0.415,
+        "se": 0.015581238718407466
+      }
+    },
+    {
+      "passB": 0.8,
+      "passT": 0.8,
+      "margin": 0.15,
+      "costCv": 0.4,
+      "trueSaving": 0.3,
+      "tasks": 12,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 1440,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.455,
+        "both": 0.437,
+        "se": 0.01568537535413163
+      }
+    },
+    {
+      "passB": 0.8,
+      "passT": 0.8,
+      "margin": 0.15,
+      "costCv": 0.8,
+      "trueSaving": 0.25,
+      "tasks": 6,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 720,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.444,
+        "both": 0.142,
+        "se": 0.011037934589405754
+      }
+    },
+    {
+      "passB": 0.8,
+      "passT": 0.8,
+      "margin": 0.15,
+      "costCv": 0.8,
+      "trueSaving": 0.25,
+      "tasks": 12,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 1440,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.449,
+        "both": 0.224,
+        "se": 0.013184233007649706
+      }
+    },
+    {
+      "passB": 0.8,
+      "passT": 0.8,
+      "margin": 0.15,
+      "costCv": 0.8,
+      "trueSaving": 0.3,
+      "tasks": 6,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 720,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.437,
+        "both": 0.334,
+        "se": 0.014914556647785411
+      }
+    },
+    {
+      "passB": 0.8,
+      "passT": 0.8,
+      "margin": 0.15,
+      "costCv": 0.8,
+      "trueSaving": 0.3,
+      "tasks": 12,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 1440,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.435,
+        "both": 0.393,
+        "se": 0.015445096309184997
+      }
+    },
+    {
+      "passB": 0.7,
+      "passT": 0.67,
+      "margin": 0.1,
+      "costCv": 0.4,
+      "trueSaving": 0.3,
+      "tasks": 6,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 720,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.215,
+        "both": 0.187,
+        "se": 0.012330085157856777
+      }
+    },
+    {
+      "passB": 0.7,
+      "passT": 0.67,
+      "margin": 0.1,
+      "costCv": 0.4,
+      "trueSaving": 0.3,
+      "tasks": 12,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 1440,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.321,
+        "both": 0.303,
+        "se": 0.014532412050310162
+      }
+    },
+    {
+      "passB": 0.7,
+      "passT": 0.67,
+      "margin": 0.15,
+      "costCv": 0.4,
+      "trueSaving": 0.3,
+      "tasks": 6,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 720,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.551,
+        "both": 0.442,
+        "se": 0.01570464899321217
+      }
+    },
+    {
+      "passB": 0.7,
+      "passT": 0.67,
+      "margin": 0.15,
+      "costCv": 0.4,
+      "trueSaving": 0.3,
+      "tasks": 12,
+      "attemptsPerCell": 40,
+      "attemptsPerArm": 1440,
+      "reached": false,
+      "power": {
+        "nonInferiority": 0.768,
+        "both": 0.667,
+        "se": 0.01490338887635963
+      }
+    }
+  ],
+  "typeI": [
+    {
+      "passB": 0.7,
+      "passT": 0.6,
+      "margin": 0.1,
+      "costCv": 0.4,
+      "trueSaving": 0.3,
+      "tasks": 6,
+      "attemptsPerCell": 20,
+      "falsePassRate": 0.007,
+      "se": 0.0026364749192814255
+    },
+    {
+      "passB": 0.7,
+      "passT": 0.6,
+      "margin": 0.1,
+      "costCv": 0.4,
+      "trueSaving": 0.3,
+      "tasks": 6,
+      "attemptsPerCell": 40,
+      "falsePassRate": 0.01,
+      "se": 0.003146426544510455
+    },
+    {
+      "passB": 0.7,
+      "passT": 0.6,
+      "margin": 0.1,
+      "costCv": 0.4,
+      "trueSaving": 0.3,
+      "tasks": 12,
+      "attemptsPerCell": 20,
+      "falsePassRate": 0.004,
+      "se": 0.001995995991979944
+    },
+    {
+      "passB": 0.7,
+      "passT": 0.6,
+      "margin": 0.1,
+      "costCv": 0.4,
+      "trueSaving": 0.3,
+      "tasks": 12,
+      "attemptsPerCell": 40,
+      "falsePassRate": 0.008,
+      "se": 0.0028170906978654416
+    },
+    {
+      "passB": 0.7,
+      "passT": 0.55,
+      "margin": 0.15,
+      "costCv": 0.4,
+      "trueSaving": 0.3,
+      "tasks": 6,
+      "attemptsPerCell": 20,
+      "falsePassRate": 0.006,
+      "se": 0.002442130217658346
+    },
+    {
+      "passB": 0.7,
+      "passT": 0.55,
+      "margin": 0.15,
+      "costCv": 0.4,
+      "trueSaving": 0.3,
+      "tasks": 6,
+      "attemptsPerCell": 40,
+      "falsePassRate": 0.006,
+      "se": 0.002442130217658346
+    },
+    {
+      "passB": 0.7,
+      "passT": 0.55,
+      "margin": 0.15,
+      "costCv": 0.4,
+      "trueSaving": 0.3,
+      "tasks": 12,
+      "attemptsPerCell": 20,
+      "falsePassRate": 0.003,
+      "se": 0.001729450779872038
+    },
+    {
+      "passB": 0.7,
+      "passT": 0.55,
+      "margin": 0.15,
+      "costCv": 0.4,
+      "trueSaving": 0.3,
+      "tasks": 12,
+      "attemptsPerCell": 40,
+      "falsePassRate": 0.004,
+      "se": 0.001995995991979944
+    }
+  ],
+  "optionD": {
+    "description": "More tasks, fewer attempts, margin 0.10, passB 0.7, saving 0.30, 3 models, 2 livo arms, same assumptions as rows (1000 sims, 1000 bootstrap). power.both is the joint gate rule; attemptsPerCell is NOT searched, it is fixed per row. Cost estimate uses mean $0.8 per attempt over 3 arms.",
+    "rows": [
+      {
+        "passB": 0.7,
+        "margin": 0.1,
+        "trueSaving": 0.3,
+        "costCv": 0.4,
+        "tasks": 18,
+        "attemptsPerCell": 10,
+        "attemptsPerArm": 540,
+        "power": {
+          "nonInferiority": 0.56,
+          "both": 0,
+          "se": 0
+        },
+        "costEstimateUsd": 1296
+      },
+      {
+        "passB": 0.7,
+        "margin": 0.1,
+        "trueSaving": 0.3,
+        "costCv": 0.4,
+        "tasks": 18,
+        "attemptsPerCell": 15,
+        "attemptsPerArm": 810,
+        "power": {
+          "nonInferiority": 0.63,
+          "both": 0.11,
+          "se": 0.009894442884771228
+        },
+        "costEstimateUsd": 1944
+      },
+      {
+        "passB": 0.7,
+        "margin": 0.1,
+        "trueSaving": 0.3,
+        "costCv": 0.4,
+        "tasks": 18,
+        "attemptsPerCell": 20,
+        "attemptsPerArm": 1080,
+        "power": {
+          "nonInferiority": 0.685,
+          "both": 0.368,
+          "se": 0.015250442616527561
+        },
+        "costEstimateUsd": 2592
+      },
+      {
+        "passB": 0.7,
+        "margin": 0.1,
+        "trueSaving": 0.3,
+        "costCv": 0.4,
+        "tasks": 18,
+        "attemptsPerCell": 27,
+        "attemptsPerArm": 1458,
+        "power": {
+          "nonInferiority": 0.719,
+          "both": 0.595,
+          "se": 0.015523369479594306
+        },
+        "costEstimateUsd": 3499
+      },
+      {
+        "passB": 0.7,
+        "margin": 0.1,
+        "trueSaving": 0.3,
+        "costCv": 0.4,
+        "tasks": 24,
+        "attemptsPerCell": 10,
+        "attemptsPerArm": 720,
+        "power": {
+          "nonInferiority": 0.672,
+          "both": 0,
+          "se": 0
+        },
+        "costEstimateUsd": 1728
+      },
+      {
+        "passB": 0.7,
+        "margin": 0.1,
+        "trueSaving": 0.3,
+        "costCv": 0.4,
+        "tasks": 24,
+        "attemptsPerCell": 15,
+        "attemptsPerArm": 1080,
+        "power": {
+          "nonInferiority": 0.756,
+          "both": 0.065,
+          "se": 0.007795832219846705
+        },
+        "costEstimateUsd": 2592
+      },
+      {
+        "passB": 0.7,
+        "margin": 0.1,
+        "trueSaving": 0.3,
+        "costCv": 0.4,
+        "tasks": 24,
+        "attemptsPerCell": 20,
+        "attemptsPerArm": 1440,
+        "power": {
+          "nonInferiority": 0.802,
+          "both": 0.342,
+          "se": 0.01500119995200384
+        },
+        "costEstimateUsd": 3456
+      },
+      {
+        "passB": 0.7,
+        "margin": 0.1,
+        "trueSaving": 0.3,
+        "costCv": 0.4,
+        "tasks": 24,
+        "attemptsPerCell": 27,
+        "attemptsPerArm": 1944,
+        "power": {
+          "nonInferiority": 0.815,
+          "both": 0.618,
+          "se": 0.01536476488593301
+        },
+        "costEstimateUsd": 4666
+      },
+      {
+        "passB": 0.7,
+        "margin": 0.1,
+        "trueSaving": 0.3,
+        "costCv": 0.8,
+        "tasks": 18,
+        "attemptsPerCell": 10,
+        "attemptsPerArm": 540,
+        "power": {
+          "nonInferiority": 0.593,
+          "both": 0,
+          "se": 0
+        },
+        "costEstimateUsd": 1296
+      },
+      {
+        "passB": 0.7,
+        "margin": 0.1,
+        "trueSaving": 0.3,
+        "costCv": 0.8,
+        "tasks": 18,
+        "attemptsPerCell": 15,
+        "attemptsPerArm": 810,
+        "power": {
+          "nonInferiority": 0.664,
+          "both": 0.098,
+          "se": 0.009401914698613257
+        },
+        "costEstimateUsd": 1944
+      },
+      {
+        "passB": 0.7,
+        "margin": 0.1,
+        "trueSaving": 0.3,
+        "costCv": 0.8,
+        "tasks": 18,
+        "attemptsPerCell": 20,
+        "attemptsPerArm": 1080,
+        "power": {
+          "nonInferiority": 0.707,
+          "both": 0.364,
+          "se": 0.015215255502291114
+        },
+        "costEstimateUsd": 2592
+      },
+      {
+        "passB": 0.7,
+        "margin": 0.1,
+        "trueSaving": 0.3,
+        "costCv": 0.8,
+        "tasks": 18,
+        "attemptsPerCell": 27,
+        "attemptsPerArm": 1458,
+        "power": {
+          "nonInferiority": 0.726,
+          "both": 0.6,
+          "se": 0.015491933384829668
+        },
+        "costEstimateUsd": 3499
+      },
+      {
+        "passB": 0.7,
+        "margin": 0.1,
+        "trueSaving": 0.3,
+        "costCv": 0.8,
+        "tasks": 24,
+        "attemptsPerCell": 10,
+        "attemptsPerArm": 720,
+        "power": {
+          "nonInferiority": 0.673,
+          "both": 0,
+          "se": 0
+        },
+        "costEstimateUsd": 1728
+      },
+      {
+        "passB": 0.7,
+        "margin": 0.1,
+        "trueSaving": 0.3,
+        "costCv": 0.8,
+        "tasks": 24,
+        "attemptsPerCell": 15,
+        "attemptsPerArm": 1080,
+        "power": {
+          "nonInferiority": 0.756,
+          "both": 0.056,
+          "se": 0.007270763371201128
+        },
+        "costEstimateUsd": 2592
+      },
+      {
+        "passB": 0.7,
+        "margin": 0.1,
+        "trueSaving": 0.3,
+        "costCv": 0.8,
+        "tasks": 24,
+        "attemptsPerCell": 20,
+        "attemptsPerArm": 1440,
+        "power": {
+          "nonInferiority": 0.774,
+          "both": 0.322,
+          "se": 0.014775520295407536
+        },
+        "costEstimateUsd": 3456
+      },
+      {
+        "passB": 0.7,
+        "margin": 0.1,
+        "trueSaving": 0.3,
+        "costCv": 0.8,
+        "tasks": 24,
+        "attemptsPerCell": 27,
+        "attemptsPerArm": 1944,
+        "power": {
+          "nonInferiority": 0.815,
+          "both": 0.637,
+          "se": 0.015206281596761254
+        },
+        "costEstimateUsd": 4666
+      }
+    ]
+  }
+}

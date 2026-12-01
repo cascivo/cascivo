@@ -1,0 +1,21 @@
+{
+  "name": "livo-starter",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "tsc --noEmit",
+    "generate": "cargo run -q --release --manifest-path ../../../../../../crates/livo-cli/Cargo.toml -- generate"
+  },
+  "dependencies": {
+    "@cascivo/livo": "file:vendor/cascivo-livo-0.1.0.tgz",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vite": "8.4.0"
+  }
+}

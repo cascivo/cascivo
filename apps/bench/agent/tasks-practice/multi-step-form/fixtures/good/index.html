@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Signup</title>
+  </head>
+  <body>
+    <main id="app"></main>
+    <script>
+      const state = {
+        step: 0,
+        name: '',
+        email: '',
+        workspace: '',
+        seats: '',
+        updates: false,
+        terms: false,
+      }
+      const app = document.getElementById('app')
+      const STEPS = ['Account', 'Workspace', 'Preferences', 'Review']
+      const rules = [
+        () => ({
+          name: state.name.trim() ? '' : 'Full name is required',
+          email: !state.email.trim()
+            ? 'Email is required'
+            : /^\S+@\S+\.\S+$/.test(state.email)
+              ? ''
+              : 'Enter a valid email',
+        }),
+        () => ({
+          workspace: !state.workspace.trim()
+            ? 'Workspace name is required'
+            : state.workspace.trim().length < 3
+              ? 'Use at least 3 characters'
+              : '',
+          seats:
+            /^\d+$/.test(state.seats) && +state.seats >= 1 && +state.seats <= 50
+              ? ''
+              : 'Seats must be a whole number between 1 and 50',
+        }),
+        () => ({ terms: state.terms ? '' : 'You must accept the terms' }),
+      ]
+      let errors = {}
+      const err = (key) =>
+        errors[key] ? `<span id="e-${key}" role="alert">${errors[key]}</span>` : ''
+      function input(key, label, type = 'text') {
+        return `<p><label>${label} <input name="${key}" type="${type}" value="${state[key]}" ${errors[key] ? 'aria-invalid="true"' : ''} /></label> ${err(key)}</p>`
+      }
+      function render() {
+        const body = [
+          () => input('name', 'Full name') + input('email', 'Email'),
+          () => input('workspace', 'Workspace name') + input('seats', 'Seats', 'number'),
+          () => `<p><label><input type="checkbox" name="updates" ${state.updates ? 'checked' : ''} /> Send me product updates</label></p>
+                 <p><label><input type="checkbox" name="terms" ${state.terms ? 'checked' : ''} /> I accept the terms</label> ${err('terms')}</p>`,
+          () =>
+            `<ul><li>${state.name}</li><li>${state.email}</li><li>${state.workspace}</li><li>${state.seats}</li></ul>`,
+        ][state.step]()
+        app.innerHTML = `<h1>${STEPS[state.step]}</h1>${body}
+          ${state.step > 0 ? '<button id="back">Back</button>' : ''}
+          ${state.step < 3 ? '<button id="next">Next</button>' : '<button id="submit">Submit</button>'}`
+        app.querySelectorAll('input').forEach((el) => {
+          el.oninput = () => (state[el.name] = el.type === 'checkbox' ? el.checked : el.value)
+        })
+        app
+          .querySelectorAll('input[type=checkbox]')
+          .forEach((el) => (el.onchange = () => (state[el.name] = el.checked)))
+        const b = document.getElementById('back')
+        if (b) b.onclick = () => ((state.step -= 1), (errors = {}), render())
+        const n = document.getElementById('next')
+        if (n)
+          n.onclick = () => {
+            errors = rules[state.step]()
+            if (Object.values(errors).some(Boolean)) return render()
+            state.step += 1
+            errors = {}
+            render()
+          }
+        const s = document.getElementById('submit')
+        if (s)
+          s.onclick = async () => {
+            await fetch('/api/signup', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({
+                name: state.name,
+                email: state.email,
+                workspace: state.workspace,
+                seats: Number(state.seats),
+                updates: state.updates,
+                acceptedTerms: true,
+              }),
+            })
+            app.innerHTML = `<h1>Done</h1><p>Signup complete for ${state.workspace}</p>`
+          }
+      }
+      render()
+    </script>
+  </body>
+</html>

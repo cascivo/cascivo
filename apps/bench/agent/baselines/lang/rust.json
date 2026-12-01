@@ -1,0 +1,19 @@
+{
+  "arm": "lang-rust",
+  "language": "rust",
+  "task": "backend-notes-api",
+  "note": "Language check (PROPOSAL §5, §7.2): the same backend task in Rust, generated plus agent-edited. A risk check, not a gate.",
+  "starter": {
+    "kind": "axum-template",
+    "path": "crates/cascivo-server",
+    "status": "TODO-W2: the crate is a library with no standalone notes template yet; W2 cuts one (Cargo.toml, src/main.rs with a router and an in-memory store) from its htmx server examples"
+  },
+  "room": {
+    "path": "TODO-W2",
+    "status": "TODO-W2: the cascivo-worker Durable Object room does not exist yet; this task is plain HTTP on an in-memory store"
+  },
+  "build": "cargo build --release",
+  "run": "PORT=$PORT ./target/release/notes-api",
+  "baseUrlEnv": "BASE_URL",
+  "eval": "tasks-practice/backend-notes-api/EVAL.ts"
+}

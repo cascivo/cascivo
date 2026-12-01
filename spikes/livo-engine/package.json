@@ -1,0 +1,32 @@
+{
+  "name": "@cascivo/spike-livo-engine",
+  "version": "0.0.0",
+  "private": true,
+  "description": "livo P0a engine spike: own runtime on @preact/signals-core (A) vs Solid's runtime (B), same apps, same benchmarks",
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "test": "vp test",
+    "bench": "node --experimental-strip-types bench/run.ts"
+  },
+  "devDependencies": {
+    "@babel/core": "catalog:",
+    "@babel/preset-typescript": "^7.29.0",
+    "@preact/signals-core": "1.14.3",
+    "@preact/signals-react": "catalog:",
+    "@types/babel__core": "^7.20.5",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "babel-plugin-jsx-dom-expressions": "^0.40.14",
+    "dom-expressions": "^0.40.15",
+    "esbuild": "catalog:",
+    "jsdom": "catalog:",
+    "playwright": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "solid-js": "^1.9.0",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

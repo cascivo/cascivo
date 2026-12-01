@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>livo room spike</title>
+    <style>
+      body {
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        max-inline-size: 40rem;
+        margin: 2rem auto;
+        padding-inline: 1rem;
+      }
+      label {
+        display: block;
+        margin-block: 0.5rem;
+      }
+      .remote {
+        color: #a15c00;
+        font-size: 0.875rem;
+      }
+      .err {
+        color: #b00020;
+        font-size: 0.875rem;
+      }
+      table {
+        border-collapse: collapse;
+        margin-block: 1rem;
+      }
+      td,
+      th {
+        border: 1px solid #ccc;
+        padding: 0.25rem 0.5rem;
+        text-align: start;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Task <code>task-1</code> (tenant <code>demo</code>)</h1>
+    <p>Open this page in two tabs, edit in both, save in both: the second save gets a 409.</p>
+    <form id="f">
+      <label
+        >Title <input name="title" /> <span class="remote" data-for="title"></span>
+        <span class="err" data-err="title"></span
+      ></label>
+      <label
+        ><input type="checkbox" name="done" /> Done <span class="remote" data-for="done"></span
+      ></label>
+      <label
+        >Estimate (h) <input name="estimate" type="number" step="any" />
+        <span class="remote" data-for="estimate"></span>
+        <span class="err" data-err="estimate"></span
+      ></label>
+      <p class="err" data-err=""></p>
+      <button>Save</button> <output id="status"></output>
+    </form>
+    <div id="conflict" hidden>
+      <p>Someone saved this task first. Pick per field, then save again.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Field</th>
+            <th>Mine</th>
+            <th>Theirs</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <button id="keep">Keep mine</button> <button id="take">Take theirs</button>
+    </div>
+    <script type="module">
+      const base = '/t/demo/r/tasks'
+      const id = 'task-1'
+      const f = document.getElementById('f')
+      const status = document.getElementById('status')
+      const fields = ['title', 'done', 'estimate']
+      // The form's snapshot: live patches never rewrite it, they only flag changed fields.
+      let snapshot = null
+      let conflictCurrent = null
+
+      const read = () => ({
+        title: f.title.value,
+        done: f.done.checked,
+        estimate: f.estimate.value === '' ? null : Number(f.estimate.value),
+      })
+      const fill = (record) => {
+        snapshot = record
+        const d = record?.data ?? {}
+        f.title.value = d.title ?? ''
+        f.done.checked = !!d.done
+        f.estimate.value = d.estimate ?? ''
+        for (const el of document.querySelectorAll('[data-for]')) el.textContent = ''
+      }
+      const flagRemote = (record) => {
+        for (const k of fields) {
+          const changed = JSON.stringify(record?.data?.[k]) !== JSON.stringify(snapshot?.data?.[k])
+          document.querySelector(`[data-for=${k}]`).textContent = changed ? 'changed remotely' : ''
+        }
+      }
+
+      // Reconnects after any close (deploy, room restart, a failed send); the new snapshot
+      // replaces nothing in an open form, it only re-flags changed fields.
+      function subscribe() {
+        const ws = new WebSocket(`${location.origin.replace(/^http/, 'ws')}${base}/subscribe`)
+        ws.onclose = () => setTimeout(subscribe, 1000)
+        ws.onmessage = onMessage
+      }
+      const onMessage = (e) => {
+        const m = JSON.parse(e.data)
+        if (m.type === 'snapshot') {
+          const record = m.records.find((r) => r.id === id) ?? null
+          if (snapshot === null) fill(record)
+          else flagRemote(record)
+        } else if (m.type === 'patch' && (m.record?.id ?? m.id) === id) {
+          if (m.op === 'delete') flagRemote(null)
+          else if (m.record.version > (snapshot?.version ?? 0)) flagRemote(m.record)
+        }
+      }
+
+      subscribe()
+
+      async function save(data, version) {
+        for (const el of document.querySelectorAll('[data-err]')) el.textContent = ''
+        const res = await fetch(`${base}/records/${id}`, {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ version, data }),
+        })
+        status.textContent = `${res.status}`
+        const body = await res.json().catch(() => null)
+        if (body === null) return
+        if (res.status === 200) {
+          document.getElementById('conflict').hidden = true
+          fill(body.record)
+        } else if (res.status === 409) showConflict(data, body.current)
+        else if (res.status === 422)
+          for (const [k, msgs] of Object.entries(body.errors)) {
+            const el = document.querySelector(`[data-err="${k}"]`)
+            if (el) el.textContent = msgs[0].key
+          }
+      }
+
+      function showConflict(mine, current) {
+        conflictCurrent = current
+        const tbody = document.querySelector('#conflict tbody')
+        tbody.replaceChildren(
+          ...fields.map((k) => {
+            const tr = document.createElement('tr')
+            for (const v of [k, JSON.stringify(mine[k]), JSON.stringify(current?.data?.[k])]) {
+              const td = document.createElement('td')
+              td.textContent = v ?? ''
+              tr.append(td)
+            }
+            return tr
+          }),
+        )
+        document.getElementById('conflict').hidden = false
+      }
+
+      f.onsubmit = (e) => {
+        e.preventDefault()
+        save(read(), snapshot?.version ?? null)
+      }
+      document.getElementById('keep').onclick = () => save(read(), conflictCurrent?.version ?? null)
+      document.getElementById('take').onclick = () => {
+        fill(conflictCurrent)
+        document.getElementById('conflict').hidden = true
+      }
+    </script>
+  </body>
+</html>

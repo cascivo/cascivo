@@ -1,0 +1,23 @@
+{
+  // Declaration emit for the packed tarball (scripts/build-dist.ts). `rootDir` is the package so
+  // the css shim under scripts/ can stand in for the unpublished `@cascivo/css`.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "rewriteRelativeImportExtensions": true,
+    "rootDir": ".",
+    "outDir": "dist/.types",
+    "paths": { "@cascivo/css": ["./scripts/css-shim.d.ts"] }
+  },
+  "include": ["src", "scripts/css-shim.d.ts"],
+  "exclude": [
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx",
+    "src/**/*.check.tsx",
+    "src/conformance.ts",
+    "src/test-schema.ts",
+    "src/fixtures"
+  ]
+}

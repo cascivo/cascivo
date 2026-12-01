@@ -1,0 +1,10 @@
+import { route, type Route } from '@cascivo/livo'
+import { __S__Detail } from './detail'
+import { __S__New } from './form'
+import { __S__List } from './list'
+
+export const __p__Routes: Route[] = [
+  route('/__r__', { component: __S__List }),
+  route('/__r__/new', { component: __S__New }),
+  route('/__r__/:id', { component: __S__Detail }),
+]

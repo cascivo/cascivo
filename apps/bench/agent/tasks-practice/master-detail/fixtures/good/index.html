@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Customers</title>
+  </head>
+  <body>
+    <h1>Customers</h1>
+    <div style="display: flex; gap: 2rem">
+      <nav aria-label="Customers"><ul id="list"></ul></nav>
+      <main id="detail"></main>
+    </div>
+    <script>
+      const list = document.getElementById('list')
+      const detail = document.getElementById('detail')
+      const idFromUrl = () => location.pathname.split('/').filter(Boolean).pop()
+      async function show() {
+        const id = idFromUrl()
+        if (id === undefined || id === 'customers') return (detail.innerHTML = '')
+        const res = await fetch('/api/customers/' + id)
+        if (!res.ok) return (detail.innerHTML = '<p>Customer not found</p>')
+        const c = await res.json()
+        detail.innerHTML = `<h2></h2><p class="e"></p><p class="n"></p>`
+        detail.querySelector('h2').textContent = c.name
+        detail.querySelector('.e').textContent = c.email
+        detail.querySelector('.n').textContent = c.notes
+      }
+      fetch('/api/customers')
+        .then((r) => r.json())
+        .then((rows) => {
+          for (const c of rows) {
+            const a = document.createElement('a')
+            a.href = '/customers/' + c.id
+            a.textContent = c.name
+            a.onclick = (e) => {
+              e.preventDefault()
+              history.pushState({}, '', a.href)
+              show()
+            }
+            const li = document.createElement('li')
+            li.append(a)
+            list.append(li)
+          }
+        })
+      addEventListener('popstate', show)
+      show()
+    </script>
+  </body>
+</html>

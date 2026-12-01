@@ -1,0 +1,401 @@
+{
+  "exploratory": true,
+  "seed": 20260101,
+  "iters": 10000,
+  "arms": [
+    {
+      "arm": "livo",
+      "attempts": 12,
+      "passes": 12,
+      "totalCost": 2.9718460400000004,
+      "passRate": {
+        "point": 1,
+        "lo": 1,
+        "hi": 1,
+        "dropped": 0,
+        "iters": 10000
+      },
+      "medianPassCost": {
+        "point": 0.24048029999999998,
+        "lo": 0.222171,
+        "hi": 0.2456097,
+        "dropped": 0,
+        "iters": 10000
+      },
+      "costPerPass": {
+        "point": 0.2476538366666667,
+        "lo": 0.238690045,
+        "hi": 0.2573375616666666,
+        "dropped": 0,
+        "iters": 10000
+      },
+      "tasks": [
+        {
+          "task": "backend-notes-api",
+          "attempts": 3,
+          "passes": 3,
+          "passRate": 1,
+          "medianPassCost": 0.2464985,
+          "costPerPass": 0.25815520000000003
+        },
+        {
+          "task": "master-detail",
+          "attempts": 3,
+          "passes": 3,
+          "passRate": 1,
+          "medianPassCost": 0.2081023,
+          "costPerPass": 0.21722529999999998
+        },
+        {
+          "task": "multi-step-form",
+          "attempts": 3,
+          "passes": 3,
+          "passRate": 1,
+          "medianPassCost": 0.3294257,
+          "costPerPass": 0.32592434666666664
+        },
+        {
+          "task": "optimistic-edit",
+          "attempts": 3,
+          "passes": 3,
+          "passRate": 1,
+          "medianPassCost": 0.1818353,
+          "costPerPass": 0.18931050000000002
+        }
+      ]
+    },
+    {
+      "arm": "react-tanstack",
+      "attempts": 12,
+      "passes": 11,
+      "totalCost": 2.90902924,
+      "passRate": {
+        "point": 0.9166666666666666,
+        "lo": 0.8333333333333334,
+        "hi": 1,
+        "dropped": 0,
+        "iters": 10000
+      },
+      "medianPassCost": {
+        "point": 0.2458643,
+        "lo": 0.220812,
+        "hi": 0.25270357,
+        "dropped": 0,
+        "iters": 10000
+      },
+      "costPerPass": {
+        "point": 0.26445720363636366,
+        "lo": 0.23689890333333333,
+        "hi": 0.301328874,
+        "dropped": 0,
+        "iters": 10000
+      },
+      "tasks": [
+        {
+          "task": "backend-notes-api",
+          "attempts": 3,
+          "passes": 3,
+          "passRate": 1,
+          "medianPassCost": 0.220812,
+          "costPerPass": 0.22285960000000002
+        },
+        {
+          "task": "master-detail",
+          "attempts": 3,
+          "passes": 2,
+          "passRate": 0.6666666666666666,
+          "medianPassCost": 0.22239484999999998,
+          "costPerPass": 0.33641625
+        },
+        {
+          "task": "multi-step-form",
+          "attempts": 3,
+          "passes": 3,
+          "passRate": 1,
+          "medianPassCost": 0.2831513,
+          "costPerPass": 0.28407886666666665
+        },
+        {
+          "task": "optimistic-edit",
+          "attempts": 3,
+          "passes": 3,
+          "passRate": 1,
+          "medianPassCost": 0.2458643,
+          "costPerPass": 0.2384604466666667
+        }
+      ]
+    }
+  ],
+  "decision": {
+    "criteria": [
+      {
+        "name": "cost-per-pass saving (point estimate)",
+        "value": 0.06353907830320271,
+        "threshold": 0.15,
+        "pass": false,
+        "detail": "livo cost per pass vs react-tanstack: saving >= 15%"
+      },
+      {
+        "name": "tasks cheaper per pass",
+        "value": 2,
+        "threshold": 3,
+        "pass": false,
+        "detail": "livo cheaper in >= 3 of 4 tasks (no pass loses; a pass beats no pass)"
+      },
+      {
+        "name": "pass-rate non-inferiority",
+        "value": 0.08333333333333337,
+        "threshold": -0.1,
+        "pass": true,
+        "detail": "livo pass rate >= react-tanstack pass rate - 0.10"
+      }
+    ],
+    "taskWins": [
+      {
+        "task": "backend-notes-api",
+        "treatment": 0.25815520000000003,
+        "baseline": 0.22285960000000002,
+        "win": false
+      },
+      {
+        "task": "master-detail",
+        "treatment": 0.21722529999999998,
+        "baseline": 0.33641625,
+        "win": true
+      },
+      {
+        "task": "multi-step-form",
+        "treatment": 0.32592434666666664,
+        "baseline": 0.28407886666666665,
+        "win": false
+      },
+      {
+        "task": "optimistic-edit",
+        "treatment": 0.18931050000000002,
+        "baseline": 0.2384604466666667,
+        "win": true
+      }
+    ],
+    "verdict": "Not met: cost-per-pass saving (point estimate); tasks cheaper per pass (exploratory, not a gate)."
+  },
+  "baseSha": "e5d6985b953208f95a98ef37657feddb8d04a565",
+  "results": [
+    {
+      "branch": "bakeoff/r1/livo/master-detail/1",
+      "arm": "livo",
+      "task": "master-detail",
+      "n": 1,
+      "status": "pass",
+      "tampered": false,
+      "detail": null
+    },
+    {
+      "branch": "bakeoff/r1/livo/master-detail/2",
+      "arm": "livo",
+      "task": "master-detail",
+      "n": 2,
+      "status": "pass",
+      "tampered": false,
+      "detail": null
+    },
+    {
+      "branch": "bakeoff/r1/livo/master-detail/3",
+      "arm": "livo",
+      "task": "master-detail",
+      "n": 3,
+      "status": "pass",
+      "tampered": false,
+      "detail": null
+    },
+    {
+      "branch": "bakeoff/r1/livo/optimistic-edit/1",
+      "arm": "livo",
+      "task": "optimistic-edit",
+      "n": 1,
+      "status": "pass",
+      "tampered": false,
+      "detail": null
+    },
+    {
+      "branch": "bakeoff/r1/livo/optimistic-edit/2",
+      "arm": "livo",
+      "task": "optimistic-edit",
+      "n": 2,
+      "status": "pass",
+      "tampered": false,
+      "detail": null
+    },
+    {
+      "branch": "bakeoff/r1/livo/optimistic-edit/3",
+      "arm": "livo",
+      "task": "optimistic-edit",
+      "n": 3,
+      "status": "pass",
+      "tampered": false,
+      "detail": null
+    },
+    {
+      "branch": "bakeoff/r1/livo/multi-step-form/1",
+      "arm": "livo",
+      "task": "multi-step-form",
+      "n": 1,
+      "status": "pass",
+      "tampered": false,
+      "detail": null
+    },
+    {
+      "branch": "bakeoff/r1/livo/multi-step-form/2",
+      "arm": "livo",
+      "task": "multi-step-form",
+      "n": 2,
+      "status": "pass",
+      "tampered": false,
+      "detail": null
+    },
+    {
+      "branch": "bakeoff/r1/livo/multi-step-form/3",
+      "arm": "livo",
+      "task": "multi-step-form",
+      "n": 3,
+      "status": "pass",
+      "tampered": false,
+      "detail": null
+    },
+    {
+      "branch": "bakeoff/r1/livo/backend-notes-api/1",
+      "arm": "livo",
+      "task": "backend-notes-api",
+      "n": 1,
+      "status": "pass",
+      "tampered": false,
+      "detail": null
+    },
+    {
+      "branch": "bakeoff/r1/livo/backend-notes-api/2",
+      "arm": "livo",
+      "task": "backend-notes-api",
+      "n": 2,
+      "status": "pass",
+      "tampered": false,
+      "detail": null
+    },
+    {
+      "branch": "bakeoff/r1/livo/backend-notes-api/3",
+      "arm": "livo",
+      "task": "backend-notes-api",
+      "n": 3,
+      "status": "pass",
+      "tampered": false,
+      "detail": null
+    },
+    {
+      "branch": "bakeoff/r1/react-tanstack/master-detail/1",
+      "arm": "react-tanstack",
+      "task": "master-detail",
+      "n": 1,
+      "status": "pass",
+      "tampered": false,
+      "detail": null
+    },
+    {
+      "branch": "bakeoff/r1/react-tanstack/master-detail/2",
+      "arm": "react-tanstack",
+      "task": "master-detail",
+      "n": 2,
+      "status": "pass",
+      "tampered": false,
+      "detail": null
+    },
+    {
+      "branch": "bakeoff/r1/react-tanstack/master-detail/3",
+      "arm": "react-tanstack",
+      "task": "master-detail",
+      "n": 3,
+      "status": "fail-eval",
+      "tampered": false,
+      "detail": null
+    },
+    {
+      "branch": "bakeoff/r1/react-tanstack/optimistic-edit/1",
+      "arm": "react-tanstack",
+      "task": "optimistic-edit",
+      "n": 1,
+      "status": "pass",
+      "tampered": false,
+      "detail": null
+    },
+    {
+      "branch": "bakeoff/r1/react-tanstack/optimistic-edit/2",
+      "arm": "react-tanstack",
+      "task": "optimistic-edit",
+      "n": 2,
+      "status": "pass",
+      "tampered": false,
+      "detail": null
+    },
+    {
+      "branch": "bakeoff/r1/react-tanstack/optimistic-edit/3",
+      "arm": "react-tanstack",
+      "task": "optimistic-edit",
+      "n": 3,
+      "status": "pass",
+      "tampered": false,
+      "detail": null
+    },
+    {
+      "branch": "bakeoff/r1/react-tanstack/multi-step-form/1",
+      "arm": "react-tanstack",
+      "task": "multi-step-form",
+      "n": 1,
+      "status": "pass",
+      "tampered": false,
+      "detail": null
+    },
+    {
+      "branch": "bakeoff/r1/react-tanstack/multi-step-form/2",
+      "arm": "react-tanstack",
+      "task": "multi-step-form",
+      "n": 2,
+      "status": "pass",
+      "tampered": false,
+      "detail": null
+    },
+    {
+      "branch": "bakeoff/r1/react-tanstack/multi-step-form/3",
+      "arm": "react-tanstack",
+      "task": "multi-step-form",
+      "n": 3,
+      "status": "pass",
+      "tampered": false,
+      "detail": null
+    },
+    {
+      "branch": "bakeoff/r1/react-tanstack/backend-notes-api/1",
+      "arm": "react-tanstack",
+      "task": "backend-notes-api",
+      "n": 1,
+      "status": "pass",
+      "tampered": false,
+      "detail": null
+    },
+    {
+      "branch": "bakeoff/r1/react-tanstack/backend-notes-api/2",
+      "arm": "react-tanstack",
+      "task": "backend-notes-api",
+      "n": 2,
+      "status": "pass",
+      "tampered": false,
+      "detail": null
+    },
+    {
+      "branch": "bakeoff/r1/react-tanstack/backend-notes-api/3",
+      "arm": "react-tanstack",
+      "task": "backend-notes-api",
+      "n": 3,
+      "status": "pass",
+      "tampered": false,
+      "detail": null
+    }
+  ],
+  "notes": []
+}
