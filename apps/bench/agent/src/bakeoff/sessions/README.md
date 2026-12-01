@@ -2,7 +2,7 @@
 
 Separate Claude Code sessions (model `sonnet`) act as builder agents: 4 tasks x 2 arms x 3 attempts = 24 sessions. This replaces the multi-model API bake-off; it is an exploratory check, not the preregistered gate.
 
-Arms: `livo` and `react-tanstack`. The two livo arms are merged because `livo generate` does not exist yet; its stand-in is the cascivo stack (`baselines/livo/starter/`).
+Arms: `livo` and `react-tanstack`. The two livo arms are merged because `livo generate` does not exist yet; `baselines/livo/starter/` holds a cascivo React placeholder until the livo MVP's starter replaces it.
 
 **Status (2026-12-01): BLOCKED. Do not run sessions yet; none has run.** `baselines/livo/starter/` is a React + `@cascivo/react` placeholder, so a run now would not measure livo. Replace it with the livo MVP's starter first (pre-registration §0).
 

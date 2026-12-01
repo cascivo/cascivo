@@ -387,7 +387,7 @@ Sizing: 1-2 engineers plus agents, while the design system is kept up. "w" = wee
 P0 rules (**P0b check replaced, decided by user 2026-12-01**; details and thresholds:
 `p0/PREREGISTRATION.md` §0):
 
-- **Status (2026-12-01):** P0a is done (`p0/P0A-SUMMARY.md`). The check is **blocked until a
+- **Status (2026-12-01):** P0a is done except the agent language check (`p0/P0A-SUMMARY.md`). The check is **blocked until a
   minimal livo MVP exists**; no builder session has run. The current `livo` starter is a React
   placeholder and is replaced by the MVP's starter before the check runs.
 
@@ -465,7 +465,8 @@ conformance gate and the resource Durable Object help React adopters and element
    backend (Durable Object rooms on `cascivo-worker`, workers-rs). The TypeScript resource file
    stays the single source; client app code stays TypeScript/TSX. The P0a language check (§5)
    can trigger a TypeScript server fallback; it is a risk check, not a gate.
-3. **P0 budget, models, reviewer:** accepted; concrete values are set in the P0a pre-registration.
+3. **P0 budget, models, reviewer:** accepted; concrete values are set in the P0a pre-registration
+   (the outside reviewer is optional for the Claude-only check, pre-registration §0).
 4. **Engine rule:** confirmed. P0a picks the engine (own runtime vs Solid's) by the fixed rule in
    §3.2.
 No open items remain.

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
-/** `livo` merges the two livo arms: `livo generate` does not exist yet, so its stand-in is the cascivo stack. */
+/** `livo` merges the two livo arms: `livo generate` does not exist yet, and its starter is a cascivo React placeholder until the livo MVP's starter replaces it. */
 export const SESSION_ARMS = ['livo', 'react-tanstack'] as const
 export type SessionArm = (typeof SESSION_ARMS)[number]
 

@@ -52,4 +52,5 @@ Either way you get a public URL that lasts 60 minutes. Sign in to Cloudflare wit
 to keep it.
 
 > Bake-off note: this starter is the cascivo scaffold (`cascivo create app --yes`, no `.mcp.json`),
-> the stand-in for livo until `livo generate` exists. See `src/bakeoff/sessions/README.md`.
+> a placeholder for livo. The livo MVP's starter replaces it before any session runs. See
+> `src/bakeoff/sessions/README.md`.

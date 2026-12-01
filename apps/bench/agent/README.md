@@ -176,6 +176,10 @@ A full run is 5 prompts × 2 arms × `--runs` agent sessions, on the key's accou
 
 ## P0 bake-off (`src/bakeoff`)
 
+> Superseded (2026-12-01): the strict multi-model gate below is replaced by the exploratory
+> Claude-session check (`docs/proposals/rich-client/p0/PREREGISTRATION.md` §0,
+> `src/bakeoff/sessions/`), which is blocked until a livo MVP exists.
+
 The livo vs React + TanStack gate from `docs/proposals/rich-client/PROPOSAL.md` §5: median cost
 per passing app (median over model x task strata) and cost per pass, both with a bootstrap 90% CI,
 and a pooled task-cluster non-inferiority test on pass@1, for each of `livo` and `livo-no-generate`
