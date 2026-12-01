@@ -387,6 +387,10 @@ Sizing: 1-2 engineers plus agents, while the design system is kept up. "w" = wee
 P0 rules (**P0b check replaced, decided by user 2026-12-01**; details and thresholds:
 `p0/PREREGISTRATION.md` §0):
 
+- **Status (2026-12-01):** P0a is done (`p0/P0A-SUMMARY.md`). The check is **blocked until a
+  minimal livo MVP exists**; no builder session has run. The current `livo` starter is a React
+  placeholder and is replaced by the MVP's starter before the check runs.
+
 - The multi-model API bake-off with the strict gate is dropped (not affordably powered; see its
   Appendix A). In its place: an **exploratory check** with separate Claude Code sessions (model
   sonnet, no API keys): 4 tasks x 2 arms (`livo`, `react-tanstack`) x 3 attempts = 24 sessions,
@@ -427,7 +431,7 @@ framework prototype. That is twice the first draft, and the price of answer 1.
 | The resource room is a write bottleneck or costs too much | P0a measures it; shard by record range; internal tools write rarely |
 | TanStack DB, Zero or Convex close the B2 gap on React | B1 and B3 still differ; an optional TanStack DB arm in P2 |
 | Two views per component doubles component work | Conformance gate plus agent ports; neutral parts are shared; kill criterion 5 |
-| Benchmark gaming | Outside reviewer, hidden EVAL, held-out tasks, a baseline arm built in its own idioms, publish losses |
+| Benchmark gaming | Hidden EVAL, a baseline arm built in its own idioms, publish losses; an outside reviewer and held-out tasks are optional for the Claude-only check and needed again for P2's claims |
 | Cloudflare coupling (the Meteor lesson: niche backend) | The resource contract is JSON Schema; plain REST works on the client; the default Rust server is generated from it, and a TypeScript server remains the fallback |
 | workers-rs lags new Cloudflare APIs | Pin versions; thin JS shims for missing bindings; the contract keeps the TS fallback open |
 | wasm size and cold start against Worker limits | Measured in P0a; split rooms from API handlers; drop to the TS server if limits bind |

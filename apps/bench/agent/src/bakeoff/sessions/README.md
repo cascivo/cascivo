@@ -4,6 +4,8 @@ Separate Claude Code sessions (model `sonnet`) act as builder agents: 4 tasks x 
 
 Arms: `livo` and `react-tanstack`. The two livo arms are merged because `livo generate` does not exist yet; its stand-in is the cascivo stack (`baselines/livo/starter/`).
 
+**Status (2026-12-01): BLOCKED. Do not run sessions yet; none has run.** `baselines/livo/starter/` is a React + `@cascivo/react` placeholder, so a run now would not measure livo. Replace it with the livo MVP's starter first (pre-registration §0).
+
 ## Run one session
 
 1. Fresh clone of the repo, checked out at `claude/livo-p0a`.

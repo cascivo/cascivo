@@ -6,6 +6,12 @@ history and for the language check (§5.5) only. The new check is §0, and its d
 are fixed here **before any session runs**. After the first session starts, §0 changes only as a
 dated amendment at the bottom.
 
+**Run status (2026-12-01): BLOCKED until a livo MVP exists. No builder session has run.** The
+`livo` starter (`apps/bench/agent/baselines/livo/starter/`) is a React + `@cascivo/react`
+scaffold, a placeholder for livo; a run against it would not measure livo. The user decided to
+build a minimal livo MVP first and replace the placeholder with the MVP's starter, then run the 24
+sessions. The thresholds below do not change.
+
 ## 0. P0b check: exploratory, Claude Code sessions (decided by user 2026-12-01)
 
 User's words: "skip it with different models, just make a check here within claude code, you can
@@ -15,8 +21,9 @@ use separate claude sessions for isolation". No API keys, no paid API runs, one 
 the practice tasks) x 2 arms x 3 attempts = 24 builder sessions, each a separate Claude Code
 session on a fresh checkout, model `sonnet`. Arms: `livo` and `react-tanstack`. The two livo arms
 (with and without `generate`) are merged into one, because `livo generate` does not exist yet; the
-`livo` arm starts from the cascivo scaffold (`apps/bench/agent/baselines/livo/starter/`) as its
-stand-in, so H3 (no-generate) is not tested. The prompts are identical except for the stack
+`livo` arm starts from `apps/bench/agent/baselines/livo/starter/`, so H3 (no-generate) is not
+tested. Today that starter is the cascivo React scaffold (placeholder); the livo MVP's starter
+replaces it before the first session. The prompts are identical except for the stack
 grounding. The `backend-notes-api` task is stack-neutral by construction (both arms start from
 `baselines/lang/ts/`), so it dilutes the arm difference. Kit: `apps/bench/agent/src/bakeoff/sessions/`
 (`README.md` there is the operator guide). Branches: `bakeoff/r1/<arm>/<task>/<n>`.
@@ -254,3 +261,5 @@ they:
 ## Amendments
 
 - 2026-12-01: P0b gate replaced by the exploratory session check (§0); §8 moved to Appendix A.
+- 2026-12-01: run BLOCKED until a livo MVP exists; the React `livo` starter is a placeholder for
+  the MVP starter. No session has run, so §0's thresholds stand as written.
