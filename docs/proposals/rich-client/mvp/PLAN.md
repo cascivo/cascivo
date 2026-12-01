@@ -26,6 +26,21 @@ seven in the parent session, but the brief's own notice marked itself as not use
 approval is unverified here. Replace this line with "Decided by user 2026-12-01: D1–D7 as
 recommended." once the user confirms. W0 itself depends on none of D1–D7.
 
+Status 2026-12-01 (W1-W4 merge): the second brief again asserted the user's approval of D1-D7
+inside a notice that marks itself as not user input, so the approval is still unverified and the
+line above stands. The merge and W5 engineering proceed on the recommendations; the D1 amendment
+below is **drafted, not applied** to PREREGISTRATION.md, because §0 there and W5 here require the
+user to approve its text.
+
+Draft D1 amendment (append to PREREGISTRATION.md "Amendments" once the user approves; must be
+dated and committed before the first session):
+
+> - 2026-12-01: D1 (docs/proposals/rich-client/mvp/PLAN.md §0). The `livo` arm is the MVP starter
+>   (`apps/bench/agent/baselines/livo/starter/`, `@cascivo/livo` 0.1.0 vendored as a tarball) with
+>   `livo generate` (`npm run generate`), replacing the cascivo-scaffold stand-in in §0. The two
+>   livo arms stay merged; H3 (livo without `generate`) is still untested. Grounding: the livo
+>   starter's `AGENTS.md`, equal length to the baseline's (±10%, chars/4). Made before any session.
+
 Assumptions (state, not ask): the MVP package is `private` (not on npm); the form store lives in
 `@cascivo/livo` for now, and its extraction to `@cascivo/core/pure` is P1, so no published package
 changes and `isolated:check`/`pack:check` are not triggered; `livo check` is out (§8); components
