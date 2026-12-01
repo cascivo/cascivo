@@ -45,3 +45,5 @@ export function renderRoute(
     },
   }
 }
+
+export { fakeRoom } from './fake-room.ts'

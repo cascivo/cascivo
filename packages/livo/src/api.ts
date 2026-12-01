@@ -15,6 +15,9 @@
  *   effects; never destructure them.
  * - `Resource.write` needs a concrete record shape: `T` must carry no constraint, `version` is a number.
  * - `HttpError`/`ConflictError`/`ValidationError` are `declare class` shapes (no implementation here).
+ * - W2 (approved): `query(ep: Endpoint<void, O>)` overload with no input thunk (W0 review (b)); `ConflictError` is
+ *   constructed `(status, body, current)` so `current` is validated by the caller, never cast from the body;
+ *   `Endpoint` TSDoc now fixes how `input` maps to `:params`, query string and body (W0 review (a)).
  * - `Input<S>`/`Output<S>` are derived from `StandardSchemaV1`'s `types` field.
  */
 import type { Component, JSX } from 'solid-js'
@@ -132,11 +135,23 @@ export declare class HttpError extends Error {
 }
 export declare class ConflictError<T = unknown> extends HttpError {
   current: T
+  constructor(status: number, body: unknown, current: T)
 }
 export declare class ValidationError extends HttpError {
   errors: Record<string, string>
 }
 
+/**
+ * A typed HTTP endpoint. How a call's `input` becomes a request:
+ * 1. each `/:name` path segment takes `input[name]` (URI-encoded); a primitive `input` fills the
+ *    `:param` itself. A missing value throws `TypeError`.
+ * 2. the remaining keys are the query string for `GET`/`DELETE` (arrays repeat the key, `null` and
+ *    `undefined` are skipped, values are `String()`-ed) and a JSON body for `POST`/`PUT`/`PATCH`.
+ * 3. no remaining keys: no query string, no body.
+ *
+ * `output` parses the response through Standard Schema (a failure rejects with `SchemaError`).
+ * Without `output` the body is the unvalidated parsed JSON; supply a schema for untrusted APIs.
+ */
 export interface Endpoint<I, O> {
   readonly method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   readonly path: string
@@ -165,6 +180,7 @@ export interface Cache {
   update<I, O>(ep: Endpoint<I, O>, input: I, fn: (old: O) => O): void
 }
 
+export declare function query<O>(ep: Endpoint<void, O>): Query<O>
 export declare function query<I, O>(ep: Endpoint<I, O>, input: () => I): Query<O>
 export declare function query<T>(list: ResourceList<T>): Query<T[]>
 export declare function mutation<I, O>(
