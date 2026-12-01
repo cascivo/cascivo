@@ -1,3 +1,5 @@
+import { endpoint } from './http.ts'
+import { fixture } from './test-schema.ts'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Endpoint } from './api.ts'
 import { clearCache } from './cache.ts'
@@ -10,8 +12,16 @@ import { query } from './query.ts'
 type Todo = { done: boolean }
 const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status })
 const flush = () => new Promise((r) => setTimeout(r, 0))
-const todo: Endpoint<{ id: number }, Todo> = { method: 'GET', path: '/todos/:id' }
-const toggle: Endpoint<{ id: number }, Todo> = { method: 'POST', path: '/todos/:id/toggle' }
+const todo = endpoint<{ id: number }, Todo>({
+  method: 'GET',
+  path: '/todos/:id',
+  output: fixture<Todo>(),
+})
+const toggle = endpoint<{ id: number }, Todo>({
+  method: 'POST',
+  path: '/todos/:id/toggle',
+  output: fixture<Todo>(),
+})
 
 const defer = () => {
   let res!: (r: Response) => void
@@ -123,7 +133,11 @@ describe('mutation', () => {
     const d2 = defer()
     server({ '/todos/1/toggle': d1 })
     // second run uses a different path so it can be settled separately
-    const other: Endpoint<{ id: number }, Todo> = { method: 'POST', path: '/todos/:id/other' }
+    const other = endpoint<{ id: number }, Todo>({
+      method: 'POST',
+      path: '/todos/:id/other',
+      output: fixture<Todo>(),
+    })
     server({ '/todos/1/toggle': d1, '/todos/1/other': d2 })
     await createRoot(async (dispose) => {
       const q = query(todo, () => ({ id: 1 }))
@@ -189,8 +203,16 @@ describe('cache hygiene', () => {
   })
 
   it('a settled patch is not applied twice after a refetch', async () => {
-    const list: Endpoint<void, number[]> = { method: 'GET', path: '/n' }
-    const add: Endpoint<{ n: number }, number> = { method: 'POST', path: '/n/add' }
+    const list = endpoint<void, number[]>({
+      method: 'GET',
+      path: '/n',
+      output: fixture<number[]>(),
+    })
+    const add = endpoint<{ n: number }, number>({
+      method: 'POST',
+      path: '/n/add',
+      output: fixture<number>(),
+    })
     const gate = defer()
     vi.stubGlobal(
       'fetch',

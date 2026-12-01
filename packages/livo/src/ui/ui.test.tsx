@@ -380,7 +380,7 @@ describe('no prop destructuring', () => {
         </Stack>
       </>
     ))
-    const q = <T extends Element>(s: string) => el.querySelector<T>(s)!
+    const q = <T extends HTMLElement>(s: string) => el.querySelector<T>(s)!
     setN(1)
     expect(q('#b').dataset.variant).toBe('ghost')
     expect(q('#b').dataset.state).toBe('loading')

@@ -18,6 +18,13 @@
  * - W2 (approved): `query(ep: Endpoint<void, O>)` overload with no input thunk (W0 review (b)); `ConflictError` is
  *   constructed `(status, body, current)` so `current` is validated by the caller, never cast from the body;
  *   `Endpoint` TSDoc now fixes how `input` maps to `:params`, query string and body (W0 review (a)).
+ * - Opus (merge W1-W4): `StandardIssue.path` widened to
+ *   `ReadonlyArray<PropertyKey | { readonly key: PropertyKey }> | undefined`, the spec's own shape, so
+ *   zod 4 schemas satisfy `StandardSchemaV1` under exactOptionalPropertyTypes.
+ * - Opus (merge W1-W4): an endpoint with no `output` is `Endpoint<I, unknown>` (second `endpoint`
+ *   overload); with one, `output` is required. `Endpoint.read` carries the parse, so an `Endpoint<I, O>`
+ *   cannot be written as a literal that skips validation. CLAUDE.md: never `as` a payload you did not
+ *   produce; callers of a plain endpoint parse the `unknown` result themselves.
  * - `Input<S>`/`Output<S>` are derived from `StandardSchemaV1`'s `types` field.
  */
 import type { Component, JSX } from 'solid-js'
@@ -26,7 +33,7 @@ import type { Component, JSX } from 'solid-js'
 
 export interface StandardIssue {
   readonly message: string
-  readonly path?: ReadonlyArray<string | number | { readonly key: string | number }>
+  readonly path?: ReadonlyArray<PropertyKey | { readonly key: PropertyKey }> | undefined
 }
 export type StandardResult<Output> =
   | { readonly value: Output; readonly issues?: undefined }
@@ -150,19 +157,29 @@ export declare class ValidationError extends HttpError {
  * 3. no remaining keys: no query string, no body.
  *
  * `output` parses the response through Standard Schema (a failure rejects with `SchemaError`).
- * Without `output` the body is the unvalidated parsed JSON; supply a schema for untrusted APIs.
+ * Without `output` the result is `unknown`: the body is data you did not produce, so parse it
+ * before use (`schema.parse(await m.run(x))`) or give the endpoint an `output`.
  */
 export interface Endpoint<I, O> {
   readonly method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   readonly path: string
   readonly output?: StandardSchemaV1<O> | undefined
   readonly __input?: I
+  /** Turns a response body into `O`: the `output` schema, or the identity when `O` is `unknown`. */
+  readonly read: (body: unknown) => Promise<O>
 }
+/** A typed endpoint: `O` is what `output` validates. Name both: `endpoint<{ id: string }, Ticket>`. */
 export declare function endpoint<I, O>(spec: {
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   path: string
-  output?: StandardSchemaV1<O>
+  output: StandardSchemaV1<O>
 }): Endpoint<I, O>
+/** An endpoint without `output`: its result is `unknown`, never an unvalidated `O`. */
+export declare function endpoint<I = void>(spec: {
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+  path: string
+  output?: undefined
+}): Endpoint<I, unknown>
 
 export interface Query<O> {
   readonly data: O | undefined

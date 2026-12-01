@@ -1,9 +1,14 @@
+import { endpoint } from './http.ts'
+import { fixture } from './test-schema.ts'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { acquire, clearCache, find, invalidate, release } from './cache.ts'
-import type { Ep } from './http.ts'
 
 const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status })
-const get: Ep<{ n: number }> = { method: 'GET', path: '/items/:id' }
+const get = endpoint<unknown, { n: number }>({
+  method: 'GET',
+  path: '/items/:id',
+  output: fixture<{ n: number }>(),
+})
 const flush = () => new Promise((r) => setTimeout(r, 0))
 
 afterEach(() => {
@@ -104,7 +109,7 @@ describe('cache', () => {
     vi.stubGlobal('fetch', async () => json({ n: 1 }))
     const a = acquire(get, { id: 1 })
     await a.load()
-    invalidate({ method: 'GET', path: '/other' })
+    invalidate(endpoint({ method: 'GET', path: '/other' }))
     expect(find(get, { id: 1 })).toBe(a)
   })
 })

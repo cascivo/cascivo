@@ -1,4 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { endpoint } from './http.ts'
+import { fixture } from './test-schema.ts'
+import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
 import type { Endpoint, StandardSchemaV1 } from './api.ts'
 import { clearCache } from './cache.ts'
 import { createRoot } from 'solid-js'
@@ -8,8 +10,12 @@ import { query } from './query.ts'
 
 const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status })
 const flush = () => new Promise((r) => setTimeout(r, 0))
-const item: Endpoint<{ id: number }, { n: number }> = { method: 'GET', path: '/items/:id' }
-const all: Endpoint<void, number[]> = { method: 'GET', path: '/all' }
+const item = endpoint<{ id: number }, { n: number }>({
+  method: 'GET',
+  path: '/items/:id',
+  output: fixture<{ n: number }>(),
+})
+const all = endpoint<void, number[]>({ method: 'GET', path: '/all', output: fixture<number[]>() })
 
 // Hand-rolled Standard Schema: `{ n: number }` or an issue.
 const schema: StandardSchemaV1<{ n: number }> = {
@@ -56,7 +62,7 @@ describe('query', () => {
   })
 
   it('works without an input thunk', async () => {
-    const f = vi.fn(async () => json([1, 2]))
+    const f = vi.fn(async (_url: string) => json([1, 2]))
     vi.stubGlobal('fetch', f)
     await createRoot(async (dispose) => {
       const q = query(all)
@@ -111,7 +117,7 @@ describe('query', () => {
   })
 
   it('parses output with a Standard Schema; a failure is a SchemaError', async () => {
-    const ep: Endpoint<void, { n: number }> = { method: 'GET', path: '/s', output: schema }
+    const ep = endpoint<void, { n: number }>({ method: 'GET', path: '/s', output: schema })
     vi.stubGlobal('fetch', async () => json({ n: 'x' }))
     await createRoot(async (dispose) => {
       const q = query(ep)
@@ -157,10 +163,30 @@ describe('query', () => {
   })
 })
 
+describe('endpoint output', () => {
+  it('without an output schema the result is unknown, never an unvalidated O', async () => {
+    const raw = endpoint({ method: 'GET', path: '/raw' })
+    expectTypeOf(raw).toEqualTypeOf<Endpoint<void, unknown>>()
+    // @ts-expect-error claiming an output type requires the schema that validates it
+    endpoint<void, number[]>({ method: 'GET', path: '/raw' })
+    // @ts-expect-error a literal cannot skip the parse step (`read`)
+    const lit: Endpoint<void, number[]> = { method: 'GET', path: '/raw' }
+    void lit
+    vi.stubGlobal('fetch', async () => json({ any: 'thing' }))
+    await createRoot(async (dispose) => {
+      const q = query(raw)
+      await flush()
+      expectTypeOf(q.data).toEqualTypeOf<unknown>()
+      expect(q.data).toEqual({ any: 'thing' })
+      dispose()
+    })
+  })
+})
+
 describe('input mapping', () => {
   it('a primitive with no :param throws instead of sharing one cache key', () => {
     vi.stubGlobal('fetch', vi.fn())
-    const ep: Endpoint<string, string> = { method: 'GET', path: '/search' }
+    const ep = endpoint<string>({ method: 'GET', path: '/search' })
     expect(() => createRoot(() => query(ep, () => 'x'))).toThrow(TypeError)
   })
 })

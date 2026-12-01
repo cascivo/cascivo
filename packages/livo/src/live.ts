@@ -1,6 +1,6 @@
 import type { Query, Resource, ResourceList, StandardSchemaV1 } from './api.ts'
 import { createSignal, onCleanup } from './data-runtime.ts'
-import { ConflictError, fetchOutput, isObj, parse } from './http.ts'
+import { ConflictError, endpoint, fetchOutput, isObj, parse } from './http.ts'
 
 // One query factory per list, so query.ts can open a `ResourceList<T>` without knowing `T`.
 const lists = new WeakMap<object, () => any>() // oxlint-disable-line typescript/no-explicit-any
@@ -119,7 +119,7 @@ export function resource<T>(
         return status()
       },
       refetch: () =>
-        fetchOutput({ method: 'GET', path: `${url}/snapshot` }, undefined).then(
+        fetchOutput(endpoint({ method: 'GET', path: `${url}/snapshot` }), undefined).then(
           (j) => queue(() => ({ type: 'snapshot', records: isObj(j) ? j.records : undefined })),
           fail,
         ),
@@ -140,7 +140,7 @@ export function resource<T>(
       let out: unknown
       try {
         out = await fetchOutput(
-          { method: 'PUT', path: `${url}/records/${encodeURIComponent(id)}` },
+          endpoint({ method: 'PUT', path: `${url}/records/${encodeURIComponent(id)}` }),
           { version: version || null, data: body },
         )
       } catch (e) {

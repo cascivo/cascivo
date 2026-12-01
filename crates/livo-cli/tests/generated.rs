@@ -117,25 +117,7 @@ fn generated_files_type_check_against_the_frozen_api() {
     fs::create_dir_all(&nm).unwrap();
     symlink(&solid, nm.join("solid-js")).unwrap();
     symlink(&zod, nm.join("zod")).unwrap();
-    // api.ts types `StandardIssue.path` as `ReadonlyArray<string | number | {key}>` without
-    // `| undefined`, but the Standard Schema spec (and zod) use `PropertyKey` segments and an
-    // explicit `undefined`, so under exactOptionalPropertyTypes no zod schema satisfies
-    // `StandardSchemaV1` as frozen. The frozen file is not ours to edit (W0), so check against a
-    // copy with that one line widened, and say so. Once api.ts is fixed the replacement finds
-    // nothing and the copy is verbatim.
-    let mut api_src = fs::read_to_string(livo_pkg.join("src/api.ts")).unwrap();
-    let narrow =
-        "readonly path?: ReadonlyArray<string | number | { readonly key: string | number }>";
-    if api_src.contains(narrow) {
-        let _ = writeln!(
-            std::io::stderr(),
-            "NOTE {name}: api.ts StandardIssue.path rejects zod issues (symbol keys, explicit undefined), so no zod schema satisfies StandardSchemaV1; checking a copy with path widened to PropertyKey | undefined"
-        );
-        api_src = api_src.replace(
-            narrow,
-            "readonly path?: ReadonlyArray<PropertyKey | { readonly key: PropertyKey }> | undefined",
-        );
-    }
+    let api_src = fs::read_to_string(livo_pkg.join("src/api.ts")).unwrap();
     let api = dir.join("livo-api.ts");
     fs::write(&api, api_src).unwrap();
     // Same strictness as the repo (and the adopter): the generated code is owned code.

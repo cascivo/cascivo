@@ -76,6 +76,28 @@ export async function parse<O>(schema: StandardSchemaV1<O>, v: unknown): Promise
 
 export type Ep<O = unknown> = Endpoint<unknown, O>
 
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+
+export function endpoint<I, O>(spec: {
+  method: Method
+  path: string
+  output: StandardSchemaV1<O>
+}): Endpoint<I, O>
+export function endpoint<I = void>(spec: {
+  method: Method
+  path: string
+  output?: undefined
+}): Endpoint<I, unknown>
+export function endpoint(spec: {
+  method: Method
+  path: string
+  output?: StandardSchemaV1<unknown> | undefined
+}): Endpoint<unknown, unknown> {
+  const { method, path, output } = spec
+  // No schema, no claim: the body stays `unknown` (the second overload's `O`).
+  return { method, path, output, read: output ? (b) => parse(output, b) : async (b) => b }
+}
+
 /**
  * Where an endpoint's `input` goes (see {@link Endpoint} TSDoc in api.ts): `/:name` segments take
  * `input[name]`; what is left is the query string for GET/DELETE and the JSON body otherwise.
@@ -104,7 +126,7 @@ export function build(ep: Ep, input: unknown): { url: string; body: string | und
 
 /**
  * Calls `ep` and returns its parsed output. With `ep.output` the body goes through the schema
- * (a failure is a {@link SchemaError}); without one it is returned as parsed JSON, unvalidated.
+ * (a failure is a {@link SchemaError}); without one the endpoint's `O` is `unknown`.
  */
 export async function fetchOutput<O>(ep: Ep<O>, input: unknown, signal?: AbortSignal): Promise<O> {
   const { url, body } = build(ep, input)
@@ -114,13 +136,12 @@ export async function fetchOutput<O>(ep: Ep<O>, input: unknown, signal?: AbortSi
     ...(body !== undefined && { body, headers: { 'content-type': 'application/json' } }),
   })
   const text = await res.text()
-  // `JSON.parse` is `any`: the only place wire data enters untyped, validated below when a schema exists.
-  let json: any // oxlint-disable-line typescript/no-explicit-any
+  let json: unknown
   try {
     json = text ? JSON.parse(text) : undefined
   } catch {
     json = text
   }
   if (!res.ok) throw httpError(res.status, json)
-  return ep.output ? parse(ep.output, json) : json
+  return ep.read(json)
 }
