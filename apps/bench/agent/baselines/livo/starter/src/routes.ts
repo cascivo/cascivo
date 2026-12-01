@@ -1,8 +1,10 @@
 import { route, type Route } from '@cascivo/livo'
-import { Home } from './home'
+import { Customers } from './customers'
 // livo:imports
 
 export const routes: Route[] = [
-  route('/', { component: Home }),
+  route('/', { component: () => Customers({ id: undefined }) }),
+  route('/customers', { component: () => Customers({ id: undefined }) }),
+  route('/customers/:id', { component: (props) => Customers({ get id() { return props.params.id } }) }),
   // livo:routes
 ]
