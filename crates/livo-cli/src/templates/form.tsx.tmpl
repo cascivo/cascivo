@@ -1,0 +1,50 @@
+import { Link, Show, form, mutation, navigate } from '@cascivo/livo'
+import { create__S__, list__P__ } from './api'
+import { __s__InputSchema, type __S__Input } from './schema'
+
+const EMPTY: __S__Input = {
+__DEFAULTS__
+}
+
+export function __S__Form(props: {
+  initial?: __S__Input
+  onSubmit: (value: __S__Input) => Promise<void>
+  submitLabel?: string
+}) {
+  const f = form({
+    schema: __s__InputSchema,
+    initial: props.initial ?? EMPTY,
+    // A failed save is shown by the page (role="alert"); the rejection must not go unhandled.
+    onSubmit: (value) => props.onSubmit(value).catch(() => undefined),
+  })
+__DECLS__
+  return (
+    <form onSubmit={(e) => void f.submit(e)} noValidate>
+__FIELDS__
+      <button type="submit" class="cv-button-button" disabled={f.submitting}>
+        {props.submitLabel ?? 'Save'}
+      </button>
+    </form>
+  )
+}
+
+export function __S__New() {
+  const create = mutation(create__S__, { invalidates: [list__P__] })
+  return (
+    <main>
+      <h1>New __sl__</h1>
+      <p>
+        <Link to="/__r__">Back to __pl__</Link>
+      </p>
+      <Show when={create.error}>
+        <p role="alert">Could not save __sl__</p>
+      </Show>
+      <__S__Form
+        onSubmit={async (value) => {
+          await create.run(value)
+          navigate('/__r__')
+        }}
+      />
+    </main>
+  )
+}

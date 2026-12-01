@@ -1,0 +1,53 @@
+import { For, Link, Show, mutation, query } from '@cascivo/livo'
+import { delete__S__, list__P__ } from './api'
+
+export function __S__List() {
+  const rows = query(list__P__, () => undefined)
+  const remove = mutation(delete__S__, { invalidates: [list__P__] })
+  return (
+    <main>
+      <h1>__PL__</h1>
+      <p>
+        <Link to="/__r__/new">New __sl__</Link>
+      </p>
+      <Show when={rows.status === 'pending'}>
+        <p>Loading…</p>
+      </Show>
+      <Show when={rows.status === 'error'}>
+        <p role="alert">Could not load __pl__</p>
+      </Show>
+      <Show when={remove.error}>
+        <p role="alert">Could not delete __sl__</p>
+      </Show>
+      <table>
+        <thead>
+          <tr>
+__HEADS__
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <For each={rows.data}>
+            {(row) => (
+              <tr>
+__CELLS__
+                <td>
+                  <Link to={`/__r__/${row.id}`}>Edit</Link>
+                  <button
+                    type="button"
+                    class="cv-button-button"
+                    aria-label={`Delete ${String(row.__first__)}`}
+                    disabled={remove.pending}
+                    onClick={() => void remove.run({ id: row.id })}
+                  >
+                    Delete
+                  </button>
+                </td>
+              </tr>
+            )}
+          </For>
+        </tbody>
+      </table>
+    </main>
+  )
+}

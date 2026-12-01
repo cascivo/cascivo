@@ -1,0 +1,9 @@
+import { z } from 'zod'
+
+export const __s__InputSchema = z.object({
+__ZOD__
+})
+export const __s__Schema = __s__InputSchema.extend({ id: z.string() })
+
+export type __S__Input = z.infer<typeof __s__InputSchema>
+export type __S__ = z.infer<typeof __s__Schema>

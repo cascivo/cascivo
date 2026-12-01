@@ -1,0 +1,29 @@
+import { endpoint } from '@cascivo/livo'
+import { z } from 'zod'
+import { __s__Schema, type __S__, type __S__Input } from './schema'
+
+// `:id` is filled from the input; the rest of a POST/PUT input is the JSON body.
+export const list__P__ = endpoint<void, __S__[]>({
+  method: 'GET',
+  path: '/api/__r__',
+  output: z.array(__s__Schema),
+})
+export const get__S__ = endpoint<{ id: string }, __S__>({
+  method: 'GET',
+  path: '/api/__r__/:id',
+  output: __s__Schema,
+})
+export const create__S__ = endpoint<__S__Input, __S__>({
+  method: 'POST',
+  path: '/api/__r__',
+  output: __s__Schema,
+})
+export const update__S__ = endpoint<{ id: string } & __S__Input, __S__>({
+  method: 'PUT',
+  path: '/api/__r__/:id',
+  output: __s__Schema,
+})
+export const delete__S__ = endpoint<{ id: string }, void>({
+  method: 'DELETE',
+  path: '/api/__r__/:id',
+})
