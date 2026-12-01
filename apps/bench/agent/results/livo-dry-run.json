@@ -1,0 +1,39 @@
+{
+  "note": "W5 dry run, reference author = Claude (Sonnet 5.5). Graded with makeScorer from grade-run.ts via a wrapper io that only adds proxy env to npm install (sandbox). Sizes: vite build, sum of assets/*.js and *.css.",
+  "master-detail": {
+    "status": "pass",
+    "jsGzip": 33237,
+    "jsRaw": 108457,
+    "cssRaw": 0,
+    "scorer": {
+      "tscErrors": 0,
+      "axe": { "critical": 0, "serious": 0, "moderate": 0, "minor": 0 },
+      "auditErrors": null,
+      "auditWarnings": null
+    }
+  },
+  "optimistic-edit": {
+    "status": "pass",
+    "jsGzip": 34493,
+    "jsRaw": 112013,
+    "cssRaw": 0,
+    "scorer": {
+      "tscErrors": 0,
+      "axe": { "critical": 0, "serious": 0, "moderate": 0, "minor": 0 },
+      "auditErrors": null,
+      "auditWarnings": null
+    }
+  },
+  "multi-step-form": {
+    "status": "pass",
+    "jsGzip": 35762,
+    "jsRaw": 119025,
+    "cssRaw": 0,
+    "scorer": {
+      "tscErrors": 0,
+      "axe": { "critical": 0, "serious": 0, "moderate": 1, "minor": 0 },
+      "auditErrors": null,
+      "auditWarnings": null
+    }
+  }
+}

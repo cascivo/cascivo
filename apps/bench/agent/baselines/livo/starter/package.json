@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "check": "tsc --noEmit",
-    "generate": "cargo run -q --release --manifest-path ../../../../../../crates/livo-cli/Cargo.toml --"
+    "generate": "cargo run -q --release --manifest-path ../../../../../../crates/livo-cli/Cargo.toml -- generate"
   },
   "dependencies": {
     "@cascivo/livo": "file:vendor/cascivo-livo-0.1.0.tgz",
