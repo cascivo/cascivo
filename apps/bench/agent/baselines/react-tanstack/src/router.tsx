@@ -15,7 +15,7 @@ const indexRoute = createRoute({
   component: () => (
     <main>
       <h1 className="text-2xl font-semibold">Home</h1>
-      <Link to="/">Home</Link>
+      <Link to="/">Home</Link> <Link to="/customers">Customers</Link>
     </main>
   ),
 })
