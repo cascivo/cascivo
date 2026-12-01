@@ -1,0 +1,36 @@
+import { Link, Show, mutation, navigate, query } from '@cascivo/livo'
+import { get__S__, list__P__, update__S__ } from './api'
+import { __S__Form } from './form'
+
+export function __S__Detail(props: { params: { id: string } }) {
+  const record = query(get__S__, () => ({ id: props.params.id }))
+  const save = mutation(update__S__, { invalidates: [list__P__, get__S__] })
+  return (
+    <main>
+      <h1>Edit __sl__</h1>
+      <p>
+        <Link to="/__r__">Back to __pl__</Link>
+      </p>
+      <Show when={record.status === 'pending'}>
+        <p>Loading…</p>
+      </Show>
+      <Show when={record.status === 'error'}>
+        <p role="alert">__S__ not found</p>
+      </Show>
+      <Show when={save.error}>
+        <p role="alert">Could not save __sl__</p>
+      </Show>
+      <Show when={record.data}>
+        {(row) => (
+          <__S__Form
+            initial={row()}
+            onSubmit={async (value) => {
+              await save.run({ id: row().id, ...value })
+              navigate('/__r__')
+            }}
+          />
+        )}
+      </Show>
+    </main>
+  )
+}
