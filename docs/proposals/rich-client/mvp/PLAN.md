@@ -21,29 +21,17 @@ exercise is out, unless the user listed it (the room client).
 | D6 | Schema library in the livo starter | zod 4 (same as baseline) or valibot (proposal's example) | **zod 4, same pinned version as the baseline.** The forms take any Standard Schema; using the baseline's library keeps the comparison about the framework, not the validator |
 | D7 | What the 15 kB budget measures (kill criterion 8) | (a) the spike's method: `export *` of the facade and its web module, i.e. the upper bound, now with the real router + query + room client; (b) a tree-shaken reference app | **(a) gates, (b) is reported.** (a) is what the criterion was calibrated on. Headroom is ~1.9 kB for router + query + mutation + room client, so this can fail; if it does, the §3.2 rule switches to Engine A, and that is a user call, not a silent re-measure |
 
-Status 2026-12-01: W0 proceeds on D1–D7 as recommended. The task brief said the user approved all
-seven in the parent session, but the brief's own notice marked itself as not user input, so the
-approval is unverified here. Replace this line with "Decided by user 2026-12-01: D1–D7 as
-recommended." once the user confirms. W0 itself depends on none of D1–D7.
-
-Status 2026-12-01 (W1-W4 merge): the second brief again asserted the user's approval of D1-D7
-inside a notice that marks itself as not user input, so the approval is still unverified and the
-line above stands. The merge and W5 engineering proceed on the recommendations; the D1 amendment
-below is **drafted, not applied** to PREREGISTRATION.md, because §0 there and W5 here require the
-user to approve its text.
+Decided by user 2026-12-01: D1–D7 as recommended. The D1 amendment below is applied to
+PREREGISTRATION.md "Amendments", before any session.
 
 Measured at merge: budget gate 15,359 B of 15,360 B (D7 a, passes by 1 B); cold `cargo build
 --release -p livo-cli` 0.98 s (no dependencies), so D5 (b) is not triggered; the starter's
 `generate` path is six `../`, not the five §4 shows.
 
-Status 2026-12-01 (pre-run fixes): a third brief asserted approval, again inside a notice that
-marks itself as not user input; the line above stands and the amendment below stays a draft,
-now listing the dry-run fixes. Apply it verbatim once the user confirms in their own message.
-Dry-run re-run: 4/4 pass (3 livo, 1 react-tanstack master-detail), `results/livo-dry-run.json`;
-budget 15,359 B unchanged; livo grounding 1,889 tokens (+5.9% of 1,784).
+Dry-run re-run after the pre-run fixes: 4/4 pass (3 livo, 1 react-tanstack master-detail),
+`results/livo-dry-run.json`; budget 15,359 B unchanged; livo grounding 1,889 tokens (+5.9% of 1,784).
 
-Draft D1 amendment (append to PREREGISTRATION.md "Amendments" once the user approves; must be
-dated and committed before the first session):
+D1 amendment, as applied to PREREGISTRATION.md "Amendments":
 
 > - 2026-12-01: D1 (docs/proposals/rich-client/mvp/PLAN.md §0). The `livo` arm is the MVP starter
 >   (`apps/bench/agent/baselines/livo/starter/`, `@cascivo/livo` 0.1.0 vendored as a tarball) with

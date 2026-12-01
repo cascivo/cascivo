@@ -254,3 +254,16 @@ they:
 ## Amendments
 
 - 2026-12-01: P0b gate replaced by the exploratory session check (§0); §8 moved to Appendix A.
+- 2026-12-01: D1 (docs/proposals/rich-client/mvp/PLAN.md §0). The `livo` arm is the MVP starter
+  (`apps/bench/agent/baselines/livo/starter/`, `@cascivo/livo` 0.1.0 vendored as a tarball) with
+  `livo generate` (`npm run generate`), replacing the cascivo-scaffold stand-in in §0. The two
+  livo arms stay merged; H3 (livo without `generate`) is still untested. Grounding: the livo
+  starter's `AGENTS.md`, equal length to the baseline's (±10%, chars/4). Fixes from the W5 dry
+  run, made before the first session: the starter `generate` script passes the `generate`
+  subcommand and the right manifest path; `form()` re-validates a touched field on input; ui
+  `Input`/`Textarea`/`Checkbox`/`Select` show the error of a spread `form.field(x).input`
+  (Checkbox also `description`); the starter imports `@cascivo/livo/ui.css`; `/` is a
+  placeholder that `AGENTS.md` says to replace with the task's main page; generated forms show
+  non-422 save failures instead of reporting them submitted; `form()` sets `submitted` only
+  after a successful save; `ui.css` overlays the native checkbox on its control so automation
+  can check it. Made before any session.
