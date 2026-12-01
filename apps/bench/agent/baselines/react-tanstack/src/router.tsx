@@ -1,5 +1,6 @@
-import { Link, Outlet, createRootRoute, createRoute, createRouter } from '@tanstack/react-router'
+import { Outlet, createRootRoute, createRoute, createRouter } from '@tanstack/react-router'
 import { resourceRoutes } from '@/resources'
+import { TicketList } from '@/resources/tickets/routes'
 
 const rootRoute = createRootRoute({
   component: () => (
@@ -12,12 +13,7 @@ const rootRoute = createRootRoute({
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
-  component: () => (
-    <main>
-      <h1 className="text-2xl font-semibold">Home</h1>
-      <Link to="/">Home</Link>
-    </main>
-  ),
+  component: TicketList,
 })
 
 export const router = createRouter({
