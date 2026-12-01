@@ -32,3 +32,7 @@ export function createComputed(fn: () => void): void {
   const c = computed(fn)
   c.peek()
 }
+
+// Component-authoring helpers the public facade has no counterpart for (the ui components use
+// them). Re-exported here so `runtime.ts` and this file stay the only modules that import solid-js.
+export { createEffect, createUniqueId, splitProps } from 'solid-js'
