@@ -1,0 +1,81 @@
+{
+  "conflict": {
+    "current": {
+      "data": {
+        "title": "Shipped"
+      },
+      "id": "t1",
+      "version": 2
+    },
+    "error": "stale"
+  },
+  "conflictGone": {
+    "current": null,
+    "error": "stale"
+  },
+  "invalid": {
+    "error": "invalid",
+    "errors": {
+      "": [
+        {
+          "args": {
+            "name": "x"
+          },
+          "key": "livo.room.unknownField"
+        }
+      ],
+      "title": [
+        {
+          "args": {},
+          "key": "cascade.form.valueMissing"
+        }
+      ]
+    }
+  },
+  "patchDelete": {
+    "id": "t2",
+    "op": "delete",
+    "type": "patch",
+    "version": 1
+  },
+  "patchUpsert": {
+    "op": "upsert",
+    "record": {
+      "data": {
+        "title": "Shipped"
+      },
+      "id": "t1",
+      "version": 2
+    },
+    "type": "patch"
+  },
+  "putOk": {
+    "record": {
+      "data": {
+        "title": "Shipped"
+      },
+      "id": "t1",
+      "version": 2
+    }
+  },
+  "snapshot": {
+    "records": [
+      {
+        "data": {
+          "title": "Ship"
+        },
+        "id": "t1",
+        "version": 1
+      },
+      {
+        "data": {
+          "done": true,
+          "title": "Test"
+        },
+        "id": "t2",
+        "version": 1
+      }
+    ],
+    "type": "snapshot"
+  }
+}
