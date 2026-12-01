@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "preserve",
+    "jsxImportSource": "solid-js",
+    "allowImportingTsExtensions": true,
+    "types": ["node"],
+    "paths": { "@cascivo/css": ["../css/src/index.ts"] }
+  },
+  "include": ["src", "scripts"],
+  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx"]
+}

@@ -6,11 +6,11 @@ history and for the language check (§5.5) only. The new check is §0, and its d
 are fixed here **before any session runs**. After the first session starts, §0 changes only as a
 dated amendment at the bottom.
 
-**Run status (2026-12-01): BLOCKED until a livo MVP exists. No builder session has run.** The
-`livo` starter (`apps/bench/agent/baselines/livo/starter/`) is a React + `@cascivo/react`
-scaffold, a placeholder for livo; a run against it would not measure livo. The user decided to
-build a minimal livo MVP first and replace the placeholder with the MVP's starter, then run the 24
-sessions. The thresholds below do not change.
+**Run status (2026-12-01): ready; the run is about to start. No builder session has run yet.**
+The run was blocked while the `livo` starter (`apps/bench/agent/baselines/livo/starter/`) was a
+React + `@cascivo/react` placeholder. The user decided to build a minimal livo MVP first; it
+exists, its starter replaced the placeholder, and the D1 amendment (bottom, 2026-12-01) records
+the change. The thresholds below do not change.
 
 ## 0. P0b check: exploratory, Claude Code sessions (decided by user 2026-12-01)
 
@@ -22,8 +22,8 @@ the practice tasks) x 2 arms x 3 attempts = 24 builder sessions, each a separate
 session on a fresh checkout, model `sonnet`. Arms: `livo` and `react-tanstack`. The two livo arms
 (with and without `generate`) are merged into one, because `livo generate` does not exist yet; the
 `livo` arm starts from `apps/bench/agent/baselines/livo/starter/`, so H3 (no-generate) is not
-tested. Today that starter is the cascivo React scaffold (placeholder); the livo MVP's starter
-replaces it before the first session. The prompts are identical except for the stack
+tested. That starter was a cascivo React placeholder; the D1 amendment (bottom) replaced it
+with the livo MVP's starter before the first session. The prompts are identical except for the stack
 grounding. The `backend-notes-api` task is stack-neutral by construction (both arms start from
 `baselines/lang/ts/`), so it dilutes the arm difference. Kit: `apps/bench/agent/src/bakeoff/sessions/`
 (`README.md` there is the operator guide). Branches: `bakeoff/r1/<arm>/<task>/<n>`.
@@ -261,5 +261,19 @@ they:
 ## Amendments
 
 - 2026-12-01: P0b gate replaced by the exploratory session check (§0); §8 moved to Appendix A.
-- 2026-12-01: run BLOCKED until a livo MVP exists; the React `livo` starter is a placeholder for
-  the MVP starter. No session has run, so §0's thresholds stand as written.
+- 2026-12-01: run blocked until a livo MVP existed; the React `livo` starter was a placeholder
+  for the MVP starter. No session had run, so §0's thresholds stand as written. Lifted by the D1
+  amendment below.
+- 2026-12-01: D1 (docs/proposals/rich-client/mvp/PLAN.md §0). The `livo` arm is the MVP starter
+  (`apps/bench/agent/baselines/livo/starter/`, `@cascivo/livo` 0.1.0 vendored as a tarball) with
+  `livo generate` (`npm run generate`), replacing the cascivo-scaffold stand-in in §0. The two
+  livo arms stay merged; H3 (livo without `generate`) is still untested. Grounding: the livo
+  starter's `AGENTS.md`, equal length to the baseline's (±10%, chars/4). Fixes from the W5 dry
+  run, made before the first session: the starter `generate` script passes the `generate`
+  subcommand and the right manifest path; `form()` re-validates a touched field on input; ui
+  `Input`/`Textarea`/`Checkbox`/`Select` show the error of a spread `form.field(x).input`
+  (Checkbox also `description`); the starter imports `@cascivo/livo/ui.css`; `/` is a
+  placeholder that `AGENTS.md` says to replace with the task's main page; generated forms show
+  non-422 save failures instead of reporting them submitted; `form()` sets `submitted` only
+  after a successful save; `ui.css` overlays the native checkbox on its control so automation
+  can check it. Made before any session.

@@ -157,6 +157,20 @@ pub fn errors_json(errors: &FormErrors) -> Value {
     Value::Object(out)
 }
 
+/// The `{ "type": "patch", "op", .. }` message the room broadcasts to subscribers.
+pub fn patch_message(patch: &Patch) -> Value {
+    let mut msg = serde_json::to_value(patch).unwrap_or_default();
+    if let Value::Object(m) = &mut msg {
+        m.insert("type".into(), "patch".into());
+    }
+    msg
+}
+
+/// The `{ "type": "snapshot", "records" }` message a subscriber gets first.
+pub fn snapshot_message(records: &[Record]) -> Value {
+    json!({ "type": "snapshot", "records": records })
+}
+
 /// A record id: 1–64 of `[A-Za-z0-9_-]`. Ids travel in URL paths and D1 keys.
 pub fn valid_id(id: &str) -> bool {
     (1..=64).contains(&id.len())
@@ -426,5 +440,56 @@ mod tests {
         }])
         .snapshot();
         assert_eq!(snapshot.len(), 1);
+    }
+
+    /// Wire fixtures for the TypeScript client (`packages/livo/src/fixtures/room-protocol.json`),
+    /// built from the real core types so the client tests cannot drift from the room. Set
+    /// `CASCIVO_UPDATE_FIXTURES=1` to rewrite the file.
+    #[test]
+    fn protocol_fixtures_match_the_client_file() {
+        let mut s = RoomState::default();
+        let a = commit(&mut s, put("t1", None, json!({ "title": "Ship" }))).unwrap();
+        let b = commit(
+            &mut s,
+            put("t2", None, json!({ "title": "Test", "done": true })),
+        )
+        .unwrap();
+        let snapshot = snapshot_message(&s.snapshot());
+        let upsert = commit(&mut s, put("t1", Some(1), json!({ "title": "Shipped" }))).unwrap();
+        let gone = Patch::Delete {
+            id: "t2".into(),
+            version: 1,
+        };
+        let stale = commit(&mut s, put("t1", Some(1), json!({ "title": "Mine" }))).unwrap_err();
+        let invalid =
+            commit(&mut s, put("t1", Some(2), json!({ "title": "", "x": 1 }))).unwrap_err();
+        let missing = commit(&mut s, put("nope", Some(3), json!({ "title": "a" }))).unwrap_err();
+        let Patch::Upsert { record } = &upsert else {
+            panic!()
+        };
+        let _ = (a, b);
+        let fixtures = json!({
+            "snapshot": snapshot,
+            "patchUpsert": patch_message(&upsert),
+            "patchDelete": patch_message(&gone),
+            "putOk": { "record": record },
+            "conflict": stale.body(),
+            "conflictGone": missing.body(),
+            "invalid": invalid.body(),
+        });
+        assert_eq!(
+            (stale.status(), missing.status(), invalid.status()),
+            (409, 409, 422)
+        );
+        // serde_json maps are sorted unless `preserve_order` is on, so the text is deterministic.
+        let text = serde_json::to_string_pretty(&fixtures).unwrap() + "\n";
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../packages/livo/src/fixtures/room-protocol.json");
+        if std::env::var("CASCIVO_UPDATE_FIXTURES").as_deref() == Ok("1") {
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, &text).unwrap();
+        } else {
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), text);
+        }
     }
 }

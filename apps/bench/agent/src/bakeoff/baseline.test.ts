@@ -4,13 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
-import {
-  baselineBudget,
-  cascivoBudget,
-  cascivoTools,
-  type Grounding,
-} from '../../baselines/budget.ts'
-import { CASCIVO_SAFE_TOOLS } from '../arms.ts'
+import { baselineBudget, livoBudget, type Grounding } from '../../baselines/budget.ts'
 import {
   generate,
   parseField,
@@ -24,31 +18,30 @@ const text = (path: string) => readFileSync(path, 'utf8')
 const grounding = JSON.parse(text(`${BASE}grounding.json`)) as Grounding
 
 describe('grounding budget (equal grounding, PROPOSAL §5)', () => {
-  it('reads the cascivo side from the real scaffold and MCP server', () => {
-    const tools = cascivoTools().filter((t) =>
-      (CASCIVO_SAFE_TOOLS as readonly string[]).includes(t.name),
-    )
-    expect(tools).toHaveLength(CASCIVO_SAFE_TOOLS.length)
-    for (const t of tools) expect(t.description, t.name).not.toBe('')
+  it('reads the livo side from the starter AGENTS.md, with no MCP tools (PLAN §5)', () => {
+    const livo = livoBudget()
+    expect(livo.agentsMdTokens).toBeGreaterThan(0)
+    expect(livo.tools).toBe(0)
+    expect(livo.toolTokens).toBe(0)
   })
 
-  it('matches within 10% of the cascivo arm: AGENTS.md plus tool descriptions', () => {
-    const cascivo = cascivoBudget()
+  it('matches within 10% of the livo arm: its starter AGENTS.md', () => {
+    const livo = livoBudget()
     const baseline = baselineBudget(text(`${BASE}AGENTS.md`), grounding)
-    const drift = Math.abs(baseline.total - cascivo.total) / cascivo.total
-    expect(drift, `${baseline.total} vs ${cascivo.total} tokens`).toBeLessThanOrEqual(0.1)
+    const drift = Math.abs(baseline.total - livo.total) / livo.total
+    expect(drift, `${baseline.total} vs ${livo.total} tokens`).toBeLessThanOrEqual(0.1)
     expect(grounding.tolerance).toBe(0.1)
   })
 
   it('declares the numbers it measured, so a drift in either side is a visible diff', () => {
-    const cascivo = cascivoBudget()
+    const livo = livoBudget()
     const baseline = baselineBudget(text(`${BASE}AGENTS.md`), grounding)
-    expect(grounding.contextBudgetTokens).toBe(cascivo.total)
-    expect(grounding.cascivoSide).toMatchObject({
-      agentsMdTokens: cascivo.agentsMdTokens,
-      toolTokens: cascivo.toolTokens,
-      toolCount: cascivo.tools,
-      total: cascivo.total,
+    expect(grounding.contextBudgetTokens).toBe(livo.total)
+    expect(grounding.livoSide).toMatchObject({
+      agentsMdTokens: livo.agentsMdTokens,
+      toolTokens: livo.toolTokens,
+      toolCount: livo.tools,
+      total: livo.total,
     })
     expect(grounding.baselineSide).toEqual({
       agentsMdTokens: baseline.agentsMdTokens,

@@ -345,6 +345,45 @@ describe('makeScorer', () => {
       rmSync(starter, { recursive: true, force: true })
     }
   })
+  it('installEnv passes only the named variables, and only to npm install', async () => {
+    const starter = mkdtempSync(join(tmpdir(), 'starter-'))
+    writeFileSync(join(starter, 'package.json'), '{}')
+    process.env['BAKEOFF_TEST_PROXY'] = 'http://proxy:1'
+    process.env['BAKEOFF_TEST_SECRET'] = 's3cret'
+    try {
+      const { io: i, shCalls } = io()
+      const scorer = makeScorer(i, { installEnv: ['BAKEOFF_TEST_PROXY', 'BAKEOFF_TEST_UNSET'] })
+      expect(await scorer(ctx('master-detail', starter))).toBe('pass')
+      const inst = shCalls.find((c) => c.cmd === 'npm')
+      expect(Object.keys(inst?.env ?? {}).sort()).toEqual(['BAKEOFF_TEST_PROXY', 'HOME', 'PATH'])
+      expect(inst?.env?.['BAKEOFF_TEST_PROXY']).toBe('http://proxy:1')
+      expect(Object.values(inst?.env ?? {})).not.toContain('s3cret')
+    } finally {
+      delete process.env['BAKEOFF_TEST_PROXY']
+      delete process.env['BAKEOFF_TEST_SECRET']
+      rmSync(starter, { recursive: true, force: true })
+    }
+  })
+  it('UI task copies vendor/ next to package.json so file: dependencies resolve', async () => {
+    const starter = mkdtempSync(join(tmpdir(), 'starter-'))
+    writeFileSync(join(starter, 'package.json'), '{}')
+    mkdirSync(join(starter, 'vendor'))
+    writeFileSync(join(starter, 'vendor', 'pkg-0.1.0.tgz'), 'tarball')
+    try {
+      let seen: string | null = null
+      const { io: i } = io({
+        sh: async (_cmd, _args, cwd) => {
+          const f = join(cwd, 'vendor', 'pkg-0.1.0.tgz')
+          seen = existsSync(f) ? readFileSync(f, 'utf8') : null
+          return { code: 0, output: '' }
+        },
+      })
+      expect(await makeScorer(i)(ctx('master-detail', starter))).toBe('pass')
+      expect(seen).toBe('tarball')
+    } finally {
+      rmSync(starter, { recursive: true, force: true })
+    }
+  })
   it('UI task without package.json is fail-build', async () => {
     const starter = mkdtempSync(join(tmpdir(), 'starter-'))
     try {

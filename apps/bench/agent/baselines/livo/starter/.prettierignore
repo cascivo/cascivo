@@ -1,5 +1,0 @@
-dist
-node_modules
-# Vendored cascivo source is formatted upstream — reformatting it makes every
-# `cascivo add` update a merge conflict.
-src/components/ui/

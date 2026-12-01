@@ -387,9 +387,10 @@ Sizing: 1-2 engineers plus agents, while the design system is kept up. "w" = wee
 P0 rules (**P0b check replaced, decided by user 2026-12-01**; details and thresholds:
 `p0/PREREGISTRATION.md` §0):
 
-- **Status (2026-12-01):** P0a is done except the agent language check (`p0/P0A-SUMMARY.md`). The check is **blocked until a
-  minimal livo MVP exists**; no builder session has run. The current `livo` starter is a React
-  placeholder and is replaced by the MVP's starter before the check runs.
+- **Status (2026-12-01):** P0a is done except the agent language check (`p0/P0A-SUMMARY.md`). The check is
+  **no longer blocked**: the minimal livo MVP exists, its starter replaced the React placeholder
+  (D1 amendment in the pre-registration, 2026-12-01), and the 24-session run is about to start.
+  No builder session has run yet.
 
 - The multi-model API bake-off with the strict gate is dropped (not affordably powered; see its
   Appendix A). In its place: an **exploratory check** with separate Claude Code sessions (model

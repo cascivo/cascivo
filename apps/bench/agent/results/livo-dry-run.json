@@ -1,0 +1,15 @@
+{
+  "note": "W5 dry run, re-run after the pre-run fixes (2026-12-01). Reference authors: Sonnet subagents, task text only, no EVAL files opened. Graded with makeScorer (grade-run.ts) via scorerWith({ installEnv }) = grade-cli --install-env HTTPS_PROXY,https_proxy,NO_PROXY,no_proxy,NODE_EXTRA_CA_CERTS,npm_config_https_proxy,npm_config_noproxy. Sizes: vite build, assets/*.js raw and gzip -9, assets/*.css raw. Facade budget gate: 15,359 of 15,360 B (unchanged).",
+  "first-pass": {
+    "livo/multi-step-form": "fail-eval: the contract CSS clips the native checkbox to 1px, so Playwright getByLabel().check() never became actionable (found by driving the app from the task text, not from EVAL). Fixed in @cascivo/livo ui.css (native input overlays the control); reference unchanged, re-graded with the re-packed tarball."
+  },
+  "livo/master-detail": { "status": "pass", "jsRaw": 108444, "jsGzip": 33077, "cssRaw": 28368 },
+  "livo/optimistic-edit": { "status": "pass", "jsRaw": 112033, "jsGzip": 34342, "cssRaw": 28368 },
+  "livo/multi-step-form": { "status": "pass", "jsRaw": 121822, "jsGzip": 36568, "cssRaw": 28368 },
+  "react-tanstack/master-detail": {
+    "status": "pass",
+    "jsRaw": 409169,
+    "jsGzip": 126173,
+    "cssRaw": 11968
+  }
+}

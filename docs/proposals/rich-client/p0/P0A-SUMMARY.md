@@ -40,10 +40,11 @@ baseline's.
 
 ## What remains
 
-1. **Build a minimal livo MVP.** The current `livo` starter is a React + `@cascivo/react`
-   placeholder. A run against it would not measure livo, so the check is **blocked** until the
-   MVP's starter replaces it. No builder session has run.
-2. **Then run the 24-session check** with the kit and the §0 thresholds.
+1. **Build a minimal livo MVP: done.** The React + `@cascivo/react` placeholder starter, which
+   blocked the check, is replaced by the MVP's starter (`@cascivo/livo` 0.1.0, `livo generate`);
+   the D1 amendment in `PREREGISTRATION.md` (2026-12-01) records it. No builder session has run.
+2. **Run the 24-session check** with the kit and the §0 thresholds. It is no longer blocked and
+   is about to start.
 3. **Cloudflare deploy and measurement** of production D1 latency from a Durable Object (it sets
    the real write ceiling) and of hibernation billing. This needs the owner's OK first.
 4. **Agent language check** (Rust vs TypeScript server, PROPOSAL §5). W2 reports the friction

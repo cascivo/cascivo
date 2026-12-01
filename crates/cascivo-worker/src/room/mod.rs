@@ -41,7 +41,7 @@ use worker::{
 
 pub use self::core::{
     Commit, NOT_OBJECT, Patch, PutBody, Record, Rejected, RoomState, Schema, UNKNOWN_FIELD, Write,
-    errors_json, room_name, valid_id,
+    errors_json, patch_message, room_name, snapshot_message, valid_id,
 };
 
 /// The D1 table every room writes. Rows are keyed by tenant, resource and id, so one database
@@ -204,8 +204,7 @@ impl ResourceRoom {
                 self.load(&addr).await?;
                 let pair = WebSocketPair::new()?;
                 self.state.accept_web_socket(&pair.server);
-                pair.server
-                    .send(&json!({ "type": "snapshot", "records": self.snapshot() }))?;
+                pair.server.send(&snapshot_message(&self.snapshot()))?;
                 Response::from_websocket(pair.client)
             }
             (Method::Put, ["records", id]) => {
@@ -350,11 +349,7 @@ impl ResourceRoom {
     /// Sends the patch to every subscriber; a socket that fails is closed (its client
     /// reconnects and gets a fresh snapshot).
     fn broadcast(&self, patch: &Patch) {
-        let Ok(Value::Object(mut msg)) = serde_json::to_value(patch) else {
-            return;
-        };
-        msg.insert("type".into(), "patch".into());
-        let Ok(text) = serde_json::to_string(&msg) else {
+        let Ok(text) = serde_json::to_string(&patch_message(patch)) else {
             return;
         };
         for ws in self.state.get_websockets() {

@@ -2,9 +2,9 @@
 
 Separate Claude Code sessions (model `sonnet`) act as builder agents: 4 tasks x 2 arms x 3 attempts = 24 sessions. This replaces the multi-model API bake-off; it is an exploratory check, not the preregistered gate.
 
-Arms: `livo` and `react-tanstack`. The two livo arms are merged because `livo generate` does not exist yet; `baselines/livo/starter/` holds a cascivo React placeholder until the livo MVP's starter replaces it.
+Arms: `livo` and `react-tanstack`. The livo arm is the MVP starter (`baselines/livo/starter/`, `@cascivo/livo`) with `livo generate`.
 
-**Status (2026-12-01): BLOCKED. Do not run sessions yet; none has run.** `baselines/livo/starter/` is a React + `@cascivo/react` placeholder, so a run now would not measure livo. Replace it with the livo MVP's starter first (pre-registration §0).
+**Status (2026-12-01): ready to run; no session has run yet.** The livo MVP starter replaced the cascivo React placeholder that blocked P0b, and the D1 amendment (pre-registration "Amendments", 2026-12-01) is applied.
 
 ## Run one session
 
@@ -26,6 +26,10 @@ After each session, read `/cost` and add the branch to a JSON map:
 ## Grade
 
 `node src/bakeoff/sessions/grade-cli.ts --branches <file|comma list> --costs costs.json --out report`
+
+In a sandbox whose npm registry access goes through a proxy (a Claude Code cloud session, for one), add `--install-env HTTPS_PROXY,https_proxy,NO_PROXY,no_proxy,NODE_EXTRA_CA_CERTS,npm_config_https_proxy,npm_config_noproxy` (names only; values come from the grader's env). Those variables reach `npm install --ignore-scripts` and nothing else: build, server and EVAL still get the minimal env. Without them the install fails and every UI attempt reads `fail-build`. The W5 dry run graded this way.
+
+Freeze `baselines/livo/starter/vendor/cascivo-livo-0.1.0.tgz` before the first session. A re-pack keeps the version 0.1.0 but changes the tarball's hash, so any `package-lock.json` a builder committed earlier then fails `npm install` with `EINTEGRITY` and grades `fail-build`.
 
 The grader checkout must be on `claude/livo-p0a` with a clean `tasks-practice/` and `tasks/`; its HEAD SHA is recorded in `report.json` as `baseSha`. A branch that changes anything outside its arm/task starter dir, or adds a symlink there, is reported as tampered and fails. A branch that was never pushed is `fail-build` (cost kept); `infra-error` is reserved for grader faults. Builder code runs with a minimal environment (`PATH`, a temp `HOME`, `PORT`) and `npm install --ignore-scripts`. The decision is `incomplete` unless all 24 attempts (arm x task x 1..3) are present exactly once.
 
