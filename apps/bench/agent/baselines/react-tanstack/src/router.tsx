@@ -1,5 +1,6 @@
-import { Link, Outlet, createRootRoute, createRoute, createRouter } from '@tanstack/react-router'
+import { Outlet, createRootRoute, createRoute, createRouter } from '@tanstack/react-router'
 import { resourceRoutes } from '@/resources'
+import { SignupWizard } from '@/resources/signup/wizard'
 
 const rootRoute = createRootRoute({
   component: () => (
@@ -14,8 +15,7 @@ const indexRoute = createRoute({
   path: '/',
   component: () => (
     <main>
-      <h1 className="text-2xl font-semibold">Home</h1>
-      <Link to="/">Home</Link>
+      <SignupWizard />
     </main>
   ),
 })
