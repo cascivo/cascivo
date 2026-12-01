@@ -361,15 +361,19 @@ mod tests {
     }
 
     #[test]
-    fn a_non_422_save_failure_shows_one_alert_in_the_form_and_is_not_rethrown() {
+    fn a_non_422_save_failure_shows_one_alert_and_is_not_reported_submitted() {
         let f = tickets();
         let form = file(&f, "form.tsx");
-        // The form owns the failure alert (New and Edit both render the form), set from the
-        // `.catch`; only a 422 is rethrown, so the store's `submit` never rejects unhandled.
+        // The form owns the failure alert (New and Edit both render the form). Every failure is
+        // rethrown so the store leaves `submitted` false; the submit call site catches it, so
+        // nothing rejects unhandled.
         assert!(form.contains("signal(false)"));
-        assert!(form.contains("failed.value = true"));
+        assert!(form.contains(
+            "if (!(err instanceof HttpError && err.status === 422)) failed.value = true"
+        ));
         assert!(form.contains("failed.value = false"));
-        assert!(form.contains("err instanceof HttpError && err.status === 422"));
+        assert!(form.contains("throw err"));
+        assert!(form.contains("void f.submit(e).catch(() => undefined)"));
         assert!(form.contains("<Show when={failed.value}>"));
         assert!(form.contains("<p role=\"alert\">Could not save ticket</p>"));
         // Exactly one alert path: the pages no longer duplicate it from `mutation.error`.

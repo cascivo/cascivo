@@ -21,4 +21,12 @@ describe('ui.css', () => {
       for (const cls of Object.values(map)) expect(css, `${unit}: ${cls}`).toContain(cls)
     expect(css.replace(/^@layer [^{]*;/m, '')).toMatch(/^\s*@layer cascivo\./)
   })
+  it('overlays the native checkbox on its control, so it is actionable where it is drawn', () => {
+    const css = buildUiCss(contract)
+    const tail = css.slice(css.lastIndexOf('@layer cascivo.component'))
+    expect(tail).toContain('.cv-checkbox-input')
+    expect(tail).toMatch(/clip-path:\s*none/)
+    expect(tail).toMatch(/opacity:\s*0/)
+    expect(tail).toMatch(/inline-size:\s*1\.125rem/)
+  })
 })

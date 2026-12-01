@@ -25,6 +25,14 @@ export const UI_UNITS = [
   'label',
 ] as const
 
+/**
+ * The contract hides the native checkbox as a 1px clipped box. Browser automation (Playwright's
+ * `getByLabel(...).check()`, which the agent check's grader and adopters' tests use) cannot act on
+ * that, so livo lays the transparent native input over the drawn control instead: same look,
+ * same label and keyboard behaviour, and the real input is where the user clicks.
+ */
+const CHECKBOX_OVERLAY = `@layer cascivo.component{.cv-checkbox-wrapper{position:relative}.cv-checkbox-input{clip:auto;clip-path:none;opacity:0;margin:0;inset-block-start:50%;inset-inline-start:0;translate:0 -50%;inline-size:1.125rem;block-size:1.125rem;z-index:1;cursor:inherit}}`
+
 export function buildUiCss(contract: Contract): string {
   const order = layerOrderStatement()
   const files = buildDistCss(contract)
@@ -33,7 +41,7 @@ export function buildUiCss(contract: Contract): string {
     if (css === undefined) throw new Error(`ui.css: unit "${u}" has no stylesheet in the contract`)
     return css.replace(`${order}\n`, '')
   })
-  return `${order}\n${bodies.join('')}`
+  return `${order}\n${bodies.join('')}${CHECKBOX_OVERLAY}`
 }
 
 if (import.meta.main) {

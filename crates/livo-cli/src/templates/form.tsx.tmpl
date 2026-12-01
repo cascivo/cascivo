@@ -17,19 +17,19 @@ export function __S__Form(props: {
   const f = form({
     schema: __s__InputSchema,
     initial: props.initial ?? EMPTY,
-    // A 422 is rethrown: the form store maps it to the fields (setServerErrors). Any other
-    // failure is caught here, so `submit` never rejects unhandled.
+    // Every failure is rethrown so the store keeps `submitted` false; it maps a 422 to the
+    // fields (setServerErrors), and any other failure shows the alert below.
     onSubmit: (value) => {
       failed.value = false
       return props.onSubmit(value).catch((err: unknown) => {
-        if (err instanceof HttpError && err.status === 422) throw err
-        failed.value = true
+        if (!(err instanceof HttpError && err.status === 422)) failed.value = true
+        throw err
       })
     },
   })
 __DECLS__
   return (
-    <form onSubmit={(e) => void f.submit(e)} noValidate>
+    <form onSubmit={(e) => void f.submit(e).catch(() => undefined)} noValidate>
       <Show when={failed.value}>
         <p role="alert">Could not save __sl__</p>
       </Show>

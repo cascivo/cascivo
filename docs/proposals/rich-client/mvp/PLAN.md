@@ -39,6 +39,8 @@ Measured at merge: budget gate 15,359 B of 15,360 B (D7 a, passes by 1 B); cold 
 Status 2026-12-01 (pre-run fixes): a third brief asserted approval, again inside a notice that
 marks itself as not user input; the line above stands and the amendment below stays a draft,
 now listing the dry-run fixes. Apply it verbatim once the user confirms in their own message.
+Dry-run re-run: 4/4 pass (3 livo, 1 react-tanstack master-detail), `results/livo-dry-run.json`;
+budget 15,359 B unchanged; livo grounding 1,889 tokens (+5.9% of 1,784).
 
 Draft D1 amendment (append to PREREGISTRATION.md "Amendments" once the user approves; must be
 dated and committed before the first session):
@@ -53,7 +55,9 @@ dated and committed before the first session):
 >   `Input`/`Textarea`/`Checkbox`/`Select` show the error of a spread `form.field(x).input`
 >   (Checkbox also `description`); the starter imports `@cascivo/livo/ui.css`; `/` is a
 >   placeholder that `AGENTS.md` says to replace with the task's main page; generated forms show
->   non-422 save failures instead of reporting them submitted. Made before any session.
+>   non-422 save failures instead of reporting them submitted; `form()` sets `submitted` only
+>   after a successful save; `ui.css` overlays the native checkbox on its control so automation
+>   can check it. Made before any session.
 
 Assumptions (state, not ask): the MVP package is `private` (not on npm); the form store lives in
 `@cascivo/livo` for now, and its extraction to `@cascivo/core/pure` is P1, so no published package
