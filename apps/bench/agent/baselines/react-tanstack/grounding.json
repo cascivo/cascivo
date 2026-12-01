@@ -1,16 +1,16 @@
 {
   "arm": "react-tanstack",
-  "equalGrounding": "Context7 plus TanStack llms.txt, the same context budget as the cascivo/livo arm (PROPOSAL §5)",
+  "equalGrounding": "Context7 plus TanStack llms.txt, the same context budget as the livo arm (PROPOSAL \u00a75, PLAN \u00a75)",
   "estimator": "chars/4",
   "tolerance": 0.1,
-  "contextBudgetTokens": 1799,
-  "cascivoSide": {
-    "agentsMd": "packages/cli/src/commands/create.ts agentsMd()",
-    "tools": "packages/mcp/src/server.ts registerTool name+title+description, filtered to CASCIVO_SAFE_TOOLS",
-    "agentsMdTokens": 689,
-    "toolTokens": 1110,
-    "toolCount": 21,
-    "total": 1799
+  "contextBudgetTokens": 1941,
+  "livoSide": {
+    "agentsMd": "apps/bench/agent/baselines/livo/starter/AGENTS.md",
+    "tools": "none: no livo MCP server in the MVP (PLAN \u00a75)",
+    "agentsMdTokens": 1941,
+    "toolTokens": 0,
+    "toolCount": 0,
+    "total": 1941
   },
   "baselineSide": {
     "agentsMdTokens": 1631,

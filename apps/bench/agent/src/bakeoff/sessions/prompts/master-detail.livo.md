@@ -27,7 +27,7 @@ Behaviour:
 
 <!-- grounding:start -->
 
-The stack is cascivo components driven by signals, with no `useState` and no `useEffect`. Read `apps/bench/agent/baselines/livo/starter/AGENTS.md` first.
+The stack is livo (`@cascivo/livo`): TSX components that run once, signals, a router, queries and forms, no React. Read `apps/bench/agent/baselines/livo/starter/AGENTS.md` first.
 
 <!-- grounding:end -->
 

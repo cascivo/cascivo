@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
-/** `livo` merges the two livo arms: `livo generate` does not exist yet, so its stand-in is the cascivo stack. */
+/** `livo` is the MVP starter (`@cascivo/livo`) with `livo generate`. */
 export const SESSION_ARMS = ['livo', 'react-tanstack'] as const
 export type SessionArm = (typeof SESSION_ARMS)[number]
 
@@ -73,7 +73,7 @@ function grounding(arm: SessionArm, task: SessionTask, starter: string): string 
     return `The starter is a bare \`fetch(request)\` handler in \`${starter}worker.ts\`, served by \`${starter}serve.ts\` on \`PORT\` (Node only, in-memory store). Read both files first.`
   }
   if (arm === 'livo') {
-    return `The stack is cascivo components driven by signals, with no \`useState\` and no \`useEffect\`. Read \`${starter}AGENTS.md\` first.`
+    return `The stack is livo (\`@cascivo/livo\`): TSX components that run once, signals, a router, queries and forms, no React. Read \`${starter}AGENTS.md\` first.`
   }
   return `The stack is React 19, TanStack Router and Query, react-hook-form with zod, and shadcn-style components. Read \`${starter}AGENTS.md\` first.`
 }
