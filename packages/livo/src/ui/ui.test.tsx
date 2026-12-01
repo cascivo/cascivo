@@ -142,6 +142,8 @@ function fixtures(): JSX.Element {
       <Checkbox label="Agree2" name="agree2" checked disabled />
       <Checkbox label="Agree3" {...fieldInput({ id: 'agree3', checked: false })} />
       <Checkbox label="Agree4" {...fieldInput({ id: 'agree4', 'aria-invalid': true })} />
+      <Checkbox label="Agree5" name="agree5" error="Required" description="hint" />
+      <Checkbox label="Agree6" name="agree6" description="hint" />
       <Field label="Plan" for="plan" description="pick" error="e">
         <Select name="plan" id="plan" aria-describedby="plan-hint plan-error" options={[]} />
       </Field>
@@ -172,7 +174,9 @@ describe('contract gate', () => {
     expect(gaps).toEqual([
       'alert.root: role=alert',
       'alert.root: role=status',
-      // `form.field(x).input` carries aria-invalid, which the checkbox part does not list.
+      // `form.field(x).input` carries aria-invalid / aria-describedby, which the checkbox part does
+      // not list.
+      'checkbox.input: aria-describedby',
       'checkbox.input: aria-invalid',
     ])
   })
@@ -286,6 +290,47 @@ describe('edge behaviour', () => {
     expect(el.querySelector('input')!.checked).toBe(false)
     expect(el.querySelector('label')!.dataset['state']).toBe('unchecked')
     expect(onValueChange).toHaveBeenCalledWith(true)
+  })
+  it('Checkbox renders error/description and wires aria, merged with a form spread', () => {
+    const el = mount(() => (
+      <>
+        <Checkbox label="E" id="e" error="Required" description="hint" aria-describedby="x" />
+        <Checkbox label="D" id="d" description="hint" />
+        <Checkbox
+          label="F"
+          {...fieldInput({ id: 'f', 'aria-describedby': 'f-extra' })}
+          error="Bad"
+        />
+      </>
+    ))
+    const e = el.querySelector('#e')!
+    expect(e.getAttribute('aria-invalid')).toBe('true')
+    expect(e.getAttribute('aria-describedby')).toBe('x e-error')
+    const err = el.querySelector('#e-error')!
+    expect(err.getAttribute('role')).toBe('alert')
+    expect(err.textContent).toBe('Required')
+    expect(el.querySelector('#e-hint')).toBeNull()
+    const d = el.querySelector('#d')!
+    expect(d.getAttribute('aria-invalid')).toBeNull()
+    expect(d.getAttribute('aria-describedby')).toBe('d-hint')
+    expect(el.querySelector('#d-hint')!.textContent).toBe('hint')
+    expect(el.querySelector('#f')!.getAttribute('aria-describedby')).toBe('f-extra f-error')
+  })
+  it('Checkbox error is reactive', () => {
+    const [err, setErr] = createSignal<string | undefined>(undefined)
+    const el = mount(() => <Checkbox label="R" id="r" description="hint" error={err()} />)
+    const box = el.querySelector('#r')!
+    expect(box.getAttribute('aria-describedby')).toBe('r-hint')
+    expect(el.querySelector('[role=alert]')).toBeNull()
+    setErr('Nope')
+    expect(box.getAttribute('aria-invalid')).toBe('true')
+    expect(box.getAttribute('aria-describedby')).toBe('r-error')
+    expect(el.querySelector('#r-error')!.textContent).toBe('Nope')
+    expect(el.querySelector('#r-hint')).toBeNull()
+    setErr(undefined)
+    expect(box.getAttribute('aria-invalid')).toBeNull()
+    expect(el.querySelector('#r-error')).toBeNull()
+    expect(el.querySelector('#r-hint')).not.toBeNull()
   })
   it('Alert is assertive for warning and destructive only', () => {
     const el = mount(() => (
