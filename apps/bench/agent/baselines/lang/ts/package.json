@@ -1,0 +1,7 @@
+{
+  "name": "@cascivo/bench-baseline-lang-ts",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node --experimental-strip-types serve.ts", "typecheck": "tsc --noEmit" },
+  "devDependencies": { "@types/node": "^22.0.0", "typescript": "^5.9.0" }
+}
