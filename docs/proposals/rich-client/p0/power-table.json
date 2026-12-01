@@ -987,5 +987,250 @@
       "falsePassRate": 0.004,
       "se": 0.001995995991979944
     }
-  ]
+  ],
+  "optionD": {
+    "description": "More tasks, fewer attempts, margin 0.10, passB 0.7, saving 0.30, 3 models, 2 livo arms, same assumptions as rows (1000 sims, 1000 bootstrap). power.both is the joint gate rule; attemptsPerCell is NOT searched, it is fixed per row. Cost estimate uses mean $0.8 per attempt over 3 arms.",
+    "rows": [
+      {
+        "passB": 0.7,
+        "margin": 0.1,
+        "trueSaving": 0.3,
+        "costCv": 0.4,
+        "tasks": 18,
+        "attemptsPerCell": 10,
+        "attemptsPerArm": 540,
+        "power": {
+          "nonInferiority": 0.56,
+          "both": 0,
+          "se": 0
+        },
+        "costEstimateUsd": 1296
+      },
+      {
+        "passB": 0.7,
+        "margin": 0.1,
+        "trueSaving": 0.3,
+        "costCv": 0.4,
+        "tasks": 18,
+        "attemptsPerCell": 15,
+        "attemptsPerArm": 810,
+        "power": {
+          "nonInferiority": 0.63,
+          "both": 0.11,
+          "se": 0.009894442884771228
+        },
+        "costEstimateUsd": 1944
+      },
+      {
+        "passB": 0.7,
+        "margin": 0.1,
+        "trueSaving": 0.3,
+        "costCv": 0.4,
+        "tasks": 18,
+        "attemptsPerCell": 20,
+        "attemptsPerArm": 1080,
+        "power": {
+          "nonInferiority": 0.685,
+          "both": 0.368,
+          "se": 0.015250442616527561
+        },
+        "costEstimateUsd": 2592
+      },
+      {
+        "passB": 0.7,
+        "margin": 0.1,
+        "trueSaving": 0.3,
+        "costCv": 0.4,
+        "tasks": 18,
+        "attemptsPerCell": 27,
+        "attemptsPerArm": 1458,
+        "power": {
+          "nonInferiority": 0.719,
+          "both": 0.595,
+          "se": 0.015523369479594306
+        },
+        "costEstimateUsd": 3499
+      },
+      {
+        "passB": 0.7,
+        "margin": 0.1,
+        "trueSaving": 0.3,
+        "costCv": 0.4,
+        "tasks": 24,
+        "attemptsPerCell": 10,
+        "attemptsPerArm": 720,
+        "power": {
+          "nonInferiority": 0.672,
+          "both": 0,
+          "se": 0
+        },
+        "costEstimateUsd": 1728
+      },
+      {
+        "passB": 0.7,
+        "margin": 0.1,
+        "trueSaving": 0.3,
+        "costCv": 0.4,
+        "tasks": 24,
+        "attemptsPerCell": 15,
+        "attemptsPerArm": 1080,
+        "power": {
+          "nonInferiority": 0.756,
+          "both": 0.065,
+          "se": 0.007795832219846705
+        },
+        "costEstimateUsd": 2592
+      },
+      {
+        "passB": 0.7,
+        "margin": 0.1,
+        "trueSaving": 0.3,
+        "costCv": 0.4,
+        "tasks": 24,
+        "attemptsPerCell": 20,
+        "attemptsPerArm": 1440,
+        "power": {
+          "nonInferiority": 0.802,
+          "both": 0.342,
+          "se": 0.01500119995200384
+        },
+        "costEstimateUsd": 3456
+      },
+      {
+        "passB": 0.7,
+        "margin": 0.1,
+        "trueSaving": 0.3,
+        "costCv": 0.4,
+        "tasks": 24,
+        "attemptsPerCell": 27,
+        "attemptsPerArm": 1944,
+        "power": {
+          "nonInferiority": 0.815,
+          "both": 0.618,
+          "se": 0.01536476488593301
+        },
+        "costEstimateUsd": 4666
+      },
+      {
+        "passB": 0.7,
+        "margin": 0.1,
+        "trueSaving": 0.3,
+        "costCv": 0.8,
+        "tasks": 18,
+        "attemptsPerCell": 10,
+        "attemptsPerArm": 540,
+        "power": {
+          "nonInferiority": 0.593,
+          "both": 0,
+          "se": 0
+        },
+        "costEstimateUsd": 1296
+      },
+      {
+        "passB": 0.7,
+        "margin": 0.1,
+        "trueSaving": 0.3,
+        "costCv": 0.8,
+        "tasks": 18,
+        "attemptsPerCell": 15,
+        "attemptsPerArm": 810,
+        "power": {
+          "nonInferiority": 0.664,
+          "both": 0.098,
+          "se": 0.009401914698613257
+        },
+        "costEstimateUsd": 1944
+      },
+      {
+        "passB": 0.7,
+        "margin": 0.1,
+        "trueSaving": 0.3,
+        "costCv": 0.8,
+        "tasks": 18,
+        "attemptsPerCell": 20,
+        "attemptsPerArm": 1080,
+        "power": {
+          "nonInferiority": 0.707,
+          "both": 0.364,
+          "se": 0.015215255502291114
+        },
+        "costEstimateUsd": 2592
+      },
+      {
+        "passB": 0.7,
+        "margin": 0.1,
+        "trueSaving": 0.3,
+        "costCv": 0.8,
+        "tasks": 18,
+        "attemptsPerCell": 27,
+        "attemptsPerArm": 1458,
+        "power": {
+          "nonInferiority": 0.726,
+          "both": 0.6,
+          "se": 0.015491933384829668
+        },
+        "costEstimateUsd": 3499
+      },
+      {
+        "passB": 0.7,
+        "margin": 0.1,
+        "trueSaving": 0.3,
+        "costCv": 0.8,
+        "tasks": 24,
+        "attemptsPerCell": 10,
+        "attemptsPerArm": 720,
+        "power": {
+          "nonInferiority": 0.673,
+          "both": 0,
+          "se": 0
+        },
+        "costEstimateUsd": 1728
+      },
+      {
+        "passB": 0.7,
+        "margin": 0.1,
+        "trueSaving": 0.3,
+        "costCv": 0.8,
+        "tasks": 24,
+        "attemptsPerCell": 15,
+        "attemptsPerArm": 1080,
+        "power": {
+          "nonInferiority": 0.756,
+          "both": 0.056,
+          "se": 0.007270763371201128
+        },
+        "costEstimateUsd": 2592
+      },
+      {
+        "passB": 0.7,
+        "margin": 0.1,
+        "trueSaving": 0.3,
+        "costCv": 0.8,
+        "tasks": 24,
+        "attemptsPerCell": 20,
+        "attemptsPerArm": 1440,
+        "power": {
+          "nonInferiority": 0.774,
+          "both": 0.322,
+          "se": 0.014775520295407536
+        },
+        "costEstimateUsd": 3456
+      },
+      {
+        "passB": 0.7,
+        "margin": 0.1,
+        "trueSaving": 0.3,
+        "costCv": 0.8,
+        "tasks": 24,
+        "attemptsPerCell": 27,
+        "attemptsPerArm": 1944,
+        "power": {
+          "nonInferiority": 0.815,
+          "both": 0.637,
+          "se": 0.015206281596761254
+        },
+        "costEstimateUsd": 4666
+      }
+    ]
+  }
 }

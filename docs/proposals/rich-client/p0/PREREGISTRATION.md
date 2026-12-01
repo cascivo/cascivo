@@ -149,6 +149,20 @@ side of failing. The pilot re-estimates the interaction (if it is near 0 the pow
 Reporting rule: a gate result on a design with simulated power below 80% is reported as
 "underpowered", with the power figure.
 
+**Option D (more tasks, fewer attempts)**, margin 0.10, same assumptions, joint gate power
+(`power-table.json` key `optionD`, 1000 sims; the cost estimate is the gate run at $0.8 per attempt):
+
+| Tasks | Attempts per cell | Cost CV 0.4 | Cost CV 0.8 | Gate run cost |
+| --- | --- | --- | --- | --- |
+| 12 (reference) | 40 | 0.59 | 0.56 | about $3,500 |
+| 18 | 10 / 15 / 20 / 27 | 0.00 / 0.11 / 0.37 / 0.59 | 0.00 / 0.10 / 0.36 / 0.60 | $1.0k / $1.6k / $2.1k / $3.5k |
+| 24 | 10 / 15 / 20 / 27 | 0.00 / 0.07 / 0.34 / 0.62 | 0.00 / 0.06 / 0.32 / 0.64 | $1.7k / $2.6k / $3.5k / $4.7k |
+
+At about the same number of attempts, more tasks does **not** help: 18×27 and 24×20 are no better than 12×40 (about 0.6 and 0.3). Task count helps the
+non-inferiority part (18 tasks 0.72, 24 tasks 0.81 at 27 per cell) but the cost tests and the per-model sign check
+still hold the joint power near 0.6. Option D is therefore not a way to reach 80% at margin 0.10; the margin
+(0.15) is. Not pinned.
+
 ### 8.2 Other PROPOSED values
 
 | Item | Proposal | Why |
