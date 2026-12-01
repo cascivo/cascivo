@@ -1,8 +1,8 @@
 import { route, type Route } from '@cascivo/livo'
-import { Home } from './home'
+import { Tickets } from './tickets'
 // livo:imports
 
 export const routes: Route[] = [
-  route('/', { component: Home }),
+  route('/', { component: Tickets }),
   // livo:routes
 ]
