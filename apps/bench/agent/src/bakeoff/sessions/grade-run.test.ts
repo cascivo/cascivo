@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { parseBranch } from './grade-config.ts'
 import { existsSync } from 'node:fs'
 import {
+  defaultRepo,
   gradeBranch,
   gradeBranches,
   makeScorer,
@@ -391,5 +392,12 @@ describe('makeScorer', () => {
     } finally {
       rmSync(starter, { recursive: true, force: true })
     }
+  })
+})
+
+describe('defaultRepo', () => {
+  it('resolves to the repository root, where the trusted EVALs live', () => {
+    expect(existsSync(join(defaultRepo(), 'pnpm-workspace.yaml'))).toBe(true)
+    expect(existsSync(join(defaultRepo(), 'apps/bench/agent/tasks-practice'))).toBe(true)
   })
 })

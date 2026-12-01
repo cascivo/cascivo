@@ -328,4 +328,6 @@ const pick = (names: readonly string[]): SpawnEnv =>
 export const realScorer: Scorer = makeScorer(realIO)
 export const scorerWith = (opts: ScorerOptions): Scorer => makeScorer(realIO, opts)
 
-export const defaultRepo = (): string => resolve(import.meta.dirname, '../../../../..')
+// This file sits six levels below the repo root (apps/bench/agent/src/bakeoff/sessions); one
+// level short resolved to `apps/`, so every EVAL path missed and r1 first graded 0/24.
+export const defaultRepo = (): string => resolve(import.meta.dirname, '../../../../../..')

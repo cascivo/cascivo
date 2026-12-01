@@ -6,7 +6,10 @@ history and for the language check (§5.5) only. The new check is §0, and its d
 are fixed here **before any session runs**. After the first session starts, §0 changes only as a
 dated amendment at the bottom.
 
-**Run status (2026-12-01): ready; the run is about to start. No builder session has run yet.**
+**Run status (2026-12-01): r1 ran and is graded; the result is "not supported" (see "Results r1" at the bottom).**
+The history below is kept as written before the run.
+
+**Earlier run status (2026-12-01): ready; the run is about to start. No builder session has run yet.**
 The run was blocked while the `livo` starter (`apps/bench/agent/baselines/livo/starter/`) was a
 React + `@cascivo/react` placeholder. The user decided to build a minimal livo MVP first; it
 exists, its starter replaced the placeholder, and the D1 amendment (bottom, 2026-12-01) records
@@ -277,3 +280,44 @@ they:
   non-422 save failures instead of reporting them submitted; `form()` sets `submitted` only
   after a successful save; `ui.css` overlays the native checkbox on its control so automation
   can check it. Made before any session.
+
+## Results r1 (2026-12-01)
+
+All 24 sessions ran and were graded against base `e5d6985b` (`apps/bench/agent/results/bakeoff-r1/`).
+No attempt was tampered and none was an infra error in the recorded run. Costs are the whole
+session cost per builder, measured by the orchestrator.
+
+| Arm | Passes | Pass rate [90% CI] | Median cost per passing app [90% CI] | Cost per pass [90% CI] |
+| --- | --- | --- | --- | --- |
+| livo | 12 / 12 | 100% [100%, 100%] | $0.24 [$0.22, $0.25] | $0.25 [$0.24, $0.26] |
+| react-tanstack | 11 / 12 | 92% [83%, 100%] | $0.25 [$0.22, $0.25] | $0.26 [$0.24, $0.30] |
+
+Cost per pass by task (livo vs react-tanstack): master-detail $0.22 vs $0.34 (react-tanstack 2/3),
+optimistic-edit $0.19 vs $0.24, multi-step-form $0.33 vs $0.28, backend-notes-api $0.26 vs $0.22.
+
+The §0 thresholds, applied literally:
+
+1. Cost-per-pass saving >= 15%: **6.4%. Fails.**
+2. livo cheaper per pass in >= 3 of 4 tasks: **2 of 4** (master-detail, optimistic-edit). **Fails.**
+3. livo pass rate no more than 0.10 below react-tanstack's: **+0.083** (one more pass). **Holds.**
+
+**Decision: "livo is not supported."** This is kill criterion 1 (PROPOSAL §6). The run found
+parity, not the advantage the check asked for: livo was as reliable as the baseline (one extra
+pass out of 12) and about as cheap. Its cost per pass was lower on two UI tasks and higher on the
+multi-step form, and the CIs of every cost metric overlap. Without the control task, the UI-only
+saving is 12.8% ($0.244 vs $0.280 per pass). That figure is descriptive and was not pre-stated,
+and it is still below 15%. Nothing here shows that livo is worse for agents. It also does not
+show the cost advantage that the proposal needs to justify a new framework.
+
+Limits: Claude-only (Sonnet builders), n = 3 per cell, so one attempt moves a task's cost per pass
+by a third. Both arms inherited the repository's root `CLAUDE.md` and hooks. `backend-notes-api`
+is stack-neutral by construction (the same TS handler in both arms), so it is a control and
+cannot separate the arms. These are practice tasks with no held-out set.
+
+Grading conduct: two earlier grading passes in this session were invalid, and both came from
+grader faults. In the first, `defaultRepo()` (`grade-run.ts`) resolved one directory too high, so
+no EVAL was found and every attempt failed. In the second, the grader checkout lacked workspace
+dependencies (`pnpm install`), so `evaluate.ts` could not import `@axe-core/playwright` and every
+UI attempt read `fail-build`. The recorded run used `--repo` and an installed workspace. The path
+bug is fixed with a regression test. Still open: the scorer maps a throw from `scoreAttempt` to
+`fail-build`, so a grader fault can look like a builder failure. No builder branch was edited.

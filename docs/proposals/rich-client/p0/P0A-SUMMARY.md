@@ -38,13 +38,24 @@ decision thresholds were written down before any run (`PREREGISTRATION.md` §0):
 15% cheaper per pass, cheaper in at least 3 of 4 tasks, and a pass rate at most 0.10 below the
 baseline's.
 
+## Results r1 (2026-12-01)
+
+The 24-session check ran (`apps/bench/agent/results/bakeoff-r1/`). livo passed 12 of 12 and
+react-tanstack 11 of 12. Cost per pass was $0.25 [90% CI $0.24, $0.26] against $0.26
+[$0.24, $0.30], a 6.4% saving. livo was cheaper per pass in 2 of 4 tasks. By the pre-stated
+thresholds the saving (needs >= 15%) and the task count (needs >= 3 of 4) fail, and the
+pass-rate bound holds. **Decision: "livo is not supported"**, which is kill criterion 1. livo
+matched the baseline on reliability and cost in this check; it did not show the cost advantage
+the proposal depends on. Limits: Claude-only, n = 3 per cell, a shared root `CLAUDE.md`, and
+`backend-notes-api` as a stack-neutral control. Details and grading notes:
+`PREREGISTRATION.md` "Results r1".
+
 ## What remains
 
 1. **Build a minimal livo MVP: done.** The React + `@cascivo/react` placeholder starter, which
    blocked the check, is replaced by the MVP's starter (`@cascivo/livo` 0.1.0, `livo generate`);
-   the D1 amendment in `PREREGISTRATION.md` (2026-12-01) records it. No builder session has run.
-2. **Run the 24-session check** with the kit and the §0 thresholds. It is no longer blocked and
-   is about to start.
+   the D1 amendment in `PREREGISTRATION.md` (2026-12-01) records it.
+2. **Run the 24-session check: done (r1). Result: not supported** (see "Results r1" above).
 3. **Cloudflare deploy and measurement** of production D1 latency from a Durable Object (it sets
    the real write ceiling) and of hibernation billing. This needs the owner's OK first.
 4. **Agent language check** (Rust vs TypeScript server, PROPOSAL §5). W2 reports the friction

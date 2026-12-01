@@ -4,7 +4,7 @@ Separate Claude Code sessions (model `sonnet`) act as builder agents: 4 tasks x 
 
 Arms: `livo` and `react-tanstack`. The livo arm is the MVP starter (`baselines/livo/starter/`, `@cascivo/livo`) with `livo generate`.
 
-**Status (2026-12-01): ready to run; no session has run yet.** The livo MVP starter replaced the cascivo React placeholder that blocked P0b, and the D1 amendment (pre-registration "Amendments", 2026-12-01) is applied.
+**Status (2026-12-01): r1 ran and is graded** (`results/bakeoff-r1/`; result in the pre-registration's "Results r1").
 
 ## Run one session
 
@@ -27,7 +27,7 @@ After each session, read `/cost` and add the branch to a JSON map:
 
 `node src/bakeoff/sessions/grade-cli.ts --branches <file|comma list> --costs costs.json --out report`
 
-In a sandbox whose npm registry access goes through a proxy (a Claude Code cloud session, for one), add `--install-env HTTPS_PROXY,https_proxy,NO_PROXY,no_proxy,NODE_EXTRA_CA_CERTS,npm_config_https_proxy,npm_config_noproxy` (names only; values come from the grader's env). Those variables reach `npm install --ignore-scripts` and nothing else: build, server and EVAL still get the minimal env. Without them the install fails and every UI attempt reads `fail-build`. The W5 dry run graded this way.
+In a sandbox whose npm registry access goes through a proxy (a Claude Code cloud session, for one), add `--install-env HTTPS_PROXY,https_proxy,NO_PROXY,no_proxy,NODE_EXTRA_CA_CERTS,npm_config_https_proxy,npm_config_noproxy` (names only; values come from the grader's env). Those variables reach `npm install --ignore-scripts` and nothing else: build, server and EVAL still get the minimal env. Without them the install fails and every UI attempt reads `fail-build`. The W5 dry run graded this way. Run `pnpm install` in the grader checkout first: `evaluate.ts` imports `@axe-core/playwright` and Playwright from the workspace, and when they are missing every UI attempt reads `fail-build`.
 
 Freeze `baselines/livo/starter/vendor/cascivo-livo-0.1.0.tgz` before the first session. A re-pack keeps the version 0.1.0 but changes the tarball's hash, so any `package-lock.json` a builder committed earlier then fails `npm install` with `EINTEGRITY` and grades `fail-build`.
 
