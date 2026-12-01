@@ -1,4 +1,4 @@
-import { Link, Outlet, createRootRoute, createRoute, createRouter } from '@tanstack/react-router'
+import { Outlet, createRootRoute, createRoute, createRouter } from '@tanstack/react-router'
 import { resourceRoutes } from '@/resources'
 
 const rootRoute = createRootRoute({
@@ -9,20 +9,8 @@ const rootRoute = createRootRoute({
   ),
 })
 
-const indexRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/',
-  component: () => (
-    <main>
-      <h1 className="text-2xl font-semibold">Home</h1>
-      <Link to="/">Home</Link>
-    </main>
-  ),
-})
-
 export const router = createRouter({
   routeTree: rootRoute.addChildren([
-    indexRoute,
     ...resourceRoutes.flatMap((make) => make(rootRoute)),
   ]),
 })
