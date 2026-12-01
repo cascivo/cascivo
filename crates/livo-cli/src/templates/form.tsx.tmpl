@@ -1,4 +1,5 @@
-import { Link, Show, form, mutation, navigate } from '@cascivo/livo'
+import { Link, Show, ValidationError, mutation, navigate } from '@cascivo/livo'
+import { form } from '@cascivo/livo/form'
 import { create__S__, list__P__ } from './api'
 import { __s__InputSchema, type __S__Input } from './schema'
 
@@ -14,8 +15,12 @@ export function __S__Form(props: {
   const f = form({
     schema: __s__InputSchema,
     initial: props.initial ?? EMPTY,
-    // A failed save is shown by the page (role="alert"); the rejection must not go unhandled.
-    onSubmit: (value) => props.onSubmit(value).catch(() => undefined),
+    // A 422 is rethrown: the form store maps a ValidationError to the fields (setServerErrors).
+    // Any other failure is shown by the page (role="alert") and must not go unhandled here.
+    onSubmit: (value) =>
+      props.onSubmit(value).catch((err: unknown) => {
+        if (err instanceof ValidationError) throw err
+      }),
   })
 __DECLS__
   return (

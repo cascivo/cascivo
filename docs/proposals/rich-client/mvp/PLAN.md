@@ -32,6 +32,10 @@ line above stands. The merge and W5 engineering proceed on the recommendations; 
 below is **drafted, not applied** to PREREGISTRATION.md, because §0 there and W5 here require the
 user to approve its text.
 
+Measured at merge: budget gate 15,359 B of 15,360 B (D7 a, passes by 1 B); cold `cargo build
+--release -p livo-cli` 0.98 s (no dependencies), so D5 (b) is not triggered; the starter's
+`generate` path is six `../`, not the five §4 shows.
+
 Draft D1 amendment (append to PREREGISTRATION.md "Amendments" once the user approves; must be
 dated and committed before the first session):
 

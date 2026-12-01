@@ -4,11 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
-import {
-  baselineBudget,
-  livoBudget,
-  type Grounding,
-} from '../../baselines/budget.ts'
+import { baselineBudget, livoBudget, type Grounding } from '../../baselines/budget.ts'
 import {
   generate,
   parseField,

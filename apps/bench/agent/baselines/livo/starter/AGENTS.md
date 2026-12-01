@@ -59,12 +59,21 @@ import { z } from 'zod'
 
 const Ticket = z.object({ id: z.string(), title: z.string(), status: z.string() })
 type T = z.infer<typeof Ticket>
-const listTickets = endpoint<void, T[]>({ method: 'GET', path: '/api/tickets', output: z.array(Ticket) })
+const listTickets = endpoint<void, T[]>({
+  method: 'GET',
+  path: '/api/tickets',
+  output: z.array(Ticket),
+})
 const patchTicket = endpoint<{ id: string; status: string }, T>({
-  method: 'PATCH', path: '/api/tickets/:id', output: Ticket,
+  method: 'PATCH',
+  path: '/api/tickets/:id',
+  output: Ticket,
 })
 
-const STATUSES = [{ value: 'open', label: 'Open' }, { value: 'done', label: 'Done' }]
+const STATUSES = [
+  { value: 'open', label: 'Open' },
+  { value: 'done', label: 'Done' },
+]
 
 function Tickets() {
   const tickets = query(listTickets)
@@ -76,7 +85,9 @@ function Tickets() {
   })
   return (
     <main>
-      <Show when={save.error}><p role="alert">Could not save</p></Show>
+      <Show when={save.error}>
+        <p role="alert">Could not save</p>
+      </Show>
       <For each={tickets.data}>
         {(t) => (
           <Select
@@ -102,7 +113,9 @@ import { z } from 'zod'
 
 const Customer = z.object({ id: z.string(), name: z.string() })
 const getCustomer = endpoint<{ id: string }, z.infer<typeof Customer>>({
-  method: 'GET', path: '/api/customers/:id', output: Customer,
+  method: 'GET',
+  path: '/api/customers/:id',
+  output: Customer,
 })
 
 function Detail(props: { id: string }) {

@@ -29,6 +29,10 @@
       "types": "./src/vite.ts",
       "default": "./src/vite.ts"
     },
+    "./form": {
+      "types": "./src/form.ts",
+      "default": "./src/form.ts"
+    },
     "./testing": {
       "types": "./src/testing.ts",
       "default": "./src/testing.ts"

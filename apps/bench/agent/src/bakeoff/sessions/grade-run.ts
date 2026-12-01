@@ -275,6 +275,9 @@ export const makeScorer =
       cpSync(join(app, 'package.json'), join(deps, 'package.json'))
       const lock = join(app, 'package-lock.json')
       if (existsSync(lock)) cpSync(lock, join(deps, 'package-lock.json'))
+      // `file:vendor/*.tgz` dependencies (the livo starter) resolve relative to package.json.
+      const vendor = join(app, 'vendor')
+      if (existsSync(vendor)) cpSync(vendor, join(deps, 'vendor'), { recursive: true })
       const inst = await io.sh(
         'npm',
         ['install', '--ignore-scripts', '--no-audit', '--no-fund'],

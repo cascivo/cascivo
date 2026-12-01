@@ -1,11 +1,10 @@
 //! End-to-end checks of the generated files.
 //!
-//! * `generated_files_type_check_against_the_frozen_api`: `tsc` over the generated resource with
-//!   `@cascivo/livo` mapped to `packages/livo/src/api.ts` (the types-only frozen API), so the
-//!   templates are checked before W1-W3 land. Needs the workspace's `pnpm install`.
+//! * `generated_files_type_check_against_the_livo_source`: `tsc` over the generated resource with
+//!   `@cascivo/livo` and `@cascivo/livo/form` mapped to the package source. Needs the workspace's `pnpm install`.
 //! * `golden_build_in_the_starter`: generate into a temp copy of the livo starter, then
-//!   `vite build` and `tsc --noEmit`. Needs the W1-W3 runtime and the W5 starter; until they
-//!   exist it skips, and says why on stderr (never silently).
+//!   `vite build` and `tsc --noEmit`. Installs the starter's dependencies itself. A missing
+//!   prerequisite skips and says why on stderr, except when `CI` is set: then it fails.
 #![cfg(unix)]
 
 use std::fs;
@@ -98,8 +97,8 @@ fn find_zod(root: &Path) -> Option<PathBuf> {
 }
 
 #[test]
-fn generated_files_type_check_against_the_frozen_api() {
-    let name = "generated_files_type_check_against_the_frozen_api";
+fn generated_files_type_check_against_the_livo_source() {
+    let name = "generated_files_type_check_against_the_livo_source";
     let root = repo_root();
     let livo_pkg = root.join("packages/livo");
     let tsc = livo_pkg.join("node_modules/typescript/bin/tsc");
@@ -117,9 +116,8 @@ fn generated_files_type_check_against_the_frozen_api() {
     fs::create_dir_all(&nm).unwrap();
     symlink(&solid, nm.join("solid-js")).unwrap();
     symlink(&zod, nm.join("zod")).unwrap();
-    let api_src = fs::read_to_string(livo_pkg.join("src/api.ts")).unwrap();
-    let api = dir.join("livo-api.ts");
-    fs::write(&api, api_src).unwrap();
+    let index = livo_pkg.join("src/index.ts");
+    let form = livo_pkg.join("src/form.ts");
     // Same strictness as the repo (and the adopter): the generated code is owned code.
     fs::write(
         dir.join("tsconfig.json"),
@@ -131,18 +129,20 @@ fn generated_files_type_check_against_the_frozen_api() {
     "noUnusedLocals": true, "noUnusedParameters": true, "skipLibCheck": true, "noEmit": true,
     "lib": ["ES2022", "DOM", "DOM.Iterable"], "types": [],
     "jsx": "preserve", "jsxImportSource": "solid-js",
-    "baseUrl": ".", "paths": {{ "@cascivo/livo": ["{}"] }}
+    "allowImportingTsExtensions": true,
+    "baseUrl": ".", "paths": {{ "@cascivo/livo": ["{}"], "@cascivo/livo/form": ["{}"] }}
   }},
   "include": ["src"]
 }}"#,
-            api.display()
+            index.display(),
+            form.display()
         ),
     )
     .unwrap();
     let result = run(node, &[tsc.to_str().unwrap(), "-p", "tsconfig.json"], &dir);
     let _ = fs::remove_dir_all(&dir);
     if let Err(e) = result {
-        panic!("generated files do not type-check against api.ts:\n{e}");
+        panic!("generated files do not type-check against the livo source:\n{e}");
     }
 }
 
@@ -162,6 +162,16 @@ fn copy_dir(from: &Path, to: &Path) {
     }
 }
 
+/// Like `skip`, but `CI` alone makes a missing prerequisite a failure: the golden build is the
+/// only check that the templates work in the real starter, so CI must never go green without it.
+fn skip_unless_ci(test: &str, reason: &str) {
+    assert!(
+        std::env::var_os("CI").is_none(),
+        "{test} cannot run in CI: {reason}"
+    );
+    skip(test, reason);
+}
+
 #[test]
 fn golden_build_in_the_starter() {
     let name = "golden_build_in_the_starter";
@@ -169,21 +179,39 @@ fn golden_build_in_the_starter() {
     let starter = root.join("apps/bench/agent/baselines/livo/starter");
     let pkg = fs::read_to_string(starter.join("package.json")).unwrap_or_default();
     if !pkg.contains("\"@cascivo/livo\"") {
-        return skip(
-            name,
-            "the livo starter does not depend on @cascivo/livo yet (W5 replaces it)",
-        );
+        return skip_unless_ci(name, "the livo starter does not depend on @cascivo/livo");
     }
-    let modules = starter.join("node_modules");
-    if !modules.exists() {
-        return skip(
+    if !starter.join("vendor/cascivo-livo-0.1.0.tgz").exists() {
+        return skip_unless_ci(
             name,
-            "starter dependencies are not installed (run the isolated install first)",
+            "starter/vendor/cascivo-livo-0.1.0.tgz is missing; run `node scripts/livo/pack-starter.mjs`",
         );
     }
     let dir = scratch("golden");
     copy_dir(&starter, &dir);
-    symlink(&modules, dir.join("node_modules")).unwrap();
+    // Installs the starter's own dependencies (the tarball, zod, vite, typescript) like the grader
+    // does; needs the npm registry once, then npm's cache.
+    let installed = Command::new("npm")
+        .args(["install", "--ignore-scripts", "--no-audit", "--no-fund"])
+        .current_dir(&dir)
+        .output();
+    match installed {
+        Ok(o) if o.status.success() => {}
+        Ok(o) => {
+            let _ = fs::remove_dir_all(&dir);
+            return skip_unless_ci(
+                name,
+                &format!(
+                    "npm install failed in the starter copy: {}",
+                    String::from_utf8_lossy(&o.stderr)
+                ),
+            );
+        }
+        Err(e) => {
+            let _ = fs::remove_dir_all(&dir);
+            return skip_unless_ci(name, &format!("npm is not available: {e}"));
+        }
+    }
     generate(&dir);
     let bin = dir.join("node_modules/.bin");
     let built = run(&bin.join("vite"), &["build"], &dir);

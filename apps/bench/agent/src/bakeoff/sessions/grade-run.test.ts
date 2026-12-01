@@ -345,6 +345,26 @@ describe('makeScorer', () => {
       rmSync(starter, { recursive: true, force: true })
     }
   })
+  it('UI task copies vendor/ next to package.json so file: dependencies resolve', async () => {
+    const starter = mkdtempSync(join(tmpdir(), 'starter-'))
+    writeFileSync(join(starter, 'package.json'), '{}')
+    mkdirSync(join(starter, 'vendor'))
+    writeFileSync(join(starter, 'vendor', 'pkg-0.1.0.tgz'), 'tarball')
+    try {
+      let seen: string | null = null
+      const { io: i } = io({
+        sh: async (_cmd, _args, cwd) => {
+          const f = join(cwd, 'vendor', 'pkg-0.1.0.tgz')
+          seen = existsSync(f) ? readFileSync(f, 'utf8') : null
+          return { code: 0, output: '' }
+        },
+      })
+      expect(await makeScorer(i)(ctx('master-detail', starter))).toBe('pass')
+      expect(seen).toBe('tarball')
+    } finally {
+      rmSync(starter, { recursive: true, force: true })
+    }
+  })
   it('UI task without package.json is fail-build', async () => {
     const starter = mkdtempSync(join(tmpdir(), 'starter-'))
     try {

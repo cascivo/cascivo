@@ -350,6 +350,17 @@ mod tests {
     }
 
     #[test]
+    fn form_imports_the_store_from_its_subpath_and_routes_422_to_the_fields() {
+        let form = file(&tickets(), "form.tsx").to_string();
+        // `form` is outside the index bundle (the 15 kB budget), so it has its own subpath.
+        assert!(form.contains("import { form } from '@cascivo/livo/form'"));
+        assert!(!form.contains("form, mutation") && !form.contains("Show, form"));
+        // The store maps a thrown ValidationError to setServerErrors; the page must not swallow it.
+        assert!(form.contains("err instanceof ValidationError"));
+        assert!(form.contains("throw err"));
+    }
+
+    #[test]
     fn enum_select_has_an_aria_label_and_options() {
         let form = file(&tickets(), "form.tsx").to_string();
         assert!(form.contains("<select aria-label=\"Status\" {...statusField.input}>"));
