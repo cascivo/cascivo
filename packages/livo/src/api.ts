@@ -1,0 +1,221 @@
+/**
+ * livo frozen API (docs/proposals/rich-client/mvp/PLAN.md §2). Types only; workstreams implement
+ * against these and may not change a signature without an Opus review.
+ *
+ * Deviations from §2 as written (minimum needed to type-check):
+ * - `JSX` comes from `solid-js` until W1 ships `jsx.d.ts` (Solid's namespace minus `className`/`htmlFor`).
+ * - `PreactSignal<T>` is a structural stand-in (value, peek, subscribe): `@preact/signals-core` is not a dep.
+ * - `query` is overloaded: Endpoint -> Query<O>, and a `ResourceList<T>` (`res.list`) -> Query<T[]>.
+ * - `endpoint`'s `I` is phantom (carried on an optional `__input` field) so inference keeps it.
+ * - `Query`/`Mutation`/`Form` fields are reactive getters backed by signals: tracked inside JSX, computed and
+ *   effects; never destructure them.
+ * - `Resource.write` needs a concrete record shape: `T` must carry no constraint, `version` is a number.
+ * - `HttpError`/`ConflictError`/`ValidationError` are `declare class` shapes (no implementation here).
+ * - `Input<S>`/`Output<S>` are derived from `StandardSchemaV1`'s `types` field.
+ */
+import type { Component, JSX } from 'solid-js'
+
+// --- Standard Schema V1 (vendored shape, standardschema.dev) ---------------------------------
+
+export interface StandardIssue {
+  readonly message: string
+  readonly path?: ReadonlyArray<string | number | { readonly key: string | number }>
+}
+export type StandardResult<Output> =
+  | { readonly value: Output; readonly issues?: undefined }
+  | { readonly issues: ReadonlyArray<StandardIssue> }
+export interface StandardSchemaV1<Input = unknown, Output = Input> {
+  readonly '~standard': {
+    readonly version: 1
+    readonly vendor: string
+    readonly validate: (value: unknown) => StandardResult<Output> | Promise<StandardResult<Output>>
+    readonly types?: { readonly input: Input; readonly output: Output } | undefined
+  }
+}
+export type Input<S extends StandardSchemaV1> = NonNullable<S['~standard']['types']>['input']
+export type Output<S extends StandardSchemaV1> = NonNullable<S['~standard']['types']>['output']
+
+// --- Path params (copied from packages/app/src/path.ts) --------------------------------------
+
+type Segments<P extends string> = P extends `${infer Head}/${infer Tail}`
+  ? Head | Segments<Tail>
+  : P
+type ParamName<S extends string> = S extends `:${infer Name}` ? Name : S extends '*' ? '*' : never
+export type PathParams<P extends string> = { [K in ParamName<Segments<P>>]: string }
+
+// --- Runtime ----------------------------------------------------------------------------------
+
+export interface State<T> {
+  value: T
+  peek(): T
+}
+export interface Derived<T> {
+  readonly value: T
+  peek(): T
+}
+export interface PreactSignal<T> {
+  value: T
+  peek(): T
+  subscribe(fn: (value: T) => void): () => void
+}
+
+export declare function signal<T>(v: T): State<T>
+export declare function computed<T>(fn: () => T): Derived<T>
+export declare function batch<T>(fn: () => T): T
+export declare function untrack<T>(fn: () => T): T
+export declare function onMount(fn: () => void): void
+export declare function onCleanup(fn: () => void): void
+export declare function render(app: () => JSX.Element, el: Element): () => void
+export declare function shared<T>(s: PreactSignal<T>): Derived<T>
+
+export declare function Show<T>(props: {
+  when: T | null | undefined | false
+  keyed?: false
+  fallback?: JSX.Element
+  children: JSX.Element | ((item: () => NonNullable<T>) => JSX.Element)
+}): JSX.Element
+export declare function For<T>(props: {
+  each: readonly T[] | undefined | null | false
+  fallback?: JSX.Element
+  children: (item: T, index: () => number) => JSX.Element
+}): JSX.Element
+export declare const Switch: Component<{ fallback?: JSX.Element; children: JSX.Element }>
+export declare function Match<T>(props: {
+  when: T | null | undefined | false
+  keyed?: false
+  children: JSX.Element | ((item: () => NonNullable<T>) => JSX.Element)
+}): JSX.Element
+export declare const ErrorBoundary: Component<{
+  fallback: JSX.Element | ((err: unknown, reset: () => void) => JSX.Element)
+  children: JSX.Element
+}>
+
+// --- Router -----------------------------------------------------------------------------------
+
+export interface Route {
+  readonly path: string
+  readonly component: Component<{ params: Record<string, string> }>
+}
+export interface Router {
+  readonly routes: readonly Route[]
+  readonly base: string
+}
+export declare function route<P extends string>(
+  path: P,
+  opts: { component: (p: { params: PathParams<P> }) => JSX.Element },
+): Route
+export declare function createRouter(
+  routes: Route[],
+  opts?: { base?: string; notFound?: Component },
+): Router
+export declare function Router(props: { router: Router }): JSX.Element
+export declare const Outlet: Component
+export declare function Link(props: {
+  to: string
+  replace?: boolean
+  children?: JSX.Element
+}): JSX.Element
+export declare function navigate(to: string, opts?: { replace?: boolean }): void
+export declare const location: Derived<{ path: string; search: URLSearchParams }>
+
+// --- Data -------------------------------------------------------------------------------------
+
+export declare class HttpError extends Error {
+  status: number
+  body: unknown
+  constructor(status: number, body: unknown)
+}
+export declare class ConflictError<T = unknown> extends HttpError {
+  current: T
+}
+export declare class ValidationError extends HttpError {
+  errors: Record<string, string>
+}
+
+export interface Endpoint<I, O> {
+  readonly method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+  readonly path: string
+  readonly output?: StandardSchemaV1<O> | undefined
+  readonly __input?: I
+}
+export declare function endpoint<I, O>(spec: {
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+  path: string
+  output?: StandardSchemaV1<O>
+}): Endpoint<I, O>
+
+export interface Query<O> {
+  readonly data: O | undefined
+  readonly error: unknown
+  readonly status: 'pending' | 'success' | 'error'
+  refetch(): Promise<void>
+}
+export interface Mutation<I, O> {
+  run(input: I): Promise<O>
+  readonly pending: boolean
+  readonly error: unknown
+  reset(): void
+}
+export interface Cache {
+  update<I, O>(ep: Endpoint<I, O>, input: I, fn: (old: O) => O): void
+}
+
+export declare function query<I, O>(ep: Endpoint<I, O>, input: () => I): Query<O>
+export declare function query<T>(list: ResourceList<T>): Query<T[]>
+export declare function mutation<I, O>(
+  ep: Endpoint<I, O>,
+  opts?: {
+    optimistic?: (cache: Cache, input: I) => void
+    invalidates?: Endpoint<unknown, unknown>[]
+  },
+): Mutation<I, O>
+
+// --- Live (room client; protocol = crates/cascivo-worker/src/room) -----------------------------
+
+export interface ResourceList<T> {
+  readonly __resource: Resource<T>
+}
+export interface Resource<T> {
+  readonly name: string
+  readonly list: ResourceList<T>
+  write(record: T, opts: { version: number }): Promise<T>
+}
+export declare function resource<T>(
+  name: string,
+  spec: { url: string; schema: StandardSchemaV1<T> },
+): Resource<T>
+
+// --- Form -------------------------------------------------------------------------------------
+
+export interface FieldInput {
+  name: string
+  id: string
+  value: string | number
+  checked?: boolean
+  onInput: (e: Event) => void
+  onBlur: (e?: Event) => void
+  'aria-invalid': boolean
+  'aria-describedby': string | undefined
+}
+export interface Field<V = unknown> {
+  readonly value: V
+  readonly error: string | undefined
+  readonly touched: boolean
+  readonly input: FieldInput
+}
+export interface Form<S extends StandardSchemaV1> {
+  field<K extends keyof Input<S> & string>(name: K): Field<Input<S>[K]>
+  validate(names?: (keyof Input<S>)[]): boolean
+  submit(e?: Event): Promise<void>
+  readonly submitting: boolean
+  readonly submitted: boolean
+  readonly errors: Record<string, string>
+  readonly dirty: boolean
+  reset(): void
+  setServerErrors(body422: unknown): void
+}
+export declare function form<S extends StandardSchemaV1>(opts: {
+  schema: S
+  initial: Input<S>
+  onSubmit: (v: Output<S>) => Promise<void>
+}): Form<S>

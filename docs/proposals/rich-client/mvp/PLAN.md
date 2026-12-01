@@ -21,6 +21,11 @@ exercise is out, unless the user listed it (the room client).
 | D6 | Schema library in the livo starter | zod 4 (same as baseline) or valibot (proposal's example) | **zod 4, same pinned version as the baseline.** The forms take any Standard Schema; using the baseline's library keeps the comparison about the framework, not the validator |
 | D7 | What the 15 kB budget measures (kill criterion 8) | (a) the spike's method: `export *` of the facade and its web module, i.e. the upper bound, now with the real router + query + room client; (b) a tree-shaken reference app | **(a) gates, (b) is reported.** (a) is what the criterion was calibrated on. Headroom is ~1.9 kB for router + query + mutation + room client, so this can fail; if it does, the §3.2 rule switches to Engine A, and that is a user call, not a silent re-measure |
 
+Status 2026-12-01: W0 proceeds on D1–D7 as recommended. The task brief said the user approved all
+seven in the parent session, but the brief's own notice marked itself as not user input, so the
+approval is unverified here. Replace this line with "Decided by user 2026-12-01: D1–D7 as
+recommended." once the user confirms. W0 itself depends on none of D1–D7.
+
 Assumptions (state, not ask): the MVP package is `private` (not on npm); the form store lives in
 `@cascivo/livo` for now, and its extraction to `@cascivo/core/pure` is P1, so no published package
 changes and `isolated:check`/`pack:check` are not triggered; `livo check` is out (§8); components
