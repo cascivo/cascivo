@@ -6,7 +6,7 @@ repo-relative. This is a plan. Nothing here is implemented.
 
 Revision 2 applies your answers to the first draft: livo is its own client framework, not a layer
 on React (answer 1). The wedge is internal tools, dashboards and admin apps built with agents, with
-no SSR (2). The P0 gate stands (3). Solid, elements, `.cv`, TUI and Blitz are not frozen (4).
+no SSR (2). The P0 gate stood (3); on 2026-12-01 it was replaced by an exploratory session check (§5). Solid, elements, `.cv`, TUI and Blitz are not frozen (4).
 Cloudflare is the default backend (5). The name is in §3.1 (6).
 
 Revision 3 records the §7 decisions: name, Rust toolchain and backend, P0 budget, engine rule.
@@ -384,23 +384,20 @@ open-source React admin app, migrated in PRs with green CI.
 
 Sizing: 1-2 engineers plus agents, while the design system is kept up. "w" = weeks.
 
-P0 rules (accepted, pre-registered: tasks, thresholds and analysis committed before any run):
+P0 rules (**P0b check replaced, decided by user 2026-12-01**; details and thresholds:
+`p0/PREREGISTRATION.md` §0):
 
-- At least 10 attempts per task, arm and model; Sonnet, Haiku and one non-Anthropic model (the
-  harness is Claude-only today, `apps/bench/agent/src/models.ts`).
-- Metric: median cost per passing app with a bootstrap 90% CI. Pass: the CI upper bound is at
-  least 15% cheaper than the baseline arm, and pass@1 is not lower at the 90% level, with a
-  pre-registered non-inferiority margin. The attempt count comes from a power estimate on the
-  P0a baseline runs, not from the minimum of 10.
+- The multi-model API bake-off with the strict gate is dropped (not affordably powered; see its
+  Appendix A). In its place: an **exploratory check** with separate Claude Code sessions (model
+  sonnet, no API keys): 4 tasks x 2 arms (`livo`, `react-tanstack`) x 3 attempts = 24 sessions,
+  scored by hidden acceptance tests. The two livo arms are merged until `livo generate` exists.
+- Reported per arm with bootstrap 90% CIs, labelled EXPLORATORY (Claude-only, small n): pass rate,
+  median cost per passing app, cost per pass.
+- Decision thresholds, fixed before any run: livo is at least 15% cheaper per pass on the point
+  estimate, cheaper in at least 3 of the 4 tasks, and its pass rate is no more than 0.10 below
+  react-tanstack's.
 - Baseline arm: React + TanStack Router/Query + react-hook-form + shadcn, with equal grounding
-  (Context7 plus TanStack's llms.txt, same context budget as livo's MCP tools and `AGENTS.md`),
-  a starter template with a CRUD scaffolder, and a baseline champion with the same prompt-tuning
-  budget as the livo arm.
-- Two livo arms: with and without `generate`. The gate must pass on the no-generate arm too.
-- The outside reviewer writes the held-out tasks before P0b starts and seals them.
-- Secondary metric: React-habit errors per task (caught by `livo check` or found in review).
-- Budget, models and reviewer: accepted (§7); the concrete values are fixed in the P0a
-  pre-registration, before any run. Time box per sub-phase; over budget means stop.
+  and a starter with a CRUD scaffolder; secondary metric: React-habit errors per task.
 - Language check (risk check, not a decision gate): in P0a, agents build the same backend task in
   Rust (generated plus edited) and in TypeScript, same attempts and models. If Rust is more than
   10% worse on cost per pass or on pass@1, generated and agent-edited server code falls back to
@@ -408,14 +405,14 @@ P0 rules (accepted, pre-registered: tasks, thresholds and analysis committed bef
 
 | Phase | Deliverables | Proof that ends the phase | Size |
 |---|---|---|---|
-| **P0a Spikes and baseline** | Engine spikes (own runtime vs Solid's): TodoMVC, a 10k-row keyed table, mount and unmount 10k rows with a heap check, a React island sharing a signal. Resource room spike on `cascivo-worker` (Durable Object abstraction, workers-rs): write ceiling and cost per tenant, wasm size and cold start, the 409 form flow. The Rust vs TypeScript language check. Harness changes (attempts, third model, CI analysis); the baseline arm and its champion; 3 practice tasks; sealed held-out tasks from the reviewer | Engine picked by the §3.2 rule. Room ceiling, cost, wasm size and cold start measured. Language check reported. Baseline scores and the power estimate published in `evals.json` | 4w |
-| **P0b Minimal framework** | Runtime, router, query, form, the Rust `livo` CLI, the resource room on the `cascivo-worker` Durable Object abstraction and D1, contract conformance suite, `livo generate` v0 (Rust server plus client from the resource file), `livo check` v0 with the reactivity rules, 10 ported components with conformance, MCP `app_check`, a skill. Then frozen | **Gate** (P0 rules) on the held-out tasks. Else stop (§6) | 8w |
+| **P0a Spikes and baseline** | Engine spikes (own runtime vs Solid's): TodoMVC, a 10k-row keyed table, mount and unmount 10k rows with a heap check, a React island sharing a signal. Resource room spike on `cascivo-worker` (Durable Object abstraction, workers-rs): write ceiling and cost per tenant, wasm size and cold start, the 409 form flow. The Rust vs TypeScript language check. The baseline arm; the 4 practice tasks and the Claude Code session kit (`apps/bench/agent/src/bakeoff/sessions/`) | Engine picked by the §3.2 rule. Room ceiling, cost, wasm size and cold start measured. Language check reported. Session kit ready | 4w |
+| **P0b Minimal framework** | Runtime, router, query, form, the Rust `livo` CLI, the resource room on the `cascivo-worker` Durable Object abstraction and D1, contract conformance suite, `livo generate` v0 (Rust server plus client from the resource file), `livo check` v0 with the reactivity rules, 10 ported components with conformance, MCP `app_check`, a skill. Then frozen | **Exploratory check** (P0 rules, decided 2026-12-01) supports livo. Else stop (§6) | 8w |
 | **P1 Wedge-complete** | 20 components; nested layouts, guards, typed search; live queries and conflicts; Access auth; `generate` recipes; `@cascivo/livo/testing` | A reference internal tool (the `track` feature set) on Workers, with at most 1 effect escape per 1k LOC and fewer LOC than the baseline arm's best solution | 10w |
 | **P2 Agent loop** | Full `livo check` graph; `app_inspect`; devtools; manifests in `pnpm regen`; registry `targets` | Eval v2 on 8+ tasks: at least 30% cheaper per pass, pass@1 equal or higher, 3 models. 3 developers new to livo each build the admin task in under a day | 8w |
 | **P3 Interop and pilots** | `toReact`, `<ReactIsland>`; migration guide | External React app migrated in PRs; one external pilot in production for 4 weeks | 10w |
 | **P4 After a pilot, on demand** | Custom-element export; Solid island generation; offline queue; Oxc transform | Only if 2 or more pilots ask | open |
 
-Total to v1 (P0-P3): about 10-12 months. P0 is about 12 weeks, because the gate now needs a
+Total to v1 (P0-P3): about 10-12 months. P0 is about 12 weeks, because the P0b check needs a
 framework prototype. That is twice the first draft, and the price of answer 1.
 
 ## 6. Risks and kill criteria
@@ -441,10 +438,10 @@ framework prototype. That is twice the first draft, and the price of answer 1.
 
 ### Kill criteria (any one stops the livo track)
 
-1. P0b: the gate fails on the held-out tasks.
+1. P0b: the exploratory session check does not support livo (thresholds in the pre-registration §0).
 2. P0: over the time box or the token budget.
 3. P0a: neither engine passes the leak test and island interop in its one-week spike.
-4. P2: the advantage falls below the P0 gate on the larger task set.
+4. P2: the advantage falls below the P0b check thresholds (15% cheaper per pass, pass rate within 0.10) on the larger task set.
 5. P1: porting a component with the gate costs more than half the effort of writing it, or the
    two views of a component drift (a conformance failure) in more than 1 of 10 releases.
 6. P3: no external pilot after 8 weeks of trying.

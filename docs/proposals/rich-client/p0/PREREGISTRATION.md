@@ -1,8 +1,54 @@
 # P0 pre-registration: livo bake-off
 
-Status: DRAFT for approval. Committed before any paid run. Everything under "PROPOSED values" is
-a proposal for the user to approve; nothing there is decided. After approval, this file is frozen
-by commit hash; any later change is a dated amendment at the bottom, never an edit in place.
+Status: **P0b gate replaced by an exploratory check, decided by user 2026-12-01.** The
+multi-model API bake-off (the strict gate in §§1-7 below; the old §8 is Appendix A) is dropped; those sections are kept as
+history and for the language check (§5.5) only. The new check is §0, and its decision thresholds
+are fixed here **before any session runs**. After the first session starts, §0 changes only as a
+dated amendment at the bottom.
+
+## 0. P0b check: exploratory, Claude Code sessions (decided by user 2026-12-01)
+
+User's words: "skip it with different models, just make a check here within claude code, you can
+use separate claude sessions for isolation". No API keys, no paid API runs, one model (Sonnet).
+
+**Design.** 4 tasks (`master-detail`, `optimistic-edit`, `multi-step-form`, `backend-notes-api`,
+the practice tasks) x 2 arms x 3 attempts = 24 builder sessions, each a separate Claude Code
+session on a fresh checkout, model `sonnet`. Arms: `livo` and `react-tanstack`. The two livo arms
+(with and without `generate`) are merged into one, because `livo generate` does not exist yet; the
+`livo` arm starts from the cascivo scaffold (`apps/bench/agent/baselines/livo/starter/`) as its
+stand-in, so H3 (no-generate) is not tested. The prompts are identical except for the stack
+grounding. The `backend-notes-api` task is stack-neutral by construction (both arms start from
+`baselines/lang/ts/`), so it dilutes the arm difference. Kit: `apps/bench/agent/src/bakeoff/sessions/`
+(`README.md` there is the operator guide). Branches: `bakeoff/r1/<arm>/<task>/<n>`.
+
+**Scoring.** The grader fetches each branch and runs the hidden acceptance test from
+`claude/livo-p0a`, never from the builder branch (build, type check and EVAL must pass). Cost and
+tokens per session come from a `{branch: {cost_usd, tokens}}` map the operator records.
+
+**Reported per arm, with bootstrap 90% CI (10,000 resamples, seed 20260101) and a per-task
+breakdown:** pass rate, median cost per passing app, cost per pass (total spend of all attempts /
+passes). Every report is labelled **EXPLORATORY: Claude-only, small n**.
+
+**Decision thresholds (fixed before any run).** The check reads "livo is supported" iff all hold:
+
+1. livo is at least **15% cheaper per pass** on the point estimate
+   (1 - livo / react-tanstack >= 0.15);
+2. livo is cheaper per pass in **at least 3 of the 4 tasks** (a task where livo has no pass
+   counts against it);
+3. livo's pass rate is **no more than 0.10 below** react-tanstack's.
+
+Otherwise "not supported". The pass-rate bound is coarse: with 12 attempts per arm, one pass fewer
+(-0.083) is allowed and two fewer (-0.167) is not, so it means "at most one fewer pass", not a
+measured margin. The result is "incomplete" unless all 24 sessions are graded. Shared confound:
+builders inherit the repository's root `CLAUDE.md` and hooks in both arms. The CIs are reported but do not decide: with 3 attempts per cell they
+are wide, and this is a direction check, not a significance test. Kill criterion 1 (PROPOSAL §6)
+reads this result; "supported" is not evidence at the strength of the old gate, and a later
+check on held-out tasks and more models is still needed before P2's claims.
+
+**Estimated cost:** $0.10 to $3 per session, about $2.40 to $14.40 for 24 sessions at the pilot
+rate (upper bound $72), an estimate until the first sessions are measured.
+
+## Superseded: the original strict gate
 
 Source rules: `../PROPOSAL.md` §5 (P0 rules) and §7. Code: `apps/bench/agent/src/bakeoff/`.
 
@@ -125,9 +171,19 @@ the user 2026-12-01), pooling the registered models and tasks as strata:
 4. The raw run file is committed with the result. Stats code and seed are those at the
    pre-registration commit unless amended.
 
-## 8. PROPOSED values (for the user to approve; not decided)
+## Appendix A. Why the strict gate was dropped (power analysis, formerly §8)
 
-### 8.1 Power under the implemented rule (option A, pooled)
+The strict gate (pooled tests, three models, 12 sealed tasks) could not be adequately powered
+at an affordable size. The simulations below show 80% power only at margin 0.15 with 12 tasks and
+about 36 attempts per cell (about $3,600 to $4,500), and about 0.6 at the margin 0.10 even at 40
+attempts; more tasks (option D) did not fix it. The user decided on 2026-12-01 to replace it with
+the cheap exploratory check in §0 rather than pay for or relax the strict gate. What §0 gives up:
+significance, a non-Anthropic model, held-out tasks and the no-generate arm. The tables are kept
+unchanged (`power-table.json`, key `optionD`).
+
+### A. Original §8 (PROPOSED values, never approved)
+
+#### A.1 Power under the implemented rule (option A, pooled)
 
 Simulated on the real rule: pooled tests per arm, sign consistency, validity; baseline pass@1 0.7,
 livo equal, saving 0.30, between-task sd 0.15, arm×task interaction sd 0.10, 3 models, 1000 sims
@@ -163,12 +219,12 @@ non-inferiority part (18 tasks 0.72, 24 tasks 0.81 at 27 per cell) but the cost 
 still hold the joint power near 0.6. Option D is therefore not a way to reach 80% at margin 0.10; the margin
 (0.15) is. Not pinned.
 
-### 8.2 Other PROPOSED values
+#### A.2 Other PROPOSED values
 
 | Item | Proposal | Why |
 | --- | --- | --- |
-| Margin M (absolute pass@1) | **0.10** in code today; **0.15** for an adequately powered gate (§8.1) | **User to decide.** 0.10 is the "not materially worse" reading but leaves the gate at about 0.6 power |
-| Sealed gate tasks | **at least 12** (reviewer writes them) | the 6-task design cannot be powered, §8.1 |
+| Margin M (absolute pass@1) | **0.10** in code today; **0.15** for an adequately powered gate (A.1) | 0.10 is the "not materially worse" reading but leaves the gate at about 0.6 power |
+| Sealed gate tasks | **at least 12** (reviewer writes them) | the 6-task design cannot be powered, A.1 |
 | Attempts per task × arm × model | **36** at M = 0.15 with 12 tasks (**15** is not enough), re-set after the pilot by `pilotVariance` + `attemptsForPower` (cap 40; if `reached:false` the result is reported as underpowered, not rounded up) | the 10 in PROPOSAL §5 is a floor |
 | Models | Sonnet 5.5, Haiku 5.5, **one non-Anthropic** | PROPOSAL §5 |
 | Non-Anthropic model | an OpenAI-compatible hosted small coding model (proposed: OpenAI's current small GPT model; alternative: an open-weight coder such as Qwen3-Coder or DeepSeek via OpenRouter) | the provider is OpenAI-compatible and keyed by env (`OPENAI_API_KEY`, `OPENAI_BASE_URL`). **User to name the exact model id and price table** |
@@ -177,7 +233,7 @@ still hold the joint power near 0.6. Option D is therefore not a way to reach 80
 | P0b gate run | 3 arms × 12 tasks × 3 models × 36 = 3,888 attempts ≈ **$3,600** (15/cell: 1,620 ≈ $1,500) | assumed mean per attempt: Sonnet $1.5, Haiku $0.4, other $0.5; replaced by pilot numbers |
 | P0 hard cap (all runs) | **$2,500** at 15/cell; **about $4,500** at 36/cell | over means stop (§6). The cheaper design (15/cell) is underpowered; **user to decide** |
 
-### Outside reviewer brief (PROPOSED)
+### Outside reviewer brief (PROPOSED; superseded: the sealed held-out tasks are no longer part of P0b)
 
 The reviewer is not on the livo or cascivo team and has no stake in the result. Before P0b starts
 they:
@@ -197,4 +253,4 @@ they:
 
 ## Amendments
 
-(none)
+- 2026-12-01: P0b gate replaced by the exploratory session check (§0); §8 moved to Appendix A.
