@@ -531,10 +531,18 @@
         },
         {
           "name": "init",
-          "summary": "Write a DESIGN.md for the project",
+          "summary": "Write a DESIGN.md for the project; keeps an existing file",
+          "options": [
+            {
+              "name": "--theme",
+              "summary": "Theme whose token values to write (default light)",
+              "value": { "name": "name" }
+            },
+            { "name": "--force", "summary": "Replace an existing DESIGN.md" }
+          ],
           "effects": ["read", "write"],
           "stability": "experimental",
-          "examples": [{ "run": "npx cascivo design init" }]
+          "examples": [{ "run": "npx cascivo design init --theme dark" }]
         },
         {
           "name": "theme",

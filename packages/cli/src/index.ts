@@ -257,7 +257,7 @@ Options:
   design: `Usage: cascivo design check <url|path> [--json] [--max N]
        cascivo design see <url> [--width N]
        cascivo design plan "<brief>" [--format cv|view] [--json]
-       cascivo design init
+       cascivo design init [--theme <name>] [--force]
        cascivo design theme --seed <hex>
 
 Deterministic UI planning and auditing for AI agents, from @cascivo/design (install it
@@ -265,8 +265,8 @@ in the project first). The same input gives the same output; no model is involve
 
   check   Audit a rendered page (a URL or an HTML file). Needs playwright.
   see     Print a text digest of a screenshot of the page. Needs playwright.
-  plan    Turn a brief into a page plan.
-  init    Write a DESIGN.md for the project.
+  plan    Turn a brief into a page plan: archetype, slots, components, unmatched words.
+  init    Write a DESIGN.md (tokens of one theme, then rules). Keeps an existing file.
   theme   Derive a theme from one seed colour and print its CSS.
 
 Options:

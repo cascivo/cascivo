@@ -1,14 +1,12 @@
-/** A kind of page `plan()` can produce, e.g. a pricing page or a dashboard. */
-export interface PageArchetype {
-  /** Stable id, e.g. `pricing`. */
-  id: string
-  /** Human-readable name. */
-  title: string
-  /** When to choose this archetype. */
-  description: string
-}
+import { ARCHETYPES } from './archetypes.generated.ts'
+import type { PageArchetype } from './types.ts'
 
-/** List every page archetype, in a stable order. */
+export type { ArchetypeSlot, ArchetypeStates, BlockSource, PageArchetype } from './types.ts'
+
+/**
+ * List every page archetype, in a stable order. Each is at most 1 KB of JSON, so the whole
+ * catalogue fits in a prompt.
+ */
 export function catalogue(): readonly PageArchetype[] {
-  throw new Error('@cascivo/design: catalogue() is not implemented')
+  return ARCHETYPES
 }
