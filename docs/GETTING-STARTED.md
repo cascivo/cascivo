@@ -178,7 +178,9 @@ component, and docspack to answer a "how do I…" question about one.
 
 If you're building a dashboard/console page specifically, the
 `cascivo-design-page` Claude Code skill and its component recipe are the
-fastest path — see [Where to go next](#where-to-go-next).
+fastest path — see [Where to go next](#where-to-go-next). For any page, the
+[design tool](./USING-CASCIVO-DESIGN.md) plans the structure from a brief and audits the
+rendered result.
 
 ---
 
@@ -768,6 +770,9 @@ Full reactivity model, including which React hooks map to which cascivo primitiv
 - [AI-RULES.md](./AI-RULES.md) — house rules for your AI agent: the CSS layer
   contract, the reactivity contract (signals, not React hooks), and a
   utility-first (Tailwind) mapping table.
+- [USING-CASCIVO-DESIGN.md](./USING-CASCIVO-DESIGN.md) — the design tool: `cascivo design plan`
+  picks a page structure for a brief, `cascivo design check` measures the rendered page (mobile,
+  accessibility, contrast, tokens, hierarchy) and names the fix for each finding.
 - [USING-WITH-NEXTJS.md](./USING-WITH-NEXTJS.md) — App Router / RSC setup.
 - [USING-WITH-VITE-SSR.md](./USING-WITH-VITE-SSR.md) — TanStack Start / Vite SSR /
   Remix / workerd: the 4-line SSR checklist, and wiring your router's `<Link>` into
