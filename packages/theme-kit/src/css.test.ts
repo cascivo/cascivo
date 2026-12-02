@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, it, expect } from 'vitest'
-import { configToCSS } from './css'
+import { accentScale, configToCSS } from './css'
 import { DEFAULT_CONFIG } from './config'
 
 describe('configToCSS', () => {
@@ -61,5 +61,16 @@ describe('configToCSS', () => {
     expect(configToCSS({ ...DEFAULT_CONFIG, fontFamily: 'system' })).not.toContain(
       '--cascivo-font-sans:',
     )
+  })
+})
+
+describe('accentScale', () => {
+  it('is the ramp configToCSS prints, as numbers', () => {
+    const scale = accentScale({ baseMode: 'light', accentHue: 250, accentChroma: 0.2 })
+    expect(scale.accent).toEqual({ l: 0.52, c: 0.2, h: 250 })
+    expect(scale.active.c).toBe(0.155)
+    const dark = accentScale({ baseMode: 'dark', accentHue: 30, accentChroma: 0.1 })
+    expect(dark.accent.l).toBe(0.65)
+    expect(dark.muted.c).toBeCloseTo(0.02, 10)
   })
 })

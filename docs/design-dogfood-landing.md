@@ -1,0 +1,102 @@
+# Dogfood: the `cascivo-design` flow on the cascivo landing page
+
+2026-12-02. The [`cascivo-design`](../skills/cascivo-design/SKILL.md) skill, followed step by step
+on the home page of `apps/site` (the static page built by `cascivo-web` from
+`apps/site/web/layouts/sections`). Content and every section were kept. This is one page, worked
+on by the people who wrote the tool: read it as a field note, not as a measurement.
+
+## Scores
+
+`cascivo design check http://localhost:4173/` on the built page. One run measures the phone widths
+(320 to 414) and the desktop width (1280) together; `design see` was run at 390 and 1280.
+
+| | Total | Mobile | A11y | Contrast | Tokens | Hierarchy | Errors | Warnings |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Before | 44 | 40 | 50 | 100 | 0 | 8 | 2 | 19 |
+| Check round 1 | 50 | 40 | 75 | 100 | 0 | 8 | 2 | 18 |
+| Check round 2 | 49 | 0 | 100 | 100 | 0 | 24 | 2 | 14 |
+| Check round 3 | 59 | 40 | 100 | 100 | 0 | 24 | 1 | 13 |
+| After the critique | 59 | 40 | 100 | 100 | 0 | 24 | 1 | 13 |
+
+The page did **not** reach exit 0. The skill says to stop after three rounds and one critique, so
+the flow stopped at 59 with one error left. Round 2 went down: a fix for 44px header targets made
+the header 1px too wide at 320px, and `check` caught it.
+
+## What the flow did
+
+1. **Direction.** The page already had one (a ruled poster grid in cream, ink and acid yellow),
+   so it was recorded, not invented: `design init --signature ... --composition ...` wrote
+   [`apps/site/DESIGN.md`](../apps/site/DESIGN.md). Composition move: "broken grid: no two
+   neighbouring bands share a column split, and one cell in each band is several times the size
+   of its neighbours".
+2. **Plan.** `design plan` matched the `landing` archetype. Its list of things to avoid named the
+   real fault: "generic three-card feature grid". Four neighbouring sections (design, beyond,
+   terminal, dynamic) were the same row of four equal tiles.
+3. **Build.** Three of those four sections were laid out again, with the same copy:
+
+   | Section | Before | After |
+   | --- | --- | --- |
+   | Design tool | four equal tiles, then two columns | 5/7 split: a numbered route (1 to 4) beside one large report with the score at 96px |
+   | Beyond components | 4 x 2 equal tiles | three columns; the first tile spans two, in acid yellow, title at 48px |
+   | Beyond React | four equal tiles, code below | the one ink band between cream ones; code left (4), crates 2 x 2 right (8) |
+
+   ![Design section before](assets/design-dogfood/before-1280-design.png)
+   ![Design section after](assets/design-dogfood/after-1280-design.png)
+   ![Beyond section before](assets/design-dogfood/before-1280-beyond.png)
+   ![Beyond section after](assets/design-dogfood/after-1280-beyond.png)
+   ![Terminal section before](assets/design-dogfood/before-1280-terminal.png)
+   ![Terminal section after](assets/design-dogfood/after-1280-terminal.png)
+
+   The route at 390px: ![Design section at 390px](assets/design-dogfood/after-390-design.png)
+
+   First two screens at 1280, as `design see` gives them (the hero did not change):
+   ![Before](assets/design-dogfood/before-1280.png) ![After](assets/design-dogfood/after-1280.png)
+
+4. **Check loop.** Real defects it found, all fixed:
+   - `SkipNav` link 35px tall and the `ShellHeader` menu button 40px on a coarse pointer. Both are
+     component bugs, fixed in `packages/components` for every adopter.
+   - Code blocks and the app builder's file tree scroll sideways with no keyboard access
+     (`tabindex="0"` added in the landing markup).
+   - Header toggles 36px wide, the brand link 18px tall, the copy button of the install command
+     40px wide.
+   - Body text at 15.5px, a 96ch comparison lede, and a dozen sizes one or two pixels off the
+     scale (34, 22, 26, 18, 13px; 15, 17, 19, 26px type).
+5. **Critique** (one subagent, brief + `see` + rubric): 8 yes, 2 no. "Density": more sections than
+   the brief lists; not acted on, the task was to keep every section. "Consistency": off-scale
+   values; three more were put on the scale.
+
+## What is left
+
+- One error: the copy button of the `CodeSnippet` component is 28 x 28px on a coarse pointer. A
+  component bug, not fixed here.
+- Tokens 0, hierarchy 24. Most of what remains is the direction itself: display type from a fluid
+  `clamp()` (92px hero), a mono caption scale from 10.5 to 13.5px, 21 font sizes.
+- `CodeSnippet`'s own `<pre>` has no `tabindex`; only the landing's static copy was fixed.
+- `apps/site/test/mobile.spec.ts`: the overflow sweep passes at 320, 375, 390 and 414. Its three
+  drawer tests fail against the merged static home, which has no `data-drawer`; this change does
+  not touch that code, and it was not checked against the page before the change.
+
+## What the tool missed or got wrong
+
+- **It could not see the main fault.** Four identical tile rows in a row scored the same as the
+  new layout: no category measures it, and no finding named it. Only the `plan` anti-pattern
+  line and a person looking found it. `check` has no rule for repeated section layouts.
+- **One touch-target finding at a time.** Every round fixed the reported target and the next run
+  reported a different one (skip link, menu button, brand link, copy button, snippet button).
+  Five rounds for one rule; the three-round cap ran out. `check` should list all distinct
+  selectors of a rule, not the first.
+- **Counts are not elements.** `kbd` "x180" and a logo gap "x89" on a page with one of each. What
+  the number counts was not looked into.
+- **`margin: auto` is reported as off-scale** (`a.pg-diff-tag` "margin 34px", "24.8px"): a
+  computed auto margin is not a chosen value.
+- **A fluid size cannot be declared.** `DESIGN.md` takes one value per token, so a `clamp()`
+  display size is off-scale at every width, and the skill's advice ("declare the token") does not
+  apply. Tokens stayed at 0 for a page that uses tokens for every colour.
+- **Mono captions count as running text** ("11px running text, needs 16px", x26): labels and
+  chart captions are not paragraphs.
+- **`see` shows two screens.** The critic judged a 14,500px page from its first 1,600px, so its
+  "order" and "consistency" answers cover the hero only.
+- **The rubric does not ask about composition**, so the critique could not confirm the change
+  that mattered most.
+- **Line length on a padded band** (`#showcase > p.pg-pad`, 138ch): the fix it names
+  (`max-inline-size`) would shrink the band, not the text.

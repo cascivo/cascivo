@@ -54,6 +54,7 @@
   },
   "devDependencies": {
     "@cascivo/app": "workspace:*",
+    "@cascivo/design": "workspace:*",
     "@cascivo/email": "workspace:*",
     "@cascivo/theme-kit": "workspace:*",
     "@docspack/cmdspec": "catalog:",
@@ -62,9 +63,13 @@
     "vite-plus": "catalog:"
   },
   "peerDependencies": {
+    "@cascivo/design": ">=0.0.0",
     "@cascivo/email": ">=0.2.0"
   },
   "peerDependenciesMeta": {
+    "@cascivo/design": {
+      "optional": true
+    },
     "@cascivo/email": {
       "optional": true
     }

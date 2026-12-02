@@ -1,0 +1,41 @@
+{% macro snippet(code, lang, variant, cls="") %}<div data-variant="{{ variant }}" class="{{ m("code-snippet", "root") }}{% if cls %} {{ cls }}{% endif %}"><pre tabindex="0" class="{{ m("code-snippet", "pre") }}">{{ code | highlight(lang) }}</pre><button type="button" aria-label="Copy code" data-state="idle" data-copy="{{ code }}" class="{{ m("code-snippet", "copy") }}"><svg aria-hidden="true" viewBox="0 0 16 16" class="{{ m("code-snippet", "icon") }}"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"></rect><path d="M3.5 10.5h-1a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v1" fill="none" stroke="currentColor" stroke-width="1.5"></path></svg></button></div>{% endmacro %}
+{% set design_loop = 'npx cascivo design plan "a pricing page with three plans"\n# build the page from the plan, start the app\nnpx cascivo design check http://localhost:5173/pricing\nnpx cascivo design see http://localhost:5173/pricing --width 390' %}
+{% set design_steps = [
+  {"title": "Plan", "body": "One page archetype from a fixed catalogue for your brief: slots, components, states and the mobile and accessibility rules for that kind of page.", "tag": "design plan"},
+  {"title": "Build", "body": "You or your agent write the page from the plan. Any stack works: React, htmx, static HTML. The page does not have to use cascivo components.", "tag": "your code"},
+  {"title": "Check", "body": "Measures the rendered page: mobile overflow and touch targets, WCAG 2.2 AA, contrast, tokens and hierarchy. One line per finding, with the fix.", "tag": "design check"},
+  {"title": "See", "body": "A compact screenshot an agent can look at for about 1.3k vision tokens, after the findings are fixed.", "tag": "design see"},
+] %}
+<section class="pg-section" id="design" aria-label="The design tool">
+  <div class="pg-pad pg-head">
+    <h2 class="pg-display pg-display--section">Plan the page, measure the render</h2>
+    <p class="pg-eyebrow">plan → build → check → see</p>
+  </div>
+  <div class="pg-cols pg-cols--5-7 pg-design">
+    <ol class="pg-steps pg-route">
+      {% for s in design_steps %}<li class="pg-route-step">
+        <span class="pg-route-num" aria-hidden="true">{{ loop.index }}</span>
+        <div class="pg-route-copy">
+          <h3 class="pg-display pg-display--tile">{{ s.title }}</h3>
+          <p class="pg-body">{{ s.body }}</p>
+          <span class="pg-route-tag">{{ s.tag }}</span>
+        </div>
+      </li>{% endfor %}
+    </ol>
+    <div class="pg-pad pg-surface pg-design-out">
+      <p class="pg-ai-caption pg-mono">$ cascivo design check &lt;url&gt;</p>
+      <p class="pg-design-score" aria-hidden="true">67<span class="pg-design-score-of">/100</span></p>
+      <pre class="pg-pre pg-pre--tight" tabindex="0"><code>score 67/100 — mobile 50 · a11y 75 · contrast 75
+  · tokens 92 · hierarchy 43 — 5 errors, 5 warnings
+error contrast div.wide &gt; p.faint
+  2.11:1, needs 4.5:1 (#aaaaaa on #f4f4f4)
+  → color: #6f6f6f or stronger
+warn token/spacing main &gt; div.card ×4
+  padding 13px is off the spacing scale
+  → var(--cascivo-space-3) (12px)</code></pre>
+      <p class="pg-body"><code>@cascivo/design</code> is deterministic: the same input gives the same output, and no model is involved. <code>check</code> exits 1 while an error is left, so it works as a CI gate. Agents get the same two commands as the MCP tools <code>design_plan</code> and <code>design_check</code>.</p>
+      {{ snippet(design_loop, "bash", "multi") }}
+      <a class="pg-link" href="/docs/guides/using-cascivo-design">Read the design tool guide →</a>
+    </div>
+  </div>
+</section>

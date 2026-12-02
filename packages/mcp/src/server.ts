@@ -45,6 +45,7 @@ import { listGuides, loadGuide } from './guides.js'
 import { selectComponent } from './select.js'
 import { loadCatalog, listTemplates, getTemplate } from './templates.js'
 import { deployPreview } from './deploy-preview.js'
+import { designCheck, designPlan } from './design.js'
 import { lintEmail } from './email-lint.js'
 
 type FetchFn = (url: string, init?: RequestInit) => Promise<Response>
@@ -263,6 +264,59 @@ export function createServer(options: ServerOptions = {}): McpServer {
           ...(cwd !== undefined ? { cwd } : {}),
         })
         return text(`${passed ? 'PASS' : 'FAIL — do not send'}\n\n${report}`)
+      } catch (e) {
+        return error(e instanceof Error ? e.message : String(e))
+      }
+    },
+  )
+
+  server.registerTool(
+    'design_plan',
+    {
+      title: 'Plan a page',
+      description:
+        'Page plan for a brief (`cascivo design plan`): one archetype with slots, components, states and mobile/a11y rules. Build from it, then run design_check. Needs @cascivo/design in `cwd`.',
+      inputSchema: {
+        brief: z.string().describe('What the page is for'),
+        format: z.enum(['cv', 'view']).optional().describe('.cv text (default) or ViewConfig'),
+        cwd: z.string().optional().describe('Project directory'),
+      },
+    },
+    ({ brief, format, cwd }) => {
+      try {
+        return text(
+          designPlan({
+            brief,
+            ...(format !== undefined ? { format } : {}),
+            ...(cwd !== undefined ? { cwd } : {}),
+          }),
+        )
+      } catch (e) {
+        return error(e instanceof Error ? e.message : String(e))
+      }
+    },
+  )
+
+  server.registerTool(
+    'design_check',
+    {
+      title: 'Audit a rendered page',
+      description:
+        'Audit a rendered page (`cascivo design check`): mobile, WCAG 2.2 AA, contrast, tokens, hierarchy. Returns a 0-100 score and one line per finding with its fix. Any page, cascivo or not. Needs @cascivo/design and playwright in `cwd`.',
+      inputSchema: {
+        target: z.string().describe('Page URL, or path to an .html file'),
+        max: z.number().int().positive().optional().describe('Findings to list (default 20)'),
+        cwd: z.string().optional().describe('Project directory'),
+      },
+    },
+    ({ target, max, cwd }) => {
+      try {
+        const { passed, report } = designCheck({
+          target,
+          ...(max !== undefined ? { max } : {}),
+          ...(cwd !== undefined ? { cwd } : {}),
+        })
+        return text(`${passed ? 'PASS' : 'FAIL: fix each error, then check again'}\n\n${report}`)
       } catch (e) {
         return error(e instanceof Error ? e.message : String(e))
       }

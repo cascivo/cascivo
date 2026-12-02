@@ -27,7 +27,7 @@ CSS-in-JS** — and made reactive with Preact Signals via `@cascivo/core` — **
 - **`component.meta.ts`** — per-component manifest beside each component in
   `packages/components/src/<name>/`.
 - **`skills/`** — Claude Code skills (`cascivo-add`, `cascivo-design-page`,
-  `cascivo-create-theme`, `cascivo-extend`, `cascivo-html`).
+  `cascivo-create-theme`, `cascivo-extend`, `cascivo-html`, `cascivo-design`).
 - **`crates/`** — Rust workspace: `cascivo-html` (library) and `cascivo-html-cli`
   (binary `cascivo-html`). Run `cascivo-html guide` for the agent cheat sheet. `cascivo-tui` builds terminal UIs on
   ratatui; guide `docs/USING-CASCIVO-TUI.md`. `cascivo-blitz` renders `.cv` in a native Blitz window (no browser);

@@ -1199,6 +1199,7 @@ export default defineConfig({
       // Subpath first, for the same prefix-replacement reason as '@cascivo/core/pure'.
       '@cascivo/text/react': resolve(root, 'packages/text/src/react.tsx'),
       '@cascivo/text': resolve(root, 'packages/text/src/index.ts'),
+      '@cascivo/design': resolve(root, 'packages/design/src/index.ts'),
       '@cascivo/icons': resolve(root, 'packages/icons/src/index.tsx'),
       '@cascivo/charts/sparkline': resolve(root, 'packages/charts/src/sparkline.ts'),
       '@cascivo/charts': resolve(root, 'packages/charts/src/index.ts'),

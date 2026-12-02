@@ -48,7 +48,8 @@ function tsc(files: Record<string, string>): { ok: boolean; out: string } {
   }
 }
 
-describe('jsxImportSource "@cascivo/livo"', () => {
+// Each case spawns a real tsc run (~6s on CI runners), so the 5s default times out.
+describe('jsxImportSource "@cascivo/livo"', { timeout: 30_000 }, () => {
   it('accepts a clean file', () => {
     expect(tsc({})).toEqual({ ok: true, out: '' })
   })

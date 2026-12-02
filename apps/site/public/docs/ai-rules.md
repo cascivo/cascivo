@@ -627,6 +627,14 @@ For plain HTML, htmx, Solid or Rust templates, use `@cascivo/css` instead of Rea
 - Example (axum + htmx fragment + Solid island): `apps/examples/solid-htmx`. Full guide:
   [CONTRACT.md](/docs/contract.md).
 
+## Plan first, then measure the render
+
+Before building a page, run `npx cascivo design plan "<brief>"` and build from its slots, states
+and rules. After it renders, run `npx cascivo design check <url|file.html>` and apply the fix each
+finding names; stop after three rounds. Both are deterministic and work on pages that do not use
+cascivo. On MCP the same commands are `design_plan` and `design_check`. See
+[USING-CASCIVO-DESIGN.md](/docs/using-cascivo-design.md).
+
 ## Static HTML instead of React
 
 If the output is one static file (report, dashboard, landing page) and no React app is needed,
@@ -649,6 +657,7 @@ see [USING-CASCIVO-TUI.md](/docs/using-cascivo-tui.md).
 - [TOKENS.md](/docs/tokens.md) — the full token catalog.
 - [MACHINE-MODE.md](/docs/machine-mode.md) — a rendered UI as a Markdown document.
 - [CONTRACT.md](/docs/contract.md) — the `@cascivo/css` class and `data-*` contract for non-React apps.
+- [USING-CASCIVO-DESIGN.md](/docs/using-cascivo-design.md) — plan a page from a brief and audit the rendered result.
 - [USING-CASCIVO-HTML.md](/docs/using-cascivo-html.md) — one static HTML file from `.cv` text.
 - [USING-CASCIVO-WEB.md](/docs/using-cascivo-web.md) — a static site (Markdown, collections, i18n, RSS) in Rust.
 - [USING-CASCIVO-SERVER.md](/docs/using-cascivo-server.md) — a dynamic htmx app (axum, forms, sessions) in Rust.

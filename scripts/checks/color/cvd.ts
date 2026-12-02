@@ -1,35 +1,7 @@
-/** Linear sRGB triple, each component in [0..1] */
-export type RGB = [number, number, number]
+// oklch → linear sRGB lives in @cascivo/design (one copy for the package and the gates).
+import { oklchToSrgb, type RGB } from '../../../packages/design/src/shared/color.ts'
 
-// ── oklch → oklab → linear sRGB ────────────────────────────────────────────
-
-function oklchToOklab(l: number, c: number, h: number): [number, number, number] {
-  const hRad = (h * Math.PI) / 180
-  return [l, c * Math.cos(hRad), c * Math.sin(hRad)]
-}
-
-function oklabToLinearSrgb(L: number, a: number, b: number): RGB {
-  const l_ = L + 0.3963377774 * a + 0.2158037573 * b
-  const m_ = L - 0.1055613458 * a - 0.0638541728 * b
-  const s_ = L - 0.0894841775 * a - 1.291485548 * b
-
-  const l = l_ * l_ * l_
-  const m = m_ * m_ * m_
-  const s = s_ * s_ * s_
-
-  return [
-    +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
-  ]
-}
-
-/** Convert oklch to linear sRGB. Output may extend slightly outside [0,1] for
- *  out-of-gamut colors; callers that need display values should clamp. */
-export function oklchToSrgb(l: number, c: number, h: number): RGB {
-  const [L, a, b] = oklchToOklab(l, c, h)
-  return oklabToLinearSrgb(L, a, b)
-}
+export { oklchToSrgb, type RGB }
 
 // ── CVD simulation matrices ─────────────────────────────────────────────────
 // Protan/deutan: Viénot et al. 1999, severity=1 (dichromacy).

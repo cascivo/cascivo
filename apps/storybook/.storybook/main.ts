@@ -45,6 +45,7 @@ const config: StorybookConfig = {
         // Subpath first, for the same prefix-replacement reason as '@cascivo/core/pure'.
         '@cascivo/text/react': resolve(root, 'packages/text/src/react.tsx'),
         '@cascivo/text': resolve(root, 'packages/text/src/index.ts'),
+        '@cascivo/design': resolve(root, 'packages/design/src/index.ts'),
       },
     },
   }),

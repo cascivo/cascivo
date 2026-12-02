@@ -232,7 +232,12 @@ export function PosterAppBuilder() {
               </p>
             ) : null}
             {p.files.length > 0 ? (
-              <pre className="pg-pre pg-pre--tight pg-builder-tree" aria-label="Files written">
+              <pre
+                className="pg-pre pg-pre--tight pg-builder-tree"
+                aria-label="Files written"
+                // Scrolls on narrow screens: a scrollable region needs keyboard access.
+                tabIndex={0}
+              >
                 {tree(p.files)}
               </pre>
             ) : null}

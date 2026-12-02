@@ -526,6 +526,11 @@
       ]
     },
     {
+      "name": "@cascivo/design",
+      "version": "0.0.0",
+      "releases": []
+    },
+    {
       "name": "@cascivo/docs",
       "version": "0.2.21",
       "releases": [

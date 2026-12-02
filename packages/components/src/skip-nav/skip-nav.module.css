@@ -15,6 +15,13 @@
     /* Visually hidden until focused */
     clip-path: inset(50%);
 
+    /* Focused, it is a tappable control like any other. */
+    @media (pointer: coarse) {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--cascivo-target-min-coarse, 2.75rem);
+    }
+
     &:focus-visible {
       clip-path: none;
       outline: none;

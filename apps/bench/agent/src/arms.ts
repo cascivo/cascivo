@@ -58,12 +58,15 @@ export const CASCIVO_SAFE_TOOLS = [
 
 /**
  * The cascivo MCP tools that run something: `npx cascivo` (add, create, compose, and the
- * installs they do), `npm run deploy:preview` in the agent's directory, `cascivo email lint`, or
+ * installs they do), `npm run deploy:preview` in the agent's directory, `cascivo email lint`,
+ * `cascivo design plan|check`, or
  * an import of `@cascivo/render` from the agent's `node_modules`.
  */
 export const CASCIVO_EXECUTING_TOOLS = [
   'add_to_project',
   'lint_email',
+  'design_plan',
+  'design_check',
   'add_template',
   'create_app',
   'compose_app',

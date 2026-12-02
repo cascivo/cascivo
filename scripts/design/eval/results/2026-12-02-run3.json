@@ -1,0 +1,171 @@
+{
+  "rows": [
+    {
+      "arm": "a",
+      "id": "landing",
+      "run": 1,
+      "rounds": [
+        {
+          "errors": 0,
+          "warnings": 15,
+          "score": 81
+        }
+      ],
+      "roundsToClean": 0,
+      "finalScore": 81,
+      "finalErrors": 0,
+      "pageBytes": 12730,
+      "tokens": 76145
+    },
+    {
+      "arm": "a",
+      "id": "pricing",
+      "run": 1,
+      "rounds": [
+        {
+          "errors": 1,
+          "warnings": 4,
+          "score": 73
+        },
+        {
+          "errors": 0,
+          "warnings": 1,
+          "score": 94
+        },
+        {
+          "errors": 1,
+          "warnings": 1,
+          "score": 88
+        },
+        {
+          "errors": 0,
+          "warnings": 1,
+          "score": 96
+        }
+      ],
+      "roundsToClean": 1,
+      "finalScore": 96,
+      "finalErrors": 0,
+      "pageBytes": 20828,
+      "tokens": 157778
+    },
+    {
+      "arm": "a",
+      "id": "dashboard",
+      "run": 1,
+      "rounds": [
+        {
+          "errors": 2,
+          "warnings": 4,
+          "score": 76
+        },
+        {
+          "errors": 0,
+          "warnings": 1,
+          "score": 99
+        }
+      ],
+      "roundsToClean": 1,
+      "finalScore": 99,
+      "finalErrors": 0,
+      "pageBytes": 20436,
+      "tokens": 151439
+    },
+    {
+      "arm": "b",
+      "id": "landing",
+      "run": 1,
+      "rounds": [
+        {
+          "errors": 0,
+          "warnings": 1,
+          "score": 99
+        },
+        {
+          "errors": 0,
+          "warnings": 0,
+          "score": 100
+        }
+      ],
+      "roundsToClean": 0,
+      "finalScore": 100,
+      "finalErrors": 0,
+      "pageBytes": 9547,
+      "tokens": 89724
+    },
+    {
+      "arm": "b",
+      "id": "pricing",
+      "run": 1,
+      "rounds": [
+        {
+          "errors": 0,
+          "warnings": 2,
+          "score": 96
+        },
+        {
+          "errors": 0,
+          "warnings": 0,
+          "score": 100
+        }
+      ],
+      "roundsToClean": 0,
+      "finalScore": 100,
+      "finalErrors": 0,
+      "pageBytes": 9758,
+      "tokens": 90755
+    },
+    {
+      "arm": "b",
+      "id": "dashboard",
+      "run": 1,
+      "rounds": [
+        {
+          "errors": 0,
+          "warnings": 2,
+          "score": 98
+        },
+        {
+          "errors": 0,
+          "warnings": 1,
+          "score": 99
+        },
+        {
+          "errors": 0,
+          "warnings": 1,
+          "score": 99
+        },
+        {
+          "errors": 0,
+          "warnings": 0,
+          "score": 100
+        }
+      ],
+      "roundsToClean": 0,
+      "finalScore": 100,
+      "finalErrors": 0,
+      "pageBytes": 12655,
+      "tokens": 97609
+    }
+  ],
+  "looks": [
+    {
+      "id": "landing",
+      "a": 1,
+      "b": 0,
+      "tie": 0
+    },
+    {
+      "id": "pricing",
+      "a": 0,
+      "b": 1,
+      "tie": 0
+    },
+    {
+      "id": "dashboard",
+      "a": 0,
+      "b": 1,
+      "tie": 0
+    }
+  ]
+}

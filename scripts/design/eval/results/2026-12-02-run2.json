@@ -1,0 +1,844 @@
+{
+  "rows": [
+    {
+      "arm": "a",
+      "id": "landing",
+      "run": 1,
+      "rounds": [
+        {
+          "errors": 0,
+          "warnings": 24,
+          "score": 79
+        }
+      ],
+      "roundsToClean": 0,
+      "finalScore": 79,
+      "finalErrors": 0,
+      "pageBytes": 14200,
+      "tokens": 76992
+    },
+    {
+      "arm": "a",
+      "id": "landing",
+      "run": 2,
+      "rounds": [
+        {
+          "errors": 0,
+          "warnings": 15,
+          "score": 78
+        }
+      ],
+      "roundsToClean": 0,
+      "finalScore": 78,
+      "finalErrors": 0,
+      "pageBytes": 12833,
+      "tokens": 76311
+    },
+    {
+      "arm": "a",
+      "id": "landing",
+      "run": 3,
+      "rounds": [
+        {
+          "errors": 0,
+          "warnings": 16,
+          "score": 78
+        }
+      ],
+      "roundsToClean": 0,
+      "finalScore": 78,
+      "finalErrors": 0,
+      "pageBytes": 12475,
+      "tokens": 75979
+    },
+    {
+      "arm": "a",
+      "id": "pricing",
+      "run": 1,
+      "rounds": [
+        {
+          "errors": 1,
+          "warnings": 5,
+          "score": 70
+        },
+        {
+          "errors": 0,
+          "warnings": 1,
+          "score": 94
+        }
+      ],
+      "roundsToClean": 1,
+      "finalScore": 94,
+      "finalErrors": 0,
+      "pageBytes": 20044,
+      "tokens": 158494
+    },
+    {
+      "arm": "a",
+      "id": "pricing",
+      "run": 2,
+      "rounds": [
+        {
+          "errors": 3,
+          "warnings": 4,
+          "score": 62
+        },
+        {
+          "errors": 1,
+          "warnings": 1,
+          "score": 93
+        },
+        {
+          "errors": 0,
+          "warnings": 0,
+          "score": 100
+        }
+      ],
+      "roundsToClean": 2,
+      "finalScore": 100,
+      "finalErrors": 0,
+      "pageBytes": 21037,
+      "tokens": 230679
+    },
+    {
+      "arm": "a",
+      "id": "pricing",
+      "run": 3,
+      "rounds": [
+        {
+          "errors": 3,
+          "warnings": 9,
+          "score": 48
+        },
+        {
+          "errors": 0,
+          "warnings": 5,
+          "score": 80
+        }
+      ],
+      "roundsToClean": 1,
+      "finalScore": 80,
+      "finalErrors": 0,
+      "pageBytes": 22848,
+      "tokens": 161713
+    },
+    {
+      "arm": "a",
+      "id": "dashboard",
+      "run": 1,
+      "rounds": [
+        {
+          "errors": 1,
+          "warnings": 11,
+          "score": 68
+        },
+        {
+          "errors": 0,
+          "warnings": 2,
+          "score": 91
+        }
+      ],
+      "roundsToClean": 1,
+      "finalScore": 91,
+      "finalErrors": 0,
+      "pageBytes": 12843,
+      "tokens": 154396
+    },
+    {
+      "arm": "a",
+      "id": "dashboard",
+      "run": 2,
+      "rounds": [
+        {
+          "errors": 1,
+          "warnings": 5,
+          "score": 69
+        },
+        {
+          "errors": 0,
+          "warnings": 1,
+          "score": 95
+        }
+      ],
+      "roundsToClean": 1,
+      "finalScore": 95,
+      "finalErrors": 0,
+      "pageBytes": 16688,
+      "tokens": 151077
+    },
+    {
+      "arm": "a",
+      "id": "dashboard",
+      "run": 3,
+      "rounds": [
+        {
+          "errors": 1,
+          "warnings": 2,
+          "score": 84
+        },
+        {
+          "errors": 0,
+          "warnings": 0,
+          "score": 100
+        }
+      ],
+      "roundsToClean": 1,
+      "finalScore": 100,
+      "finalErrors": 0,
+      "pageBytes": 20307,
+      "tokens": 150626
+    },
+    {
+      "arm": "a",
+      "id": "settings",
+      "run": 1,
+      "rounds": [
+        {
+          "errors": 0,
+          "warnings": 7,
+          "score": 84
+        }
+      ],
+      "roundsToClean": 0,
+      "finalScore": 84,
+      "finalErrors": 0,
+      "pageBytes": 13832,
+      "tokens": 76008
+    },
+    {
+      "arm": "a",
+      "id": "settings",
+      "run": 2,
+      "rounds": [
+        {
+          "errors": 0,
+          "warnings": 3,
+          "score": 91
+        }
+      ],
+      "roundsToClean": 0,
+      "finalScore": 91,
+      "finalErrors": 0,
+      "pageBytes": 13908,
+      "tokens": 76217
+    },
+    {
+      "arm": "a",
+      "id": "settings",
+      "run": 3,
+      "rounds": [
+        {
+          "errors": 0,
+          "warnings": 4,
+          "score": 84
+        }
+      ],
+      "roundsToClean": 0,
+      "finalScore": 84,
+      "finalErrors": 0,
+      "pageBytes": 15821,
+      "tokens": 76774
+    },
+    {
+      "arm": "a",
+      "id": "list-detail",
+      "run": 1,
+      "rounds": [
+        {
+          "errors": 1,
+          "warnings": 2,
+          "score": 75
+        },
+        {
+          "errors": 1,
+          "warnings": 1,
+          "score": 85
+        },
+        {
+          "errors": 0,
+          "warnings": 1,
+          "score": 98
+        }
+      ],
+      "roundsToClean": 2,
+      "finalScore": 98,
+      "finalErrors": 0,
+      "pageBytes": 14346,
+      "tokens": 216574
+    },
+    {
+      "arm": "a",
+      "id": "list-detail",
+      "run": 2,
+      "rounds": [
+        {
+          "errors": 1,
+          "warnings": 5,
+          "score": 78
+        },
+        {
+          "errors": 1,
+          "warnings": 1,
+          "score": 84
+        },
+        {
+          "errors": 1,
+          "warnings": 0,
+          "score": 85
+        },
+        {
+          "errors": 1,
+          "warnings": 0,
+          "score": 85
+        }
+      ],
+      "roundsToClean": null,
+      "finalScore": 85,
+      "finalErrors": 1,
+      "pageBytes": 16619,
+      "tokens": 299142
+    },
+    {
+      "arm": "a",
+      "id": "list-detail",
+      "run": 3,
+      "rounds": [
+        {
+          "errors": 1,
+          "warnings": 4,
+          "score": 69
+        },
+        {
+          "errors": 1,
+          "warnings": 1,
+          "score": 83
+        },
+        {
+          "errors": 1,
+          "warnings": 0,
+          "score": 94
+        },
+        {
+          "errors": 0,
+          "warnings": 0,
+          "score": 100
+        }
+      ],
+      "roundsToClean": 3,
+      "finalScore": 100,
+      "finalErrors": 0,
+      "pageBytes": 21693,
+      "tokens": 296462
+    },
+    {
+      "arm": "a",
+      "id": "signup-wizard",
+      "run": 1,
+      "rounds": [
+        {
+          "errors": 1,
+          "warnings": 3,
+          "score": 89
+        },
+        {
+          "errors": 0,
+          "warnings": 1,
+          "score": 99
+        }
+      ],
+      "roundsToClean": 1,
+      "finalScore": 99,
+      "finalErrors": 0,
+      "pageBytes": 16711,
+      "tokens": 148777
+    },
+    {
+      "arm": "a",
+      "id": "signup-wizard",
+      "run": 2,
+      "rounds": [
+        {
+          "errors": 0,
+          "warnings": 5,
+          "score": 94
+        }
+      ],
+      "roundsToClean": 0,
+      "finalScore": 94,
+      "finalErrors": 0,
+      "pageBytes": 16782,
+      "tokens": 77904
+    },
+    {
+      "arm": "a",
+      "id": "signup-wizard",
+      "run": 3,
+      "rounds": [
+        {
+          "errors": 0,
+          "warnings": 6,
+          "score": 89
+        }
+      ],
+      "roundsToClean": 0,
+      "finalScore": 89,
+      "finalErrors": 0,
+      "pageBytes": 17483,
+      "tokens": 78184
+    },
+    {
+      "arm": "b",
+      "id": "landing",
+      "run": 1,
+      "rounds": [
+        {
+          "errors": 0,
+          "warnings": 1,
+          "score": 99
+        },
+        {
+          "errors": 0,
+          "warnings": 0,
+          "score": 100
+        }
+      ],
+      "roundsToClean": 0,
+      "finalScore": 100,
+      "finalErrors": 0,
+      "pageBytes": 6143,
+      "tokens": 84143
+    },
+    {
+      "arm": "b",
+      "id": "landing",
+      "run": 2,
+      "rounds": [
+        {
+          "errors": 0,
+          "warnings": 2,
+          "score": 91
+        },
+        {
+          "errors": 0,
+          "warnings": 1,
+          "score": 94
+        },
+        {
+          "errors": 0,
+          "warnings": 0,
+          "score": 100
+        }
+      ],
+      "roundsToClean": 0,
+      "finalScore": 100,
+      "finalErrors": 0,
+      "pageBytes": 8570,
+      "tokens": 88257
+    },
+    {
+      "arm": "b",
+      "id": "landing",
+      "run": 3,
+      "rounds": [
+        {
+          "errors": 0,
+          "warnings": 2,
+          "score": 98
+        },
+        {
+          "errors": 0,
+          "warnings": 1,
+          "score": 99
+        },
+        {
+          "errors": 0,
+          "warnings": 0,
+          "score": 100
+        }
+      ],
+      "roundsToClean": 0,
+      "finalScore": 100,
+      "finalErrors": 0,
+      "pageBytes": 8405,
+      "tokens": 86325
+    },
+    {
+      "arm": "b",
+      "id": "pricing",
+      "run": 1,
+      "rounds": [
+        {
+          "errors": 0,
+          "warnings": 1,
+          "score": 99
+        },
+        {
+          "errors": 0,
+          "warnings": 0,
+          "score": 100
+        }
+      ],
+      "roundsToClean": 0,
+      "finalScore": 100,
+      "finalErrors": 0,
+      "pageBytes": 10417,
+      "tokens": 91780
+    },
+    {
+      "arm": "b",
+      "id": "pricing",
+      "run": 2,
+      "rounds": [
+        {
+          "errors": 1,
+          "warnings": 2,
+          "score": 81
+        },
+        {
+          "errors": 0,
+          "warnings": 0,
+          "score": 100
+        }
+      ],
+      "roundsToClean": 1,
+      "finalScore": 100,
+      "finalErrors": 0,
+      "pageBytes": 12896,
+      "tokens": 89683
+    },
+    {
+      "arm": "b",
+      "id": "pricing",
+      "run": 3,
+      "rounds": [
+        {
+          "errors": 0,
+          "warnings": 2,
+          "score": 94
+        },
+        {
+          "errors": 0,
+          "warnings": 0,
+          "score": 100
+        },
+        {
+          "errors": 0,
+          "warnings": 0,
+          "score": 100
+        }
+      ],
+      "roundsToClean": 0,
+      "finalScore": 100,
+      "finalErrors": 0,
+      "pageBytes": 10604,
+      "tokens": 88942
+    },
+    {
+      "arm": "b",
+      "id": "dashboard",
+      "run": 1,
+      "rounds": [
+        {
+          "errors": 1,
+          "warnings": 1,
+          "score": 84
+        },
+        {
+          "errors": 1,
+          "warnings": 1,
+          "score": 84
+        },
+        {
+          "errors": 0,
+          "warnings": 0,
+          "score": 100
+        }
+      ],
+      "roundsToClean": 2,
+      "finalScore": 100,
+      "finalErrors": 0,
+      "pageBytes": 13227,
+      "tokens": 97059
+    },
+    {
+      "arm": "b",
+      "id": "dashboard",
+      "run": 2,
+      "rounds": [
+        {
+          "errors": 1,
+          "warnings": 1,
+          "score": 84
+        },
+        {
+          "errors": 1,
+          "warnings": 0,
+          "score": 85
+        },
+        {
+          "errors": 0,
+          "warnings": 0,
+          "score": 100
+        }
+      ],
+      "roundsToClean": 2,
+      "finalScore": 100,
+      "finalErrors": 0,
+      "pageBytes": 9291,
+      "tokens": 82488
+    },
+    {
+      "arm": "b",
+      "id": "dashboard",
+      "run": 3,
+      "rounds": [
+        {
+          "errors": 0,
+          "warnings": 1,
+          "score": 99
+        },
+        {
+          "errors": 0,
+          "warnings": 0,
+          "score": 100
+        }
+      ],
+      "roundsToClean": 0,
+      "finalScore": 100,
+      "finalErrors": 0,
+      "pageBytes": 13074,
+      "tokens": 89554
+    },
+    {
+      "arm": "b",
+      "id": "settings",
+      "run": 1,
+      "rounds": [
+        {
+          "errors": 0,
+          "warnings": 3,
+          "score": 92
+        },
+        {
+          "errors": 0,
+          "warnings": 0,
+          "score": 100
+        }
+      ],
+      "roundsToClean": 0,
+      "finalScore": 100,
+      "finalErrors": 0,
+      "pageBytes": 9082,
+      "tokens": 85332
+    },
+    {
+      "arm": "b",
+      "id": "settings",
+      "run": 2,
+      "rounds": [
+        {
+          "errors": 0,
+          "warnings": 2,
+          "score": 98
+        },
+        {
+          "errors": 0,
+          "warnings": 0,
+          "score": 100
+        }
+      ],
+      "roundsToClean": 0,
+      "finalScore": 100,
+      "finalErrors": 0,
+      "pageBytes": 10365,
+      "tokens": 85814
+    },
+    {
+      "arm": "b",
+      "id": "settings",
+      "run": 3,
+      "rounds": [
+        {
+          "errors": 0,
+          "warnings": 2,
+          "score": 96
+        },
+        {
+          "errors": 0,
+          "warnings": 0,
+          "score": 100
+        }
+      ],
+      "roundsToClean": 0,
+      "finalScore": 100,
+      "finalErrors": 0,
+      "pageBytes": 10391,
+      "tokens": 86645
+    },
+    {
+      "arm": "b",
+      "id": "list-detail",
+      "run": 1,
+      "rounds": [
+        {
+          "errors": 0,
+          "warnings": 3,
+          "score": 96
+        },
+        {
+          "errors": 0,
+          "warnings": 0,
+          "score": 100
+        }
+      ],
+      "roundsToClean": 0,
+      "finalScore": 100,
+      "finalErrors": 0,
+      "pageBytes": 12686,
+      "tokens": 87847
+    },
+    {
+      "arm": "b",
+      "id": "list-detail",
+      "run": 2,
+      "rounds": [
+        {
+          "errors": 0,
+          "warnings": 1,
+          "score": 98
+        },
+        {
+          "errors": 0,
+          "warnings": 0,
+          "score": 100
+        }
+      ],
+      "roundsToClean": 0,
+      "finalScore": 100,
+      "finalErrors": 0,
+      "pageBytes": 10423,
+      "tokens": 85812
+    },
+    {
+      "arm": "b",
+      "id": "list-detail",
+      "run": 3,
+      "rounds": [
+        {
+          "errors": 0,
+          "warnings": 3,
+          "score": 93
+        },
+        {
+          "errors": 0,
+          "warnings": 0,
+          "score": 100
+        }
+      ],
+      "roundsToClean": 0,
+      "finalScore": 100,
+      "finalErrors": 0,
+      "pageBytes": 10731,
+      "tokens": 88324
+    },
+    {
+      "arm": "b",
+      "id": "signup-wizard",
+      "run": 1,
+      "rounds": [
+        {
+          "errors": 1,
+          "warnings": 1,
+          "score": 94
+        },
+        {
+          "errors": 0,
+          "warnings": 0,
+          "score": 100
+        }
+      ],
+      "roundsToClean": 1,
+      "finalScore": 100,
+      "finalErrors": 0,
+      "pageBytes": 8974,
+      "tokens": 85231
+    },
+    {
+      "arm": "b",
+      "id": "signup-wizard",
+      "run": 2,
+      "rounds": [
+        {
+          "errors": 0,
+          "warnings": 2,
+          "score": 98
+        },
+        {
+          "errors": 0,
+          "warnings": 0,
+          "score": 100
+        }
+      ],
+      "roundsToClean": 0,
+      "finalScore": 100,
+      "finalErrors": 0,
+      "pageBytes": 11765,
+      "tokens": 88121
+    },
+    {
+      "arm": "b",
+      "id": "signup-wizard",
+      "run": 3,
+      "rounds": [
+        {
+          "errors": 0,
+          "warnings": 0,
+          "score": 100
+        }
+      ],
+      "roundsToClean": 0,
+      "finalScore": 100,
+      "finalErrors": 0,
+      "pageBytes": 8488,
+      "tokens": 82894
+    }
+  ],
+  "looks": [
+    {
+      "id": "landing",
+      "a": 3,
+      "b": 0,
+      "tie": 0
+    },
+    {
+      "id": "pricing",
+      "a": 2,
+      "b": 1,
+      "tie": 0
+    },
+    {
+      "id": "dashboard",
+      "a": 2,
+      "b": 1,
+      "tie": 0
+    },
+    {
+      "id": "settings",
+      "a": 1,
+      "b": 2,
+      "tie": 0
+    },
+    {
+      "id": "list-detail",
+      "a": 1,
+      "b": 2,
+      "tie": 0
+    },
+    {
+      "id": "signup-wizard",
+      "a": 2,
+      "b": 1,
+      "tie": 0
+    }
+  ]
+}

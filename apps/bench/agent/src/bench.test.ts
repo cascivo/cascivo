@@ -95,7 +95,7 @@ describe('arms', () => {
       ...readFileSync(SERVER_TS, 'utf8').matchAll(/registerTool\(\s*'([a-z_]+)'/g),
     ].map((m) => m[1])
     const classified = [...CASCIVO_SAFE_TOOLS, ...CASCIVO_EXECUTING_TOOLS]
-    expect(registered).toHaveLength(28)
+    expect(registered).toHaveLength(30)
     expect([...classified].sort()).toEqual([...registered].sort())
     expect(new Set(classified).size).toBe(classified.length)
     const shadcnTools = [...SHADCN_SAFE_TOOLS, ...SHADCN_EXECUTING_TOOLS]

@@ -76,6 +76,15 @@ const PAGE_SECTIONS: SearchItem[] = [
     description: 'Manifests, MCP server, skills, and llms.txt — the AI-first layer',
   },
   {
+    id: 'page-design-tool',
+    title: 'Design tool',
+    section: 'Guides',
+    href: '/docs/guides/using-cascivo-design',
+    type: 'page',
+    description: 'cascivo design: plan a page from a brief, then check and see the rendered result',
+    keywords: 'design plan check see init theme audit score design_plan design_check',
+  },
+  {
     id: 'page-quickstart',
     title: 'Quick Start',
     section: 'Home',

@@ -45,6 +45,7 @@ const SURFACES: Surface[] = [
   { capability: 'build a theme', cli: 'theme', mcp: ['create_theme'] },
   { capability: 'check generated code', cli: 'audit', mcp: ['validate_component'] },
   { capability: 'check a rendered email', cli: 'email lint', mcp: ['lint_email'] },
+  { capability: 'plan and audit a page', cli: 'design', mcp: ['design_plan', 'design_check'] },
 
   // CLI only
   {
@@ -92,7 +93,6 @@ const SURFACES: Surface[] = [
     cli: 'tokens import',
     oneSided: 'Reads a file from a design tool export; get_tokens serves the catalog to agents.',
   },
-
   // MCP only
   {
     capability: 'list registries',

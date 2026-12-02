@@ -461,6 +461,178 @@
       "examples": [{ "run": "npx cascivo audit --ai src/components --json" }]
     },
     {
+      "name": "design",
+      "summary": "Plan a page from a brief and audit the rendered result",
+      "description": "Deterministic; needs the optional @cascivo/design package.",
+      "subcommandRequired": true,
+      "stability": "experimental",
+      "commands": [
+        {
+          "name": "check",
+          "summary": "Audit a rendered page",
+          "arguments": [
+            { "name": "target", "required": true, "summary": "A URL, or a path to an HTML file" }
+          ],
+          "options": [
+            { "name": "--json", "summary": "Machine-readable output" },
+            {
+              "name": "--max",
+              "summary": "Report at most this many findings",
+              "value": { "name": "n", "type": "integer" }
+            },
+            {
+              "name": "--design",
+              "summary": "The project's DESIGN.md; tokens in its front matter count as on-scale (default ./DESIGN.md when present)",
+              "value": { "name": "path" }
+            }
+          ],
+          "effects": ["read", "network"],
+          "stability": "experimental",
+          "exits": { "1": { "meaning": "an error-level finding, or the command failed" } },
+          "examples": [{ "run": "npx cascivo design check http://localhost:5173 --json --max 20" }]
+        },
+        {
+          "name": "see",
+          "summary": "Save a small screenshot of a page and print a text digest of it",
+          "arguments": [
+            {
+              "name": "url",
+              "required": true,
+              "summary": "The page to capture",
+              "value": { "format": "url" }
+            }
+          ],
+          "options": [
+            {
+              "name": "--width",
+              "summary": "Viewport width in CSS pixels",
+              "value": { "name": "n", "type": "integer" }
+            },
+            {
+              "name": "--out",
+              "summary": "Where to write the PNG (default: a stable path in the temp directory)",
+              "value": { "name": "file" }
+            }
+          ],
+          "effects": ["network", "write"],
+          "stability": "experimental",
+          "examples": [{ "run": "npx cascivo design see http://localhost:5173 --width 390" }]
+        },
+        {
+          "name": "plan",
+          "summary": "Turn a brief into a page plan",
+          "arguments": [
+            { "name": "brief", "required": true, "summary": "What the page is for, in plain words" }
+          ],
+          "options": [
+            {
+              "name": "--format",
+              "summary": "Output format: .cv text or ViewConfig JSON",
+              "value": { "name": "f", "enum": ["cv", "view"] }
+            },
+            { "name": "--json", "summary": "Machine-readable output" }
+          ],
+          "effects": [],
+          "idempotent": true,
+          "stability": "experimental",
+          "examples": [
+            { "run": "npx cascivo design plan \"a pricing page with three tiers\" --format cv" }
+          ]
+        },
+        {
+          "name": "init",
+          "summary": "Write a DESIGN.md for the project; keeps an existing file",
+          "options": [
+            {
+              "name": "--theme",
+              "summary": "Theme whose token values to write (default light)",
+              "value": { "name": "name" }
+            },
+            {
+              "name": "--accent",
+              "summary": "Direction: the accent colour (hex or functional CSS colour)",
+              "value": { "name": "colour" }
+            },
+            {
+              "name": "--primary",
+              "summary": "Direction: the primary action colour",
+              "value": { "name": "colour" }
+            },
+            {
+              "name": "--background",
+              "summary": "Direction: the page background colour",
+              "value": { "name": "colour" }
+            },
+            {
+              "name": "--surface",
+              "summary": "Direction: the surface colour",
+              "value": { "name": "colour" }
+            },
+            {
+              "name": "--text",
+              "summary": "Direction: the text colour",
+              "value": { "name": "colour" }
+            },
+            {
+              "name": "--font-display",
+              "summary": "Direction: font stack for display and headings",
+              "value": { "name": "stack" }
+            },
+            {
+              "name": "--font-body",
+              "summary": "Direction: font stack for everything else",
+              "value": { "name": "stack" }
+            },
+            {
+              "name": "--signature",
+              "summary": "Direction: the one signature element, in a sentence",
+              "value": { "name": "text" }
+            },
+            {
+              "name": "--composition",
+              "summary": "Direction: the one composition move, in a sentence",
+              "value": { "name": "text" }
+            },
+            { "name": "--force", "summary": "Replace an existing DESIGN.md" }
+          ],
+          "effects": ["read", "write"],
+          "stability": "experimental",
+          "examples": [
+            { "run": "npx cascivo design init --theme dark" },
+            {
+              "run": "npx cascivo design init --accent \"#b4532a\" --font-display \"Georgia, serif\" --signature \"a ruled double line under the title\""
+            }
+          ]
+        },
+        {
+          "name": "theme",
+          "summary": "Derive a theme from one seed colour and print its CSS",
+          "options": [
+            {
+              "name": "--seed",
+              "required": true,
+              "summary": "The seed colour, as hex",
+              "value": { "name": "hex" }
+            },
+            {
+              "name": "--mode",
+              "summary": "Light or dark surfaces",
+              "value": { "name": "m", "enum": ["light", "dark"] }
+            },
+            {
+              "name": "--name",
+              "summary": "The data-theme value the tokens attach to",
+              "value": { "name": "name" }
+            }
+          ],
+          "effects": [],
+          "idempotent": true,
+          "stability": "experimental",
+          "examples": [{ "run": "npx cascivo design theme --seed \"#0079bf\"" }]
+        }
+      ]
+    },
+    {
       "name": "mcp",
       "summary": "Configure the cascivo MCP server",
       "subcommandRequired": true,

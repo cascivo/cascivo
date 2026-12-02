@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Own tokens</title>
+    <style>
+      /* A slice of @cascivo/tokens, then the project's own direction on :root. */
+      :root {
+        --cascivo-space-0: 0px;
+        --cascivo-space-2: 0.5rem;
+        --cascivo-space-4: 1rem;
+        --cascivo-space-6: 1.5rem;
+        --cascivo-text-base: 1rem;
+        --cascivo-text-3xl: 1.875rem;
+        --cascivo-radius-base: 0.375rem;
+        --cascivo-color-background: oklch(1 0 0);
+        --cascivo-color-foreground: oklch(0.145 0.005 264);
+      }
+      @layer brand {
+        :root {
+          --brand: #0f766e;
+          --hero-pad: 13px;
+          --font-display: Georgia, serif;
+        }
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font:
+          var(--cascivo-text-base) / 1.5 system-ui,
+          sans-serif;
+        color: var(--cascivo-color-foreground);
+        background: var(--cascivo-color-background);
+      }
+      main {
+        padding: var(--hero-pad);
+        max-inline-size: 40rem;
+      }
+      h1 {
+        font: 700 var(--cascivo-text-3xl) / 1.2 var(--font-display);
+        color: var(--brand);
+      }
+      /* Not on :root: only DESIGN.md declares these two. */
+      .note {
+        margin-block-start: var(--cascivo-space-4);
+        color: #7c2d12;
+        border-radius: 5px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Harvest report</h1>
+      <p class="note">Forty crates of apples left the orchard this week.</p>
+    </main>
+  </body>
+</html>
