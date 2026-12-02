@@ -117,7 +117,9 @@ export function AiPage() {
           add the server to any MCP-compatible agent&apos;s config by hand:
         </p>
         <CodeBlock code={MCP_SETUP} lang="bash" />
-        <p>Key MCP tools (24 in total — browse, select, scaffold, validate, theme, install):</p>
+        <p>
+          Key MCP tools (30 in total — browse, select, scaffold, validate, design, theme, install):
+        </p>
         <ul>
           <li>
             <code>list_components</code> / <code>search_components</code> — browse by category, tag,
@@ -136,6 +138,11 @@ export function AiPage() {
           <li>
             <code>validate_view</code> / <code>validate_component</code> — check generated output
             against the manifests and closed token set
+          </li>
+          <li>
+            <code>design_plan</code> / <code>design_check</code> — plan a page from a brief, then
+            score the rendered page; see the{' '}
+            <a href="/docs/guides/using-cascivo-design">design tool guide</a>
           </li>
           <li>
             <code>render_view_as_markdown</code> — render a view with the real components and read
@@ -209,6 +216,13 @@ export function AiPage() {
           <li>
             <code>cascivo-design-page</code> — natural language → scaffold_view → validate →
             generate
+          </li>
+          <li>
+            <code>cascivo-design</code> — plan → build → check → see with{' '}
+            <a href="/docs/guides/using-cascivo-design">
+              <code>cascivo design</code>
+            </a>
+            , capped at three rounds
           </li>
           <li>
             <code>cascivo-create-theme</code> — brand colors → semantic token overrides → WCAG AA

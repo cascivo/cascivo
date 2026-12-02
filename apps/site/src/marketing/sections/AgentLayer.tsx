@@ -239,6 +239,11 @@ export function AgentLayer() {
               invented props, missing required props, and raw strings where i18n is expected. Run it
               as a CI gate or as a post-generation hook.
             </p>
+            <p className="agent-caption">
+              To audit the rendered page instead of the source, <code>cascivo design check</code>{' '}
+              scores mobile, accessibility, contrast, tokens and hierarchy. See the{' '}
+              <a href="/docs/guides/using-cascivo-design">design tool guide</a>.
+            </p>
           </div>
         </li>
       </ol>

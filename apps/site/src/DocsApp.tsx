@@ -114,6 +114,7 @@ const exploreItems = [
   { label: 'Keyboard reference', href: '/docs/keyboard', icon: <Grid size={16} /> },
   { label: 'CLI reference', href: '/docs/cli', icon: <Terminal size={16} /> },
   { label: 'AI / MCP', href: '/docs/ai', icon: <Server size={16} /> },
+  { label: 'Design tool', href: '/docs/guides/using-cascivo-design', icon: <Eye size={16} /> },
   { label: 'Context Explorer', href: '/docs/context', icon: <Eye size={16} /> },
   { label: 'Design Tokens', href: '/docs/tokens', icon: <Layers size={16} /> },
   { label: 'Icons', href: '/docs/icons', icon: <Grid size={16} /> },
