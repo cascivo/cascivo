@@ -50,6 +50,24 @@ It measures mobile overflow and touch targets (320 to 414px), WCAG 2.2 AA (axe-c
 contrast, token adherence and heading and type hierarchy. The rule table is in the
 [package README](../packages/design/README.md). `--json` gives the full report, `--max N` caps the text.
 
+### A direction, written down
+
+A page can pass every rule and still look like every other page. So choose a look first and
+record it: `init` takes it as flags, writes it into the `DESIGN.md` front matter and prints the
+`:root` block that applies it.
+
+```sh
+npx cascivo design init --accent "#b4532a" --background "oklch(0.975 0.012 85)" \
+  --font-display '"Iowan Old Style", Palatino, Georgia, serif' \
+  --signature "a double ruled ledger line under every section heading"
+```
+
+Colour flags: `--primary`, `--accent`, `--background`, `--surface`, `--text` (hex or a functional
+CSS colour). Type: `--font-display`, `--font-body`. `check` then treats the project's own tokens
+as part of the scale: everything in the front matter of `./DESIGN.md` (or `--design <path>`), and
+every custom property the page defines on `:root`. A custom palette that is declared is not a
+finding; a hard-coded value that is declared nowhere still is.
+
 `plan` picks one archetype from the catalogue (landing, pricing, dashboard, settings, list and
 detail, wizard and more) and prints its slots as `.cv` text, or as ViewConfig JSON with
 `--format view`, with the layout, state, mobile and accessibility rules for that kind of page.
@@ -59,12 +77,13 @@ The copy in a plan is a placeholder; the structure is the point.
 
 `check` detects whether the page resolves `--cascivo-*` tokens. When it does not, the `token/*`
 rules give way to `scale/spacing` (a 4px grid) and `scale/colors` (at most 12 colours). The other
-rules and the score are the same, so a score compares across both kinds of page.
+rules and the score are the same, so a score compares across both kinds of page. Declared
+lengths pass the grid and declared colours do not count toward the 12.
 
 ## For agents
 
-- Skill: [`skills/cascivo-design`](../skills/cascivo-design/SKILL.md) runs the loop above with a
-  3-round cap and one rubric critique at the end.
+- Skill: [`skills/cascivo-design`](../skills/cascivo-design/SKILL.md) chooses and records
+  a direction, then runs the loop above with a 3-round cap and one rubric critique at the end.
 - MCP (`@cascivo/mcp`): `design_plan` and `design_check` run the same two commands.
 - Library: `import { plan, check, see, init, theme, catalogue } from '@cascivo/design'`.
 

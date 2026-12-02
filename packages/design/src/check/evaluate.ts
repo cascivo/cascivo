@@ -24,13 +24,14 @@ export function evaluate(input: {
 }): { cascivo: boolean; score: Score; findings: Finding[] } {
   const cascivo = usesCascivo(input.desktop.scales)
   const scales = cascivo ? pageScales(input.desktop.scales) : staticScales(loadTokens())
+  const declared = pageScales(input.desktop.declared)
   const raw: RawFinding[] = [
     ...overflowRule(input.overflow),
     ...targetRule(input.targets),
     ...axeRule(parseAxe(input.axe)),
     // Off a cascivo page a token name is not a usable fix, so suggest a literal colour.
     ...contrastRule(input.desktop.elements, cascivo ? scales.color : []),
-    ...tokenRule(input.desktop.elements, scales, cascivo),
+    ...tokenRule(input.desktop.elements, scales, cascivo, declared),
     ...hierarchyRule(input.desktop.headings, input.desktop.elements),
   ]
   const findings = group(raw)

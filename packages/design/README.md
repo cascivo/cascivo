@@ -81,6 +81,28 @@ finding is an `error`.
 The run is deterministic: fixed viewports, reduced motion, animations off. Each category scores 0-100 and
 the total is their weighted mean (weights in `src/check/score.ts`).
 
+### The project's own tokens
+
+A value is on-scale when it matches a cascivo token, a custom property the page defines on
+`:root`, or a token in the front matter of the project's `DESIGN.md` (`colors`, `spacing`,
+`rounded`, `typography.*.fontSize`):
+
+```sh
+cascivo design check ./out/page.html --design ./DESIGN.md   # ./DESIGN.md is the default
+```
+
+```ts
+await check('./out/page.html', { design: './DESIGN.md' })
+```
+
+`init({ direction })` writes such tokens for a chosen look (colours, a display and a body font
+stack, one signature element) and returns the `:root` block that applies them:
+
+```sh
+cascivo design init --accent "#b4532a" --font-display "Georgia, serif" \
+  --signature "a ruled double line under the title"
+```
+
 ## `see`: look at the page cheaply
 
 ```sh

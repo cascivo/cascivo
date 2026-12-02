@@ -23,6 +23,16 @@ export interface InPageInput {
   /** Token names to resolve against the page's cascade; `null` to skip. */
   names: ScaleNames | null
   /**
+   * Project tokens to resolve and report as on-scale: the values from DESIGN.md, plus (always,
+   * when this is not `null`) the custom properties the page defines on `:root`. `null` to skip.
+   */
+  declared: {
+    color: { name: string; value: string }[]
+    space: { name: string; value: string }[]
+    text: { name: string; value: string }[]
+    radius: { name: string; value: string }[]
+  } | null
+  /**
    * Viewport width to hold the page to, or `null` to skip. Passed in rather than read
    * from `window.innerWidth`: under mobile emulation Chromium widens the layout viewport
    * to fit overflowing content, so the page would always appear to fit.
@@ -116,6 +126,16 @@ export interface InPageResult {
   headings: HeadingSample[]
   landmarks: LandmarkSample[]
   scales: {
+    space: ResolvedLength[]
+    text: ResolvedLength[]
+    radius: ResolvedLength[]
+    color: ResolvedColor[]
+  }
+  /**
+   * The project's own tokens, resolved like `scales`. A length a page defines on `:root`
+   * carries no scale, so it is listed under all three.
+   */
+  declared: {
     space: ResolvedLength[]
     text: ResolvedLength[]
     radius: ResolvedLength[]
@@ -226,6 +246,7 @@ export function inPage(input: InPageInput): InPageResult {
     headings: [],
     landmarks: [],
     scales: { space: [], text: [], radius: [], color: [] },
+    declared: { space: [], text: [], radius: [], color: [] },
   }
 
   if (input.overflow !== null) {
@@ -299,6 +320,81 @@ export function inPage(input: InPageInput): InPageResult {
       probe.style.color = `var(${name})`
       const c = rgba(getComputedStyle(probe).color)
       if (c[3] >= 1) result.scales.color.push({ name, rgb: [c[0], c[1], c[2]] })
+    }
+    probe.remove()
+  }
+
+  if (input.declared) {
+    const probe = doc.createElement('div')
+    probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;height:0'
+    body.append(probe)
+    const out = result.declared
+    // Assigned through the CSSOM property, never as style text: a value that is not one
+    // valid colour or length is dropped by the browser instead of being parsed as more CSS.
+    const color = (name: string, value: string): boolean => {
+      if (!CSS.supports('color', value)) return false
+      probe.style.color = ''
+      probe.style.color = value
+      const c = rgba(getComputedStyle(probe).color)
+      if (c[3] >= 1) out.color.push({ name, rgb: [c[0], c[1], c[2]] })
+      return true
+    }
+    const length = (value: string): number | null => {
+      // A percentage has no size of its own; it would resolve against this probe's parent.
+      if (value.includes('%') || !CSS.supports('width', value)) return null
+      probe.style.width = ''
+      probe.style.width = value
+      const px = Number.parseFloat(getComputedStyle(probe).width)
+      return Number.isFinite(px) ? Math.round(px * 100) / 100 : null
+    }
+    for (const d of input.declared.color) color(d.name, d.value)
+    for (const scale of ['space', 'text', 'radius'] as const) {
+      for (const d of input.declared[scale]) {
+        const px = length(d.value)
+        if (px !== null) out[scale].push({ name: d.name, px })
+      }
+    }
+
+    // Custom properties the page sets on its root: its own palette and steps.
+    const own = new Set<string>()
+    const collect = (style: CSSStyleDeclaration): void => {
+      for (let i = 0; i < style.length; i++) {
+        const name = style.item(i)
+        if (name.startsWith('--') && !name.startsWith('--cascivo-')) own.add(name)
+      }
+    }
+    const walk = (rules: CSSRuleList): void => {
+      for (const rule of Array.from(rules)) {
+        if (rule instanceof CSSStyleRule) {
+          const onRoot = rule.selectorText
+            .split(',')
+            .some((part) => /^(:root|html)(?![\w-])/.test(part.trim()))
+          if (onRoot) collect(rule.style)
+        }
+        // @layer, @media, @supports: the cascade decides below which value holds.
+        if ('cssRules' in rule && rule.cssRules instanceof CSSRuleList) walk(rule.cssRules)
+      }
+    }
+    for (const sheet of Array.from(doc.styleSheets)) {
+      try {
+        walk(sheet.cssRules)
+      } catch {
+        // a cross-origin sheet cannot be read
+      }
+    }
+    collect(root.style)
+    const rcs = getComputedStyle(root)
+    let seen = 0
+    for (const name of own) {
+      if (++seen > 400) break
+      const value = rcs.getPropertyValue(name).trim()
+      if (value === '' || color(name, value)) continue
+      const px = length(value)
+      if (px === null) continue
+      const step = { name, px }
+      out.space.push(step)
+      out.text.push(step)
+      out.radius.push(step)
     }
     probe.remove()
   }

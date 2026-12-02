@@ -208,7 +208,7 @@ export function contrastRule(
 export const usesCascivo = (scales: InPageResult['scales']): boolean => scales.space.length >= 3
 
 /** The page's own resolved scales, as the shape the matchers take. */
-export function pageScales(scales: InPageResult['scales']): Scales {
+export function pageScales(scales: InPageResult['scales'] | InPageResult['declared']): Scales {
   return {
     space: scales.space,
     text: scales.text,
@@ -217,23 +217,34 @@ export function pageScales(scales: InPageResult['scales']): Scales {
   }
 }
 
+const NO_SCALES: Scales = { space: [], text: [], radius: [], color: [] }
+
 /**
  * Token adherence. On a cascivo page every computed value is matched against the page's
  * own resolved tokens (so a theme's retuned radius is the scale); on any other page the
  * same values are held to a 4px grid and a colour budget.
+ *
+ * `declared` is what the project added for itself (DESIGN.md front matter, custom properties
+ * on `:root`): a value that matches one is on-scale on either kind of page, and a declared
+ * colour does not use up the colour budget. Fixes still name cascivo tokens only.
  */
 export function tokenRule(
   elements: readonly ElementSample[],
   scales: Scales,
   cascivo: boolean,
+  declared: Scales = NO_SCALES,
 ): RawFinding[] {
   const out: RawFinding[] = []
   const palette = semanticFirst(scales.color)
   const colors = new Set<string>()
+  const ownColor = (c: Rgb8): boolean => {
+    const near = nearestColor(linear(c), declared.color)
+    return near !== undefined && near.distance <= COLOR_TOLERANCE
+  }
 
   for (const el of elements) {
     for (const s of el.spacing) {
-      if (s.px <= LIMITS.hairlinePx) continue
+      if (s.px <= LIMITS.hairlinePx || onLengthScale(s.px, declared.space)) continue
       if (cascivo) {
         if (onLengthScale(s.px, scales.space)) continue
         const near = nearestLength(s.px, scales.space)
@@ -262,7 +273,8 @@ export function tokenRule(
       cascivo &&
       el.text > 0 &&
       scales.text.length > 0 &&
-      !onLengthScale(el.fontSize, scales.text)
+      !onLengthScale(el.fontSize, scales.text) &&
+      !onLengthScale(el.fontSize, declared.text)
     ) {
       const near = nearestLength(el.fontSize, scales.text)
       out.push({
@@ -279,7 +291,8 @@ export function tokenRule(
       cascivo &&
       el.radius > 0 &&
       scales.radius.length > 0 &&
-      !onLengthScale(el.radius, scales.radius)
+      !onLengthScale(el.radius, scales.radius) &&
+      !onLengthScale(el.radius, declared.radius)
     ) {
       const near = nearestLength(el.radius, scales.radius)
       out.push({
@@ -296,6 +309,7 @@ export function tokenRule(
     if (el.color && el.solidColor) painted.push(el.color)
     if (el.ownBg) painted.push(el.ownBg)
     for (const c of painted) {
+      if (ownColor(c)) continue
       colors.add(hex(c))
       if (!cascivo || palette.length === 0) continue
       const near = nearestColor(linear(c), palette)

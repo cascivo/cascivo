@@ -45,6 +45,7 @@ export async function see(url: string, options: SeeOptions = {}): Promise<SeeRes
     const page = await session.open(href, { width, height: VIEWPORT_HEIGHT })
     const measured = await page.evaluate(inPage, {
       names: scaleNames(loadTokens()),
+      declared: null,
       overflow: null,
       targets: null,
       elements: true,

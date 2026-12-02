@@ -9,7 +9,9 @@
   the project's own component.
 - **`check`:** the report's `cascivo` field is `false`, and the `token/*` rules are replaced by
   `scale/spacing` (4px grid) and `scale/colors` (at most 12 colours). Mobile, a11y, contrast and
-  hierarchy rules are the same. The score is comparable across both kinds of page.
+  hierarchy rules are the same. The score is comparable across both kinds of page. Lengths and
+  colours the project declares (custom properties on `:root`, `DESIGN.md` front matter) pass the
+  grid and do not count toward the 12.
 - **Fixes:** a fix that names a `--cascivo-*` token means "use the project's nearest scale value".
 
 To adopt cascivo later: `npx cascivo init`, then `npx cascivo add <component>`.

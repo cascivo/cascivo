@@ -479,6 +479,11 @@
               "name": "--max",
               "summary": "Report at most this many findings",
               "value": { "name": "n", "type": "integer" }
+            },
+            {
+              "name": "--design",
+              "summary": "The project's DESIGN.md; tokens in its front matter count as on-scale (default ./DESIGN.md when present)",
+              "value": { "name": "path" }
             }
           ],
           "effects": ["read", "network"],
@@ -543,11 +548,56 @@
               "summary": "Theme whose token values to write (default light)",
               "value": { "name": "name" }
             },
+            {
+              "name": "--accent",
+              "summary": "Direction: the accent colour (hex or functional CSS colour)",
+              "value": { "name": "colour" }
+            },
+            {
+              "name": "--primary",
+              "summary": "Direction: the primary action colour",
+              "value": { "name": "colour" }
+            },
+            {
+              "name": "--background",
+              "summary": "Direction: the page background colour",
+              "value": { "name": "colour" }
+            },
+            {
+              "name": "--surface",
+              "summary": "Direction: the surface colour",
+              "value": { "name": "colour" }
+            },
+            {
+              "name": "--text",
+              "summary": "Direction: the text colour",
+              "value": { "name": "colour" }
+            },
+            {
+              "name": "--font-display",
+              "summary": "Direction: font stack for display and headings",
+              "value": { "name": "stack" }
+            },
+            {
+              "name": "--font-body",
+              "summary": "Direction: font stack for everything else",
+              "value": { "name": "stack" }
+            },
+            {
+              "name": "--signature",
+              "summary": "Direction: the one signature element, in a sentence",
+              "value": { "name": "text" }
+            },
             { "name": "--force", "summary": "Replace an existing DESIGN.md" }
           ],
           "effects": ["read", "write"],
           "stability": "experimental",
-          "examples": [{ "run": "npx cascivo design init --theme dark" }]
+          "examples": [
+            { "run": "npx cascivo design init --theme dark" },
+            {
+              "run": "npx cascivo design init --accent \"#b4532a\" --font-display \"Georgia, serif\" --signature \"a ruled double line under the title\""
+            }
+          ]
         },
         {
           "name": "theme",

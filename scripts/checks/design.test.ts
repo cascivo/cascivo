@@ -27,6 +27,8 @@ import { chromiumNote, resolveChromium } from './lib/chromium.ts'
 const PKG = join(import.meta.dirname, '../../packages/design')
 const GOOD = join(PKG, 'test/fixtures/good.html')
 const BAD = join(PKG, 'test/fixtures/bad.html')
+const OWN = join(PKG, 'test/fixtures/own-tokens.html')
+const OWN_MD = join(PKG, 'test/fixtures/own-tokens.DESIGN.md')
 
 type Design = typeof import('../../packages/design/src/index.ts')
 let design: Design
@@ -107,6 +109,19 @@ describe('cascivo design check', () => {
 
     const tiny = result.findings.find((f) => f.rule === 'touch-target')!
     assert.equal(tiny.level, 'error')
+  })
+
+  it('counts :root custom properties as on-scale, and DESIGN.md tokens with `design`', async () => {
+    const tokens = (r: Awaited<ReturnType<Design['check']>>): string[] =>
+      r.findings.filter((f) => f.category === 'tokens').map((f) => f.rule)
+    // --brand and --hero-pad are the page's own; #7c2d12 and 5px are in no stylesheet token.
+    const bare = await design.check(OWN)
+    assert.equal(bare.cascivo, true)
+    assert.deepEqual(tokens(bare).sort(), ['token/color', 'token/radius'])
+    const declared = await design.check(OWN, { design: OWN_MD })
+    assert.deepEqual(tokens(declared), [])
+    assert.equal(declared.score.categories.tokens, 100)
+    await assert.rejects(design.check(OWN, { design: join(PKG, 'nope.md') }), /cannot read/)
   })
 
   it('formats as one line per finding under a score line, capped by max', async () => {

@@ -4,6 +4,8 @@
  * This file only parses arguments and prints: every decision about a page lives in the
  * package, so an agent calling the library and a person running the CLI get the same answer.
  */
+import { existsSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { flagValue, positionalArgs } from '../utils/args.js'
 
 type Design = typeof import('@cascivo/design')
@@ -39,6 +41,23 @@ function positiveInt(args: string[], key: string): number | undefined {
   return value
 }
 
+/** Read `--<key> <value>`; a flag given without a value is an error, not a silent default. */
+function valued(args: string[], key: string, usage: string): string | undefined {
+  const value = flagValue(args, key)
+  if (value === undefined && args.some((a) => a === `--${key}` || a === `--${key}=`)) {
+    throw new Error(`Usage: cascivo design ${usage}`)
+  }
+  return value
+}
+
+/** `init` flags that set one semantic colour of the direction. */
+const COLOR_FLAGS = ['primary', 'accent', 'background', 'surface', 'text'] as const
+
+const INIT_USAGE =
+  'init [--theme <name>] [--force] [--accent <colour>] [--primary <colour>] ' +
+  '[--background <colour>] [--surface <colour>] [--text <colour>] ' +
+  '[--font-display <stack>] [--font-body <stack>] [--signature "<text>"]'
+
 function required(value: string | undefined, usage: string): string {
   if (value === undefined) throw new Error(`Usage: cascivo design ${usage}`)
   return value
@@ -57,13 +76,16 @@ export async function design(
 
   switch (sub) {
     case 'check': {
-      const target = required(
-        positionalArgs(rest, ['max'])[0],
-        'check <url|path> [--json] [--max N]',
-      )
+      const usage = 'check <url|path> [--json] [--max N] [--design <path>]'
+      const target = required(positionalArgs(rest, ['max', 'design'])[0], usage)
       const max = positiveInt(rest, 'max')
+      // The project's own tokens count as on-scale: a named file must exist, the default
+      // one is used only when it is there.
+      const named = valued(rest, 'design', usage)
+      const fallback = resolve(process.cwd(), 'DESIGN.md')
+      const designMd = named ?? (existsSync(fallback) ? fallback : undefined)
       const { check, formatCheck } = await load()
-      const result = await check(target)
+      const result = await check(target, designMd === undefined ? {} : { design: designMd })
       // --json is the full report; --max only trims the text an agent reads.
       console.log(json ? JSON.stringify(result, null, 2) : formatCheck(result, max))
       if (result.findings.some((f) => f.level === 'error')) process.exitCode = 1
@@ -99,21 +121,35 @@ export async function design(
       break
     }
     case 'init': {
-      const theme = flagValue(rest, 'theme')
-      if (theme === undefined && rest.some((a) => a === '--theme' || a === '--theme=')) {
-        throw new Error('Usage: cascivo design init [--theme <name>] [--force]')
+      const theme = valued(rest, 'theme', INIT_USAGE)
+      const colors: Record<string, string> = {}
+      for (const name of COLOR_FLAGS) {
+        const value = valued(rest, name, INIT_USAGE)
+        if (value !== undefined) colors[name] = value
+      }
+      const fontDisplay = valued(rest, 'font-display', INIT_USAGE)
+      const fontBody = valued(rest, 'font-body', INIT_USAGE)
+      const signature = valued(rest, 'signature', INIT_USAGE)
+      const direction = {
+        ...(Object.keys(colors).length === 0 ? {} : { colors }),
+        ...(fontDisplay === undefined ? {} : { fontDisplay }),
+        ...(fontBody === undefined ? {} : { fontBody }),
+        ...(signature === undefined ? {} : { signature }),
       }
       const { init } = await load()
       const result = await init({
         cwd: process.cwd(),
         force: rest.includes('--force'),
         ...(theme === undefined ? {} : { theme }),
+        ...(Object.keys(direction).length === 0 ? {} : { direction }),
       })
       console.log(
         result.written
           ? `Wrote ${result.path} (${result.theme} theme)`
           : `Kept existing ${result.path}. Pass --force to replace it.`,
       )
+      // The block that applies the direction; only for a file this run actually wrote.
+      if (result.written && result.css) console.log(result.css)
       break
     }
     case 'theme': {

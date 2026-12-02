@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { PLAYWRIGHT_MISSING, resolveTarget } from '../shared/browser.ts'
 import { hexToRgb } from '../shared/color.ts'
 import type { ElementSample, InPageResult } from '../shared/inpage.ts'
+import { parseDesignMd } from './declared.ts'
 import { evaluate } from './evaluate.ts'
 import { formatCheck, formatFinding } from './format.ts'
 import {
@@ -313,6 +314,7 @@ describe('evaluate', () => {
     headings: [{ level: 1, text: 'Title', selector: 'h1' }],
     landmarks: [],
     scales: { space: [], text: [], radius: [], color: [] },
+    declared: { space: [], text: [], radius: [], color: [] },
     ...over,
   })
 
@@ -336,6 +338,118 @@ describe('evaluate', () => {
     expect(r.score.categories.tokens).toBe(100 - PENALTY.warn)
   })
 })
+
+describe('declared tokens', () => {
+  const NONE = { space: [], text: [], radius: [], color: [] }
+  const teal = { name: 'colors.accent', rgb: hexToRgb('#0f766e') }
+  const offScale = el({
+    text: 4,
+    fontSize: 19,
+    radius: 5,
+    color: [15, 118, 110],
+    spacing: [{ kind: 'padding', px: 13 }],
+  })
+
+  it('parses colours, spacing, radii and font sizes from DESIGN.md front matter', () => {
+    const md = [
+      '---',
+      'version: alpha',
+      'name: "x"',
+      'colors:',
+      '  accent: "#0f766e"',
+      "  ink: 'oklch(0.2 0 0)'",
+      '  bare: teal # a comment',
+      'typography:',
+      '  display:',
+      '    fontFamily: "Fraunces"',
+      '    fontSize: "3.5rem"',
+      'rounded:',
+      '  md: "5px"',
+      'spacing:',
+      '  "13": "13px"',
+      'motion:',
+      '  fast:',
+      '    duration: "100ms"',
+      '---',
+      'colors:',
+      '  not-front-matter: "#fff"',
+    ].join('\n')
+    expect(parseDesignMd(md)).toEqual({
+      color: [
+        { name: 'colors.accent', value: '#0f766e' },
+        { name: 'colors.ink', value: 'oklch(0.2 0 0)' },
+        { name: 'colors.bare', value: 'teal' },
+      ],
+      space: [{ name: 'spacing.13', value: '13px' }],
+      text: [{ name: 'typography.display.fontSize', value: '3.5rem' }],
+      radius: [{ name: 'rounded.md', value: '5px' }],
+    })
+  })
+
+  it('declares nothing for a file without front matter, an open block or a huge value', () => {
+    expect(parseDesignMd('# Design\n\ncolors:\n  a: "#fff"')).toEqual(NONE)
+    expect(parseDesignMd('---\ncolors:\n  a: "#fff"\n')).toEqual(NONE)
+    expect(parseDesignMd(`---\ncolors:\n  a: "${'f'.repeat(500)}"\n---`)).toEqual(NONE)
+  })
+
+  it('cascivo page: a declared value is on-scale, an undeclared one still is not', () => {
+    expect(tokenRule([offScale], SCALES, true).map((f) => f.rule)).toEqual([
+      'token/spacing',
+      'token/font-size',
+      'token/radius',
+      'token/color',
+    ])
+    const declared = {
+      space: [{ name: 'spacing.13', px: 13 }],
+      text: [{ name: 'typography.display.fontSize', px: 19 }],
+      radius: [{ name: 'rounded.md', px: 5 }],
+      color: [teal],
+    }
+    expect(tokenRule([offScale], SCALES, true, declared)).toEqual([])
+    expect(
+      tokenRule([el({ color: [200, 30, 30] })], SCALES, true, declared).map((f) => f.rule),
+    ).toEqual(['token/color'])
+  })
+
+  it('other page: declared lengths pass the 4px grid, declared colours are off the budget', () => {
+    const many = Array.from({ length: 13 }, (_, i) =>
+      el({ color: [i * 19, 0, 0], spacing: [{ kind: 'gap', px: 13 }] }),
+    )
+    expect(tokenRule(many, SCALES, false).map((f) => f.rule)).toContain('scale/colors')
+    const declared = {
+      ...NONE,
+      space: [{ name: '--gap', px: 13 }],
+      color: many.map((m, i) => ({ name: `--c${i}`, rgb: hexToRgb(hexOf(m.color)) })),
+    }
+    expect(tokenRule(many, SCALES, false, declared)).toEqual([])
+  })
+
+  it('evaluate: takes the declared tokens from the page measurement', () => {
+    const desktop: InPageResult = {
+      title: '',
+      viewport: { width: 1280, height: 800 },
+      page: { width: 1280, height: 800 },
+      overflow: null,
+      targets: [],
+      elements: [offScale],
+      truncated: false,
+      headings: [{ level: 1, text: 'Title', selector: 'h1' }],
+      landmarks: [],
+      scales: { ...SCALES, color: [] },
+      declared: {
+        space: [{ name: '--pad', px: 13 }],
+        text: [{ name: '--pad', px: 19 }],
+        radius: [{ name: '--pad', px: 5 }],
+        color: [{ name: '--brand', rgb: [15, 118, 110] }],
+      },
+    }
+    const r = evaluate({ desktop, overflow: [], targets: [], axe: null })
+    expect(r.findings.filter((f) => f.category === 'tokens')).toEqual([])
+  })
+})
+
+const hexOf = (c: readonly number[] | null): string =>
+  `#${(c ?? [0, 0, 0]).map((n) => n.toString(16).padStart(2, '0')).join('')}`
 
 describe('target', () => {
   it('passes URLs through and rejects what is neither a URL nor an html file', () => {

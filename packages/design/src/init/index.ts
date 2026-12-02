@@ -1,7 +1,10 @@
 import { existsSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { renderDesignMd } from './render.ts'
+import { directionCss, renderDesignMd, type Direction } from './render.ts'
+
+export { directionCss } from './render.ts'
+export type { Direction } from './render.ts'
 
 /** Options for {@link init}. */
 export interface InitOptions {
@@ -11,6 +14,11 @@ export interface InitOptions {
   theme?: string
   /** Replace an existing `DESIGN.md`. Without it an existing file is never touched. */
   force?: boolean
+  /**
+   * A chosen aesthetic direction (colours, font stacks, signature element) to write over the
+   * theme's tokens, so the look is decided once and recorded before anything is built.
+   */
+  direction?: Direction
 }
 
 /** What {@link init} did. */
@@ -21,6 +29,8 @@ export interface InitResult {
   written: boolean
   /** The theme the tokens came from. */
   theme: string
+  /** With a direction: the `:root` block that applies it to a page. Absent without one. */
+  css?: string
 }
 
 /**
@@ -28,14 +38,17 @@ export interface InitResult {
  * YAML front matter, then the rules for building pages with them.
  *
  * @param options - Where to write, which theme, and whether to replace an existing file.
- * @throws When `theme` is not a cascivo theme. Nothing is written.
+ * @throws When `theme` is not a cascivo theme or a direction value is not safe to write.
+ *   Nothing is written.
  */
 export async function init(options: InitOptions = {}): Promise<InitResult> {
   const theme = options.theme ?? 'light'
   // Rendered first: an unknown theme must fail before the file system is looked at.
-  const text = renderDesignMd(theme)
+  const text = renderDesignMd(theme, options.direction)
+  const css = directionCss(options.direction)
+  const extra = css === '' ? {} : { css }
   const path = resolve(options.cwd ?? process.cwd(), 'DESIGN.md')
-  if (existsSync(path) && options.force !== true) return { path, written: false, theme }
+  if (existsSync(path) && options.force !== true) return { path, written: false, theme, ...extra }
   await writeFile(path, text)
-  return { path, written: true, theme }
+  return { path, written: true, theme, ...extra }
 }

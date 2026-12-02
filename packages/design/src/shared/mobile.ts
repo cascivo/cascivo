@@ -26,6 +26,7 @@ export const INTERACTIVE_SELECTOR =
 
 const OFF: InPageInput = {
   names: null,
+  declared: null,
   overflow: null,
   targets: null,
   elements: false,

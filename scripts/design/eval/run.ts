@@ -5,15 +5,19 @@
  * The pages are written by model subagents, which this script cannot start: it only does the
  * deterministic parts, so the numbers do not depend on who ran it.
  *
- *   node scripts/design/eval/run.ts setup <out>            kit + one prompt per arm and brief
- *   node scripts/design/eval/run.ts fix <out> <brief> <n>  arm A: check, write fix prompt n
- *   node scripts/design/eval/run.ts score <out> [--md]     check every snapshot, write results
+ *   node scripts/design/eval/run.ts setup <out> [--runs N]  kit + one prompt per arm, brief, run
+ *   node scripts/design/eval/run.ts fix <out> <cell> <n>    arm A: check, write fix prompt n
+ *   node scripts/design/eval/run.ts judge <out>             blind screenshot pairs + judge prompts
+ *   node scripts/design/eval/run.ts score <out> [--md]      check every snapshot, write results
+ *
+ * A cell is `<brief>-<run>`, e.g. `pricing-2`.
  *
  * Needs a build first (`pnpm build`); `CASCIVO_CHROMIUM` picks the browser when Playwright's
  * own is not installed. See README.md in this directory.
  */
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -164,7 +168,15 @@ function cliCommand(): string {
   return `${chromium ? `CASCIVO_CHROMIUM=${chromium} ` : ''}node ${CLI}`
 }
 
-function setup(out: string): void {
+/** `pricing-2` → brief `pricing`, run 2. */
+export function parseCell(cell: string): { id: string; run: number } {
+  const m = /^([a-z0-9-]+)-(\d+)$/.exec(cell)
+  if (!m) throw new Error(`cell "${cell}" must be <brief>-<run>, e.g. pricing-2`)
+  return { id: m[1]!, run: Number(m[2]) }
+}
+
+function setup(out: string, runs: number): void {
+  if (!Number.isInteger(runs) || runs < 1 || runs > 9) throw new Error('--runs must be 1-9')
   const kit = join(out, 'kit')
   mkdirSync(kit, { recursive: true })
   const css = kitCss()
@@ -173,15 +185,17 @@ function setup(out: string): void {
   for (const arm of ['a', 'b'] as const) {
     const template = readFileSync(join(HERE, 'prompts', `arm-${arm}.md`), 'utf8')
     for (const { id, brief } of briefs()) {
-      const dir = join(out, arm, id)
-      mkdirSync(dir, { recursive: true })
-      writeFileSync(
-        join(dir, 'prompt.md'),
-        fill(template, { DIR: dir, KIT: kit, BRIEF: brief, SKILL, CLI: cliCommand() }),
-      )
+      for (let run = 1; run <= runs; run++) {
+        const dir = join(out, arm, `${id}-${run}`)
+        mkdirSync(dir, { recursive: true })
+        writeFileSync(
+          join(dir, 'prompt.md'),
+          fill(template, { DIR: dir, KIT: kit, BRIEF: brief, SKILL, CLI: cliCommand() }),
+        )
+      }
     }
   }
-  console.log(`kit and ${briefs().length * 2} prompts written under ${out}`)
+  console.log(`kit and ${briefs().length * 2 * runs} prompts written under ${out}`)
 }
 
 // ---------- check ----------
@@ -193,8 +207,17 @@ interface Checked {
   text: string
 }
 
-function runCheck(file: string): Checked {
-  const run = spawnSync('node', [CLI, 'design', 'check', file, '--json'], { encoding: 'utf8' })
+/**
+ * Both arms are scored the same way: a `DESIGN.md` beside the page is that page's declared
+ * direction (arm A has none; custom properties on its `:root` count for it all the same).
+ */
+function checkArgs(file: string): string[] {
+  const designMd = join(dirname(file), 'DESIGN.md')
+  return ['design', 'check', file, ...(existsSync(designMd) ? ['--design', designMd] : [])]
+}
+
+function runCheck(file: string, withText = false): Checked {
+  const run = spawnSync('node', [CLI, ...checkArgs(file), '--json'], { encoding: 'utf8' })
   let parsed: unknown
   try {
     parsed = JSON.parse(run.stdout)
@@ -205,9 +228,11 @@ function runCheck(file: string): Checked {
     isRecord(parsed) && Array.isArray(parsed['findings']) ? parsed['findings'].filter(isRecord) : []
   const score = isRecord(parsed) && isRecord(parsed['score']) ? parsed['score']['total'] : undefined
   if (typeof score !== 'number') throw new Error(`design check ${file}: no score in the report`)
-  const text = spawnSync('node', [CLI, 'design', 'check', file, '--max', '40'], {
-    encoding: 'utf8',
-  }).stdout.trim()
+  const text = withText
+    ? spawnSync('node', [CLI, ...checkArgs(file), '--max', '40'], {
+        encoding: 'utf8',
+      }).stdout.trim()
+    : ''
   return {
     errors: findings.filter((f) => f['level'] === 'error').length,
     warnings: findings.filter((f) => f['level'] === 'warn').length,
@@ -217,16 +242,17 @@ function runCheck(file: string): Checked {
 }
 
 /** Arm A never runs the tool itself: the harness checks and hands back the findings. */
-function fix(out: string, id: string, round: number): void {
+function fix(out: string, cell: string, round: number): void {
+  const { id } = parseCell(cell)
   const brief = briefs().find((b) => b.id === id)
   if (!brief) throw new Error(`unknown brief "${id}"`)
   if (!Number.isInteger(round) || round < 1 || round > MAX_ROUNDS) {
     throw new Error(`round must be 1-${MAX_ROUNDS}`)
   }
-  const dir = join(out, 'a', id)
-  const checked = runCheck(join(dir, 'page.html'))
+  const dir = join(out, 'a', cell)
+  const checked = runCheck(join(dir, 'page.html'), true)
   if (checked.errors === 0) {
-    console.log(`a/${id}: no errors (score ${checked.score}); no fix round needed`)
+    console.log(`a/${cell}: no errors (score ${checked.score}); no fix round needed`)
     return
   }
   const prompt = fill(readFileSync(join(HERE, 'prompts', 'arm-a-fix.md'), 'utf8'), {
@@ -237,7 +263,7 @@ function fix(out: string, id: string, round: number): void {
     FINDINGS: checked.text,
   })
   writeFileSync(join(dir, `fix.r${round}.md`), prompt)
-  console.log(`a/${id}: ${checked.errors} errors; wrote ${join(dir, `fix.r${round}.md`)}`)
+  console.log(`a/${cell}: ${checked.errors} errors; wrote ${join(dir, `fix.r${round}.md`)}`)
 }
 
 // ---------- score ----------
@@ -245,6 +271,8 @@ function fix(out: string, id: string, round: number): void {
 interface Row {
   arm: 'a' | 'b'
   id: string
+  /** Which repeat of the brief this is, from 1. */
+  run: number
   /** One entry per snapshot, round 0 first. */
   rounds: { errors: number; warnings: number; score: number }[]
   /** First round with zero errors; null when the cap was reached with errors left. */
@@ -272,12 +300,29 @@ function tokensFor(out: string): Record<string, number> {
   )
 }
 
+/** The cells an arm has on disk, in brief order then run order. */
+function cells(out: string, arm: 'a' | 'b'): { id: string; run: number }[] {
+  const dir = join(out, arm)
+  if (!existsSync(dir)) return []
+  const found = readdirSync(dir).flatMap((name) => {
+    try {
+      return [parseCell(name)]
+    } catch {
+      return []
+    }
+  })
+  const order = briefs().map((b) => b.id)
+  return found
+    .filter((c) => order.includes(c.id))
+    .sort((x, y) => order.indexOf(x.id) - order.indexOf(y.id) || x.run - y.run)
+}
+
 function score(out: string): Row[] {
   const tokens = tokensFor(out)
   const rows: Row[] = []
   for (const arm of ['a', 'b'] as const) {
-    for (const { id } of briefs()) {
-      const dir = join(out, arm, id)
+    for (const { id, run } of cells(out, arm)) {
+      const dir = join(out, arm, `${id}-${run}`)
       const final = join(dir, 'page.html')
       if (!existsSync(final)) continue
       const rounds: Row['rounds'] = []
@@ -291,54 +336,209 @@ function score(out: string): Row[] {
       rows.push({
         arm,
         id,
+        run,
         rounds,
         roundsToClean: roundsToClean(rounds.map((r) => r.errors)),
         finalScore: last.score,
         finalErrors: last.errors,
         pageBytes: statSync(final).size,
-        tokens: tokens[`${arm}/${id}`] ?? null,
+        tokens: tokens[`${arm}/${id}-${run}`] ?? null,
       })
     }
   }
   return rows
 }
 
+/** Mean, sample standard deviation and range of a set of runs. */
+export function stats(values: readonly number[]): {
+  n: number
+  mean: number
+  sd: number
+  min: number
+  max: number
+} {
+  const n = values.length
+  if (n === 0) return { n: 0, mean: Number.NaN, sd: Number.NaN, min: Number.NaN, max: Number.NaN }
+  const mean = values.reduce((a, b) => a + b, 0) / n
+  const sd = n < 2 ? 0 : Math.sqrt(values.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1))
+  return { n, mean, sd, min: Math.min(...values), max: Math.max(...values) }
+}
+
+/** `mean ± sd (min-max)`, or `-` when there is nothing. */
+function spread(values: readonly number[], digits = 1): string {
+  const s = stats(values)
+  if (s.n === 0) return '-'
+  return `${s.mean.toFixed(digits)} ± ${s.sd.toFixed(digits)} (${s.min}-${s.max})`
+}
+
+/** One row per brief, every run of it pooled, then one row over all cells. */
 export function markdown(rows: readonly Row[]): string {
-  const cell = (row: Row | undefined): string[] => {
-    if (!row) return ['-', '-', '-', '-', '-']
-    const first = row.rounds[0]
+  const cell = (set: readonly Row[]): string[] => {
+    if (set.length === 0) return ['-', '-', '-', '-', '-']
+    const first = set.flatMap((r) => (r.rounds[0] ? [r.rounds[0].score] : []))
+    const capped = set.filter((r) => r.roundsToClean === null).length
+    // A cell that never got clean counts as one round past the cap.
+    const rounds = stats(set.map((r) => r.roundsToClean ?? MAX_ROUNDS + 1))
+    const tokens = set.flatMap((r) => (r.tokens === null ? [] : [r.tokens]))
     return [
-      first ? `${first.score} (${first.errors}e)` : '-',
-      row.roundsToClean === null ? `>${MAX_ROUNDS}` : String(row.roundsToClean),
-      `${row.finalScore} (${row.finalErrors}e)`,
-      row.tokens === null ? '-' : `${Math.round(row.tokens / 1000)}k`,
-      `${(row.pageBytes / 1024).toFixed(1)}`,
+      spread(first),
+      spread(set.map((r) => r.finalScore)),
+      `${rounds.mean.toFixed(2)}${capped ? ` (${capped} >${MAX_ROUNDS})` : ''}`,
+      tokens.length ? `${Math.round(stats(tokens).mean / 1000)}k` : '-',
+      (stats(set.map((r) => r.pageBytes)).mean / 1024).toFixed(1),
     ]
   }
+  const of = (arm: 'a' | 'b', id?: string): Row[] =>
+    rows.filter((r) => r.arm === arm && (id === undefined || r.id === id))
   const ids = [...new Set(rows.map((r) => r.id))]
   const head =
-    '| Brief | A first try | A rounds | A final | A tokens | A KB | B first try | B rounds | B final | B tokens | B KB |\n' +
-    '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |'
-  const body = ids.map((id) => {
-    const a = rows.find((r) => r.arm === 'a' && r.id === id)
-    const b = rows.find((r) => r.arm === 'b' && r.id === id)
-    return `| ${id} | ${[...cell(a), ...cell(b)].join(' | ')} |`
+    '| Brief | n | A first try | A final | A rounds | A tokens | A KB | B first try | B final | B rounds | B tokens | B KB |\n' +
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |'
+  const line = (label: string, id?: string): string =>
+    `| ${label} | ${of('a', id).length}+${of('b', id).length} | ${[...cell(of('a', id)), ...cell(of('b', id))].join(' | ')} |`
+  return [head, ...ids.map((id) => line(id, id)), line('**all**')].join('\n')
+}
+
+// ---------- looks: a blind pairwise judgment on screenshots ----------
+
+type Side = 'L' | 'R'
+
+/**
+ * Which side arm A is shown on for a cell. A hash, not a coin: the same run always gives the
+ * same layout, and the judge, who never sees this file or the key, cannot infer it.
+ */
+export function sideOfA(cell: string): Side {
+  const byte = createHash('sha256').update(`design-eval:${cell}`).digest()[0] ?? 0
+  return byte % 2 === 0 ? 'L' : 'R'
+}
+
+export interface Verdict {
+  run: number
+  winner: Side | 'tie'
+  reason: string
+}
+
+/** A verdict file is written by a model: keep only entries of the right shape. */
+export function parseVerdicts(raw: unknown): Verdict[] {
+  if (!Array.isArray(raw)) throw new Error('verdict.json must be an array')
+  return raw.flatMap((v) => {
+    if (!isRecord(v)) return []
+    const { run, winner, reason } = v
+    if (typeof run !== 'number' || !Number.isInteger(run) || run < 1) return []
+    if (winner !== 'L' && winner !== 'R' && winner !== 'tie') return []
+    return [{ run, winner, reason: typeof reason === 'string' ? reason.slice(0, 300) : '' }]
   })
-  return [head, ...body].join('\n')
+}
+
+export interface Looks {
+  id: string
+  a: number
+  b: number
+  tie: number
+}
+
+/** Un-blind the verdicts of one brief. */
+export function tally(id: string, verdicts: readonly Verdict[]): Looks {
+  const out: Looks = { id, a: 0, b: 0, tie: 0 }
+  for (const v of verdicts) {
+    if (v.winner === 'tie') out.tie++
+    else if (v.winner === sideOfA(`${id}-${v.run}`)) out.a++
+    else out.b++
+  }
+  return out
+}
+
+export function looksMarkdown(looks: readonly Looks[]): string {
+  const total = looks.reduce((t, l) => ({ a: t.a + l.a, b: t.b + l.b, tie: t.tie + l.tie }), {
+    a: 0,
+    b: 0,
+    tie: 0,
+  })
+  return [
+    '| Brief | A wins | B wins | Ties |',
+    '| --- | --- | --- | --- |',
+    ...looks.map((l) => `| ${l.id} | ${l.a} | ${l.b} | ${l.tie} |`),
+    `| **all** | ${total.a} | ${total.b} | ${total.tie} |`,
+  ].join('\n')
+}
+
+/** Screenshot every finished pair with `design see`, unlabelled, and write one prompt per brief. */
+function judge(out: string): void {
+  const template = readFileSync(join(HERE, 'prompts', 'judge.md'), 'utf8')
+  const key: Record<string, { L: 'a' | 'b'; R: 'a' | 'b' }> = {}
+  let pairs = 0
+  for (const { id, brief } of briefs()) {
+    const dir = join(out, 'judge', id)
+    const runs: number[] = []
+    for (const { id: cellId, run } of cells(out, 'a')) {
+      if (cellId !== id) continue
+      const cell = `${id}-${run}`
+      const pages = { a: join(out, 'a', cell, 'page.html'), b: join(out, 'b', cell, 'page.html') }
+      if (!existsSync(pages.a) || !existsSync(pages.b)) continue
+      mkdirSync(dir, { recursive: true })
+      const left = sideOfA(cell) === 'L' ? 'a' : 'b'
+      const right = left === 'a' ? 'b' : 'a'
+      key[cell] = { L: left, R: right }
+      for (const [side, arm] of [
+        ['L', left],
+        ['R', right],
+      ] as const) {
+        const shot = spawnSync(
+          'node',
+          [CLI, 'design', 'see', pages[arm], '--out', join(dir, `run${run}-${side}.png`)],
+          { encoding: 'utf8' },
+        )
+        if (shot.status !== 0) throw new Error(`design see ${pages[arm]}: ${shot.stderr.trim()}`)
+      }
+      runs.push(run)
+      pairs++
+    }
+    if (runs.length === 0) continue
+    writeFileSync(
+      join(dir, 'prompt.md'),
+      fill(template, {
+        DIR: dir,
+        BRIEF: brief,
+        PAIRS: runs.map((r) => `- pair ${r}: run${r}-L.png and run${r}-R.png`).join('\n'),
+      }),
+    )
+  }
+  // Beside the judge directory, not in it: a judge is told to read only its own directory.
+  writeFileSync(join(out, 'judge-key.json'), `${JSON.stringify(key, null, 2)}\n`)
+  console.log(`${pairs} pairs written under ${join(out, 'judge')}`)
+}
+
+function looks(out: string): Looks[] {
+  const result: Looks[] = []
+  for (const { id } of briefs()) {
+    const file = join(out, 'judge', id, 'verdict.json')
+    if (!existsSync(file)) continue
+    result.push(tally(id, parseVerdicts(JSON.parse(readFileSync(file, 'utf8')) as unknown)))
+  }
+  return result
 }
 
 function main(argv: string[]): void {
   const [command, outArg, ...rest] = argv
   if (!command || !outArg) {
-    throw new Error('Usage: run.ts setup <out> | fix <out> <brief> <round> | score <out> [--md]')
+    throw new Error(
+      'Usage: run.ts setup <out> [--runs N] | fix <out> <cell> <round> | judge <out> | score <out> [--md]',
+    )
   }
   const out = resolve(outArg)
-  if (command === 'setup') setup(out)
-  else if (command === 'fix') fix(out, rest[0] ?? '', Number(rest[1]))
+  if (command === 'setup') {
+    const at = rest.indexOf('--runs')
+    setup(out, at === -1 ? 1 : Number(rest[at + 1]))
+  } else if (command === 'fix') fix(out, rest[0] ?? '', Number(rest[1]))
+  else if (command === 'judge') judge(out)
   else if (command === 'score') {
     const rows = score(out)
-    writeFileSync(join(out, 'results.json'), `${JSON.stringify(rows, null, 2)}\n`)
-    console.log(rest.includes('--md') ? markdown(rows) : JSON.stringify(rows, null, 2))
+    const seen = looks(out)
+    writeFileSync(join(out, 'results.json'), `${JSON.stringify({ rows, looks: seen }, null, 2)}\n`)
+    if (rest.includes('--md')) {
+      console.log(markdown(rows))
+      if (seen.length > 0) console.log(`\n${looksMarkdown(seen)}`)
+    } else console.log(JSON.stringify({ rows, looks: seen }, null, 2))
   } else throw new Error(`unknown command "${command}"`)
 }
 

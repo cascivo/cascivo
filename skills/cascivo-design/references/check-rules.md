@@ -14,6 +14,14 @@ One line per finding: `level rule selector xN - message -> fix`. `error` fails t
 | `hierarchy/h1`, `/heading-order`                     | hierarchy | One `<h1>`, levels descend one step at a time                  |
 | `hierarchy/body-text`, `/line-length`, `/font-sizes` | hierarchy | Running text >=16px, lines <=80ch, at most 6 font sizes        |
 
+## The project's own tokens are on-scale
+
+A value passes the `tokens` rules when it matches a custom property the page defines on `:root`,
+or a token in the front matter of `DESIGN.md` (`colors`, `spacing`, `rounded`,
+`typography.*.fontSize`). `check` reads `./DESIGN.md` when it is there; `--design <path>` names
+another. So a chosen palette or display size is not a finding once it is declared; a literal
+that is declared nowhere still is.
+
 ## Usual fixes
 
 - `overflow`: `min-inline-size: 0` on the flex/grid child, `max-inline-size: 100%` on media,
@@ -22,7 +30,8 @@ One line per finding: `level rule selector xN - message -> fix`. `error` fails t
   inline size, inside `@media (pointer: coarse)` if the desktop size must stay small.
 - `contrast`: use the colour the fix names, or a text token (`--cascivo-color-foreground`,
   `--cascivo-color-text-subtle`) on a surface token.
-- `token/*`: replace the literal with the token the fix names.
+- `token/*`: replace the literal with the token the fix names. If the value is part of the
+  direction, declare it instead (front matter and `:root`).
 - `hierarchy/line-length`: `max-inline-size: 65ch` on the text block.
 
 Fix errors first, then warnings in list order. Do not silence a rule by hiding the element.

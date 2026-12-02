@@ -254,10 +254,10 @@ Options:
   --level <name>     Minimum finding level to report (error | warn; default error)
   --contract <path>  Use this audit-contract.json instead of the bundled one
   --verbose          Report which contract source was used`,
-  design: `Usage: cascivo design check <url|path> [--json] [--max N]
+  design: `Usage: cascivo design check <url|path> [--json] [--max N] [--design <path>]
        cascivo design see <url|path> [--width N] [--out file.png]
        cascivo design plan "<brief>" [--format cv|view] [--json]
-       cascivo design init [--theme <name>] [--force]
+       cascivo design init [--theme <name>] [--force] [direction flags]
        cascivo design theme --seed <hex> [--mode light|dark] [--name <name>]
 
 Deterministic UI planning and auditing for AI agents, from @cascivo/design (install it
@@ -274,7 +274,15 @@ Options:
   --max <n>      check: report at most this many findings
   --width <n>    see: viewport width in CSS pixels
   --format <f>   plan: cv (.cv text) | view (ViewConfig JSON)
-  --seed <hex>   theme: the seed colour, e.g. "#0079bf"`,
+  --seed <hex>   theme: the seed colour, e.g. "#0079bf"
+  --design <p>   check: the project's DESIGN.md; its front-matter tokens count as on-scale
+                 (default ./DESIGN.md when present). Custom properties on :root always count.
+
+Direction flags (init): write a chosen look into DESIGN.md and print the :root block for it.
+  --accent, --primary, --background, --surface, --text <colour>   hex or functional CSS colour
+  --font-display <stack>   font stack for display and headings
+  --font-body <stack>      font stack for everything else
+  --signature "<text>"     the one signature element, in a sentence`,
   registry: `Usage: cascivo registry build [options]
 
 Build a static registry (registry.json + file payloads) from a

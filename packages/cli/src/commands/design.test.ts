@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as real from '@cascivo/design'
 import { design } from './design.js'
@@ -48,7 +51,7 @@ describe('cascivo design', () => {
       findings: [finding(1, 'error'), finding(2, 'warn'), finding(3, 'warn')],
     }))
     await design(['check', 'page.html', '--max', '2'], fake({ check }))
-    expect(check).toHaveBeenCalledWith('page.html')
+    expect(check).toHaveBeenCalledWith('page.html', {})
     expect(logs.join('\n').split('\n')).toEqual([
       'score 90/100 — mobile 100 · a11y 100 · contrast 50 · tokens 100 · hierarchy 100 — 1 error, 2 warnings',
       'error contrast p ×2 — too low → fix 1',
@@ -122,6 +125,74 @@ describe('cascivo design', () => {
       'Wrote /p/DESIGN.md (dark theme)',
       'Kept existing /p/DESIGN.md. Pass --force to replace it.',
     ])
+  })
+
+  it('init: passes the direction flags and prints the :root block of a written file', async () => {
+    const init = vi.fn<Design['init']>(async ({ theme = 'light' } = {}) => ({
+      path: '/p/DESIGN.md',
+      written: true,
+      theme,
+      css: ':root {\n  --cascivo-color-accent: #b4532a;\n}',
+    }))
+    await design(
+      [
+        'init',
+        '--accent',
+        '#b4532a',
+        '--text=oklch(0.2 0 0)',
+        '--font-display',
+        'Georgia, serif',
+        '--font-body',
+        'system-ui, sans-serif',
+        '--signature',
+        'a ruled double line under the title',
+      ],
+      fake({ init }),
+    )
+    expect(init).toHaveBeenCalledWith({
+      cwd: process.cwd(),
+      force: false,
+      direction: {
+        colors: { accent: '#b4532a', text: 'oklch(0.2 0 0)' },
+        fontDisplay: 'Georgia, serif',
+        fontBody: 'system-ui, sans-serif',
+        signature: 'a ruled double line under the title',
+      },
+    })
+    expect(logs).toEqual([
+      'Wrote /p/DESIGN.md (light theme)',
+      ':root {\n  --cascivo-color-accent: #b4532a;\n}',
+    ])
+    await expect(design(['init', '--accent'], fake({ init }))).rejects.toThrow(/--accent <colour>/)
+    await expect(design(['init', '--accent', 'teal'])).rejects.toThrow(/hex or functional/)
+  })
+
+  it('check: --design names the DESIGN.md; ./DESIGN.md is the default only when present', async () => {
+    const check = vi.fn<Design['check']>(async (target) => ({
+      target,
+      cascivo: true,
+      score,
+      findings: [],
+    }))
+    await design(['check', 'page.html', '--design', 'docs/DESIGN.md'], fake({ check }))
+    expect(check).toHaveBeenLastCalledWith('page.html', { design: 'docs/DESIGN.md' })
+    const dir = mkdtempSync(join(tmpdir(), 'cascivo-design-cli-'))
+    try {
+      // Not chdir: a test worker cannot change the process directory.
+      vi.spyOn(process, 'cwd').mockReturnValue(dir)
+      await design(['check', 'page.html'], fake({ check }))
+      expect(check).toHaveBeenLastCalledWith('page.html', {})
+      writeFileSync(join(dir, 'DESIGN.md'), '---\n---\n')
+      await design(['check', 'page.html'], fake({ check }))
+      expect(check).toHaveBeenLastCalledWith('page.html', {
+        design: join(dir, 'DESIGN.md'),
+      })
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+    await expect(design(['check', 'x', '--design'], fake({ check }))).rejects.toThrow(
+      /--design <path>/,
+    )
   })
 
   it('init: an unknown theme is an error that lists the themes', async () => {

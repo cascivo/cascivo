@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { init } from './index.ts'
-import { renderDesignMd, THEME_NAMES } from './render.ts'
+import { parseDesignMd } from '../check/declared.ts'
+import { directionCss, renderDesignMd, THEME_NAMES } from './render.ts'
 
 let dir: string
 beforeEach(() => {
@@ -119,7 +120,87 @@ describe('renderDesignMd', () => {
   })
 })
 
+describe('direction', () => {
+  const direction = {
+    colors: { accent: '#b4532a', ink: 'oklch(0.2 0.02 60)' },
+    fontDisplay: 'Georgia, "Times New Roman", serif',
+    fontBody: 'ui-sans-serif, system-ui, sans-serif',
+    signature: 'a hand-ruled double line under the page title',
+  }
+
+  it('lays colours and the type pair over the theme in the front matter', () => {
+    const md = renderDesignMd('light', direction)
+    const colors = group(md, 'colors')
+    expect(colors).toContain('accent: "#b4532a"')
+    expect(colors.at(-1)).toBe('ink: "oklch(0.2 0.02 60)"')
+    // Same keys in the same order as the plain theme, plus the new one.
+    expect(colors.map((c) => c.split(':')[0]).slice(0, -1)).toEqual(
+      group(renderDesignMd('light'), 'colors').map((c) => c.split(':')[0]),
+    )
+    const families = group(md, 'typography').filter((l) => l.startsWith('fontFamily'))
+    expect(families.slice(0, 3)).toEqual([
+      'fontFamily: "Georgia, \\"Times New Roman\\", serif"',
+      'fontFamily: "Georgia, \\"Times New Roman\\", serif"',
+      'fontFamily: "ui-sans-serif, system-ui, sans-serif"',
+    ])
+    expect(md).toContain('Signature element: a hand-ruled double line under the page title.')
+    expect(md).toContain('Two families: Georgia')
+  })
+
+  it('gives the :root block that applies it, and repeats it in the file', () => {
+    const css = directionCss(direction)
+    expect(css).toBe(
+      [
+        ':root {',
+        '  --cascivo-color-accent: #b4532a;',
+        '  --cascivo-color-ink: oklch(0.2 0.02 60);',
+        '  --cascivo-font-display: Georgia, "Times New Roman", serif;',
+        '  --cascivo-font-sans: ui-sans-serif, system-ui, sans-serif;',
+        '}',
+      ].join('\n'),
+    )
+    expect(renderDesignMd('light', direction)).toContain(css)
+    expect(directionCss({ signature: 'x' })).toBe('')
+  })
+
+  it('what it writes is what check reads back as declared', () => {
+    const declared = parseDesignMd(renderDesignMd('light', direction))
+    expect(declared.color).toContainEqual({ name: 'colors.accent', value: '#b4532a' })
+    expect(declared.color).toContainEqual({ name: 'colors.ink', value: 'oklch(0.2 0.02 60)' })
+  })
+
+  it('an empty direction is the plain theme, and the headings stay in spec order', () => {
+    expect(renderDesignMd('dark', {})).toBe(renderDesignMd('dark'))
+    expect(renderDesignMd('dark', { colors: {} })).toBe(renderDesignMd('dark'))
+    const headings = (md: string): string[] => md.split('\n').filter((l) => l.startsWith('## '))
+    expect(headings(renderDesignMd('light', direction))).toEqual(headings(renderDesignMd('light')))
+  })
+
+  it.each([
+    [{ colors: { accent: 'red; } body { display: none' } }, /Colour "accent"/],
+    [{ colors: { accent: 'teal' } }, /hex or functional/],
+    [{ colors: { 'Bad Name': '#fff' } }, /Colour name/],
+    [{ fontDisplay: 'Georgia;\n}' }, /fontDisplay/],
+    [{ fontBody: 'a'.repeat(200) }, /fontBody/],
+    [{ signature: 'line one\nline two' }, /signature/],
+    [{ signature: '</style><script>' }, /signature/],
+  ])('refuses a value that could leave its line: %j', (bad, message) => {
+    expect(() => renderDesignMd('light', bad)).toThrow(message)
+  })
+})
+
 describe('init', () => {
+  it('writes the direction and returns its CSS; refuses a bad one before writing', async () => {
+    const direction = { colors: { accent: '#b4532a' }, fontDisplay: 'Georgia, serif' }
+    const result = await init({ cwd: dir, direction })
+    expect(result.css).toBe(directionCss(direction))
+    expect(readFileSync(result.path, 'utf8')).toBe(renderDesignMd('light', direction))
+    await expect(
+      init({ cwd: dir, force: true, direction: { colors: { accent: 'nope' } } }),
+    ).rejects.toThrow(/hex or functional/)
+    expect(readFileSync(result.path, 'utf8')).toBe(renderDesignMd('light', direction))
+  })
+
   it('writes DESIGN.md for the light theme by default', async () => {
     const result = await init({ cwd: dir })
     expect(result).toEqual({ path: join(dir, 'DESIGN.md'), written: true, theme: 'light' })
