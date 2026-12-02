@@ -1,0 +1,214 @@
+[
+  {
+    "arm": "a",
+    "id": "landing",
+    "rounds": [
+      {
+        "errors": 0,
+        "warnings": 23,
+        "score": 81
+      }
+    ],
+    "roundsToClean": 0,
+    "finalScore": 81,
+    "finalErrors": 0,
+    "pageBytes": 15586,
+    "tokens": 78149
+  },
+  {
+    "arm": "a",
+    "id": "pricing",
+    "rounds": [
+      {
+        "errors": 1,
+        "warnings": 13,
+        "score": 68
+      },
+      {
+        "errors": 0,
+        "warnings": 5,
+        "score": 89
+      }
+    ],
+    "roundsToClean": 1,
+    "finalScore": 89,
+    "finalErrors": 0,
+    "pageBytes": 18163,
+    "tokens": 159257
+  },
+  {
+    "arm": "a",
+    "id": "dashboard",
+    "rounds": [
+      {
+        "errors": 0,
+        "warnings": 10,
+        "score": 72
+      }
+    ],
+    "roundsToClean": 0,
+    "finalScore": 72,
+    "finalErrors": 0,
+    "pageBytes": 18114,
+    "tokens": 78984
+  },
+  {
+    "arm": "a",
+    "id": "settings",
+    "rounds": [
+      {
+        "errors": 0,
+        "warnings": 4,
+        "score": 78
+      }
+    ],
+    "roundsToClean": 0,
+    "finalScore": 78,
+    "finalErrors": 0,
+    "pageBytes": 14603,
+    "tokens": 77294
+  },
+  {
+    "arm": "a",
+    "id": "list-detail",
+    "rounds": [
+      {
+        "errors": 0,
+        "warnings": 3,
+        "score": 96
+      }
+    ],
+    "roundsToClean": 0,
+    "finalScore": 96,
+    "finalErrors": 0,
+    "pageBytes": 20795,
+    "tokens": 80038
+  },
+  {
+    "arm": "a",
+    "id": "signup-wizard",
+    "rounds": [
+      {
+        "errors": 0,
+        "warnings": 5,
+        "score": 92
+      }
+    ],
+    "roundsToClean": 0,
+    "finalScore": 92,
+    "finalErrors": 0,
+    "pageBytes": 24921,
+    "tokens": 81548
+  },
+  {
+    "arm": "b",
+    "id": "landing",
+    "rounds": [
+      {
+        "errors": 1,
+        "warnings": 1,
+        "score": 85
+      },
+      {
+        "errors": 0,
+        "warnings": 0,
+        "score": 100
+      }
+    ],
+    "roundsToClean": 1,
+    "finalScore": 100,
+    "finalErrors": 0,
+    "pageBytes": 6371,
+    "tokens": 80279
+  },
+  {
+    "arm": "b",
+    "id": "pricing",
+    "rounds": [
+      {
+        "errors": 0,
+        "warnings": 1,
+        "score": 98
+      },
+      {
+        "errors": 0,
+        "warnings": 0,
+        "score": 100
+      }
+    ],
+    "roundsToClean": 0,
+    "finalScore": 100,
+    "finalErrors": 0,
+    "pageBytes": 9976,
+    "tokens": 85037
+  },
+  {
+    "arm": "b",
+    "id": "dashboard",
+    "rounds": [
+      {
+        "errors": 0,
+        "warnings": 0,
+        "score": 100
+      }
+    ],
+    "roundsToClean": 0,
+    "finalScore": 100,
+    "finalErrors": 0,
+    "pageBytes": 8754,
+    "tokens": 84078
+  },
+  {
+    "arm": "b",
+    "id": "settings",
+    "rounds": [
+      {
+        "errors": 0,
+        "warnings": 0,
+        "score": 100
+      }
+    ],
+    "roundsToClean": 0,
+    "finalScore": 99,
+    "finalErrors": 0,
+    "pageBytes": 7143,
+    "tokens": 83338
+  },
+  {
+    "arm": "b",
+    "id": "list-detail",
+    "rounds": [
+      {
+        "errors": 0,
+        "warnings": 1,
+        "score": 98
+      },
+      {
+        "errors": 0,
+        "warnings": 0,
+        "score": 100
+      }
+    ],
+    "roundsToClean": 0,
+    "finalScore": 100,
+    "finalErrors": 0,
+    "pageBytes": 9394,
+    "tokens": 81409
+  },
+  {
+    "arm": "b",
+    "id": "signup-wizard",
+    "rounds": [
+      {
+        "errors": 0,
+        "warnings": 0,
+        "score": 100
+      }
+    ],
+    "roundsToClean": 0,
+    "finalScore": 100,
+    "finalErrors": 0,
+    "pageBytes": 9369,
+    "tokens": 82613
+  }
+]

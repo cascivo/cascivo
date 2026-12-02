@@ -36,6 +36,8 @@ export const GUIDES: { src: string; slug: string; route?: string }[] = [
   { src: 'USING-WITH-ASTRO.md', slug: 'using-with-astro' },
   { src: 'USING-WITH-GHOST.md', slug: 'using-with-ghost' },
   { src: 'CONTRACT.md', slug: 'contract' },
+  { src: 'USING-CASCIVO-DESIGN.md', slug: 'using-cascivo-design' },
+  { src: 'design-eval.md', slug: 'design-eval' },
   { src: 'USING-CASCIVO-HTML.md', slug: 'using-cascivo-html' },
   { src: 'USING-CASCIVO-WEB.md', slug: 'using-cascivo-web' },
   { src: 'USING-CASCIVO-SERVER.md', slug: 'using-cascivo-server' },

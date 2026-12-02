@@ -1,0 +1,26 @@
+[
+  {
+    "id": "landing",
+    "brief": "a landing page for Tidepool, a shared inbox for small support teams: hero with one call to action, three feature highlights, two customer quotes, a closing call to action"
+  },
+  {
+    "id": "pricing",
+    "brief": "a pricing page with three plans (Starter, Team, Business), a monthly or yearly switch, a feature comparison table and a short FAQ"
+  },
+  {
+    "id": "dashboard",
+    "brief": "an analytics dashboard for an online shop: four KPI tiles, a revenue trend, a table of the ten most recent orders with status, and a date range filter"
+  },
+  {
+    "id": "settings",
+    "brief": "an account settings page with sections for profile, notifications and danger zone: text fields, toggles, a save action and a delete account action"
+  },
+  {
+    "id": "list-detail",
+    "brief": "a list and detail view for support tickets: a searchable ticket list with status badges on one side, the selected ticket with its conversation and a reply box on the other"
+  },
+  {
+    "id": "signup-wizard",
+    "brief": "a three step signup wizard: account (email, password), workspace (name, team size), invite teammates; with a step indicator, back and next, and inline validation errors"
+  }
+]

@@ -38,7 +38,10 @@ describe('createServer', () => {
 // - 2026-10-07: the trim took it from 22.9 KB to 19.8 KB.
 // - 2026-10-08: compose_app + list_blocks added 2.2 KB. compose_app replaces create_app, then
 //   reading every page's components, then writing every page by hand: far more than 2 KB a turn.
-const TOOL_LIST_BUDGET = 22_500
+// - 2026-12-02: design_plan + design_check added 1.2 KB (22.5 → 23.7). They replace an agent
+//   guessing a page structure and then judging its own render: one check report is ~0.5 KB and
+//   names each fix, against a screenshot round trip of several KB.
+const TOOL_LIST_BUDGET = 24_000
 
 describe('token budget', () => {
   it('keeps the tool list within its byte budget', async () => {

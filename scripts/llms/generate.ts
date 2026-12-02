@@ -49,6 +49,7 @@ const MCP_TOOL_GROUPS: [string, [string, string][]][] = [
     'Build a view',
     [
       ['get_view_grammar', 'format rules + props/enums for the components you name'],
+      ['design_plan', 'page plan from a brief: archetype, slots, states, rules'],
       ['scaffold_view', 'starter ViewConfig from a description'],
       ['scaffold_flow', 'starter <Flow> diagram'],
       ['scaffold_page', 'deprecated; use scaffold_view'],
@@ -61,6 +62,7 @@ const MCP_TOOL_GROUPS: [string, [string, string][]][] = [
       ['render_view_as_markdown', 'read back what a view says (needs @cascivo/render)'],
       ['validate_component', 'hooks, breakpoints, fallbacks, tokens in your own component'],
       ['lint_email', 'rendered email: unsupported features, dead links'],
+      ['design_check', 'rendered page: mobile, a11y, contrast, tokens, hierarchy; 0-100 score'],
     ],
   ],
   [
@@ -1296,6 +1298,9 @@ function generateLlmsTxt(registry: Registry, entries: RegistryEntry[]): string {
   )
   lines.push(
     `- Native windows from .cv text (cascivo-blitz Rust crate on the Blitz engine, no browser): ${SITE}/docs/using-cascivo-blitz.md`,
+  )
+  lines.push(
+    `- Plan a page from a brief, then audit the rendered result (@cascivo/design: \`npx cascivo design plan|check|see|init|theme\`, deterministic, works on pages without cascivo): ${SITE}/docs/using-cascivo-design.md`,
   )
   lines.push(`- Compatibility & support matrix: ${SITE}/docs/compatibility.md`)
   lines.push(`- Migrating from shadcn/ui: ${SITE}/docs/migrating-from-shadcn.md`)

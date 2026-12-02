@@ -86,6 +86,7 @@ const PACKAGES = [
   'css',
   'elements',
   'solid',
+  'design',
 ]
 
 /**
@@ -108,6 +109,7 @@ const NEEDS_DIST = [
   'css',
   'elements',
   'solid',
+  'design',
 ]
 
 const built = NEEDS_DIST.every((p) => existsSync(join(REPO_ROOT, 'packages', p, 'dist')))
@@ -210,6 +212,12 @@ export const noteText: Promise<string> = notesClient.note({ params: { id: '1' } 
 export const notesHandler = createHandler(notesApi, { note: ({ params }) => params.id })
 export const routesPlugin = cascivoRoutes()
 export const routesSource: string = generateRoutes(['index.tsx'], './routes')
+// @cascivo/design: a Node-side tool, but published, so its flattened types must resolve in a
+// consumer install too. plan() is pure (no browser), so it also proves the result types.
+import { catalogue, plan, type CheckResult, type PlanResult } from '@cascivo/design'
+export const designPlan: PlanResult = plan('a pricing page', { format: 'cv' })
+export const designArchetypes: number = catalogue().length
+export const designPassed = (r: CheckResult): boolean => r.score.total === 100
 // @cascivo/css: the typed class map and the Vite scoped-name helper, both entries flattened.
 import { classes, type Contract, type ContractUnitName } from '@cascivo/css'
 import { cascivoScopedName, createCascivoScopedName } from '@cascivo/css/vite'

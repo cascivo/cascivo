@@ -345,6 +345,7 @@ All guides are fetchable as plain markdown at https://cascivo.com/docs/<slug>.md
 - Same app in React and in htmx + Solid, measured: https://cascivo.com/docs/compare-react-vs-htmx-solid.md
 - Terminal UIs in Rust (cascivo-tui ratatui toolkit, class strings + themes): https://cascivo.com/docs/using-cascivo-tui.md
 - Native windows from .cv text (cascivo-blitz Rust crate on the Blitz engine, no browser): https://cascivo.com/docs/using-cascivo-blitz.md
+- Plan a page from a brief, then audit the rendered result (@cascivo/design: `npx cascivo design plan|check|see|init|theme`, deterministic, works on pages without cascivo): https://cascivo.com/docs/using-cascivo-design.md
 - Compatibility & support matrix: https://cascivo.com/docs/compatibility.md
 - Migrating from shadcn/ui: https://cascivo.com/docs/migrating-from-shadcn.md
 - Token reference: https://cascivo.com/docs/tokens.md
@@ -377,8 +378,8 @@ Point any MCP client at the cascivo server:
 Tools (every tool the server registers; `pnpm llms:check` fails when one is missing):
 - Start an app: `compose_app` (whole app from a blueprint: each page renders a registry block), `list_blocks` (the blocks a blueprint page can render, one line each), `create_app` (whole app: shell, nav, theme, placeholder pages; cloudflare examples and sign-in), `list_templates` (whole-page templates), `get_template` (one template), `add_template` (install a template), `deploy_preview` (publish a cloudflare app with no account)
 - Pick components: `list_components` (every component, by category/type), `search_components` (fuzzy search), `select_component` (rank by a natural-language need), `get_context` (intent and when (not) to use), `get_component` (manifest; `compact: true` for props + one example), `list_registries` (third-party registries), `add_to_project` (install several components in one call)
-- Build a view: `get_view_grammar` (format rules + props/enums for the components you name), `scaffold_view` (starter ViewConfig from a description), `scaffold_flow` (starter <Flow> diagram), `scaffold_page` (deprecated; use scaffold_view)
-- Verify: `validate_view` (ViewConfig check; `target: "tsx"` before `cascivo generate`), `render_view_as_markdown` (read back what a view says (needs @cascivo/render)), `validate_component` (hooks, breakpoints, fallbacks, tokens in your own component), `lint_email` (rendered email: unsupported features, dead links)
+- Build a view: `get_view_grammar` (format rules + props/enums for the components you name), `design_plan` (page plan from a brief: archetype, slots, states, rules), `scaffold_view` (starter ViewConfig from a description), `scaffold_flow` (starter <Flow> diagram), `scaffold_page` (deprecated; use scaffold_view)
+- Verify: `validate_view` (ViewConfig check; `target: "tsx"` before `cascivo generate`), `render_view_as_markdown` (read back what a view says (needs @cascivo/render)), `validate_component` (hooks, breakpoints, fallbacks, tokens in your own component), `lint_email` (rendered email: unsupported features, dead links), `design_check` (rendered page: mobile, a11y, contrast, tokens, hierarchy; 0-100 score)
 - Style: `get_tokens` (closed-set token catalog), `get_variant_matrix` (intent → exact token, resolved per theme), `search_icons` (icon by intent or foreign name (LayoutDashboard→Dashboard)), `create_theme` (theme CSS from three colors)
 - Read: `list_guides` (concept guides), `get_guide` (one guide)
 

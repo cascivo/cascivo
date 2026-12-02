@@ -18,9 +18,6 @@
 Deterministic UI planning and auditing for AI agents: turn a brief into a page plan, then audit what was
 actually rendered. Same input, same output; no model in the loop.
 
-> **Status:** `check`, `see` and `theme` are implemented. `plan`, `catalogue` and `init` throw
-> `not implemented` until their modules land.
-
 > **Docs offline?** The full cascivo reference ships as an npm package — `npx -y @cascivo/docs`, no website needed.
 
 ## Install
