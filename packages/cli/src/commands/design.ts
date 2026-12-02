@@ -99,9 +99,21 @@ export async function design(
       break
     }
     case 'init': {
+      const theme = flagValue(rest, 'theme')
+      if (theme === undefined && rest.some((a) => a === '--theme' || a === '--theme=')) {
+        throw new Error('Usage: cascivo design init [--theme <name>] [--force]')
+      }
       const { init } = await load()
-      const result = await init({ cwd: process.cwd() })
-      console.log(result.written ? `Wrote ${result.path}` : `Kept existing ${result.path}`)
+      const result = await init({
+        cwd: process.cwd(),
+        force: rest.includes('--force'),
+        ...(theme === undefined ? {} : { theme }),
+      })
+      console.log(
+        result.written
+          ? `Wrote ${result.path} (${result.theme} theme)`
+          : `Kept existing ${result.path}. Pass --force to replace it.`,
+      )
       break
     }
     case 'theme': {

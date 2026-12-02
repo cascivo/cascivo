@@ -90,10 +90,11 @@ const BUDGETS: Record<string, number> = {
   // Raised 16 → 30 for the A2UI v0.9 entry (store, surface, two catalogs): measured 27.3 across
   // 7 chunks, of which the entry itself is ~14 KB (the planned 24 / 8 KB did not hold).
   '@cascivo/render': 30,
-  // Node-only, so never a browser cost. Measured 12.1 with check + see + theme landed
-  // (rules, the in-page collector, the theme token table); plan/catalogue/init are still
-  // stubs, so the ceiling leaves them room. Raise it with a measured number as they land.
-  '@cascivo/design': 25,
+  // Node-only, so never a browser cost. Measured 40.5 with every module landed: check + see +
+  // theme (rules, the in-page collector, the theme token table) are ~12; the rest is data the
+  // package answers from offline — the registry index plan() scores a brief against (~18), the
+  // archetypes and their slot fragments (~8), twelve themes' tokens (~2).
+  '@cascivo/design': 44,
   '@cascivo/solid': 4, // measured 2.2: components + helpers, Solid itself stays external
   '@cascivo/vite-plugin': 5, // measured 0.6
   '@cascivo/astro': 5, // measured 0.5 — runs in Astro's config process, never in a browser
