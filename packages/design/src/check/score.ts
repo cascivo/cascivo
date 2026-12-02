@@ -1,0 +1,47 @@
+import type { Category, Finding, Level, Score } from './types.ts'
+
+/**
+ * The whole scoring model, in one table.
+ *
+ * `weight` is a category's share of the total. A category starts at 100 and loses
+ * {@link PENALTY} points per occurrence, but one rule can never cost more than
+ * {@link RULE_CAP}: forty off-scale paddings are one habit, not forty problems.
+ */
+export const WEIGHTS: Record<Category, number> = {
+  mobile: 25,
+  a11y: 25,
+  contrast: 20,
+  tokens: 15,
+  hierarchy: 15,
+}
+
+/** Points one occurrence costs its category. */
+export const PENALTY: Record<Level, number> = { error: 25, warn: 8 }
+
+/** The most a single rule can take from its category. */
+export const RULE_CAP = 60
+
+/** Order categories are reported in. */
+export const CATEGORIES = Object.keys(WEIGHTS) as Category[]
+
+/** Score findings: 0-100 per category, and their weighted mean. Pure. */
+export function score(findings: readonly Finding[]): Score {
+  const lost = new Map<string, number>()
+  for (const f of findings) {
+    const key = `${f.category}\n${f.rule}`
+    lost.set(key, Math.min(RULE_CAP, (lost.get(key) ?? 0) + PENALTY[f.level] * f.count))
+  }
+  const categories = {} as Record<Category, number>
+  for (const category of CATEGORIES) categories[category] = 100
+  for (const [key, points] of lost) {
+    const category = key.slice(0, key.indexOf('\n')) as Category
+    categories[category] = Math.max(0, categories[category] - points)
+  }
+  let sum = 0
+  let weight = 0
+  for (const category of CATEGORIES) {
+    sum += categories[category] * WEIGHTS[category]
+    weight += WEIGHTS[category]
+  }
+  return { total: Math.round(sum / weight), categories }
+}

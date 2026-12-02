@@ -255,10 +255,10 @@ Options:
   --contract <path>  Use this audit-contract.json instead of the bundled one
   --verbose          Report which contract source was used`,
   design: `Usage: cascivo design check <url|path> [--json] [--max N]
-       cascivo design see <url> [--width N]
+       cascivo design see <url|path> [--width N] [--out file.png]
        cascivo design plan "<brief>" [--format cv|view] [--json]
        cascivo design init
-       cascivo design theme --seed <hex>
+       cascivo design theme --seed <hex> [--mode light|dark] [--name <name>]
 
 Deterministic UI planning and auditing for AI agents, from @cascivo/design (install it
 in the project first). The same input gives the same output; no model is involved.

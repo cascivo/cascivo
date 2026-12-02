@@ -1,35 +1,113 @@
-/** One problem found on a rendered page. */
-export interface CheckFinding {
-  /** Stable rule id, e.g. `contrast`. */
-  rule: string
-  /** How serious the finding is. */
-  level: 'error' | 'warn'
-  /** What is wrong, in one sentence. */
-  message: string
-  /** CSS selector of the offending element, when there is one. */
-  selector?: string
-}
+import { createRequire } from 'node:module'
+import { openSession, resolveTarget, type PageLike } from '../shared/browser.ts'
+import { inPage } from '../shared/inpage.ts'
+import {
+  INTERACTIVE_SELECTOR,
+  MOBILE_HEIGHT,
+  MOBILE_WIDTHS,
+  measureOverflow,
+  measureTapTargets,
+} from '../shared/mobile.ts'
+import { loadTokens, scaleNames } from '../shared/tokens.ts'
+import { evaluate } from './evaluate.ts'
+import type { Finding, Score } from './types.ts'
+
+export { formatCheck } from './format.ts'
+export type { Category, Finding as CheckFinding, Level, Score } from './types.ts'
 
 /** Options for {@link check}. */
 export interface CheckOptions {
-  /** Report at most this many findings. */
-  max?: number
+  /** Desktop viewport width for the accessibility, token and hierarchy rules (default 1280). */
+  width?: number
 }
 
 /** What {@link check} found on one page. */
 export interface CheckResult {
   /** The URL or file path that was audited. */
   target: string
-  /** Findings, most serious first. */
-  findings: CheckFinding[]
+  /** True when the page resolves cascivo tokens, so values are matched against them. */
+  cascivo: boolean
+  /** 0-100 per category and overall. */
+  score: Score
+  /** Findings, most serious first; like findings are merged with a count. */
+  findings: Finding[]
+}
+
+/** Desktop viewport the non-mobile rules measure at. */
+const DESKTOP = { width: 1280, height: 800 } as const
+
+/** A page with more elements than this is sampled, in document order. */
+const MAX_ELEMENTS = 2000
+
+/** WCAG 2.2 AA and everything below it. */
+const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
+
+function axeSource(): string {
+  const mod: unknown = createRequire(import.meta.url)('axe-core')
+  if (
+    typeof mod === 'object' &&
+    mod !== null &&
+    'source' in mod &&
+    typeof mod.source === 'string'
+  ) {
+    return mod.source
+  }
+  throw new Error('@cascivo/design: axe-core did not export its source')
+}
+
+async function runAxe(page: PageLike): Promise<unknown> {
+  await page.evaluate(axeSource())
+  return page.evaluate(async (tags: string[]) => {
+    const axe = (globalThis as { axe?: { run: (ctx: unknown, opts: unknown) => Promise<unknown> } })
+      .axe
+    if (!axe) return null
+    return axe.run(document, {
+      runOnly: { type: 'tag', values: tags },
+      // The `contrast` rule below measures the same thing and names a fix.
+      rules: { 'color-contrast': { enabled: false } },
+      resultTypes: ['violations'],
+    })
+  }, AXE_TAGS)
 }
 
 /**
- * Audit a rendered page.
+ * Audit a rendered page: mobile overflow and touch targets, WCAG 2.2 AA (axe-core),
+ * text contrast, token adherence and visual hierarchy.
  *
- * @param _target - A URL or a path to an HTML file.
- * @param _options - Limits on the report.
+ * Deterministic: fixed viewports, reduced motion, animations off, no model involved.
+ * Needs the optional `playwright` peer.
+ *
+ * @param target - An http(s) or `file:` URL, or a path to an `.html` file.
+ * @param options - Viewport settings.
  */
-export async function check(_target: string, _options: CheckOptions = {}): Promise<CheckResult> {
-  throw new Error('@cascivo/design: check() is not implemented')
+export async function check(target: string, options: CheckOptions = {}): Promise<CheckResult> {
+  const url = resolveTarget(target)
+  const session = await openSession()
+  try {
+    const phone = await session.open(url, {
+      width: MOBILE_WIDTHS[0],
+      height: MOBILE_HEIGHT,
+      touch: true,
+    })
+    const overflow = await measureOverflow(phone, MOBILE_WIDTHS)
+    await phone.setViewportSize({ width: 390, height: MOBILE_HEIGHT })
+    const targets = await measureTapTargets(phone, INTERACTIVE_SELECTOR)
+
+    const page = await session.open(url, {
+      width: options.width ?? DESKTOP.width,
+      height: DESKTOP.height,
+    })
+    const desktop = await page.evaluate(inPage, {
+      names: scaleNames(loadTokens()),
+      overflow: null,
+      targets: null,
+      elements: true,
+      outline: true,
+      maxElements: MAX_ELEMENTS,
+    })
+    const axe = await runAxe(page)
+    return { target, ...evaluate({ desktop, overflow, targets, axe }) }
+  } finally {
+    await session.close()
+  }
 }

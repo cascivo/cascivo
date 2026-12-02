@@ -7,4 +7,4 @@ export {
   DEFAULT_CONFIG,
 } from './config.js'
 export { configToHash, hashToConfig } from './hash.js'
-export { type ConfigToCSSOptions, configToCSS } from './css.js'
+export { type AccentRole, type ConfigToCSSOptions, accentScale, configToCSS } from './css.js'

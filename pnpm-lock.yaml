@@ -1890,13 +1890,22 @@ importers:
 
   packages/design:
     dependencies:
-      playwright:
-        specifier: '>=1.40.0'
-        version: 1.61.0
+      '@cascivo/tokens':
+        specifier: workspace:^
+        version: link:../tokens
+      axe-core:
+        specifier: 4.11.4
+        version: 4.11.4
     devDependencies:
+      '@cascivo/theme-kit':
+        specifier: workspace:*
+        version: link:../theme-kit
       '@types/node':
         specifier: 'catalog:'
         version: 25.9.2
+      playwright:
+        specifier: 'catalog:'
+        version: 1.61.0
       typescript:
         specifier: 'catalog:'
         version: 5.9.3

@@ -44,8 +44,14 @@
     "test": "vp test",
     "dev": "vp pack --watch"
   },
+  "dependencies": {
+    "@cascivo/tokens": "workspace:^",
+    "axe-core": "catalog:"
+  },
   "devDependencies": {
+    "@cascivo/theme-kit": "workspace:*",
     "@types/node": "catalog:",
+    "playwright": "catalog:",
     "typescript": "catalog:",
     "vite-plus": "catalog:"
   },

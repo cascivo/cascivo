@@ -62,27 +62,28 @@ export async function design(
         'check <url|path> [--json] [--max N]',
       )
       const max = positiveInt(rest, 'max')
-      const { check } = await load()
-      const result = await check(target, max === undefined ? {} : { max })
-      print(result, json, (r: typeof result) =>
-        r.findings.length === 0
-          ? `No findings: ${r.target}`
-          : r.findings
-              .map(
-                (f) =>
-                  `[${f.level}] ${f.rule}: ${f.message}${f.selector ? `\n  ${f.selector}` : ''}`,
-              )
-              .join('\n'),
-      )
+      const { check, formatCheck } = await load()
+      const result = await check(target)
+      // --json is the full report; --max only trims the text an agent reads.
+      console.log(json ? JSON.stringify(result, null, 2) : formatCheck(result, max))
       if (result.findings.some((f) => f.level === 'error')) process.exitCode = 1
       break
     }
     case 'see': {
-      const url = required(positionalArgs(rest, ['width'])[0], 'see <url> [--width N]')
+      const url = required(
+        positionalArgs(rest, ['width', 'out'])[0],
+        'see <url|path> [--width N] [--out file.png]',
+      )
       const width = positiveInt(rest, 'width')
+      const out = flagValue(rest, 'out')
       const { see } = await load()
-      const result = await see(url, width === undefined ? {} : { width })
-      console.log(result.digest)
+      const result = await see(url, {
+        ...(width === undefined ? {} : { width }),
+        ...(out === undefined ? {} : { out }),
+      })
+      console.log(
+        `screenshot ${result.path} (${result.image.width}×${result.image.height})\n${result.digest}`,
+      )
       break
     }
     case 'plan': {
@@ -104,12 +105,24 @@ export async function design(
       break
     }
     case 'theme': {
+      const usage =
+        'Usage: cascivo design theme --seed <hex> [--mode light|dark] [--name <name>]  (e.g. --seed "#0079bf")'
       const seed = flagValue(rest, 'seed')
       if (seed === undefined || !/^#?(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(seed)) {
-        throw new Error('Usage: cascivo design theme --seed <hex>  (e.g. --seed "#0079bf")')
+        throw new Error(usage)
       }
+      const mode = flagValue(rest, 'mode')
+      if (mode !== undefined && mode !== 'light' && mode !== 'dark') {
+        throw new Error(`--mode must be light or dark, got "${mode}"`)
+      }
+      const name = flagValue(rest, 'name')
       const { theme } = await load()
-      console.log(theme(seed).css)
+      const result = theme({
+        seed,
+        ...(mode === undefined ? {} : { mode }),
+        ...(name === undefined ? {} : { name }),
+      })
+      console.log(result.css)
       break
     }
     default:

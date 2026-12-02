@@ -2,5 +2,13 @@ import { expect, it } from 'vitest'
 import * as design from './index.ts'
 
 it('re-exports every module', () => {
-  expect(Object.keys(design).sort()).toEqual(['catalogue', 'check', 'init', 'plan', 'see', 'theme'])
+  expect(Object.keys(design).sort()).toEqual([
+    'catalogue',
+    'check',
+    'formatCheck',
+    'init',
+    'plan',
+    'see',
+    'theme',
+  ])
 })

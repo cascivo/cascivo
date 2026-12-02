@@ -275,6 +275,12 @@ jobs:
       - name: Computed-style canary (real browser, shipped dist)
         run: pnpm run computed:check
 
+      # @cascivo/design's rules are unit-tested as pure functions; this is the half that
+      # only a browser can prove: the in-page collector survives bundling, and `check` and
+      # `see` give the expected findings on a good and a broken fixture page.
+      - name: Design audit canary (check + see against fixtures, shipped dist)
+        run: pnpm run design:check
+
       # RTL is a shipping target (CLAUDE.md, "CSS logical properties throughout") and was the
       # one such claim with no evidence: the whole repo held a single dir="rtl" reference and
       # no test. Two legs — no physical inline property in shipped CSS, and real Chromium

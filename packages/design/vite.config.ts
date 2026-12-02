@@ -11,8 +11,14 @@ export default defineConfig({
       output: { minify: MINIFY },
       // `playwright` is an optional peer: only `check` and `see` drive a browser, and a
       // bundled copy would put a browser driver in the install of an agent that only plans.
-      // Subpath-aware, like every external in this repo.
-      external: [/^node:/, /^playwright($|\/)/, /^@cascivo\//],
+      // Subpath-aware, like every external in this repo. `@cascivo/theme-kit` is private
+      // (never on npm), so it is the one workspace package that must be bundled in.
+      external: [
+        /^node:/,
+        /^playwright($|\/)/,
+        /^axe-core($|\/)/,
+        /^@cascivo\/(?!theme-kit($|\/))/,
+      ],
     },
   },
   test: {

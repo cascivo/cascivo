@@ -118,13 +118,36 @@ export interface ConfigToCSSOptions {
   themeName?: string
 }
 
+/** The accent roles a theme derives from one hue and chroma. */
+export type AccentRole = 'accent' | 'hover' | 'active' | 'subtle' | 'muted'
+
+/**
+ * The accent ramp as numbers: lightness and chroma per role, for one hue.
+ *
+ * The single place the lightness steps live. `configToCSS` formats it for the /create
+ * builder; `@cascivo/design` starts from it and then tunes each role for contrast.
+ */
+export function accentScale(
+  config: Pick<ThemeConfig, 'baseMode' | 'accentHue' | 'accentChroma'>,
+): Record<AccentRole, { l: number; c: number; h: number }> {
+  const light = config.baseMode === 'light'
+  const h = config.accentHue
+  const c = config.accentChroma
+  return {
+    accent: { l: light ? 0.52 : 0.65, c, h },
+    hover: { l: light ? 0.45 : 0.707, c, h },
+    active: { l: light ? 0.373 : 0.808, c: Math.min(c, 0.155), h },
+    subtle: { l: light ? 0.97 : 0.623, c: 0.025, h },
+    muted: { l: light ? 0.932 : 0.623, c: light ? 0.055 : c * 0.2, h },
+  }
+}
+
 export function configToCSS(config: ThemeConfig, options: ConfigToCSSOptions = {}): string {
   const { previewMode = false, themeName = 'create-custom' } = options
   const light = config.baseMode === 'light'
   const h = config.accentHue
-  const c = config.accentChroma
-
-  const acc = (l: number, chroma = c) => `oklch(${l} ${chroma.toFixed(3)} ${h})`
+  const scale = accentScale(config)
+  const acc = (role: AccentRole) => `oklch(${scale[role].l} ${scale[role].c.toFixed(3)} ${h})`
 
   const lines: string[] = [
     `/* Add to your project CSS after importing the base theme: */`,
@@ -142,12 +165,12 @@ export function configToCSS(config: ThemeConfig, options: ConfigToCSSOptions = {
 
   lines.push(
     `    /* ── Accent ─────────────────────────────────── */`,
-    `    --cascivo-color-accent: ${acc(light ? 0.52 : 0.65)};`,
+    `    --cascivo-color-accent: ${acc('accent')};`,
     `    --cascivo-color-accent-foreground: ${light ? 'oklch(1 0 0)' : `oklch(0.145 0.005 ${h})`};`,
-    `    --cascivo-color-accent-hover: ${acc(light ? 0.45 : 0.707)};`,
-    `    --cascivo-color-accent-active: ${acc(light ? 0.373 : 0.808, Math.min(c, 0.155))};`,
-    `    --cascivo-color-accent-subtle: ${acc(light ? 0.97 : 0.623, 0.025)};`,
-    `    --cascivo-color-accent-muted: ${acc(light ? 0.932 : 0.623, light ? 0.055 : c * 0.2)};`,
+    `    --cascivo-color-accent-hover: ${acc('hover')};`,
+    `    --cascivo-color-accent-active: ${acc('active')};`,
+    `    --cascivo-color-accent-subtle: ${acc('subtle')};`,
+    `    --cascivo-color-accent-muted: ${acc('muted')};`,
     ``,
     `    /* ── Radius ─────────────────────────────────── */`,
     `    --cascivo-radius-base: ${config.radiusBase}rem;`,
