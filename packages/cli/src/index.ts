@@ -43,6 +43,8 @@ Commands:
   generate <config.json>   Generate TSX from a ViewConfig JSON file
   doctor [--ci]            Check components for rule violations
   audit --ai <paths...>    Audit AI-generated code against the cascivo contract
+  design <subcommand>      Plan a page from a brief and audit the rendered result
+                           (check | see | plan | init | theme; needs @cascivo/design)
   mcp init                 Add the cascivo MCP server to your agent's config
   registry build           Build a static registry from a cascivo-registry.json file
   template init <name>     Scaffold a new template (source + manifest + registry entry)
@@ -252,6 +254,27 @@ Options:
   --level <name>     Minimum finding level to report (error | warn; default error)
   --contract <path>  Use this audit-contract.json instead of the bundled one
   --verbose          Report which contract source was used`,
+  design: `Usage: cascivo design check <url|path> [--json] [--max N]
+       cascivo design see <url> [--width N]
+       cascivo design plan "<brief>" [--format cv|view] [--json]
+       cascivo design init
+       cascivo design theme --seed <hex>
+
+Deterministic UI planning and auditing for AI agents, from @cascivo/design (install it
+in the project first). The same input gives the same output; no model is involved.
+
+  check   Audit a rendered page (a URL or an HTML file). Needs playwright.
+  see     Print a text digest of a screenshot of the page. Needs playwright.
+  plan    Turn a brief into a page plan.
+  init    Write a DESIGN.md for the project.
+  theme   Derive a theme from one seed colour and print its CSS.
+
+Options:
+  --json         Machine-readable output (check, plan)
+  --max <n>      check: report at most this many findings
+  --width <n>    see: viewport width in CSS pixels
+  --format <f>   plan: cv (.cv text) | view (ViewConfig JSON)
+  --seed <hex>   theme: the seed colour, e.g. "#0079bf"`,
   registry: `Usage: cascivo registry build [options]
 
 Build a static registry (registry.json + file payloads) from a
@@ -496,6 +519,11 @@ export async function run(args: string[]): Promise<void> {
     case 'audit': {
       const { audit } = await import('./commands/audit.js')
       await audit(rest, await loadConfig())
+      break
+    }
+    case 'design': {
+      const { design } = await import('./commands/design.js')
+      await design(rest)
       break
     }
     case 'email': {

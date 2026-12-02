@@ -92,6 +92,12 @@ const SURFACES: Surface[] = [
     cli: 'tokens import',
     oneSided: 'Reads a file from a design tool export; get_tokens serves the catalog to agents.',
   },
+  {
+    capability: 'plan and audit a page',
+    cli: 'design',
+    oneSided:
+      'A skeleton: @cascivo/design is stubs until its modules land. Pair it with MCP tools then.',
+  },
 
   // MCP only
   {

@@ -461,6 +461,100 @@
       "examples": [{ "run": "npx cascivo audit --ai src/components --json" }]
     },
     {
+      "name": "design",
+      "summary": "Plan a page from a brief and audit the rendered result",
+      "description": "Deterministic; needs the optional @cascivo/design package.",
+      "subcommandRequired": true,
+      "stability": "experimental",
+      "commands": [
+        {
+          "name": "check",
+          "summary": "Audit a rendered page",
+          "arguments": [
+            { "name": "target", "required": true, "summary": "A URL, or a path to an HTML file" }
+          ],
+          "options": [
+            { "name": "--json", "summary": "Machine-readable output" },
+            {
+              "name": "--max",
+              "summary": "Report at most this many findings",
+              "value": { "name": "n", "type": "integer" }
+            }
+          ],
+          "effects": ["read", "network"],
+          "stability": "experimental",
+          "exits": { "1": { "meaning": "an error-level finding, or the command failed" } },
+          "examples": [{ "run": "npx cascivo design check http://localhost:5173 --json --max 20" }]
+        },
+        {
+          "name": "see",
+          "summary": "Print a text digest of a screenshot of a page",
+          "arguments": [
+            {
+              "name": "url",
+              "required": true,
+              "summary": "The page to capture",
+              "value": { "format": "url" }
+            }
+          ],
+          "options": [
+            {
+              "name": "--width",
+              "summary": "Viewport width in CSS pixels",
+              "value": { "name": "n", "type": "integer" }
+            }
+          ],
+          "effects": ["network"],
+          "stability": "experimental",
+          "examples": [{ "run": "npx cascivo design see http://localhost:5173 --width 390" }]
+        },
+        {
+          "name": "plan",
+          "summary": "Turn a brief into a page plan",
+          "arguments": [
+            { "name": "brief", "required": true, "summary": "What the page is for, in plain words" }
+          ],
+          "options": [
+            {
+              "name": "--format",
+              "summary": "Output format: .cv text or ViewConfig JSON",
+              "value": { "name": "f", "enum": ["cv", "view"] }
+            },
+            { "name": "--json", "summary": "Machine-readable output" }
+          ],
+          "effects": [],
+          "idempotent": true,
+          "stability": "experimental",
+          "examples": [
+            { "run": "npx cascivo design plan \"a pricing page with three tiers\" --format cv" }
+          ]
+        },
+        {
+          "name": "init",
+          "summary": "Write a DESIGN.md for the project",
+          "effects": ["read", "write"],
+          "stability": "experimental",
+          "examples": [{ "run": "npx cascivo design init" }]
+        },
+        {
+          "name": "theme",
+          "summary": "Derive a theme from one seed colour and print its CSS",
+          "options": [
+            {
+              "name": "--seed",
+              "required": true,
+              "summary": "The seed colour, as hex",
+              "value": { "name": "hex" }
+            }
+          ],
+          "effects": [],
+          "idempotent": true,
+          "stability": "experimental",
+          "examples": [{ "run": "npx cascivo design theme --seed \"#0079bf\"" }]
+        }
+      ]
+    },
+    {
       "name": "mcp",
       "summary": "Configure the cascivo MCP server",
       "subcommandRequired": true,
