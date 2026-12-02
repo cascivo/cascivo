@@ -1,6 +1,6 @@
 # Choosing a direction
 
-Use this when no `frontend-design` skill is installed. Decide all five before writing markup,
+Use this when no `frontend-design` skill is installed. Decide all six before writing markup,
 in about five minutes. The aim: someone who sees the page for two seconds can say what it is
 for and would not mistake it for another product.
 
@@ -56,22 +56,53 @@ as one repeated motif. It must come from the subject:
 
 Not a signature: a gradient blob, a glass card, an emoji, a drop shadow, a rotating badge.
 
-## 6. Composition
+## 6. One composition move (`--composition`)
 
-Break one default on purpose: an asymmetric hero (text 7 columns, object 5), a left-aligned
-page where the genre centres, a dense table where the genre uses cards, one very large thing
-next to many small ones. Vary section rhythm: not every section is heading + three columns.
+The plan gives slots. Slots fix what the page says and in what order. They do not say where
+anything sits or how big it is: a page that stacks the slots as even, centred blocks has no
+composition. Pick one move, from the subject, and write it as one sentence:
+
+- **Asymmetry:** an uneven split (2:5, 1:3) or one edge everything hangs from; the other
+  side stays empty or holds one object.
+- **Scale contrast:** one thing five to ten times the size of what is next to it (a price, a
+  numeral, a word, a chart) and everything else small.
+- **Broken grid:** a visible strict grid, and one element that leaves it: wider, offset by a
+  column, or crossing a section edge.
+- **Overlap:** one layer sits on another: a card across a band's edge, type over an image.
+- **Full bleed:** one band runs edge to edge in a solid colour between contained sections.
+- **Density flip:** dense where the genre is airy (a table, not cards) or the reverse.
+- **Off-axis:** a rotated label, a vertical heading in the margin, a diagonal cut.
+
+Then vary the rhythm: no two neighbouring sections share a layout, and not every section is
+heading plus three columns. On a phone the move stays, in a smaller form (the big numeral is
+still the biggest thing; the offset becomes an indent). It never causes sideways scroll.
+
+## Contrasting directions, one line each
+
+These show the range, not a menu. Do not use one as written: your brief has its own subject,
+and a direction borrowed from a list is the same page as everyone else's.
+
+- Night-shift ops console: mono labels, near-black green, amber alerts; one huge status word.
+- Seed catalogue: slab headings, leaf green on unbleached paper; plants numbered in the margin.
+- Transit map: geometric sans, white with four line colours; steps drawn as stations on a route.
+- Concert poster: condensed industrial caps, two flat inks; the title rotated up the left edge.
+- Lab notebook: old-style serif with mono data, blue ruled lines; figures break the text column.
+- Toy shop: rounded sans, three bright primaries; shapes overlap section edges.
+- Legal brief: transitional serif, black on white, one red; dense numbered clauses, no cards.
+
+If your direction could sit in this list unchanged for a different product, it is not yet
+about your subject. Go back to step 1.
 
 ## Record it, then hold it
 
 ```sh
-npx cascivo design init --theme light \
-  --background "oklch(0.975 0.012 85)" --text "oklch(0.22 0.02 60)" \
-  --accent "#b4532a" --primary "#b4532a" \
-  --font-display '"Iowan Old Style", Palatino, Georgia, serif' \
-  --font-body 'Seravek, "Gill Sans Nova", Ubuntu, Calibri, sans-serif' \
-  --signature "a double ruled ledger line under every section heading"
+npx cascivo design init --theme <light|dark|...> \
+  --background "<colour>" --text "<colour>" --accent "<colour>" --primary "<colour>" \
+  --font-display '<stack>' --font-body '<stack>' \
+  --signature "<one sentence>" --composition "<one sentence>"
 ```
+
+Every value is yours: there is no default look to fall back on.
 
 Paste the printed `:root` block into the page stylesheet. Anything else you invent (a second
 hue, a display size, a card radius) goes in both places: the `DESIGN.md` front matter and a

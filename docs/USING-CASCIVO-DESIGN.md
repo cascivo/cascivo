@@ -59,11 +59,12 @@ record it: `init` takes it as flags, writes it into the `DESIGN.md` front matter
 ```sh
 npx cascivo design init --accent "#b4532a" --background "oklch(0.975 0.012 85)" \
   --font-display '"Iowan Old Style", Palatino, Georgia, serif' \
-  --signature "a double ruled ledger line under every section heading"
+  --signature "a double ruled ledger line under every section heading" \
+  --composition "the page hangs from the left edge; the right third stays empty"
 ```
 
 Colour flags: `--primary`, `--accent`, `--background`, `--surface`, `--text` (hex or a functional
-CSS colour). Type: `--font-display`, `--font-body`. `check` then treats the project's own tokens
+CSS colour). Type: `--font-display`, `--font-body`. `--composition` records the one layout move (asymmetry, scale contrast, a broken grid, overlap, full bleed): `plan` fixes what a page says and in what order, not how it is laid out. `check` then treats the project's own tokens
 as part of the scale: everything in the front matter of `./DESIGN.md` (or `--design <path>`), and
 every custom property the page defines on `:root`. A custom palette that is declared is not a
 finding; a hard-coded value that is declared nowhere still is.

@@ -18,6 +18,11 @@ export interface Direction {
   fontBody?: string
   /** The one signature element of the design, in a sentence. */
   signature?: string
+  /**
+   * The one composition move of the design, in a sentence: the default of the page's genre
+   * that it breaks on purpose (asymmetry, scale contrast, a broken grid, overlap, full bleed).
+   */
+  composition?: string
 }
 
 const COLOR = /^(#[0-9a-f]{3,8}|(oklch|oklab|lch|lab|rgb|hsl|hwb|color|color-mix)\([^;{}<>\\]*\))$/i
@@ -50,8 +55,12 @@ export function parseDirection(direction: Direction | undefined): Required<Direc
     direction.fontDisplay === undefined ? '' : clean('fontDisplay', direction.fontDisplay)
   const fontBody = direction.fontBody === undefined ? '' : clean('fontBody', direction.fontBody)
   const signature = direction.signature === undefined ? '' : clean('signature', direction.signature)
-  if (Object.keys(colors).length === 0 && !fontDisplay && !fontBody && !signature) return undefined
-  return { colors, fontDisplay, fontBody, signature }
+  const composition =
+    direction.composition === undefined ? '' : clean('composition', direction.composition)
+  if (Object.keys(colors).length === 0 && !fontDisplay && !fontBody && !signature && !composition) {
+    return undefined
+  }
+  return { colors, fontDisplay, fontBody, signature, composition }
 }
 
 /**
@@ -129,7 +138,7 @@ export function renderDesignMd(theme: string, direction?: Direction): string {
   const directionLines = d
     ? [
         '',
-        `**Direction.** This project has a chosen look; the tokens above already hold it.${d.signature ? ` Signature element: ${d.signature}. Use it once, where it counts.` : ''}`,
+        `**Direction.** This project has a chosen look; the tokens above already hold it.${d.signature ? ` Signature element: ${d.signature}. Use it once, where it counts.` : ''}${d.composition ? ` Composition move: ${d.composition}. The plan's slots fix what the page says and in what order; this move decides how it is laid out.` : ''}`,
         ...(css
           ? ['', 'Put this in the page stylesheet, after the theme:', '', '```css', css, '```']
           : []),

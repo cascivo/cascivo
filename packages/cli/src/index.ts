@@ -282,7 +282,8 @@ Direction flags (init): write a chosen look into DESIGN.md and print the :root b
   --accent, --primary, --background, --surface, --text <colour>   hex or functional CSS colour
   --font-display <stack>   font stack for display and headings
   --font-body <stack>      font stack for everything else
-  --signature "<text>"     the one signature element, in a sentence`,
+  --signature "<text>"     the one signature element, in a sentence
+  --composition "<text>"   the one composition move (the layout default it breaks), in a sentence`,
   registry: `Usage: cascivo registry build [options]
 
 Build a static registry (registry.json + file payloads) from a

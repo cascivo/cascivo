@@ -79,7 +79,7 @@ await check('./out/page.html', { design: './DESIGN.md' })
 ```
 
 `init({ direction })` writes such tokens for a chosen look (colours, a display and a body font
-stack, one signature element) and returns the `:root` block that applies them:
+stack, one signature element, one composition move) and returns the `:root` block that applies them:
 
 ```sh
 cascivo design init --accent "#b4532a" --font-display "Georgia, serif" \

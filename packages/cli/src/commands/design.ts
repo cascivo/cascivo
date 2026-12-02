@@ -56,7 +56,8 @@ const COLOR_FLAGS = ['primary', 'accent', 'background', 'surface', 'text'] as co
 const INIT_USAGE =
   'init [--theme <name>] [--force] [--accent <colour>] [--primary <colour>] ' +
   '[--background <colour>] [--surface <colour>] [--text <colour>] ' +
-  '[--font-display <stack>] [--font-body <stack>] [--signature "<text>"]'
+  '[--font-display <stack>] [--font-body <stack>] [--signature "<text>"] ' +
+  '[--composition "<text>"]'
 
 function required(value: string | undefined, usage: string): string {
   if (value === undefined) throw new Error(`Usage: cascivo design ${usage}`)
@@ -130,11 +131,13 @@ export async function design(
       const fontDisplay = valued(rest, 'font-display', INIT_USAGE)
       const fontBody = valued(rest, 'font-body', INIT_USAGE)
       const signature = valued(rest, 'signature', INIT_USAGE)
+      const composition = valued(rest, 'composition', INIT_USAGE)
       const direction = {
         ...(Object.keys(colors).length === 0 ? {} : { colors }),
         ...(fontDisplay === undefined ? {} : { fontDisplay }),
         ...(fontBody === undefined ? {} : { fontBody }),
         ...(signature === undefined ? {} : { signature }),
+        ...(composition === undefined ? {} : { composition }),
       }
       const { init } = await load()
       const result = await init({

@@ -119,6 +119,52 @@ Per criterion (18 pairs each):
   tokens, and have the critique ask "what would a visitor remember?".
 - `design check` cannot see any of this. A score of 100 says the page is sound, not that it is good.
 
+## Small check after the composition change (3 briefs, 1 run)
+
+Same day, after three changes to arm B: the worked example is gone from the direction guide
+(principles and seven contrasting one-line directions instead), `plan` output says its slots fix
+content order and not layout, and the direction step asks for one composition move, recorded in
+`DESIGN.md` with `init --composition`. Three briefs (landing, pricing, dashboard), one page per
+arm, same model, same judge prompt. Raw rows:
+[`results/2026-12-02-run3.json`](https://github.com/cascivo/cascivo/blob/main/scripts/design/eval/results/2026-12-02-run3.json).
+
+**Not the comparison that was planned.** The arm A pages of the run above were not kept, so arm A
+was built again with the unchanged prompt. Both arms are new pages; only arm B's instructions changed.
+
+| Brief     | A first try | A final | A rounds | A tokens | B first try | B final | B rounds | B tokens |
+| --------- | ----------- | ------- | -------- | -------- | ----------- | ------- | -------- | -------- |
+| landing   | 81          | 81      | 0        | 76k      | 99          | 100     | 0        | 90k      |
+| pricing   | 73          | 96      | 1        | 158k     | 96          | 100     | 0        | 91k      |
+| dashboard | 76          | 99      | 1        | 151k     | 98          | 100     | 0        | 98k      |
+| **mean**  | 76.7        | 92.0    | 0.67     | 128k     | 97.7        | 100.0   | 0        | 93k      |
+
+Arm A's pricing page was clean after round 1, got a new error in round 2 and was clean again
+after round 3 (scores 73, 94, 88, 96). The harness looks at the page after every round asked for.
+
+Blind looks, one pair per brief:
+
+| Brief     | Winner   | Point of view | Type     | Colour   | Signature       | Composition |
+| --------- | -------- | ------------- | -------- | -------- | --------------- | ----------- |
+| landing   | A        | A             | A        | A        | A               | A           |
+| pricing   | B        | B             | B        | B        | tie             | B           |
+| dashboard | B        | B             | B        | B        | B               | B           |
+| **all**   | A 1, B 2 | A 1, B 2      | A 1, B 2 | A 1, B 2 | A 1, B 1, tie 1 | A 1, B 2    |
+
+- **Composition moved.** B took it in 2 of 3 pairs; in the run above it took 0 of 18. The judge
+  named the move each time: "an oversized green Team price and an uneven plan layout", "an oversized
+  hero revenue figure beside smaller tiles". B's three recorded moves: asymmetry 5:2 (landing), scale
+  contrast (pricing, dashboard).
+- **Where B still lost:** the landing page. The judge called it "a restrained teal page with small
+  headings ... and an even list layout": the move was written in `DESIGN.md` and built too weakly
+  to be seen in a scaled-down screenshot.
+- **The copied look is weaker, not gone.** No page used the old example's values, and the subjects
+  show (a tide-table rule, a packing-slip edge). But all three B pages chose a serif or slab display
+  face on tinted paper, and two of three chose an orange-red accent (hue 35). The pricing page took
+  "ledger", a word the guide still uses as a reference. Fewer defaults, still a house style.
+- **Three pairs prove nothing.** Two wins of three is what a coin gives half the time. One model, one
+  judge, one day, and the judge saw both arms rebuilt. This says the change did not make B worse and
+  points the right way; it needs the full 6 x 3 run to be a result.
+
 ## First run (one page per cell, direction step off)
 
 Kept for comparison. Scored by the older `check`, which counted a custom palette against the page.

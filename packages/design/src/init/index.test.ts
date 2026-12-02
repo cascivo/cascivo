@@ -126,6 +126,7 @@ describe('direction', () => {
     fontDisplay: 'Georgia, "Times New Roman", serif',
     fontBody: 'ui-sans-serif, system-ui, sans-serif',
     signature: 'a hand-ruled double line under the page title',
+    composition: 'scale contrast: the title is five times the size of anything near it',
   }
 
   it('lays colours and the type pair over the theme in the front matter', () => {
@@ -145,6 +146,16 @@ describe('direction', () => {
     ])
     expect(md).toContain('Signature element: a hand-ruled double line under the page title.')
     expect(md).toContain('Two families: Georgia')
+  })
+
+  it('records the composition move, and says nothing about one that was not chosen', () => {
+    expect(renderDesignMd('light', direction)).toContain(
+      'Composition move: scale contrast: the title is five times the size of anything near it.',
+    )
+    expect(renderDesignMd('light', { signature: 'x' })).not.toContain('Composition move')
+    expect(renderDesignMd('light', { composition: 'a broken grid' })).toContain(
+      'Composition move: a broken grid.',
+    )
   })
 
   it('gives the :root block that applies it, and repeats it in the file', () => {
@@ -184,6 +195,7 @@ describe('direction', () => {
     [{ fontBody: 'a'.repeat(200) }, /fontBody/],
     [{ signature: 'line one\nline two' }, /signature/],
     [{ signature: '</style><script>' }, /signature/],
+    [{ composition: 'one\ntwo' }, /composition/],
   ])('refuses a value that could leave its line: %j', (bad, message) => {
     expect(() => renderDesignMd('light', bad)).toThrow(message)
   })

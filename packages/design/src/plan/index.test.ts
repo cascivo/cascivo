@@ -118,6 +118,14 @@ describe('plan', () => {
 })
 
 describe('plan: cv output', () => {
+  it('says the slots fix content order, not visual layout', () => {
+    const head = plan('a pricing page with three plans').output.split('\n').slice(0, 3)
+    expect(head[0]).toMatch(/^# plan: pricing \(score [\d.]+\) — placeholder copy$/)
+    expect(head[1]).toBe(
+      '# slots: content order only, not visual layout. Composition comes from DESIGN.md.',
+    )
+  })
+
   const names = cvNames()
 
   it.each(ALL)('is well-formed .cv with known nodes: %j', (brief) => {

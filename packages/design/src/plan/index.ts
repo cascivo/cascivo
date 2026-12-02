@@ -107,7 +107,9 @@ function oneLine(text: string, max: number): string {
 function renderCv(brief: string, r: Omit<PlanResult, 'output' | 'format'>): string {
   const { states } = r.rules
   const lines = [
-    `# plan: ${r.archetype} (score ${r.score}) — placeholder copy; keep the structure`,
+    `# plan: ${r.archetype} (score ${r.score}) — placeholder copy`,
+    // Builders read the slot list as a layout and stacked it top to bottom, every time.
+    '# slots: content order only, not visual layout. Composition comes from DESIGN.md.',
     `# layout: ${r.rules.layout}`,
     `# states: empty = ${states.empty} | loading = ${states.loading} | error = ${states.error}`,
     `# mobile: ${r.rules.mobile.join('; ')}`,

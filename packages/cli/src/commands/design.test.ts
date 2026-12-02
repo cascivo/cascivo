@@ -146,6 +146,8 @@ describe('cascivo design', () => {
         'system-ui, sans-serif',
         '--signature',
         'a ruled double line under the title',
+        '--composition',
+        'the price is five times the size of anything near it',
       ],
       fake({ init }),
     )
@@ -157,6 +159,7 @@ describe('cascivo design', () => {
         fontDisplay: 'Georgia, serif',
         fontBody: 'system-ui, sans-serif',
         signature: 'a ruled double line under the title',
+        composition: 'the price is five times the size of anything near it',
       },
     })
     expect(logs).toEqual([

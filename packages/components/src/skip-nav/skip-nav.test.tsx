@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -54,5 +57,13 @@ describe('SkipNavTarget', () => {
     )
     expect(container.querySelector('#main')).toBeInTheDocument()
     expect(screen.getByRole('link')).toHaveAttribute('href', '#main')
+  })
+
+  it('is a 44px target on a coarse pointer once focused', () => {
+    const here = dirname(fileURLToPath(import.meta.url))
+    const css = readFileSync(join(here, 'skip-nav.module.css'), 'utf8')
+    const rule = css.slice(css.indexOf('.link {'))
+    const coarse = /@media \(pointer: coarse\) \{([^}]*)\}/.exec(rule)?.[1] ?? ''
+    expect(coarse).toMatch(/min-block-size: var\(--cascivo-target-min-coarse, 2\.75rem\);/)
   })
 })

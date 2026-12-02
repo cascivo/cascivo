@@ -56,7 +56,7 @@
 @media (min-width: 40rem) {
   .pg {
     --pg-pad-inline: 2.5rem;
-    --pg-pad-block: 2.125rem;
+    --pg-pad-block: 2rem;
   }
 }
 
@@ -186,7 +186,7 @@
 }
 
 .pg-display--sub {
-  font-size: 1.1875rem;
+  font-size: 1.125rem;
   letter-spacing: -0.025em;
 }
 
@@ -200,7 +200,8 @@
 
 .pg-body {
   margin: 0;
-  font-size: 0.96875rem;
+  max-inline-size: 70ch;
+  font-size: 1rem;
   line-height: 1.55;
   font-weight: 500;
   color: var(--cascivo-color-text-subtle);
@@ -297,12 +298,12 @@
   justify-content: center;
   gap: 0.625rem;
   min-block-size: 2.75rem;
-  padding-inline: 1.625rem;
+  padding-inline: 1.5rem;
   border: var(--pg-rule);
   background: var(--cascivo-color-surface);
   color: var(--cascivo-color-text);
   font-family: var(--cascivo-font-sans);
-  font-size: 0.9375rem;
+  font-size: 1rem;
   font-weight: 700;
   line-height: 1;
   text-decoration: none;
@@ -803,6 +804,26 @@
   cursor: pointer;
 }
 
+@media (pointer: coarse) {
+  .header-font-toggle,
+  .header-scheme-toggle,
+  .header-theme-cycle {
+    min-inline-size: var(--cascivo-target-min-coarse, 2.75rem);
+    min-block-size: var(--cascivo-target-min-coarse, 2.75rem);
+  }
+
+  .landing-shell-header [class*='shell-header-brand'] > a {
+    align-items: center;
+    min-block-size: var(--cascivo-target-min-coarse, 2.75rem);
+  }
+
+  /* The 44px targets are wider than the 36px icons; the gap gives the room back
+     so the bar still fits a 320px phone. */
+  .landing-shell-header [class*='shell-header-end'] {
+    gap: var(--cascivo-space-1);
+  }
+}
+
 .header-search-btn {
   border-radius: 0;
   border-color: color-mix(in oklch, var(--cascivo-landing-invert-fg) 45%, transparent);
@@ -816,7 +837,7 @@
   align-items: center;
   gap: 0.5rem;
   min-block-size: 2.25rem;
-  padding-inline: 0.8125rem;
+  padding-inline: 0.75rem;
   background: var(--cascivo-color-accent);
   color: var(--cascivo-color-accent-content);
   font-family: var(--cascivo-font-mono);
@@ -1219,7 +1240,7 @@
 
 .pg-starter-title {
   margin: 0;
-  font-size: 1.0625rem;
+  font-size: 1rem;
   font-weight: 700;
   line-height: 1.3;
 }

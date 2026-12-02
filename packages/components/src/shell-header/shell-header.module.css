@@ -46,6 +46,11 @@
     cursor: pointer;
     flex-shrink: 0;
 
+    @media (pointer: coarse) {
+      min-inline-size: var(--cascivo-target-min-coarse, 2.75rem);
+      min-block-size: var(--cascivo-target-min-coarse, 2.75rem);
+    }
+
     &:hover {
       background: var(--cascivo-color-bg-subtle);
     }

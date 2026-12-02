@@ -11,16 +11,19 @@ Needs `@cascivo/design` and `playwright` as dev dependencies.
 ## Steps
 
 1. **Direction.** `DESIGN.md` exists: read it, it is the direction; go to step 2. Else choose
-   one before any markup: a type pairing, a palette, a motion rule and one signature element,
-   all drawn from the brief's subject. Use the `frontend-design` skill if installed, else
-   `references/direction.md`. Record it:
-   `npx cascivo design init --theme <name> --accent <colour> --font-display "<stack>" --font-body "<stack>" --signature "<one sentence>"`
+   one before any markup: a type pairing, a palette, a motion rule, one signature element and
+   one composition move (asymmetry, scale contrast, broken grid, overlap, full bleed), all
+   drawn from the brief's subject, none copied from an example. Use the `frontend-design`
+   skill if installed, else `references/direction.md`. Record it:
+   `npx cascivo design init --theme <name> --accent <colour> --font-display "<stack>" --font-body "<stack>" --signature "<one sentence>" --composition "<one sentence>"`
    (`--primary --background --surface --text` too). It writes the tokens to `DESIGN.md` front
    matter and prints a `:root` block: paste that into the page stylesheet. More tokens: add them
    to the front matter and to `:root`. Read `DESIGN.md`; it limits everything below.
-2. **Plan.** `npx cascivo design plan "<brief>"` (`--format view` for ViewConfig JSON). Build
-   its slots in its order, with its states. Only components the plan or registry names. Apply
-   the direction: display face on headings, accent where it counts, the signature element once.
+2. **Plan.** `npx cascivo design plan "<brief>"` (`--format view` for ViewConfig JSON). Its
+   slots fix content and reading order, not layout: keep them and their states, then lay them
+   out with the composition move. Never stack them as even centred blocks. Only components
+   the plan or registry names. Display face on headings, accent where it counts, the
+   signature element once.
 3. **Measure.** `npx cascivo design check <url|file.html>` from the project root (or
    `--design <path>`): tokens in `DESIGN.md` and on `:root` count as on-scale. Each line is
    `level rule selector - message -> fix`; apply the fix it names. At most 3 rounds. Change
@@ -32,7 +35,7 @@ Needs `@cascivo/design` and `playwright` as dev dependencies.
 
 ## Report
 
-The final score line, the rounds used, the direction in one line, any finding left and why.
+The final score line, the rounds used, the direction and composition move in one line, any finding left and why.
 
 ## Notes
 

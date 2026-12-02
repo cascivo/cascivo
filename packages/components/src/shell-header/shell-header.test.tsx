@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
@@ -169,5 +172,13 @@ describe('ShellHeader stable keys', () => {
     const dupKeyWarning = spy.mock.calls.find((c) => String(c[0]).includes('same key'))
     expect(dupKeyWarning).toBeUndefined()
     spy.mockRestore()
+  })
+
+  it('gives the menu button a 44px target on a coarse pointer', () => {
+    const here = dirname(fileURLToPath(import.meta.url))
+    const css = readFileSync(join(here, 'shell-header.module.css'), 'utf8')
+    const rule = css.slice(css.indexOf('.menuButton {'))
+    const coarse = /@media \(pointer: coarse\) \{([^}]*)\}/.exec(rule)?.[1] ?? ''
+    expect(coarse).toMatch(/min-block-size: var\(--cascivo-target-min-coarse, 2\.75rem\);/)
   })
 })

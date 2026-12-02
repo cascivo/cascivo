@@ -588,6 +588,11 @@
               "summary": "Direction: the one signature element, in a sentence",
               "value": { "name": "text" }
             },
+            {
+              "name": "--composition",
+              "summary": "Direction: the one composition move, in a sentence",
+              "value": { "name": "text" }
+            },
             { "name": "--force", "summary": "Replace an existing DESIGN.md" }
           ],
           "effects": ["read", "write"],
