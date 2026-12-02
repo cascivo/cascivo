@@ -46,7 +46,7 @@
   },
   "dependencies": {
     "@cascivo/tokens": "workspace:^",
-    "axe-core": "catalog:"
+    "axe-core": "^4.11.4"
   },
   "devDependencies": {
     "@cascivo/theme-kit": "workspace:*",

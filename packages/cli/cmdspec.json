@@ -488,7 +488,7 @@
         },
         {
           "name": "see",
-          "summary": "Print a text digest of a screenshot of a page",
+          "summary": "Save a small screenshot of a page and print a text digest of it",
           "arguments": [
             {
               "name": "url",
@@ -502,9 +502,14 @@
               "name": "--width",
               "summary": "Viewport width in CSS pixels",
               "value": { "name": "n", "type": "integer" }
+            },
+            {
+              "name": "--out",
+              "summary": "Where to write the PNG (default: a stable path in the temp directory)",
+              "value": { "name": "file" }
             }
           ],
-          "effects": ["network"],
+          "effects": ["network", "write"],
           "stability": "experimental",
           "examples": [{ "run": "npx cascivo design see http://localhost:5173 --width 390" }]
         },
@@ -545,6 +550,16 @@
               "required": true,
               "summary": "The seed colour, as hex",
               "value": { "name": "hex" }
+            },
+            {
+              "name": "--mode",
+              "summary": "Light or dark surfaces",
+              "value": { "name": "m", "enum": ["light", "dark"] }
+            },
+            {
+              "name": "--name",
+              "summary": "The data-theme value the tokens attach to",
+              "value": { "name": "name" }
             }
           ],
           "effects": [],
