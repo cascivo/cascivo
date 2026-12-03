@@ -3,6 +3,7 @@
  * `@cascivo/tokens/tokens.json` (the same manifest the docs and the MCP server use).
  */
 import { createRequire } from 'node:module'
+import spec from '../check/spec.json' with { type: 'json' }
 import { oklabDistance, parseOklch, type RGB } from './color.ts'
 
 /** A length token resolved to CSS pixels. */
@@ -135,7 +136,7 @@ export function loadTokens(): RawToken[] {
 }
 
 /** Values within this many CSS pixels of a step count as on the scale (sub-pixel layout). */
-export const LENGTH_TOLERANCE_PX = 0.5
+export const LENGTH_TOLERANCE_PX: number = spec.tolerance.lengthPx
 
 /** The step closest to `px`; ties go to the smaller step. `undefined` for an empty scale. */
 export function nearestLength(px: number, scale: readonly LengthToken[]): LengthToken | undefined {
@@ -155,7 +156,7 @@ export function onLengthScale(px: number, scale: readonly LengthToken[]): boolea
 }
 
 /** OKLab distance under which two colours are the same token (8-bit rounding is ~0.005). */
-export const COLOR_TOLERANCE = 0.02
+export const COLOR_TOLERANCE: number = spec.tolerance.color
 
 /** The palette colour closest to `rgb`, with its OKLab distance. */
 export function nearestColor(

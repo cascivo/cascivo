@@ -34,23 +34,24 @@ import {
   type Scales,
 } from '../shared/tokens.ts'
 import { CATEGORIES } from './score.ts'
+import spec from './spec.json' with { type: 'json' }
 import type { Finding, FindingValue, RawFinding } from './types.ts'
 
 /** Thresholds the hierarchy and scale rules hold a page to. */
-export const LIMITS = {
+export const LIMITS: {
   /** Minimum size for running text, CSS px. */
-  bodyTextPx: 16,
+  readonly bodyTextPx: number
   /** Text shorter than this is a label or caption, not running text. */
-  bodyTextChars: 40,
+  readonly bodyTextChars: number
   /** Longest comfortable line, in `ch`. */
-  lineCh: 80,
+  readonly lineCh: number
   /** Most distinct font sizes a page should need. */
-  fontSizes: 6,
+  readonly fontSizes: number
   /** Most distinct colours a page without tokens should need. */
-  colors: 12,
+  readonly colors: number
   /** Spacing at or below this is a hairline, not a rhythm step. */
-  hairlinePx: 2,
-} as const
+  readonly hairlinePx: number
+} = spec.limits
 
 const linear = (c: Rgb8): RGB => srgb8ToLinear(c[0], c[1], c[2])
 const hex = (c: Rgb8): string => rgbToHex(linear(c))

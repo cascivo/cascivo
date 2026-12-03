@@ -641,9 +641,14 @@ dependencies = [
  "blitz-shell",
  "blitz-traits",
  "cascivo-html",
+ "euclid",
  "keyboard-types",
  "png",
+ "serde",
+ "serde_json",
+ "stylo",
  "stylo_static_prefs",
+ "stylo_traits",
 ]
 
 [[package]]

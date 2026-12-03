@@ -95,6 +95,10 @@ checkbox or radio send one. Turn a behaviour off with `.behaviors(Behaviors { se
 - `App`, `Ctx`, `Event`, `InteractiveDocument`, `Behaviors`, `Dom`: see above.
 - `reactive::{Signal, Computed, Effect, computed, effect, batch, untracked}`.
 - `lint_cv(src, &Options)`: warnings for `.cv` that degrades on Blitz.
+- `audit_cv(src, &Options, &AuditOptions) -> Result<Report, Error>`, `InteractiveDocument::audit`,
+  `audit::audit_html`: `cascivo design check` without a browser (same rule ids, limits and
+  scoring, from `packages/design/src/check/spec.json`). axe-core cannot run: a native subset of its
+  WCAG rules runs as `a11y/<id>`, the rest is listed in `Report::skipped`. See the guide.
 
 ## Features
 

@@ -1,0 +1,96 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Audit parity fixture</title>
+    <style>
+      /* Every rule both audits share is broken here once, on purpose. No cascivo tokens. */
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        color: #111;
+        background: #fff;
+      }
+      .wide {
+        width: 600px; /* overflow at every phone width */
+        padding: 13px; /* off the 4px grid */
+        background: #f4f4f4;
+      }
+      .faint {
+        color: #aaa; /* 2.3:1 on white */
+      }
+      .small {
+        font-size: 12px; /* running text under 16px */
+      }
+      .tiny {
+        width: 18px;
+        height: 18px; /* under the 24px AA floor */
+        font-size: 11px;
+        border: 0;
+      }
+      .dot {
+        display: inline-block;
+        width: 30px;
+        height: 30px;
+        background: #3a6;
+      }
+      .s1 {
+        font-size: 13px;
+      }
+      .s2 {
+        font-size: 15px;
+      }
+      .s3 {
+        font-size: 17px;
+      }
+      .s4 {
+        font-size: 19px;
+      }
+      .s5 {
+        font-size: 21px;
+      }
+      h2 {
+        font-size: 28px;
+      }
+      h4 {
+        font-size: 20px;
+      }
+      input {
+        display: block;
+        width: 200px;
+        height: 48px;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>Welcome</h2>
+    <h4>Skipped a level</h4>
+    <div class="wide">
+      <img
+        src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="
+        width="20"
+        height="20"
+      />
+      <p class="faint">This paragraph is too faint to read against the white page behind it.</p>
+    </div>
+    <p class="small">
+      This paragraph is running text set at twelve pixels, and it also runs the full width of a
+      desktop viewport, which makes every line far longer than anyone reads comfortably. It keeps
+      going so that it wraps onto a second line at 1280 pixels wide, because a line that never wraps
+      cannot be measured for length in any meaningful way at all, can it.
+    </p>
+    <button class="tiny" type="button">x</button>
+    <button class="tiny" type="button"></button>
+    <a class="dot" href="#more"></a>
+    <input type="text" />
+    <span class="s1">a</span> <span class="s2">b</span> <span class="s3">c</span>
+    <span class="s4">d</span> <span class="s5">e</span>
+  </body>
+</html>

@@ -75,6 +75,10 @@ It measures mobile overflow and touch targets (320 to 414px), WCAG 2.2 AA (axe-c
 contrast, token adherence and heading and type hierarchy. The rule table is in the
 [package README](https://github.com/cascivo/cascivo/blob/main/packages/design/README.md). `--json` gives the full report, `--max N` caps the text.
 
+Without a browser, `cascivo-blitz` runs the same rules natively on a Blitz document
+([USING-CASCIVO-BLITZ.md](/docs/using-cascivo-blitz.md#audit-a-page-without-a-browser)). Rule ids, limits
+and weights for both live in `packages/design/src/check/spec.json`.
+
 ### A direction, written down
 
 A page can pass every rule and still look like every other page. So choose a look first and
