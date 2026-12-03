@@ -1,0 +1,171 @@
+{
+  "$comment": "The one source of the check's numbers and rule catalogue. Read by check/*.ts (JSON import) and by crates/cascivo-blitz/src/audit (include_str!). Change it here, never in code.",
+  "categories": ["mobile", "a11y", "contrast", "tokens", "hierarchy"],
+  "weights": { "mobile": 25, "a11y": 25, "contrast": 20, "tokens": 15, "hierarchy": 15 },
+  "penalty": { "error": 25, "warn": 8 },
+  "ruleCap": 60,
+  "limits": {
+    "bodyTextPx": 16,
+    "bodyTextChars": 40,
+    "lineCh": 80,
+    "fontSizes": 6,
+    "colors": 12,
+    "hairlinePx": 2
+  },
+  "mobile": {
+    "widths": [320, 360, 390, 414],
+    "height": 812,
+    "targetWidth": 390,
+    "minTargetPx": 44,
+    "minTargetAaPx": 24,
+    "interactiveSelector": "a[href],button,input:not([type=\"hidden\"]),select,textarea,summary,[role=\"button\"],[role=\"link\"],[role=\"checkbox\"],[role=\"radio\"],[role=\"switch\"],[role=\"tab\"],[role=\"menuitem\"]"
+  },
+  "desktop": { "width": 1280, "height": 800 },
+  "maxElements": 2000,
+  "tolerance": { "lengthPx": 0.5, "color": 0.02 },
+  "contrast": { "aaText": 4.5, "aaLargeText": 3 },
+  "rules": {
+    "overflow": "mobile",
+    "touch-target": "mobile",
+    "contrast": "contrast",
+    "token/spacing": "tokens",
+    "token/font-size": "tokens",
+    "token/radius": "tokens",
+    "token/color": "tokens",
+    "scale/spacing": "tokens",
+    "scale/colors": "tokens",
+    "hierarchy/h1": "hierarchy",
+    "hierarchy/heading-order": "hierarchy",
+    "hierarchy/body-text": "hierarchy",
+    "hierarchy/line-length": "hierarchy",
+    "hierarchy/font-sizes": "hierarchy"
+  },
+  "a11y": {
+    "$comment": "axeRules: every axe-core rule the TS check runs (axeTags), kept equal to axe.getRules(axeTags) by a test. native: the subset cascivo-blitz implements without axe, as a11y/<id>; covered: axe rules another check rule already measures.",
+    "axeTags": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
+    "covered": { "color-contrast": "contrast" },
+    "native": {
+      "button-name": {
+        "impact": "critical",
+        "help": "Buttons must have discernible text",
+        "fix": "give the button text, aria-label or aria-labelledby"
+      },
+      "document-title": {
+        "impact": "serious",
+        "help": "Documents must have <title> element to aid in navigation",
+        "fix": "add a non-empty <title> to <head>"
+      },
+      "html-has-lang": {
+        "impact": "serious",
+        "help": "<html> element must have a lang attribute",
+        "fix": "add lang to <html>, e.g. lang=\"en\""
+      },
+      "html-lang-valid": {
+        "impact": "serious",
+        "help": "<html> element must have a valid value for the lang attribute",
+        "fix": "use a BCP 47 language tag, e.g. lang=\"en\""
+      },
+      "image-alt": {
+        "impact": "critical",
+        "help": "Images must have alternative text",
+        "fix": "add alt (alt=\"\" when the image is decorative)"
+      },
+      "input-button-name": {
+        "impact": "critical",
+        "help": "Input buttons must have discernible text",
+        "fix": "give the input a value, aria-label or title"
+      },
+      "input-image-alt": {
+        "impact": "critical",
+        "help": "Image buttons must have alternative text",
+        "fix": "add alt naming what the image button does"
+      },
+      "label": {
+        "impact": "critical",
+        "help": "Form elements must have labels",
+        "fix": "associate a <label for=…>, or wrap the control in a <label>"
+      },
+      "link-name": {
+        "impact": "serious",
+        "help": "Links must have discernible text",
+        "fix": "give the link text, aria-label or an image with alt"
+      },
+      "select-name": {
+        "impact": "critical",
+        "help": "Select element must have an accessible name",
+        "fix": "associate a <label for=…>, or set aria-label"
+      }
+    },
+    "axeRules": [
+      "area-alt",
+      "aria-allowed-attr",
+      "aria-braille-equivalent",
+      "aria-command-name",
+      "aria-conditional-attr",
+      "aria-deprecated-role",
+      "aria-hidden-body",
+      "aria-hidden-focus",
+      "aria-input-field-name",
+      "aria-meter-name",
+      "aria-progressbar-name",
+      "aria-prohibited-attr",
+      "aria-required-attr",
+      "aria-required-children",
+      "aria-required-parent",
+      "aria-roledescription",
+      "aria-roles",
+      "aria-toggle-field-name",
+      "aria-tooltip-name",
+      "aria-valid-attr",
+      "aria-valid-attr-value",
+      "audio-caption",
+      "autocomplete-valid",
+      "avoid-inline-spacing",
+      "blink",
+      "button-name",
+      "bypass",
+      "color-contrast",
+      "css-orientation-lock",
+      "definition-list",
+      "dlitem",
+      "document-title",
+      "duplicate-id-aria",
+      "form-field-multiple-labels",
+      "frame-focusable-content",
+      "frame-title",
+      "frame-title-unique",
+      "html-has-lang",
+      "html-lang-valid",
+      "html-xml-lang-mismatch",
+      "image-alt",
+      "input-button-name",
+      "input-image-alt",
+      "label",
+      "label-content-name-mismatch",
+      "link-in-text-block",
+      "link-name",
+      "list",
+      "listitem",
+      "marquee",
+      "meta-refresh",
+      "meta-viewport",
+      "nested-interactive",
+      "no-autoplay-audio",
+      "object-alt",
+      "p-as-heading",
+      "role-img-alt",
+      "scrollable-region-focusable",
+      "select-name",
+      "server-side-image-map",
+      "summary-name",
+      "svg-img-alt",
+      "table-fake-caption",
+      "target-size",
+      "td-has-header",
+      "td-headers-attr",
+      "th-has-data-cells",
+      "valid-lang",
+      "video-caption"
+    ]
+  }
+}

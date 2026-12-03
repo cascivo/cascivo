@@ -1,0 +1,172 @@
+{
+  "target": "fixture.html",
+  "cascivo": false,
+  "score": {
+    "total": 31,
+    "categories": {
+      "mobile": 15,
+      "a11y": 0,
+      "contrast": 75,
+      "tokens": 40,
+      "hierarchy": 43
+    }
+  },
+  "findings": [
+    {
+      "rule": "touch-target",
+      "category": "mobile",
+      "level": "error",
+      "message": "18×18px touch target, needs 44×44",
+      "fix": "min-block-size + min-inline-size: var(--cascivo-target-min-coarse, 2.75rem) in @media (pointer: coarse)",
+      "selector": "button.tiny",
+      "count": 3,
+      "selectors": ["button.tiny", "a.dot"]
+    },
+    {
+      "rule": "overflow",
+      "category": "mobile",
+      "level": "error",
+      "message": "scrolls sideways at 320/360/390/414px (280px too wide at 320px)",
+      "fix": "let it shrink or wrap: min-inline-size: 0, max-inline-size: 100%, flex-wrap: wrap",
+      "selector": "div.wide",
+      "count": 1,
+      "selectors": ["div.wide"]
+    },
+    {
+      "rule": "axe/target-size",
+      "category": "a11y",
+      "level": "error",
+      "message": "All touch targets must be 24px large, or leave sufficient space",
+      "fix": "Target has insufficient size (18px by 18px, should be at least 24px by 24px)",
+      "selector": "button:nth-child(5)",
+      "count": 2,
+      "selectors": ["button:nth-child(5)", "button:nth-child(6)"]
+    },
+    {
+      "rule": "axe/button-name",
+      "category": "a11y",
+      "level": "error",
+      "message": "Buttons must have discernible text",
+      "fix": "Element does not have inner text that is visible to screen readers",
+      "selector": "button:nth-child(6)",
+      "count": 1,
+      "selectors": ["button:nth-child(6)"]
+    },
+    {
+      "rule": "axe/html-has-lang",
+      "category": "a11y",
+      "level": "error",
+      "message": "<html> element must have a lang attribute",
+      "fix": "The <html> element does not have a lang attribute",
+      "selector": "html",
+      "count": 1,
+      "selectors": ["html"]
+    },
+    {
+      "rule": "axe/image-alt",
+      "category": "a11y",
+      "level": "error",
+      "message": "Images must have alternative text",
+      "fix": "Element does not have an alt attribute",
+      "selector": "img",
+      "count": 1,
+      "selectors": ["img"]
+    },
+    {
+      "rule": "axe/label",
+      "category": "a11y",
+      "level": "error",
+      "message": "Form elements must have labels",
+      "fix": "Element does not have an implicit (wrapped) <label>",
+      "selector": "input",
+      "count": 1,
+      "selectors": ["input"]
+    },
+    {
+      "rule": "axe/link-name",
+      "category": "a11y",
+      "level": "error",
+      "message": "Links must have discernible text",
+      "fix": "Element is in tab order and does not have accessible text",
+      "selector": "a",
+      "count": 1,
+      "selectors": ["a"]
+    },
+    {
+      "rule": "contrast",
+      "category": "contrast",
+      "level": "error",
+      "message": "2.11:1, needs 4.5:1 (#aaaaaa on #f4f4f4)",
+      "fix": "color: #6f6f6f or stronger",
+      "selector": "div.wide > p.faint",
+      "count": 1,
+      "selectors": ["div.wide > p.faint"]
+    },
+    {
+      "rule": "hierarchy/h1",
+      "category": "hierarchy",
+      "level": "error",
+      "message": "no <h1>",
+      "fix": "give the page exactly one <h1> naming it",
+      "count": 1,
+      "selectors": []
+    },
+    {
+      "rule": "scale/spacing",
+      "category": "tokens",
+      "level": "warn",
+      "message": "1 off-scale value on 1 element, 100% of those measured",
+      "fix": "use 12px or 16px",
+      "count": 1,
+      "selectors": ["div.wide"],
+      "values": [
+        {
+          "value": "padding 13px",
+          "fix": "use 12px or 16px",
+          "count": 1
+        }
+      ],
+      "share": 1,
+      "selector": "div.wide"
+    },
+    {
+      "rule": "hierarchy/body-text",
+      "category": "hierarchy",
+      "level": "warn",
+      "message": "12px running text, needs 16px",
+      "fix": "font-size: var(--cascivo-text-base, 1rem)",
+      "selector": "p.small",
+      "count": 1,
+      "selectors": ["p.small"]
+    },
+    {
+      "rule": "hierarchy/font-sizes",
+      "category": "hierarchy",
+      "level": "warn",
+      "message": "10 font sizes (11, 12, 13, 15, 16, 17, 19, 20, 21, 28px)",
+      "fix": "keep to 6: use the --cascivo-text-* scale",
+      "count": 1,
+      "selectors": []
+    },
+    {
+      "rule": "hierarchy/heading-order",
+      "category": "hierarchy",
+      "level": "warn",
+      "message": "h4 follows h2",
+      "fix": "use <h3>: heading levels go down one step at a time",
+      "selector": "h4",
+      "count": 1,
+      "selectors": ["h4"]
+    },
+    {
+      "rule": "hierarchy/line-length",
+      "category": "hierarchy",
+      "level": "warn",
+      "message": "lines run 169ch, comfortable is 80ch",
+      "fix": "max-inline-size: 65ch",
+      "selector": "p.small",
+      "count": 1,
+      "selectors": ["p.small"]
+    }
+  ]
+}

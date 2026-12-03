@@ -1,7 +1,9 @@
+import spec from './spec.json' with { type: 'json' }
 import type { Category, Finding, Level, Score } from './types.ts'
 
 /**
- * The whole scoring model, in one table.
+ * The whole scoring model, in one table: `spec.json`, which cascivo-blitz's native audit
+ * reads too.
  *
  * `weight` is a category's share of the total. A category starts at 100 and loses
  * {@link PENALTY} points per occurrence, but one rule can never cost more than
@@ -11,19 +13,13 @@ import type { Category, Finding, Level, Score } from './types.ts'
  * loses `RULE_CAP * share`: a count saturates after a few hits, a share keeps telling a page
  * with one stray padding from one that ignores the scale.
  */
-export const WEIGHTS: Record<Category, number> = {
-  mobile: 25,
-  a11y: 25,
-  contrast: 20,
-  tokens: 15,
-  hierarchy: 15,
-}
+export const WEIGHTS: Record<Category, number> = spec.weights
 
 /** Points one occurrence costs its category. */
-export const PENALTY: Record<Level, number> = { error: 25, warn: 8 }
+export const PENALTY: Record<Level, number> = spec.penalty
 
 /** The most a single rule can take from its category. */
-export const RULE_CAP = 60
+export const RULE_CAP: number = spec.ruleCap
 
 /** Order categories are reported in. */
 export const CATEGORIES = Object.keys(WEIGHTS) as Category[]

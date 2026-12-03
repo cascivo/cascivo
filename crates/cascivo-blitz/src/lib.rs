@@ -30,11 +30,13 @@ pub use cascivo_html::{Diagnostic, Target};
 pub use keyboard_types::{Key, Modifiers, NamedKey};
 
 mod app;
+pub mod audit;
 pub mod behaviors;
 mod dom;
 pub mod reactive;
 
 pub use app::{App, Ctx, Event, InteractiveDocument};
+pub use audit::{AuditOptions, Report, audit_cv};
 pub use behaviors::Behaviors;
 pub use dom::Dom;
 pub use reactive::{Computed, Effect, Signal, batch, computed, effect, untracked};

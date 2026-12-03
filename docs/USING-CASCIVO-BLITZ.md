@@ -140,6 +140,39 @@ assert_eq!(doc.text("p").as_deref(), Some("1"));
 `click`, `pointer_click` (real pointer events through hit testing), `press`, `focus` and `input`
 all run the handlers and behaviours. `doc.resolve(0.0)` and `resolved_style_value` check styles.
 
+## Audit a page without a browser
+
+`cascivo design check` drives Chromium. The `audit` module runs the same rules on a Blitz document:
+Stylo computed styles and Taffy layout, no browser, no Node.
+
+```rust
+use cascivo_blitz::{AuditOptions, Options, audit_cv};
+
+let report = audit_cv(src, &Options::default(), &AuditOptions::default())?;
+println!("{}", report.to_json()); // the JSON `cascivo design check --json` writes, plus `skipped`
+let phone = audit_cv(src, &Options::default(), &AuditOptions::mobile())?; // 320/360/390/414
+```
+
+`InteractiveDocument::audit(&opts)` audits an app in its current state; `audit::audit_html` audits
+any HTML. `AuditOptions { widths, desktop_width, design }`: `widths` (default `[1280]`) must fit
+without sideways scroll. A phone width (at most 414) also measures targets at 390px with
+`@media (pointer: coarse)` matching, held to 44px; otherwise targets are held to 24px (WCAG 2.5.8).
+`design` is the text of a `DESIGN.md`: its front-matter tokens count as on-scale, as in the TS check.
+
+Rule ids, thresholds, weights and scoring are those of `@cascivo/design`. Both read
+`packages/design/src/check/spec.json`; change numbers there. `tests/audit.rs` holds the native
+audit to the TS report on `tests/audit/fixture.html` (`tests/audit/generate.ts` rewrites it).
+
+Gaps against the TS check:
+
+- axe-core needs a JavaScript DOM. A native subset runs as `a11y/<id>` with axe's ids and help
+  text: `button-name`, `link-name`, `image-alt`, `input-image-alt`, `input-button-name`, `label`,
+  `select-name`, `html-has-lang`, `html-lang-valid`, `document-title`. Every other axe WCAG rule is
+  listed in `Report::skipped` (ARIA validity, `target-size`, lists, tables, frames, media). Heading
+  order is `hierarchy/heading-order`, as in the TS check; axe's `heading-order` is not a WCAG rule.
+- Fonts are the system fonts Blitz finds, so `ch` line lengths can differ by a character or two.
+- `ex`/`ch`-sized boxes use default font metrics during the 390px touch pass.
+
 ## What does not work yet
 
 - Dialogs have no `::backdrop` in Blitz. A large `box-shadow` stands in for it, and the page behind
