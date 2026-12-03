@@ -1,7 +1,7 @@
 <!--
   Generated from docs/ — do not edit here; run `pnpm regen`.
   Canonical: https://cascivo.com/docs/contract.md
-  registry v1.12.0 · generated 2026-11-27
+  registry v1.12.1 · generated 2026-12-03
 -->
 
 # The markup contract (`@cascivo/css`)

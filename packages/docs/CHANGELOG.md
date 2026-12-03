@@ -1,5 +1,12 @@
 # @cascivo/docs
 
+## 0.2.22
+
+### Patch Changes
+
+- 6567f20: Recapture the bundled Pulse hero posters and screenshots: latency now reads as a warm heat ramp mixed from the theme's accent and destructive tokens (gradient bands, a glowing P99 tail, labelled breach windows and peak), and the KPI tiles fill their cards with full-bleed trends, low/peak readouts and objective rules.
+- 6567f20: Recapture the bundled Pulse hero posters and screenshots: the example now draws every colour from the active theme (an ink ramp for data, the accent only on the latency SLO breach), so it matches the landing page in every theme.
+
 ## 0.2.21
 
 ### Patch Changes

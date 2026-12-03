@@ -1,5 +1,39 @@
 # @cascivo/mcp
 
+## 0.11.0
+
+### Minor Changes
+
+- b6ee70b: `@cascivo/design`: `check()`, `see()` and `theme()` are implemented, and the package is no longer
+  a skeleton.
+
+  - `check(target)` audits a rendered page (URL or `.html` file): mobile overflow and touch targets
+    at 320 to 414px, WCAG 2.2 AA (axe-core), text contrast, token adherence and hierarchy. It returns
+    a 0-100 score per category and findings that each name a fix. Pages without cascivo are scored
+    on a 4px grid and a colour count instead of tokens.
+  - `see(url)` saves a screenshot of at most 1280px and returns a text digest of at most 40 lines.
+  - `theme({ seed, mode, name })` derives a full theme stylesheet from one colour, with every
+    text and surface pair adjusted to pass WCAG AA.
+
+  `@cascivo/mcp` adds `design_plan` and `design_check`, which run `cascivo design plan` and
+  `cascivo design check` in the project.
+
+  New skill `skills/cascivo-design` and guide `docs/USING-CASCIVO-DESIGN.md`.
+
+- 80d85d5: `cascivo design check` and `see` take `--storage-state <file>`, a Playwright storage state (cookies
+  and localStorage) loaded into every browser context, so a page behind a login can be audited. The
+  file is validated at the boundary and a bad one errors without printing cookie values. `check()`
+  and `see()` take `storageState`, and the `design_check` MCP tool takes `storageState`.
+
+  `npx cascivo design skill [--dir <skills-dir>] [--force]` writes the `cascivo-design` agent skill
+  to `.claude/skills/` from a copy shipped in the `cascivo` package: offline and version-matched.
+
+### Patch Changes
+
+- Updated dependencies [6567f20]
+- Updated dependencies [6567f20]
+  - @cascivo/docs@0.2.22
+
 ## 0.10.3
 
 ### Patch Changes
