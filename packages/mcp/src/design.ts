@@ -17,6 +17,8 @@ export interface DesignPlanInput {
 export interface DesignCheckInput {
   target: string
   max?: number
+  /** Playwright storageState JSON, relative to `cwd`, for a page behind a login. */
+  storageState?: string
   cwd?: string
 }
 
@@ -69,11 +71,13 @@ export function designPlan(
  * line decides which: a report means the audit ran, whatever its verdict.
  */
 export function designCheck(
-  { target, max, cwd }: DesignCheckInput,
+  { target, max, storageState, cwd }: DesignCheckInput,
   spawn: Spawn = spawnSync as unknown as Spawn,
 ): DesignCheckResult {
   const args = ['-y', 'cascivo', 'design', 'check', positional(target, 'target')]
   if (max !== undefined) args.push('--max', String(max))
+  if (storageState !== undefined)
+    args.push('--storage-state', positional(storageState, 'storageState'))
   const result = spawn('npx', args, { encoding: 'utf8', ...(cwd ? { cwd } : {}) })
   const report = (result.stdout ?? '').trim()
   if (!/^score \d+\/100/.test(report)) {

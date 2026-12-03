@@ -107,6 +107,14 @@ cascivo design init --accent "#b4532a" --font-display "Georgia, serif" \
   --signature "a ruled double line under the title"
 ```
 
+### Pages behind a login
+
+`--storage-state auth.json` (library: `{ storageState: 'auth.json' }`, also on `see`) loads a
+Playwright storage state into every browser context. Create it once with
+`npx playwright codegen --save-storage=auth.json <url>`. Gitignore it: it holds live session
+cookies. Screenshots and findings of a logged-in page go to the model, so prefer a mock or demo
+mode for the improvement loop and use the live app for a final check.
+
 ## `see`: look at the page cheaply
 
 ```sh

@@ -484,6 +484,11 @@
               "name": "--design",
               "summary": "The project's DESIGN.md; tokens in its front matter count as on-scale (default ./DESIGN.md when present)",
               "value": { "name": "path" }
+            },
+            {
+              "name": "--storage-state",
+              "summary": "Playwright storageState JSON (cookies + localStorage) loaded into the browser, to audit a page behind a login",
+              "value": { "name": "file", "format": "file" }
             }
           ],
           "effects": ["read", "network"],
@@ -512,6 +517,11 @@
               "name": "--out",
               "summary": "Where to write the PNG (default: a stable path in the temp directory)",
               "value": { "name": "file" }
+            },
+            {
+              "name": "--storage-state",
+              "summary": "Playwright storageState JSON (cookies + localStorage) loaded into the browser, to audit a page behind a login",
+              "value": { "name": "file", "format": "file" }
             }
           ],
           "effects": ["network", "write"],
@@ -603,6 +613,21 @@
               "run": "npx cascivo design init --accent \"#b4532a\" --font-display \"Georgia, serif\" --signature \"a ruled double line under the title\""
             }
           ]
+        },
+        {
+          "name": "skill",
+          "summary": "Write the cascivo-design agent skill into the project (offline, matches this version)",
+          "options": [
+            {
+              "name": "--dir",
+              "summary": "The skills directory to write into (default .claude/skills)",
+              "value": { "name": "path", "format": "file" }
+            },
+            { "name": "--force", "summary": "Replace an existing cascivo-design skill folder" }
+          ],
+          "effects": ["write"],
+          "stability": "experimental",
+          "examples": [{ "run": "npx cascivo design skill" }]
         },
         {
           "name": "theme",

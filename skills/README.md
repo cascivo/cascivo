@@ -31,6 +31,9 @@ npx skills add cascivo/cascivo --skill cascivo-add  # one skill
 npx skills add cascivo/cascivo --skill '*' -y       # all of them, no prompts
 ```
 
+`cascivo-design` also installs offline, version-matched to your `cascivo` package, with
+`npx cascivo design skill` (writes `.claude/skills/cascivo-design/`; `--dir`, `--force`).
+
 Or point your agent at this directory by hand, e.g. for Claude Code:
 
 ```json

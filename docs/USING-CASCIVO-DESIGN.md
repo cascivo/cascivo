@@ -27,6 +27,25 @@ npx playwright install chromium
 `plan`, `init` and `theme` need no browser. `check` and `see` drive Chromium through Playwright;
 set `CASCIVO_CHROMIUM=/path/to/chrome` to use a browser that is already installed.
 
+### Install the agent skill
+
+The `cascivo-design` skill ships inside the `cascivo` package, so it matches your installed
+version and needs no GitHub access:
+
+```sh
+npx cascivo design skill            # writes .claude/skills/cascivo-design/
+npx cascivo design skill --dir .agents/skills   # another agent's skills directory
+npx cascivo design skill --force    # replace an existing copy (after upgrading cascivo)
+```
+
+It refuses to overwrite an existing folder without `--force`, and writes only inside
+`<dir>/cascivo-design`. To take the latest skill from GitHub instead, with the open
+[Agent Skills](https://agentskills.io) CLI (it detects Claude Code, Cursor, Codex and others):
+
+```sh
+npx skills add cascivo/cascivo --skill cascivo-design
+```
+
 ## The loop
 
 ```sh
@@ -81,9 +100,29 @@ rules give way to `scale/spacing` (a 4px grid) and `scale/colors` (at most 12 co
 rules and the score are the same, so a score compares across both kinds of page. Declared
 lengths pass the grid and declared colours do not count toward the 12.
 
+## Pages behind a login
+
+`check` and `see` accept `--storage-state <file>`, a [Playwright storage state](https://playwright.dev/docs/auth)
+JSON (cookies and localStorage) that is loaded into every browser context:
+
+```sh
+npx playwright codegen --save-storage=auth.json http://localhost:5173/login   # log in once, close the window
+npx cascivo design check http://localhost:5173/account --storage-state auth.json
+```
+
+The library takes the same path: `check(url, { storageState: 'auth.json' })`, `see(url, { storageState })`;
+the `design_check` MCP tool takes `storageState`. A missing or malformed file is an error that names
+the problem and never prints a cookie value.
+
+- **Gitignore `auth.json`.** It holds live session cookies; treat it like a password.
+- **The model sees the page.** `see` screenshots and `check` findings (selectors, text) of a
+  logged-in page go to the model. Real customer data in them leaves your machine.
+- Prefer a mock or demo mode (seeded data, no real accounts) for the improvement loop, and use a
+  storage state only for a final check on the live app.
+
 ## For agents
 
-- Skill: [`skills/cascivo-design`](../skills/cascivo-design/SKILL.md) chooses and records
+- Skill: [`skills/cascivo-design`](../skills/cascivo-design/SKILL.md) (install: `npx cascivo design skill`) chooses and records
   a direction, then runs the loop above with a 3-round cap and one rubric critique at the end.
 - MCP (`@cascivo/mcp`): `design_plan` and `design_check` run the same two commands.
 - Library: `import { plan, check, see, init, theme, catalogue } from '@cascivo/design'`.

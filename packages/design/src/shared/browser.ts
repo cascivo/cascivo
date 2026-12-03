@@ -8,6 +8,7 @@
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import type { StorageState } from './storage-state.ts'
 
 /** The part of a Playwright `Page` this package drives. */
 export interface PageLike {
@@ -106,7 +107,7 @@ export async function settle(page: PageLike): Promise<void> {
 }
 
 /** Launch Chromium. The caller must `close()` the session. */
-export async function openSession(): Promise<Session> {
+export async function openSession(storageState?: StorageState): Promise<Session> {
   const chromium = await loadChromium()
   // CASCIVO_CHROMIUM: a sandbox image often ships a Chromium other than the build
   // Playwright pins (same override the repo's browser canaries honour).
@@ -127,6 +128,7 @@ export async function openSession(): Promise<Session> {
       isMobile: options.touch === true,
       // The audit injects axe-core and a style tag; a page's CSP must not veto the audit.
       bypassCSP: true,
+      ...(storageState ? { storageState } : {}),
     })
     contexts.push(ctx)
     return ctx

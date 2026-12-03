@@ -170,6 +170,26 @@ describe('cascivo design', () => {
     await expect(design(['init', '--accent', 'teal'])).rejects.toThrow(/hex or functional/)
   })
 
+  it('check and see: --storage-state reaches the library option', async () => {
+    const check = vi.fn(
+      async () => ({ target: 'p', cascivo: false, score: {}, findings: [] }) as never,
+    )
+    const see = vi.fn(
+      async () => ({ path: 'a.png', image: { width: 1, height: 1 }, digest: 'd' }) as never,
+    )
+    const formatCheck = () => 'report'
+    // No ./DESIGN.md here, so only the flag under test reaches the options.
+    vi.spyOn(process, 'cwd').mockReturnValue(tmpdir())
+    await design(
+      ['check', 'page.html', '--storage-state', 'auth.json'],
+      fake({ check, formatCheck }),
+    )
+    expect(check).toHaveBeenLastCalledWith('page.html', { storageState: 'auth.json' })
+    await design(['see', 'page.html', '--storage-state=auth.json'], fake({ see }))
+    expect(see).toHaveBeenLastCalledWith('page.html', { storageState: 'auth.json' })
+    await expect(design(['see', 'x', '--storage-state'], fake({ see }))).rejects.toThrow(/Usage/)
+  })
+
   it('check: --design names the DESIGN.md; ./DESIGN.md is the default only when present', async () => {
     const check = vi.fn<Design['check']>(async (target) => ({
       target,
