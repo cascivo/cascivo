@@ -15,9 +15,11 @@ categories = ["gui", "rendering"]
 exclude = ["tests/"]
 
 [features]
-default = ["window"]
+default = ["window", "screenshot"]
 # Winit shell + Vello GPU renderer. Without it the crate is headless: build and style a document.
 window = ["dep:blitz-shell", "dep:anyrender_vello"]
+# Headless PNG screenshots: blitz-paint on the vello_cpu backend. No window, no GPU.
+screenshot = ["dep:blitz-paint", "dep:anyrender", "dep:anyrender_vello_cpu", "dep:png"]
 
 [dependencies]
 cascivo-html = { path = "../cascivo-html", version = "0.4.0" }
@@ -32,6 +34,10 @@ keyboard-types = { version = "0.8", default-features = false }
 style_config = { version = "0.22", package = "stylo_static_prefs" }
 blitz-shell = { version = "=0.3.0-beta.4", default-features = false, optional = true }
 anyrender_vello = { version = "0.15", optional = true }
+blitz-paint = { version = "=0.3.0-beta.4", default-features = false, features = ["svg"], optional = true }
+anyrender = { version = "0.14", optional = true }
+anyrender_vello_cpu = { version = "0.18", optional = true }
+png = { version = "0.18", optional = true }
 
 [[example]]
 name = "hello"
@@ -40,3 +46,10 @@ required-features = ["window"]
 [[example]]
 name = "interactive"
 required-features = ["window"]
+
+[[example]]
+name = "screenshot"
+required-features = ["screenshot"]
+
+[dev-dependencies]
+png = "0.18"
