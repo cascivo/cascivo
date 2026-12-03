@@ -306,14 +306,21 @@ export function createServer(options: ServerOptions = {}): McpServer {
       inputSchema: {
         target: z.string().describe('Page URL, or path to an .html file'),
         max: z.number().int().positive().optional().describe('Findings to list (default 20)'),
+        storageState: z
+          .string()
+          .optional()
+          .describe(
+            'Playwright storageState JSON (cookies + localStorage), for a page behind a login',
+          ),
         cwd: z.string().optional().describe('Project directory'),
       },
     },
-    ({ target, max, cwd }) => {
+    ({ target, max, storageState, cwd }) => {
       try {
         const { passed, report } = designCheck({
           target,
           ...(max !== undefined ? { max } : {}),
+          ...(storageState !== undefined ? { storageState } : {}),
           ...(cwd !== undefined ? { cwd } : {}),
         })
         return text(`${passed ? 'PASS' : 'FAIL: fix each error, then check again'}\n\n${report}`)

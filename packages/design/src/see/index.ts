@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { openSession, resolveTarget } from '../shared/browser.ts'
 import { inPage } from '../shared/inpage.ts'
+import { readStorageState } from '../shared/storage-state.ts'
 import { loadTokens, scaleNames, staticScales } from '../shared/tokens.ts'
 import { LONG_EDGE, MAX_SCREENS, VIEWPORT_HEIGHT, defaultPath, fit } from './capture.ts'
 import { digest } from './digest.ts'
@@ -12,6 +13,8 @@ export interface SeeOptions {
   width?: number
   /** Where to write the PNG (default: a stable path in the OS temp directory). */
   out?: string
+  /** Playwright `storageState` JSON (cookies + localStorage) for a page behind a login. */
+  storageState?: string
 }
 
 /** A screenshot of a page, plus the text an agent needs beside it. */
@@ -40,7 +43,9 @@ export async function see(url: string, options: SeeOptions = {}): Promise<SeeRes
   const href = resolveTarget(url)
   const width = options.width ?? LONG_EDGE
   const path = resolve(options.out ?? defaultPath(href, width))
-  const session = await openSession()
+  const state =
+    options.storageState === undefined ? undefined : readStorageState(options.storageState)
+  const session = await openSession(state)
   try {
     const page = await session.open(href, { width, height: VIEWPORT_HEIGHT })
     const measured = await page.evaluate(inPage, {

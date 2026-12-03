@@ -254,11 +254,12 @@ Options:
   --level <name>     Minimum finding level to report (error | warn; default error)
   --contract <path>  Use this audit-contract.json instead of the bundled one
   --verbose          Report which contract source was used`,
-  design: `Usage: cascivo design check <url|path> [--json] [--max N] [--design <path>]
-       cascivo design see <url|path> [--width N] [--out file.png]
+  design: `Usage: cascivo design check <url|path> [--json] [--max N] [--design <path>] [--storage-state <file>]
+       cascivo design see <url|path> [--width N] [--out file.png] [--storage-state <file>]
        cascivo design plan "<brief>" [--format cv|view] [--json]
        cascivo design init [--theme <name>] [--force] [direction flags]
        cascivo design theme --seed <hex> [--mode light|dark] [--name <name>]
+       cascivo design skill [--dir <skills-dir>] [--force]
 
 Deterministic UI planning and auditing for AI agents, from @cascivo/design (install it
 in the project first). The same input gives the same output; no model is involved.
@@ -268,13 +269,18 @@ in the project first). The same input gives the same output; no model is involve
   plan    Turn a brief into a page plan: archetype, slots, components, unmatched words.
   init    Write a DESIGN.md (tokens of one theme, then rules). Keeps an existing file.
   theme   Derive a theme from one seed colour and print its CSS.
+  skill   Write the cascivo-design agent skill to .claude/skills/ (offline, version-matched).
 
 Options:
   --json         Machine-readable output (check, plan)
   --max <n>      check: report at most this many findings
   --width <n>    see: viewport width in CSS pixels
   --format <f>   plan: cv (.cv text) | view (ViewConfig JSON)
+  --dir <path>   skill: the skills directory to write into (default .claude/skills)
   --seed <hex>   theme: the seed colour, e.g. "#0079bf"
+  --storage-state <f>  check, see: a Playwright storageState JSON (cookies + localStorage) loaded
+                 into the browser, to audit a page behind a login. Keep it out of git
+                 (docs/USING-CASCIVO-DESIGN.md shows how to create it).
   --design <p>   check: the project's DESIGN.md; its front-matter tokens count as on-scale
                  (default ./DESIGN.md when present). Custom properties on :root always count.
 

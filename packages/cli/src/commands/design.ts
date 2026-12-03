@@ -7,6 +7,7 @@
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { flagValue, positionalArgs } from '../utils/args.js'
+import { designSkill } from './design-skill.js'
 
 type Design = typeof import('@cascivo/design')
 
@@ -77,32 +78,36 @@ export async function design(
 
   switch (sub) {
     case 'check': {
-      const usage = 'check <url|path> [--json] [--max N] [--design <path>]'
-      const target = required(positionalArgs(rest, ['max', 'design'])[0], usage)
+      const usage = 'check <url|path> [--json] [--max N] [--design <path>] [--storage-state <file>]'
+      const target = required(positionalArgs(rest, ['max', 'design', 'storage-state'])[0], usage)
       const max = positiveInt(rest, 'max')
       // The project's own tokens count as on-scale: a named file must exist, the default
       // one is used only when it is there.
       const named = valued(rest, 'design', usage)
       const fallback = resolve(process.cwd(), 'DESIGN.md')
       const designMd = named ?? (existsSync(fallback) ? fallback : undefined)
+      const storageState = valued(rest, 'storage-state', usage)
       const { check, formatCheck } = await load()
-      const result = await check(target, designMd === undefined ? {} : { design: designMd })
+      const result = await check(target, {
+        ...(designMd === undefined ? {} : { design: designMd }),
+        ...(storageState === undefined ? {} : { storageState }),
+      })
       // --json is the full report; --max only trims the text an agent reads.
       console.log(json ? JSON.stringify(result, null, 2) : formatCheck(result, max))
       if (result.findings.some((f) => f.level === 'error')) process.exitCode = 1
       break
     }
     case 'see': {
-      const url = required(
-        positionalArgs(rest, ['width', 'out'])[0],
-        'see <url|path> [--width N] [--out file.png]',
-      )
+      const usage = 'see <url|path> [--width N] [--out file.png] [--storage-state <file>]'
+      const url = required(positionalArgs(rest, ['width', 'out', 'storage-state'])[0], usage)
       const width = positiveInt(rest, 'width')
       const out = flagValue(rest, 'out')
+      const storageState = valued(rest, 'storage-state', usage)
       const { see } = await load()
       const result = await see(url, {
         ...(width === undefined ? {} : { width }),
         ...(out === undefined ? {} : { out }),
+        ...(storageState === undefined ? {} : { storageState }),
       })
       console.log(
         `screenshot ${result.path} (${result.image.width}×${result.image.height})\n${result.digest}`,
@@ -176,9 +181,13 @@ export async function design(
       console.log(result.css)
       break
     }
+    case 'skill':
+      // Offline and package-local: it must work before @cascivo/design is installed.
+      await designSkill(rest)
+      break
     default:
       throw new Error(
-        `Unknown design subcommand: ${sub ?? '(none)'}. Use one of: check, see, plan, init, theme.`,
+        `Unknown design subcommand: ${sub ?? '(none)'}. Use one of: check, see, plan, init, theme, skill.`,
       )
   }
 }

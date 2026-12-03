@@ -60,6 +60,15 @@ describe('designCheck', () => {
     expect(result.passed).toBe(true)
   })
 
+  it('passes --storage-state, and refuses one that reads as a flag', () => {
+    const { spawn, calls } = spawned(0, SCORE)
+    designCheck({ target: 'http://x', storageState: 'auth.json' }, spawn)
+    expect(calls[0]?.args.slice(-2)).toEqual(['--storage-state', 'auth.json'])
+    expect(() => designCheck({ target: 'http://x', storageState: '--max' }, spawn)).toThrow(
+      /storageState/,
+    )
+  })
+
   it('reports a page with errors as a result, not a failure', () => {
     const report = `${SCORE}\nerror contrast p — too low → color: #6f6f6f`
     const { spawn } = spawned(1, report)

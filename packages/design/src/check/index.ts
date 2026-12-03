@@ -9,6 +9,7 @@ import {
   measureOverflow,
   measureTapTargets,
 } from '../shared/mobile.ts'
+import { readStorageState } from '../shared/storage-state.ts'
 import { loadTokens, scaleNames } from '../shared/tokens.ts'
 import { parseDesignMd, type Declared } from './declared.ts'
 import { evaluate } from './evaluate.ts'
@@ -29,6 +30,12 @@ export interface CheckOptions {
    * Custom properties the page defines on `:root` count either way.
    */
   design?: string
+  /**
+   * Path to a Playwright `storageState` JSON (cookies + localStorage), loaded into every
+   * browser context so a page behind a login can be audited. Create it once with
+   * `npx playwright codegen --save-storage=auth.json <url>`. Keep it out of git.
+   */
+  storageState?: string
 }
 
 /** What {@link check} found on one page. */
@@ -110,7 +117,9 @@ export async function check(target: string, options: CheckOptions = {}): Promise
   const url = resolveTarget(target)
   // Read first: a wrong path must fail before a browser is started.
   const declared = readDeclared(options.design)
-  const session = await openSession()
+  const state =
+    options.storageState === undefined ? undefined : readStorageState(options.storageState)
+  const session = await openSession(state)
   try {
     const phone = await session.open(url, {
       width: MOBILE_WIDTHS[0],
