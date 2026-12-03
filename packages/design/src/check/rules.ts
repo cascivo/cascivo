@@ -408,7 +408,11 @@ export function hierarchyRule(
     if (el.text === 0) continue
     sizes.add(Math.round(el.fontSize * 2) / 2)
     if (!BLOCK_TEXT.has(el.tag)) continue
-    if (el.text >= LIMITS.bodyTextChars && el.fontSize < LIMITS.bodyTextPx - 0.01) {
+    if (
+      !el.uppercase &&
+      el.text >= LIMITS.bodyTextChars &&
+      el.fontSize < LIMITS.bodyTextPx - 0.01
+    ) {
       out.push({
         rule: 'hierarchy/body-text',
         category: 'hierarchy',

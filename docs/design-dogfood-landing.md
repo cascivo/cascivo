@@ -32,6 +32,17 @@ colour `#7b4400`. One size was moved onto the scale (`.pg-step-num` 15px to 1rem
 | After palette, fonts, spacing, sizes (2 rounds) | 59 | 40 | 100 | 100 | 0 | 24 | 1 |
 | After check fix (share scoring, `auto` margins, fluid sizes) | 64 | 52 | 50 | 100 | 100 | 24 | 1 |
 | After a11y fix (GitHub link name; rebuilt on HEAD) | 73 | 40 | 100 | 100 | 96 | 24 | 0 |
+| After mobile + hierarchy fix (2 rounds; 1 warning left) | 98 | 100 | 100 | 100 | 96 | 92 | 0 |
+
+What the mobile + hierarchy fix changed, one sentence per cause (the first run of this fix, before any change, read 64 total, mobile 52, hierarchy 24):
+
+- **Copy button 28px:** the `CodeSnippet` copy button had a fixed 1.75rem box, so it now has a 44px minimum on a coarse pointer (component fix, with a test).
+- **Footer links 27 to 34px wide:** short labels ("Docs", "FAQ", "MCP") were narrower than a finger, so the footer links get a 44px minimum width on a coarse pointer.
+- **Starter "source" links 14px tall:** they were plain inline links in a flex row, so they join the coarse-pointer target list.
+- **Notes at 13.5px and the builder facts at 14px:** both are running sentences, so they are now 1rem (`.pg-note`, `.pg-builder-facts`).
+- **Chart caption at 11px:** an uppercase mono label of 41 characters, not running text; `check` now skips `text-transform: uppercase` elements in `hierarchy/body-text` (regression test in `packages/design`).
+- **Lines of 116 and 138ch:** the notes had no measure, so `.pg-note` is capped at 65ch, and a note that fills a padded band is capped at 65ch plus the band's padding so the band keeps its width.
+- **Left, on purpose:** 21 font sizes. They are the direction (a 92 to 96px fluid display, a 10.5 to 14.5px mono caption scale); merging them would change the page's look.
 
 The `axe/link-in-text-block` error and the a11y 50 did not reproduce on a clean rebuild of this branch (three runs, a11y 100, 0 errors, 6 warnings); no link in running text lacks an underline. The one real axe finding left was `link-name`: the header GitHub link hid its label with `display: none` below 64rem and had no accessible name, so it now has `aria-label="GitHub"`.
 

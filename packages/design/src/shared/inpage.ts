@@ -91,6 +91,8 @@ export interface ElementSample {
   lineCh: number
   /** How many lines the text block wraps to. */
   lines: number
+  /** `text-transform: uppercase`: a label or caption, not running text. */
+  uppercase: boolean
 }
 
 export interface HeadingSample {
@@ -581,6 +583,7 @@ export function inPage(input: InPageInput): InPageResult {
         radius: Math.round(radius * 100) / 100,
         lineCh,
         lines,
+        uppercase: cs.textTransform === 'uppercase',
       })
     }
   }

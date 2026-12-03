@@ -68,6 +68,7 @@ describe('see', () => {
             radius: 0,
             lineCh: 0,
             lines: 0,
+            uppercase: false,
           },
         ],
       }),

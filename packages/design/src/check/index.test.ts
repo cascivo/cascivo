@@ -34,6 +34,7 @@ const el = (over: Partial<ElementSample> = {}): ElementSample => ({
   radius: 0,
   lineCh: 0,
   lines: 0,
+  uppercase: false,
   ...over,
 })
 
@@ -290,6 +291,7 @@ describe('rules', () => {
       [
         el({ text: 200, fontSize: 13, lineCh: 120, lines: 3 }),
         el({ text: 10, fontSize: 12 }), // a caption: short text may be small
+        el({ text: 45, fontSize: 12, uppercase: true }), // an uppercase label is not running text
         el({ text: 200, fontSize: 16, lineCh: 120, lines: 1 }), // one line: nothing wraps
         ...[18, 20, 24, 30, 36].map((fontSize) => el({ tag: 'span', text: 3, fontSize })),
       ],
