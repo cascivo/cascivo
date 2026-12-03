@@ -73,10 +73,14 @@ finding is an `error`.
 | `touch-target`                                       | mobile    | Interactive elements are 44×44px on a touch device (error under 24) |
 | `axe/<id>`                                           | a11y      | axe-core, WCAG 2.2 AA                                               |
 | `contrast`                                           | contrast  | Computed text colour against its background, 4.5:1 (3:1 large)      |
-| `token/spacing`, `/font-size`, `/radius`, `/color`   | tokens    | Computed values sit on the page's cascivo scales                    |
+| `token/spacing`, `/font-size`, `/radius`, `/color`   | tokens    | Computed values sit on the page's cascivo scales; `auto` margins and fluid `clamp()` sizes are skipped |
 | `scale/spacing`, `scale/colors`                      | tokens    | A page without cascivo: 4px grid, at most 12 colours                |
 | `hierarchy/h1`, `/heading-order`                     | hierarchy | One `<h1>`, levels descend one step at a time                       |
 | `hierarchy/body-text`, `/line-length`, `/font-sizes` | hierarchy | Running text ≥16px, lines ≤80ch, at most 6 font sizes               |
+
+A token rule is scored by the share of the values it measured that are off-scale. Each rule is one
+finding listing every distinct off-scale value with its count (text shows the first eight; `--json`
+has them all).
 
 The run is deterministic: fixed viewports, reduced motion, animations off. Each category scores 0-100 and
 the total is their weighted mean (weights in `src/check/score.ts`).

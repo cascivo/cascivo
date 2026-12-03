@@ -34,7 +34,7 @@ import {
   type Scales,
 } from '../shared/tokens.ts'
 import { CATEGORIES } from './score.ts'
-import type { Finding, RawFinding } from './types.ts'
+import type { Finding, FindingValue, RawFinding } from './types.ts'
 
 /** Thresholds the hierarchy and scale rules hold a page to. */
 export const LIMITS = {
@@ -235,6 +235,9 @@ export function tokenRule(
   declared: Scales = NO_SCALES,
 ): RawFinding[] {
   const out: RawFinding[] = []
+  // Per rule: how many values were measured, so the score is a share, not a count.
+  const measured = new Map<string, number>()
+  const seen = (rule: string): void => void measured.set(rule, (measured.get(rule) ?? 0) + 1)
   const palette = semanticFirst(scales.color)
   const colors = new Set<string>()
   const ownColor = (c: Rgb8): boolean => {
@@ -244,7 +247,9 @@ export function tokenRule(
 
   for (const el of elements) {
     for (const s of el.spacing) {
-      if (s.px <= LIMITS.hairlinePx || onLengthScale(s.px, declared.space)) continue
+      if (s.px <= LIMITS.hairlinePx) continue
+      seen(cascivo ? 'token/spacing' : 'scale/spacing')
+      if (onLengthScale(s.px, declared.space)) continue
       if (cascivo) {
         if (onLengthScale(s.px, scales.space)) continue
         const near = nearestLength(s.px, scales.space)
@@ -253,6 +258,7 @@ export function tokenRule(
           category: 'tokens',
           level: 'warn',
           message: `${s.kind} ${fmt(s.px)}px is off the spacing scale`,
+          value: `${s.kind} ${fmt(s.px)}px`,
           fix: near ? `var(${near.name}) (${fmt(near.px)}px)` : 'use a --cascivo-space-* step',
           selector: el.selector,
         })
@@ -263,16 +269,20 @@ export function tokenRule(
           category: 'tokens',
           level: 'warn',
           message: `${s.kind} ${fmt(s.px)}px is off the 4px grid`,
+          value: `${s.kind} ${fmt(s.px)}px`,
           fix: `use ${down}px or ${down + 4}px`,
           selector: el.selector,
         })
       }
     }
 
+    // A fluid size is one token by design; it resolves to a different px at every width.
+    if (cascivo && el.text > 0 && scales.text.length > 0 && !el.fluidFont) seen('token/font-size')
     if (
       cascivo &&
       el.text > 0 &&
       scales.text.length > 0 &&
+      !el.fluidFont &&
       !onLengthScale(el.fontSize, scales.text) &&
       !onLengthScale(el.fontSize, declared.text)
     ) {
@@ -282,11 +292,13 @@ export function tokenRule(
         category: 'tokens',
         level: 'warn',
         message: `font-size ${fmt(el.fontSize)}px is off the type scale`,
+        value: `font-size ${fmt(el.fontSize)}px`,
         fix: near ? `var(${near.name}) (${fmt(near.px)}px)` : 'use a --cascivo-text-* step',
         selector: el.selector,
       })
     }
 
+    if (cascivo && el.radius > 0 && scales.radius.length > 0) seen('token/radius')
     if (
       cascivo &&
       el.radius > 0 &&
@@ -300,6 +312,7 @@ export function tokenRule(
         category: 'tokens',
         level: 'warn',
         message: `border-radius ${fmt(el.radius)}px is off the radius scale`,
+        value: `border-radius ${fmt(el.radius)}px`,
         fix: near ? `var(${near.name}) (${fmt(near.px)}px)` : 'use a --cascivo-radius-* token',
         selector: el.selector,
       })
@@ -309,6 +322,7 @@ export function tokenRule(
     if (el.color && el.solidColor) painted.push(el.color)
     if (el.ownBg) painted.push(el.ownBg)
     for (const c of painted) {
+      if (cascivo && palette.length > 0) seen('token/color')
       if (ownColor(c)) continue
       colors.add(hex(c))
       if (!cascivo || palette.length === 0) continue
@@ -319,6 +333,7 @@ export function tokenRule(
         category: 'tokens',
         level: 'warn',
         message: `${hex(c)} is not a theme colour`,
+        value: hex(c),
         fix: `var(${near.token.name})`,
         selector: el.selector,
       })
@@ -332,9 +347,15 @@ export function tokenRule(
       level: 'warn',
       message: `${colors.size} distinct colours`,
       fix: `keep to ${LIMITS.colors}: one neutral ramp, one accent, status colours`,
+      share: (colors.size - LIMITS.colors) / colors.size,
     })
   }
-  return out
+  const off = new Map<string, number>()
+  for (const f of out) if (f.value !== undefined) off.set(f.rule, (off.get(f.rule) ?? 0) + 1)
+  return out.map((f) => {
+    const total = measured.get(f.rule)
+    return f.value !== undefined && total ? { ...f, share: (off.get(f.rule) ?? 0) / total } : f
+  })
 }
 
 // ── hierarchy ───────────────────────────────────────────────────────────────
@@ -430,9 +451,32 @@ export function hierarchyRule(
 export function group(raw: readonly RawFinding[]): Finding[] {
   const groups = new Map<string, Finding>()
   for (const f of raw) {
-    const key = `${f.rule}\n${f.fix}`
+    // A token rule is one finding listing every off-scale value, so one run shows them all.
+    const key = f.value !== undefined ? f.rule : `${f.rule}\n${f.fix}`
     const hit = groups.get(key)
-    if (hit) {
+    if (f.value !== undefined) {
+      const first = !hit
+      const g = hit ?? {
+        rule: f.rule,
+        category: f.category,
+        level: f.level,
+        message: '',
+        fix: '',
+        count: 0,
+        selectors: [] as string[],
+        values: [] as FindingValue[],
+        ...(f.share !== undefined ? { share: f.share } : {}),
+      }
+      g.count += 1
+      if (f.selector !== undefined && !g.selectors.includes(f.selector))
+        g.selectors.push(f.selector)
+      const values = g.values ?? []
+      const v = values.find((x) => x.value === f.value && x.fix === f.fix)
+      if (v) v.count += 1
+      else values.push({ value: f.value, fix: f.fix, count: 1 })
+      g.values = values
+      if (first) groups.set(key, g)
+    } else if (hit) {
       hit.count += 1
       if (f.level === 'error') hit.level = 'error'
       if (f.selector !== undefined && !hit.selectors.includes(f.selector)) {
@@ -450,6 +494,14 @@ export function group(raw: readonly RawFinding[]): Finding[] {
         selectors: f.selector !== undefined ? [f.selector] : [],
       })
     }
+  }
+  for (const g of groups.values()) {
+    if (!g.values) continue
+    g.values.sort((a, b) => b.count - a.count || a.value.localeCompare(b.value))
+    const pct = Math.round((g.share ?? 0) * 100)
+    g.message = `${g.values.length} off-scale value${g.values.length === 1 ? '' : 's'} on ${g.count} element${g.count === 1 ? '' : 's'}, ${pct}% of those measured`
+    g.fix = g.values.length === 1 ? g.values[0]!.fix : 'snap each value to its nearest step'
+    if (g.selectors[0] !== undefined) g.selector = g.selectors[0]
   }
   return [...groups.values()].sort(
     (a, b) =>

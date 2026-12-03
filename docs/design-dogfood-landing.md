@@ -30,14 +30,20 @@ colour `#7b4400`. One size was moved onto the scale (`.pg-step-num` 15px to 1rem
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Before (stock `light` front matter) | 59 | 40 | 100 | 100 | 0 | 24 | 1 |
 | After palette, fonts, spacing, sizes (2 rounds) | 59 | 40 | 100 | 100 | 0 | 24 | 1 |
+| After check fix (share scoring, `auto` margins, fluid sizes) | 64 | 52 | 50 | 100 | 100 | 24 | 1 |
 
 The colour findings went away (only the syntax colour was left, now declared), but tokens stayed
 at 0. Each rule loses at most 60 points, so two rules with three or more hits each are enough to
 reach 0, and declaring the reported values only exposes the next ones (11.2px, then 10.5px, then
 13px; 10px, then 3px, then 5px gaps). What is left is rem values from the direction, fluid
 `clamp()` sizes the front matter cannot express, and `margin: auto` reported as a value (24.8px,
-34px). A real `check` fix, not a landing fix: list or group off-scale values per rule instead of the most
+34px). A real `check` fix, not a landing fix (done, see the last row): list or group off-scale values per rule instead of the most
 frequent few, ignore computed `auto` margins, and accept a fluid size as one token.
+
+The `check` fix, rerun on the rebuilt page with `--design apps/site/DESIGN.md`: tokens 0 to 100
+(two values left, a 56px size and a 34px padding, 0.2% of what was measured). Mobile and a11y
+differ from the earlier rows because the rerun measures the page as it is on this branch, with the
+merged main; they were not touched by the fix. Still 1 error (`axe/link-in-text-block`, 6 warnings).
 
 The page did **not** reach exit 0. The skill says to stop after three rounds and one critique, so
 the flow stopped at 59 with one error left. Round 2 went down: a fix for 44px header targets made
