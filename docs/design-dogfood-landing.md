@@ -31,6 +31,9 @@ colour `#7b4400`. One size was moved onto the scale (`.pg-step-num` 15px to 1rem
 | Before (stock `light` front matter) | 59 | 40 | 100 | 100 | 0 | 24 | 1 |
 | After palette, fonts, spacing, sizes (2 rounds) | 59 | 40 | 100 | 100 | 0 | 24 | 1 |
 | After check fix (share scoring, `auto` margins, fluid sizes) | 64 | 52 | 50 | 100 | 100 | 24 | 1 |
+| After a11y fix (GitHub link name; rebuilt on HEAD) | 73 | 40 | 100 | 100 | 96 | 24 | 0 |
+
+The `axe/link-in-text-block` error and the a11y 50 did not reproduce on a clean rebuild of this branch (three runs, a11y 100, 0 errors, 6 warnings); no link in running text lacks an underline. The one real axe finding left was `link-name`: the header GitHub link hid its label with `display: none` below 64rem and had no accessible name, so it now has `aria-label="GitHub"`.
 
 The colour findings went away (only the syntax colour was left, now declared), but tokens stayed
 at 0. Each rule loses at most 60 points, so two rules with three or more hits each are enough to
