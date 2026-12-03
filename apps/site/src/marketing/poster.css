@@ -355,7 +355,7 @@
   display: inline-flex;
   align-items: center;
   border: 2px solid currentcolor;
-  padding: 0.3125rem 0.5625rem;
+  padding: 0.3125rem 0.5rem;
   font-family: var(--cascivo-font-mono);
   font-size: 0.6875rem;
   letter-spacing: 0.06em;

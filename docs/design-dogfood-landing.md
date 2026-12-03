@@ -18,6 +18,27 @@ on by the people who wrote the tool: read it as a field note, not as a measureme
 | Check round 3 | 59 | 40 | 100 | 100 | 0 | 24 | 1 | 13 |
 | After the critique | 59 | 40 | 100 | 100 | 0 | 24 | 1 | 13 |
 
+### Follow-up: record the site's own palette in `DESIGN.md`
+
+`apps/site/DESIGN.md` still held the stock `light` theme, so the landing's cream, ink and acid
+yellow were hard-coded values to `check`. The front matter now holds the poster theme: colours
+(background, surface, text, border, accent and primary), the display font stack, the spacing steps
+the page uses (0.1875 to 1.125rem), type sizes (0.65625, 0.7, 2.72 and 5.76rem) and the syntax
+colour `#7b4400`. One size was moved onto the scale (`.pg-step-num` 15px to 1rem; one 9px padding to 0.5rem).
+
+| | Total | Mobile | A11y | Contrast | Tokens | Hierarchy | Errors |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Before (stock `light` front matter) | 59 | 40 | 100 | 100 | 0 | 24 | 1 |
+| After palette, fonts, spacing, sizes (2 rounds) | 59 | 40 | 100 | 100 | 0 | 24 | 1 |
+
+The colour findings went away (only the syntax colour was left, now declared), but tokens stayed
+at 0. Each rule loses at most 60 points, so two rules with three or more hits each are enough to
+reach 0, and declaring the reported values only exposes the next ones (11.2px, then 10.5px, then
+13px; 10px, then 3px, then 5px gaps). What is left is rem values from the direction, fluid
+`clamp()` sizes the front matter cannot express, and `margin: auto` reported as a value (24.8px,
+34px). A real `check` fix, not a landing fix: list or group off-scale values per rule instead of the most
+frequent few, ignore computed `auto` margins, and accept a fluid size as one token.
+
 The page did **not** reach exit 0. The skill says to stop after three rounds and one critique, so
 the flow stopped at 59 with one error left. Round 2 went down: a fix for 44px header targets made
 the header 1px too wide at 320px, and `check` caught it.

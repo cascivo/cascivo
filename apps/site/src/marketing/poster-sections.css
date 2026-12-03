@@ -706,7 +706,7 @@
   background: var(--cascivo-color-accent);
   color: var(--cascivo-color-accent-content);
   font-family: var(--cascivo-font-display);
-  font-size: 0.9375rem;
+  font-size: 1rem;
 }
 
 .pg-step-code {
