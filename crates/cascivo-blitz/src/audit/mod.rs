@@ -23,6 +23,7 @@
 mod a11y;
 mod color;
 mod declared;
+mod format;
 mod measure;
 mod rules;
 mod spec;
@@ -34,6 +35,7 @@ use blitz_traits::shell::Viewport;
 use serde::{Deserialize, Serialize};
 
 use crate::{Error, InteractiveDocument, Options, document_from_cv, enable_prefs};
+pub use format::{DEFAULT_MAX, format_finding};
 use rules::RawFinding;
 use spec::spec;
 

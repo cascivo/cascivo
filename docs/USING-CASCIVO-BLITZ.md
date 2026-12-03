@@ -195,6 +195,30 @@ Gaps against the TS check:
 - Fonts are the system fonts Blitz finds, so `ch` line lengths can differ by a character or two.
 - `ex`/`ch`-sized boxes use default font metrics during the 390px touch pass.
 
+## Command line
+
+The `cli` feature builds a `cascivo-blitz` binary: the design tools, no Rust code to write.
+
+```sh
+cargo install --git https://github.com/cascivo/cascivo cascivo-blitz --features cli
+cascivo-blitz design check app.cv [--design DESIGN.md] [--mobile] [--width N]... [--theme T] [--scheme dark] [--max N] [--json]
+cascivo-blitz design see app.cv [--width 1280] [--height 800] [--full-page] [--scale 1] [-o see.png]
+```
+
+Both take a `.cv` or `.html` file. `check` prints what `cascivo design check` prints (a score
+line, then one line per finding with its fix); `--json` prints the full report. `--design` defaults
+to `./DESIGN.md` when it exists. Without `--mobile` or `--width` it measures at 1280px only, so a
+desktop app is not held to phone rules. Exit: 0 clean, 1 any error-level finding or a document
+that does not build, 2 usage or I/O error. `see` writes a PNG (`see.png` by default) and prints
+landmarks, headings and interactive elements with their boxes. Files are only read; the one write
+is the `-o` path.
+
+The binary sees the first render. To audit a state (dialog open, another tab), drive an
+`InteractiveDocument` in a Rust test and call `.audit()` or `.screenshot()`.
+
+A `.cv` file without `@title` gets the text of its first heading as `<title>` (Blitz target only),
+so `a11y/document-title` does not fire on every page.
+
 ## What does not work yet
 
 - Dialogs have no `::backdrop` in Blitz. A large `box-shadow` stands in for it, and the page behind

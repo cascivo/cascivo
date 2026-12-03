@@ -100,11 +100,15 @@ checkbox or radio send one. Turn a behaviour off with `.behaviors(Behaviors { se
   scoring, from `packages/design/src/check/spec.json`). axe-core cannot run: a native subset of its
   WCAG rules runs as `a11y/<id>`, the rest is listed in `Report::skipped`. See the guide.
 
+- `cascivo-blitz design check|see <file.cv|file.html>` (feature `cli`): the same audit and a PNG
+  plus text digest from the shell. See the guide, "Command line".
+
 ## Features
 
-| Feature  | Default | What                                                |
-| -------- | ------- | --------------------------------------------------- |
-| `window` | yes     | winit shell and Vello GPU renderer for `launch_cv`. |
+| Feature  | Default | What                                                       |
+| -------- | ------- | ---------------------------------------------------------- |
+| `window` | yes     | winit shell and Vello GPU renderer for `launch_cv`.        |
+| `cli`    | no      | the `cascivo-blitz` binary (`design check`, `design see`). |
 
 Without it (`--no-default-features`) the crate builds and tests with no GPU or window stack.
 Use that for CI and for computed-style tests.

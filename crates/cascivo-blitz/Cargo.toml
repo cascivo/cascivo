@@ -20,6 +20,8 @@ default = ["window", "screenshot"]
 window = ["dep:blitz-shell", "dep:anyrender_vello"]
 # Headless PNG screenshots: blitz-paint on the vello_cpu backend. No window, no GPU.
 screenshot = ["dep:blitz-paint", "dep:anyrender", "dep:anyrender_vello_cpu", "dep:png"]
+# `cascivo-blitz` binary (`design check`, `design see`). Needs screenshots; adds no dependency.
+cli = ["screenshot"]
 
 [dependencies]
 cascivo-html = { path = "../cascivo-html", version = "0.4.0" }
@@ -40,10 +42,17 @@ serde_json = "1.0.154"
 euclid = "0.22"
 blitz-shell = { version = "=0.3.0-beta.4", default-features = false, optional = true }
 anyrender_vello = { version = "0.15", optional = true }
-blitz-paint = { version = "=0.3.0-beta.4", default-features = false, features = ["svg"], optional = true }
+blitz-paint = { version = "=0.3.0-beta.4", default-features = false, features = [
+  "svg",
+], optional = true }
 anyrender = { version = "0.14", optional = true }
 anyrender_vello_cpu = { version = "0.18", optional = true }
 png = { version = "0.18", optional = true }
+
+[[bin]]
+name = "cascivo-blitz"
+path = "src/main.rs"
+required-features = ["cli"]
 
 [[example]]
 name = "hello"

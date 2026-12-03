@@ -146,6 +146,28 @@ assert_eq!(doc.text("p").as_deref(), Some("1"));
 `click`, `pointer_click` (real pointer events through hit testing), `press`, `focus` and `input`
 all run the handlers and behaviours. `doc.resolve(0.0)` and `resolved_style_value` check styles.
 
+## Screenshot
+
+`screenshot` (on by default; `--no-default-features --features screenshot` works without a window)
+renders a document to PNG bytes with Blitz's own painter on the CPU: no window, no GPU, no browser.
+
+```rust
+use cascivo_blitz::{Options, ShotOptions, screenshot_cv};
+
+let png = screenshot_cv(src, &Options::default(), &ShotOptions::default())?;
+std::fs::write("out.png", png)?;
+```
+
+`ShotOptions`: `width` (CSS px, 1280), `height` (800), `full_page` (render the full scroll
+height; `height` is then the minimum) and `scale` (1.0; the PNG is `width * scale` by
+`height * scale` pixels, at most 65535 on a side). `InteractiveDocument::screenshot(&mut self,
+&ShotOptions)` does the same for a document you built with `App`. `Options.theme` and
+`Options.color_scheme` apply; the viewport size comes from `ShotOptions`.
+
+Output is deterministic for one machine. Text uses the system fonts, so glyph shapes, and the
+bytes, differ across machines with different fonts installed; compare screenshots from one
+environment (pin its fonts in CI). Try it: `cargo run -p cascivo-blitz --example screenshot [file.cv] [out.png]`.
+
 ## Audit a page without a browser
 
 `cascivo design check` drives Chromium. The `audit` module runs the same rules on a Blitz document:
@@ -178,6 +200,30 @@ Gaps against the TS check:
   order is `hierarchy/heading-order`, as in the TS check; axe's `heading-order` is not a WCAG rule.
 - Fonts are the system fonts Blitz finds, so `ch` line lengths can differ by a character or two.
 - `ex`/`ch`-sized boxes use default font metrics during the 390px touch pass.
+
+## Command line
+
+The `cli` feature builds a `cascivo-blitz` binary: the design tools, no Rust code to write.
+
+```sh
+cargo install --git https://github.com/cascivo/cascivo cascivo-blitz --features cli
+cascivo-blitz design check app.cv [--design DESIGN.md] [--mobile] [--width N]... [--theme T] [--scheme dark] [--max N] [--json]
+cascivo-blitz design see app.cv [--width 1280] [--height 800] [--full-page] [--scale 1] [-o see.png]
+```
+
+Both take a `.cv` or `.html` file. `check` prints what `cascivo design check` prints (a score
+line, then one line per finding with its fix); `--json` prints the full report. `--design` defaults
+to `./DESIGN.md` when it exists. Without `--mobile` or `--width` it measures at 1280px only, so a
+desktop app is not held to phone rules. Exit: 0 clean, 1 any error-level finding or a document
+that does not build, 2 usage or I/O error. `see` writes a PNG (`see.png` by default) and prints
+landmarks, headings and interactive elements with their boxes. Files are only read; the one write
+is the `-o` path.
+
+The binary sees the first render. To audit a state (dialog open, another tab), drive an
+`InteractiveDocument` in a Rust test and call `.audit()` or `.screenshot()`.
+
+A `.cv` file without `@title` gets the text of its first heading as `<title>` (Blitz target only),
+so `a11y/document-title` does not fire on every page.
 
 ## What does not work yet
 

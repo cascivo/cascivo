@@ -189,3 +189,12 @@ fn target_parse() {
     assert_eq!(Target::parse("browser"), Some(Target::Browser));
     assert_eq!(Target::parse("web"), None);
 }
+
+#[test]
+fn blitz_title_falls_back_to_the_first_heading() {
+    let src = "card \"x\"\n  h1 \"Hello <b>\"\nh2 \"Later\"\n";
+    assert!(page(src, &blitz()).contains("<title>Hello &lt;b&gt;</title>"));
+    assert!(page(src, &Options::default()).contains("<title></title>"));
+    let titled = format!("@title \"Mine\"\n{src}");
+    assert!(page(&titled, &blitz()).contains("<title>Mine</title>"));
+}

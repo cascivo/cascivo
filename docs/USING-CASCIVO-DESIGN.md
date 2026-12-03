@@ -104,6 +104,12 @@ rules give way to `scale/spacing` (a 4px grid) and `scale/colors` (at most 12 co
 rules and the score are the same, so a score compares across both kinds of page. Declared
 lengths pass the grid and declared colours do not count toward the 12.
 
+## Native apps
+
+A `.cv` app shown in a native Blitz window has no browser to drive. `cascivo-blitz design check`
+and `design see` run the same rules and the same loop on it; see the
+[cascivo-blitz guide](/docs/guides/using-cascivo-blitz).
+
 ## Pages behind a login
 
 `check` and `see` accept `--storage-state <file>`, a [Playwright storage state](https://playwright.dev/docs/auth)
