@@ -17,7 +17,7 @@ import type { Finding, Score } from './types.ts'
 export { parseDesignMd } from './declared.ts'
 export type { Declared, DeclaredValue } from './declared.ts'
 export { formatCheck } from './format.ts'
-export type { Category, Finding as CheckFinding, Level, Score } from './types.ts'
+export type { Category, Finding as CheckFinding, FindingValue, Level, Score } from './types.ts'
 
 /** Options for {@link check}. */
 export interface CheckOptions {

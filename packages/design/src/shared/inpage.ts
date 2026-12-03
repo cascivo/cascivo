@@ -73,6 +73,8 @@ export interface ElementSample {
   /** Length of the element's own text (not its descendants'). */
   text: number
   fontSize: number
+  /** True when the authored font-size is fluid (clamp/min/max/calc with a viewport or container unit). */
+  fluidFont: boolean
   bold: boolean
   /** Text colour composited over the background; `null` when the element has no text. */
   color: Rgb8 | null
@@ -89,6 +91,8 @@ export interface ElementSample {
   lineCh: number
   /** How many lines the text block wraps to. */
   lines: number
+  /** `text-transform: uppercase`: a label or caption, not running text. */
+  uppercase: boolean
 }
 
 export interface HeadingSample {
@@ -402,6 +406,91 @@ export function inPage(input: InPageInput): InPageResult {
   if (input.elements) {
     const SKIP = new Set(['script', 'style', 'noscript', 'template', 'br', 'wbr', 'head'])
     const BLOCK_TEXT = new Set(['p', 'li', 'dd', 'blockquote'])
+    // Fluid sizes (clamp(), min(), max(), calc() over vw/cqi...) resolve to one px value at the
+    // measured width, so the computed style cannot tell them from a hard-coded one. Read what
+    // the stylesheets authored instead: collect the rules that declare one, once.
+    const FLUID_FN = /\b(?:clamp|min|max|calc)\(/
+    const FLUID_UNIT = /\d(?:s|l|d)?(?:vw|vh|vi|vb|vmin|vmax|cqw|cqh|cqi|cqb|cqmin|cqmax)\b/
+    const rootStyle = getComputedStyle(doc.documentElement)
+    const isFluid = (value: string): boolean => {
+      let v = value
+      for (let i = 0; i < 3; i++) {
+        v = v.replace(/var\(\s*(--[\w-]+)[^)]*\)/g, (_m, name: string) =>
+          rootStyle.getPropertyValue(name),
+        )
+      }
+      return FLUID_FN.test(v) && FLUID_UNIT.test(v)
+    }
+    const kindOf = (prop: string): string =>
+      prop === 'font-size'
+        ? 'font'
+        : prop.startsWith('padding')
+          ? 'padding'
+          : prop.startsWith('margin')
+            ? 'margin'
+            : prop.endsWith('gap')
+              ? 'gap'
+              : ''
+    const fluidRules: { sel: string; kinds: Set<string> }[] = []
+    const fluidOf = (style: CSSStyleDeclaration): Set<string> => {
+      const kinds = new Set<string>()
+      for (let i = 0; i < style.length; i++) {
+        const prop = style[i] ?? ''
+        const kind = kindOf(prop)
+        if (kind && isFluid(style.getPropertyValue(prop))) kinds.add(kind)
+      }
+      return kinds
+    }
+    const walk = (rules: CSSRuleList, parent: string): void => {
+      for (const rule of Array.from(rules)) {
+        let next = parent
+        if (rule instanceof CSSStyleRule) {
+          const own = rule.selectorText
+          next = parent
+            ? own
+                .split(',')
+                .map((part) =>
+                  part.includes('&')
+                    ? part.replaceAll('&', `:is(${parent})`)
+                    : `:is(${parent}) ${part.trim()}`,
+                )
+                .join(',')
+            : own
+          const kinds = fluidOf(rule.style)
+          if (kinds.size > 0) fluidRules.push({ sel: next, kinds })
+        }
+        if ('cssRules' in rule) walk((rule as CSSGroupingRule).cssRules, next)
+      }
+    }
+    for (const sheet of Array.from(doc.styleSheets)) {
+      try {
+        walk(sheet.cssRules, '')
+      } catch {
+        // A cross-origin sheet is unreadable; its values are judged as computed.
+      }
+    }
+    const fluidKinds = (el: Element): Set<string> => {
+      const kinds = new Set<string>()
+      for (const rule of fluidRules) {
+        let hit = false
+        try {
+          hit = el.matches(rule.sel)
+        } catch {
+          // A selector this engine cannot parse cannot match.
+        }
+        if (hit) for (const k of rule.kinds) kinds.add(k)
+      }
+      if (el instanceof HTMLElement) for (const k of fluidOf(el.style)) kinds.add(k)
+      return kinds
+    }
+    // `margin: auto` computes to whatever centres the box: not a spacing choice.
+    const autoMargin = (el: Element, prop: string): boolean => {
+      try {
+        return String(el.computedStyleMap().get(prop)) === 'auto'
+      } catch {
+        return false
+      }
+    }
     const px = (v: string): number => {
       const n = Number.parseFloat(v)
       return Number.isFinite(n) ? n : 0
@@ -426,8 +515,10 @@ export function inPage(input: InPageInput): InPageResult {
       ).length
       const fontSize = px(cs.fontSize)
 
+      const fluid = fluidKinds(el)
       const spacing: SpacingSample[] = []
-      const add = (kind: SpacingSample['kind'], value: string): void => {
+      const add = (kind: SpacingSample['kind'], value: string, auto = false): void => {
+        if (auto || fluid.has(kind)) return
         const v = Math.round(px(value) * 100) / 100
         if (v > 0 && !spacing.some((s) => s.kind === kind && s.px === v))
           spacing.push({ kind, px: v })
@@ -436,9 +527,10 @@ export function inPage(input: InPageInput): InPageResult {
       add('padding', cs.paddingRight)
       add('padding', cs.paddingBottom)
       add('padding', cs.paddingLeft)
-      // Block-axis margins only: `margin-inline: auto` computes to whatever centres the box.
-      add('margin', cs.marginTop)
-      add('margin', cs.marginBottom)
+      add('margin', cs.marginTop, autoMargin(el, 'margin-top'))
+      add('margin', cs.marginBottom, autoMargin(el, 'margin-bottom'))
+      add('margin', cs.marginLeft, autoMargin(el, 'margin-left'))
+      add('margin', cs.marginRight, autoMargin(el, 'margin-right'))
       if (cs.display.includes('flex') || cs.display.includes('grid')) {
         add('gap', cs.rowGap)
         add('gap', cs.columnGap)
@@ -481,6 +573,7 @@ export function inPage(input: InPageInput): InPageResult {
         box: boxOf(r),
         text,
         fontSize: Math.round(fontSize * 100) / 100,
+        fluidFont: fluid.has('font'),
         bold: Number.parseInt(cs.fontWeight, 10) >= 700,
         color,
         solidColor,
@@ -490,6 +583,7 @@ export function inPage(input: InPageInput): InPageResult {
         radius: Math.round(radius * 100) / 100,
         lineCh,
         lines,
+        uppercase: cs.textTransform === 'uppercase',
       })
     }
   }

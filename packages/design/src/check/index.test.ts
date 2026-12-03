@@ -24,6 +24,7 @@ const el = (over: Partial<ElementSample> = {}): ElementSample => ({
   box: { x: 0, y: 0, w: 600, h: 24 },
   text: 0,
   fontSize: 16,
+  fluidFont: false,
   bold: false,
   color: null,
   solidColor: true,
@@ -33,6 +34,7 @@ const el = (over: Partial<ElementSample> = {}): ElementSample => ({
   radius: 0,
   lineCh: 0,
   lines: 0,
+  uppercase: false,
   ...over,
 })
 
@@ -289,6 +291,7 @@ describe('rules', () => {
       [
         el({ text: 200, fontSize: 13, lineCh: 120, lines: 3 }),
         el({ text: 10, fontSize: 12 }), // a caption: short text may be small
+        el({ text: 45, fontSize: 12, uppercase: true }), // an uppercase label is not running text
         el({ text: 200, fontSize: 16, lineCh: 120, lines: 1 }), // one line: nothing wraps
         ...[18, 20, 24, 30, 36].map((fontSize) => el({ tag: 'span', text: 3, fontSize })),
       ],
@@ -335,7 +338,8 @@ describe('evaluate', () => {
     })
     expect(r.cascivo).toBe(true)
     expect(r.findings.map((f) => f.rule)).toEqual(['token/spacing'])
-    expect(r.score.categories.tokens).toBe(100 - PENALTY.warn)
+    // the only measured spacing value is off-scale: the whole rule's share
+    expect(r.score.categories.tokens).toBe(100 - RULE_CAP)
   })
 })
 
@@ -462,5 +466,73 @@ describe('target', () => {
   it('the missing-Playwright message is one line with the install command', () => {
     expect(PLAYWRIGHT_MISSING).not.toContain('\n')
     expect(PLAYWRIGHT_MISSING).toContain('pnpm add -D playwright')
+  })
+
+  it('score: a token rule loses points by share of off-scale values, not by hit count', () => {
+    const many = (off: number, total: number) =>
+      tokenRule(
+        Array.from({ length: total }, (_, i) =>
+          el({ spacing: [{ kind: 'padding', px: i < off ? 13 : 16 }] }),
+        ),
+        SCALES,
+        true,
+      )
+    const tokens = (off: number, total: number): number =>
+      score(group(many(off, total))).categories.tokens
+    // 3 hits used to zero the rule; 3 of 100 is a stray value, not a habit
+    expect(tokens(3, 100)).toBe(98)
+    expect(tokens(50, 100)).toBe(70)
+    expect(tokens(100, 100)).toBe(40)
+    // more hits at the same share: same score
+    expect(tokens(5, 10)).toBe(tokens(50, 100))
+  })
+
+  it('tokens: every distinct off-scale value is listed once per rule, with counts', () => {
+    const out = group(
+      tokenRule(
+        [
+          el({ selector: 'a', spacing: [{ kind: 'padding', px: 13 }] }),
+          el({ selector: 'b', spacing: [{ kind: 'padding', px: 13 }] }),
+          el({ selector: 'c', spacing: [{ kind: 'gap', px: 10 }] }),
+          el({ selector: 'd', spacing: [{ kind: 'margin', px: 5 }] }),
+        ],
+        SCALES,
+        true,
+      ),
+    )
+    expect(out).toHaveLength(1)
+    expect(out[0]!.values!.map((v) => [v.value, v.count])).toEqual([
+      ['padding 13px', 2],
+      ['gap 10px', 1],
+      ['margin 5px', 1],
+    ])
+    expect(out[0]!.count).toBe(4)
+    expect(out[0]!.share).toBe(1)
+  })
+
+  it('format: lists off-scale values, capped in text, whole in the finding', () => {
+    const px = Array.from({ length: 12 }, (_, i) => 30 + i * 3 + 0.1)
+    const [f] = group(
+      tokenRule(
+        px.map((p) => el({ spacing: [{ kind: 'padding', px: p }] })),
+        SCALES,
+        true,
+      ),
+    )
+    expect(f!.values).toHaveLength(12)
+    const line = formatFinding(f!)
+    expect(line).toContain('padding 30.1px → ')
+    expect(line).toContain('+4 more (--json)')
+    expect(line).not.toContain('padding 63.1px')
+  })
+
+  it('tokens: a fluid font-size is not held to the type scale or counted as measured', () => {
+    const fluid = el({ text: 5, fontSize: 38.4, fluidFont: true })
+    expect(tokenRule([fluid], SCALES, true)).toEqual([])
+    const rigid = el({ text: 5, fontSize: 38.4 })
+    expect(tokenRule([fluid, rigid], SCALES, true)[0]).toMatchObject({
+      rule: 'token/font-size',
+      share: 1,
+    })
   })
 })

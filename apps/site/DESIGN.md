@@ -3,26 +3,27 @@ version: alpha
 name: 'cascivo light'
 description: 'Design tokens of the cascivo "light" theme. Rules for building pages with them follow.'
 colors:
-  primary: 'oklch(0.205 0 0)'
-  on-primary: 'oklch(0.985 0 0)'
-  accent: 'oklch(0.52 0.2 250)'
-  background: 'oklch(1 0 0)'
-  surface: 'oklch(0.985 0.002 264)'
-  text: 'oklch(0.145 0.005 264)'
-  text-muted: 'oklch(0.5 0.016 264)'
-  border: 'oklch(0.928 0.006 264)'
+  primary: 'oklch(0.88 0.19 105)'
+  on-primary: 'oklch(0.1 0 0)'
+  accent: 'oklch(0.88 0.19 105)'
+  background: 'oklch(0.97 0.02 95)'
+  surface: 'oklch(1 0 0)'
+  text: 'oklch(0.1 0 0)'
+  text-muted: 'oklch(0.5 0 0)'
+  border: 'oklch(0.1 0 0)'
   destructive: 'oklch(0.54 0.188 22)'
   success: 'oklch(0.648 0.15 145)'
   warning: 'oklch(0.768 0.145 75)'
   info: 'oklch(0.546 0.224 250)'
+  syntax-keyword: '#7b4400'
 typography:
   display:
-    fontFamily: 'ui-sans-serif'
-    fontSize: '2.25rem'
+    fontFamily: 'Arial Black, Helvetica Neue Black, Archivo Black, Liberation Sans Narrow, DejaVu Sans Condensed, Helvetica Neue, ui-sans-serif, sans-serif'
+    fontSize: '5.76rem'
     fontWeight: 600
     lineHeight: 1.25
   heading:
-    fontFamily: 'ui-sans-serif'
+    fontFamily: 'Arial Black, Helvetica Neue Black, Archivo Black, Liberation Sans Narrow, DejaVu Sans Condensed, Helvetica Neue, ui-sans-serif, sans-serif'
     fontSize: '1.5rem'
     fontWeight: 600
     lineHeight: 1.25
@@ -36,6 +37,21 @@ typography:
     fontSize: '0.875rem'
     fontWeight: 500
     lineHeight: 1.5
+  micro:
+    fontFamily: 'ui-monospace'
+    fontSize: '0.7rem'
+    fontWeight: 500
+    lineHeight: 1.5
+  caption-mono:
+    fontFamily: 'ui-monospace'
+    fontSize: '0.65625rem'
+    fontWeight: 500
+    lineHeight: 1.5
+  heading-fluid:
+    fontFamily: 'Arial Black'
+    fontSize: '2.72rem'
+    fontWeight: 600
+    lineHeight: 1.1
   caption:
     fontFamily: 'ui-sans-serif'
     fontSize: '0.75rem'
@@ -49,10 +65,15 @@ rounded:
   xl: '0.75rem'
   full: '9999px'
 spacing:
+  '0.75': '0.1875rem'
   '1': '0.25rem'
+  '1.5': '0.375rem'
   '2': '0.5rem'
+  '2.5': '0.625rem'
   '3': '0.75rem'
+  '3.5': '0.875rem'
   '4': '1rem'
+  '4.5': '1.125rem'
   '6': '1.5rem'
   '8': '2rem'
   '12': '3rem'
@@ -83,7 +104,7 @@ Semantic names, OKLCH values. `primary` is the one main action per view, `accent
 
 ## Typography
 
-One family (ui-sans-serif) on a fixed scale. One `display` or h1 per page; headings descend without skipping a level. Body text runs 45–75 characters per line. No sizes between steps.
+Display and headings in a heavy condensed sans stack, body in the sans token, captions in mono. Fixed scale. One `display` or h1 per page; headings descend without skipping a level. Body text runs 45–75 characters per line. No sizes between steps.
 
 ## Layout
 

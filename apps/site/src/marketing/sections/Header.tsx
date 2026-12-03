@@ -277,7 +277,13 @@ export function Header() {
   )
 
   const renderGitHubLink = () => (
-    <a href={GITHUB_HREF} className="header-github-link" target="_blank" rel="noopener noreferrer">
+    <a
+      href={GITHUB_HREF}
+      aria-label="GitHub"
+      className="header-github-link"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
       <GitHubIcon />
       <span className="header-github-label">GitHub&nbsp;↗</span>
     </a>

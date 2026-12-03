@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -6,6 +9,15 @@ import { CodeSnippet } from './code-snippet'
 afterEach(cleanup)
 
 describe('CodeSnippet', () => {
+  it('copy button is a 44px target on a coarse pointer', () => {
+    const here = dirname(fileURLToPath(import.meta.url))
+    const css = readFileSync(join(here, 'code-snippet.module.css'), 'utf8')
+    const rule = css.slice(css.indexOf('.copy {'))
+    const coarse = /@media \(pointer: coarse\) \{([^}]*)\}/.exec(rule)?.[1] ?? ''
+    expect(coarse).toMatch(/min-inline-size: var\(--cascivo-target-min-coarse, 2\.75rem\);/)
+    expect(coarse).toMatch(/min-block-size: var\(--cascivo-target-min-coarse, 2\.75rem\);/)
+  })
+
   it('renders inline code without a copy button by default', () => {
     render(<CodeSnippet variant="inline" code="npm i" />)
     expect(screen.getByText('npm i').tagName).toBe('CODE')

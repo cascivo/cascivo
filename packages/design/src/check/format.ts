@@ -11,6 +11,9 @@ export interface Formattable {
 /** Default cap on reported findings: the worst twenty are what an agent can act on. */
 export const DEFAULT_MAX = 20
 
+/** Off-scale values listed per rule in text output; `--json` has them all. */
+export const VALUES_MAX = 8
+
 const SELECTOR_MAX = 48
 
 const clip = (s: string, max: number): string => (s.length > max ? `${s.slice(0, max - 1)}…` : s)
@@ -19,6 +22,14 @@ const clip = (s: string, max: number): string => (s.length > max ? `${s.slice(0,
 export function formatFinding(f: Finding): string {
   const where = f.selector ? ` ${clip(f.selector, SELECTOR_MAX)}` : ''
   const times = f.count > 1 ? ` ×${f.count}` : ''
+  if (f.values && f.values.length > 0) {
+    const shown = f.values
+      .slice(0, VALUES_MAX)
+      .map((v) => `${v.value} → ${v.fix}${v.count > 1 ? ` ×${v.count}` : ''}`)
+    const more = f.values.length - VALUES_MAX
+    if (more > 0) shown.push(`+${more} more (--json)`)
+    return `${f.level} ${f.rule} ×${f.count} — ${f.message}: ${shown.join('; ')}`
+  }
   return `${f.level} ${f.rule}${where}${times} — ${f.message} → ${f.fix}`
 }
 

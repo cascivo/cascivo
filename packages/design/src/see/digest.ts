@@ -40,7 +40,9 @@ export function digest(page: InPageResult, fallback: Scales): string {
   lines.push(...more(page.headings.length - HEADINGS_MAX))
 
   const cascivo = usesCascivo(page.scales)
-  const off = group(tokenRule(page.elements, cascivo ? pageScales(page.scales) : fallback, cascivo))
+  // Per value, merged by fix: the digest is a glance, not the per-rule report `check` gives.
+  const raw = tokenRule(page.elements, cascivo ? pageScales(page.scales) : fallback, cascivo)
+  const off = group(raw.map(({ value: _value, share: _share, ...rest }) => rest))
     .slice()
     .sort((a, b) => b.count - a.count)
   lines.push(
