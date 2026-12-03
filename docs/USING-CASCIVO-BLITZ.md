@@ -140,6 +140,28 @@ assert_eq!(doc.text("p").as_deref(), Some("1"));
 `click`, `pointer_click` (real pointer events through hit testing), `press`, `focus` and `input`
 all run the handlers and behaviours. `doc.resolve(0.0)` and `resolved_style_value` check styles.
 
+## Screenshot
+
+`screenshot` (on by default; `--no-default-features --features screenshot` works without a window)
+renders a document to PNG bytes with Blitz's own painter on the CPU: no window, no GPU, no browser.
+
+```rust
+use cascivo_blitz::{Options, ShotOptions, screenshot_cv};
+
+let png = screenshot_cv(src, &Options::default(), &ShotOptions::default())?;
+std::fs::write("out.png", png)?;
+```
+
+`ShotOptions`: `width` (CSS px, 1280), `height` (800), `full_page` (render the full scroll
+height; `height` is then the minimum) and `scale` (1.0; the PNG is `width * scale` by
+`height * scale` pixels, at most 65535 on a side). `InteractiveDocument::screenshot(&mut self,
+&ShotOptions)` does the same for a document you built with `App`. `Options.theme` and
+`Options.color_scheme` apply; the viewport size comes from `ShotOptions`.
+
+Output is deterministic for one machine. Text uses the system fonts, so glyph shapes, and the
+bytes, differ across machines with different fonts installed; compare screenshots from one
+environment (pin its fonts in CI). Try it: `cargo run -p cascivo-blitz --example screenshot [file.cv] [out.png]`.
+
 ## What does not work yet
 
 - Dialogs have no `::backdrop` in Blitz. A large `box-shadow` stands in for it, and the page behind
