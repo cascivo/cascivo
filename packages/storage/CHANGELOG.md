@@ -1,5 +1,11 @@
 # @cascivo/storage
 
+## 1.12.1
+
+### Patch Changes
+
+- @cascivo/core@1.12.1
+
 ## 1.12.0
 
 ### Patch Changes

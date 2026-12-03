@@ -1,5 +1,19 @@
 # @cascivo/react
 
+## 1.12.1
+
+### Patch Changes
+
+- b6ee70b: `SkipNavLink` and the `ShellHeader` menu button are at least 44px on a coarse pointer
+  (`--cascivo-target-min-coarse`). They were 35px and 40px, under the WCAG 2.2 target size.
+  `cascivo design init` takes `--composition`, and `design plan` says its slots fix content order,
+  not layout.
+- f6d8cc6: The `CodeSnippet` copy button is at least 44px on a coarse pointer (it was 28px).
+  `cascivo design check` no longer reports an uppercase label or caption as running text under
+  `hierarchy/body-text`.
+  - @cascivo/core@1.12.1
+  - @cascivo/i18n@1.12.1
+
 ## 1.12.0
 
 ### Minor Changes

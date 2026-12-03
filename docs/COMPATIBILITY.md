@@ -123,7 +123,7 @@ CI's drift check — it cannot go stale. (It once sat thirteen minors behind, cl
 | `@cascivo/storage` | 1.12.x | `@preact/signals-react >=3.0.0` |
 | `@cascivo/data` | 0.1.x | none |
 | `@cascivo/app` | 1.12.x | `@preact/signals-react >=3.0.0`, `@types/react >=18.0.0` _(optional)_, `react >=18.0.0` |
-| `@cascivo/mcp` | 0.10.x | (server; run via `npx`) |
+| `@cascivo/mcp` | 0.11.x | (server; run via `npx`) |
 
 <!-- END GENERATED: package-compatibility -->
 

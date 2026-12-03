@@ -1,7 +1,7 @@
 <!--
   Generated from docs/ — do not edit here; run `pnpm regen`.
   Canonical: https://cascivo.com/docs/compatibility.md
-  registry v1.12.0 · generated 2026-11-27
+  registry v1.12.1 · generated 2026-12-03
 -->
 
 # Compatibility & support matrix
@@ -129,7 +129,7 @@ CI's drift check — it cannot go stale. (It once sat thirteen minors behind, cl
 | `@cascivo/storage` | 1.12.x  | `@preact/signals-react >=3.0.0`                                                                               |
 | `@cascivo/data`    | 0.1.x   | none                                                                                                          |
 | `@cascivo/app`     | 1.12.x  | `@preact/signals-react >=3.0.0`, `@types/react >=18.0.0` _(optional)_, `react >=18.0.0`                       |
-| `@cascivo/mcp`     | 0.10.x  | (server; run via `npx`)                                                                                       |
+| `@cascivo/mcp`     | 0.11.x  | (server; run via `npx`)                                                                                       |
 
 <!-- END GENERATED: package-compatibility -->
 

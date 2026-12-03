@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-11-27",
+  "generatedAt": "2026-12-03",
   "description": "Major and minor releases per published package, parsed from changesets CHANGELOGs. Compare against your installed versions to detect API drift; patch releases are excluded.",
   "packages": [
     {
       "name": "@cascivo/ai",
-      "version": "1.12.0",
+      "version": "1.12.1",
       "releases": [
         {
           "version": "1.7.0",
@@ -32,7 +32,7 @@
     },
     {
       "name": "@cascivo/app",
-      "version": "1.12.0",
+      "version": "1.12.1",
       "releases": [
         {
           "version": "1.8.0",
@@ -97,7 +97,7 @@
     },
     {
       "name": "@cascivo/astro",
-      "version": "1.12.0",
+      "version": "1.12.1",
       "releases": [
         {
           "version": "1.10.0",
@@ -110,7 +110,7 @@
     },
     {
       "name": "@cascivo/charts",
-      "version": "1.12.0",
+      "version": "1.12.1",
       "releases": [
         {
           "version": "1.0.0",
@@ -198,8 +198,19 @@
     },
     {
       "name": "cascivo",
-      "version": "1.8.3",
+      "version": "1.9.0",
       "releases": [
+        {
+          "version": "1.9.0",
+          "level": "minor",
+          "notes": [
+            "`@cascivo/design`: `check()`, `see()` and `theme()` are implemented, and the package is no longer",
+            "`@cascivo/design`: a chosen look no longer counts against a page.",
+            "`@cascivo/design`: `catalogue()`, `plan()` and `init()` are implemented.",
+            "Add the `@cascivo/design` package skeleton (deterministic UI planning and auditing for AI agents) and the `cascivo design <check|see|plan|init|theme>` command that calls it. Every function is a typed stub that throws `not implemented` until its module lands.",
+            "`cascivo design check` and `see` take `--storage-state <file>`, a Playwright storage state (cookies"
+          ]
+        },
         {
           "version": "1.8.0",
           "level": "minor",
@@ -364,7 +375,7 @@
     },
     {
       "name": "@cascivo/core",
-      "version": "1.12.0",
+      "version": "1.12.1",
       "releases": [
         {
           "version": "1.12.0",
@@ -527,12 +538,24 @@
     },
     {
       "name": "@cascivo/design",
-      "version": "0.0.0",
-      "releases": []
+      "version": "0.1.0",
+      "releases": [
+        {
+          "version": "0.1.0",
+          "level": "minor",
+          "notes": [
+            "`@cascivo/design`: `check()`, `see()` and `theme()` are implemented, and the package is no longer",
+            "`@cascivo/design`: a chosen look no longer counts against a page.",
+            "`@cascivo/design`: `catalogue()`, `plan()` and `init()` are implemented.",
+            "Add the `@cascivo/design` package skeleton (deterministic UI planning and auditing for AI agents) and the `cascivo design <check|see|plan|init|theme>` command that calls it. Every function is a typed stub that throws `not implemented` until its module lands.",
+            "`cascivo design check` and `see` take `--storage-state <file>`, a Playwright storage state (cookies"
+          ]
+        }
+      ]
     },
     {
       "name": "@cascivo/docs",
-      "version": "0.2.21",
+      "version": "0.2.22",
       "releases": [
         {
           "version": "0.2.0",
@@ -545,7 +568,7 @@
     },
     {
       "name": "@cascivo/docspack",
-      "version": "0.3.7",
+      "version": "0.3.8",
       "releases": [
         {
           "version": "0.3.0",
@@ -565,7 +588,7 @@
     },
     {
       "name": "@cascivo/editor",
-      "version": "1.12.0",
+      "version": "1.12.1",
       "releases": [
         {
           "version": "1.3.0",
@@ -611,7 +634,7 @@
     },
     {
       "name": "@cascivo/elements",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "releases": [
         {
           "version": "0.1.0",
@@ -740,7 +763,7 @@
     },
     {
       "name": "@cascivo/flow",
-      "version": "1.12.0",
+      "version": "1.12.1",
       "releases": [
         {
           "version": "1.0.0",
@@ -772,7 +795,7 @@
     },
     {
       "name": "@cascivo/i18n",
-      "version": "1.12.0",
+      "version": "1.12.1",
       "releases": [
         {
           "version": "1.10.0",
@@ -866,8 +889,16 @@
     },
     {
       "name": "@cascivo/mcp",
-      "version": "0.10.3",
+      "version": "0.11.0",
       "releases": [
+        {
+          "version": "0.11.0",
+          "level": "minor",
+          "notes": [
+            "`@cascivo/design`: `check()`, `see()` and `theme()` are implemented, and the package is no longer",
+            "`cascivo design check` and `see` take `--storage-state <file>`, a Playwright storage state (cookies"
+          ]
+        },
         {
           "version": "0.10.0",
           "level": "minor",
@@ -965,7 +996,7 @@
     },
     {
       "name": "@cascivo/react",
-      "version": "1.12.0",
+      "version": "1.12.1",
       "releases": [
         {
           "version": "1.12.0",
@@ -1191,7 +1222,7 @@
     },
     {
       "name": "@cascivo/render",
-      "version": "1.12.0",
+      "version": "1.12.1",
       "releases": [
         {
           "version": "1.10.0",
@@ -1234,7 +1265,7 @@
     },
     {
       "name": "@cascivo/storage",
-      "version": "1.12.0",
+      "version": "1.12.1",
       "releases": [
         {
           "version": "1.0.0",
@@ -1257,7 +1288,7 @@
     },
     {
       "name": "@cascivo/text",
-      "version": "1.12.0",
+      "version": "1.12.1",
       "releases": [
         {
           "version": "1.4.0",

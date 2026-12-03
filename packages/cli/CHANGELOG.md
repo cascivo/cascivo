@@ -1,5 +1,62 @@
 # cascivo
 
+## 1.9.0
+
+### Minor Changes
+
+- b6ee70b: `@cascivo/design`: `check()`, `see()` and `theme()` are implemented, and the package is no longer
+  a skeleton.
+
+  - `check(target)` audits a rendered page (URL or `.html` file): mobile overflow and touch targets
+    at 320 to 414px, WCAG 2.2 AA (axe-core), text contrast, token adherence and hierarchy. It returns
+    a 0-100 score per category and findings that each name a fix. Pages without cascivo are scored
+    on a 4px grid and a colour count instead of tokens.
+  - `see(url)` saves a screenshot of at most 1280px and returns a text digest of at most 40 lines.
+  - `theme({ seed, mode, name })` derives a full theme stylesheet from one colour, with every
+    text and surface pair adjusted to pass WCAG AA.
+
+  `@cascivo/mcp` adds `design_plan` and `design_check`, which run `cascivo design plan` and
+  `cascivo design check` in the project.
+
+  New skill `skills/cascivo-design` and guide `docs/USING-CASCIVO-DESIGN.md`.
+
+- b6ee70b: `@cascivo/design`: a chosen look no longer counts against a page.
+
+  - `check(target, { design })` reads the front matter of the project's `DESIGN.md`: its `colors`,
+    `spacing`, `rounded` and `typography.*.fontSize` values count as on-scale. Custom properties a
+    page defines on `:root` count too, with or without a `DESIGN.md`. On a page without cascivo,
+    declared lengths pass the 4px grid and declared colours do not use the colour budget.
+    `cascivo design check` takes `--design <path>` and uses `./DESIGN.md` when it is there.
+  - `init({ direction })` writes a chosen direction over the theme's tokens: colours, a display and
+    a body font stack, and one signature element. It returns the `:root` block that applies it
+    (`directionCss()` gives the same block). `cascivo design init` takes `--accent`, `--primary`,
+    `--background`, `--surface`, `--text`, `--font-display`, `--font-body` and `--signature`.
+  - `parseDesignMd()` is exported: the declared tokens of a `DESIGN.md`, as text.
+
+- b6ee70b: `@cascivo/design`: `catalogue()`, `plan()` and `init()` are implemented.
+
+  - `catalogue()` lists eleven page archetypes (landing, pricing, dashboard, list, detail, settings,
+    auth, onboarding, empty/error/404, article, checkout). Each names its layout, ordered slots with
+    the registry components allowed in them, the empty/loading/error states to design, mobile and
+    accessibility rules, and anti-patterns, in at most 1 KB.
+  - `plan(brief, { format })` scores the brief against the catalogue and the registry by keyword
+    (BM25, no model) and returns the archetype, its slots, up to eight components with the props
+    that matter, and the brief words it could not place. Output is `.cv` text (default) or a
+    ViewConfig, under 1.5k tokens, byte-identical for the same brief.
+  - `init({ theme, force })` writes a `DESIGN.md` in Google's DESIGN.md format with the chosen
+    theme's tokens and a list of banned AI tells. It never replaces an existing file without `force`.
+
+  `cascivo design init` takes `--theme <name>` and `--force`.
+
+- b6ee70b: Add the `@cascivo/design` package skeleton (deterministic UI planning and auditing for AI agents) and the `cascivo design <check|see|plan|init|theme>` command that calls it. Every function is a typed stub that throws `not implemented` until its module lands.
+- 80d85d5: `cascivo design check` and `see` take `--storage-state <file>`, a Playwright storage state (cookies
+  and localStorage) loaded into every browser context, so a page behind a login can be audited. The
+  file is validated at the boundary and a bad one errors without printing cookie values. `check()`
+  and `see()` take `storageState`, and the `design_check` MCP tool takes `storageState`.
+
+  `npx cascivo design skill [--dir <skills-dir>] [--force]` writes the `cascivo-design` agent skill
+  to `.claude/skills/` from a copy shipped in the `cascivo` package: offline and version-matched.
+
 ## 1.8.3
 
 ### Patch Changes
