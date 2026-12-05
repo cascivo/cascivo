@@ -22,6 +22,28 @@ cascivo_blitz::launch_cv(src, cascivo_blitz::Options::default())?;
 
 Try it: `cargo run -p cascivo-blitz --example hello [file.cv]`.
 
+## Screenshot
+
+`screenshot` (on by default; `--no-default-features --features screenshot` works without a window)
+renders a document to PNG bytes with Blitz's own painter on the CPU: no window, no GPU, no browser.
+
+```rust
+use cascivo_blitz::{Options, ShotOptions, screenshot_cv};
+
+let png = screenshot_cv(src, &Options::default(), &ShotOptions::default())?;
+std::fs::write("out.png", png)?;
+```
+
+`ShotOptions`: `width` (CSS px, 1280), `height` (800), `full_page` (render the full scroll
+height; `height` is then the minimum) and `scale` (1.0; the PNG is `width * scale` by
+`height * scale` pixels, at most 65535 on a side). `InteractiveDocument::screenshot(&mut self,
+&ShotOptions)` does the same for a document you built with `App`. `Options.theme` and
+`Options.color_scheme` apply; the viewport size comes from `ShotOptions`.
+
+Output is deterministic for one machine. Text uses the system fonts, so glyph shapes, and the
+bytes, differ across machines with different fonts installed; compare screenshots from one
+environment (pin its fonts in CI). Try it: `cargo run -p cascivo-blitz --example screenshot [file.cv] [out.png]`.
+
 ## Interactive apps
 
 `App` adds Rust event handlers, signal bindings and native behaviours. No Dioxus, no virtual DOM.
@@ -73,12 +95,20 @@ checkbox or radio send one. Turn a behaviour off with `.behaviors(Behaviors { se
 - `App`, `Ctx`, `Event`, `InteractiveDocument`, `Behaviors`, `Dom`: see above.
 - `reactive::{Signal, Computed, Effect, computed, effect, batch, untracked}`.
 - `lint_cv(src, &Options)`: warnings for `.cv` that degrades on Blitz.
+- `audit_cv(src, &Options, &AuditOptions) -> Result<Report, Error>`, `InteractiveDocument::audit`,
+  `audit::audit_html`: `cascivo design check` without a browser (same rule ids, limits and
+  scoring, from `packages/design/src/check/spec.json`). axe-core cannot run: a native subset of its
+  WCAG rules runs as `a11y/<id>`, the rest is listed in `Report::skipped`. See the guide.
+
+- `cascivo-blitz design check|see <file.cv|file.html>` (feature `cli`): the same audit and a PNG
+  plus text digest from the shell. See the guide, "Command line".
 
 ## Features
 
-| Feature  | Default | What                                                |
-| -------- | ------- | --------------------------------------------------- |
-| `window` | yes     | winit shell and Vello GPU renderer for `launch_cv`. |
+| Feature  | Default | What                                                       |
+| -------- | ------- | ---------------------------------------------------------- |
+| `window` | yes     | winit shell and Vello GPU renderer for `launch_cv`.        |
+| `cli`    | no      | the `cascivo-blitz` binary (`design check`, `design see`). |
 
 Without it (`--no-default-features`) the crate builds and tests with no GPU or window stack.
 Use that for CI and for computed-style tests.

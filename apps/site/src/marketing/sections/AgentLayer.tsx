@@ -242,7 +242,9 @@ export function AgentLayer() {
             <p className="agent-caption">
               To audit the rendered page instead of the source, <code>cascivo design check</code>{' '}
               scores mobile, accessibility, contrast, tokens and hierarchy. See the{' '}
-              <a href="/docs/guides/using-cascivo-design">design tool guide</a>.
+              <a href="/docs/guides/using-cascivo-design">design tool guide</a>. For a native Blitz
+              app, <code>cascivo-blitz design check</code> runs the same rules without a browser (
+              <a href="/docs/guides/using-cascivo-blitz#command-line">native guide</a>).
             </p>
           </div>
         </li>

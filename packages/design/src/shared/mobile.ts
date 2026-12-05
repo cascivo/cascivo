@@ -5,24 +5,23 @@
  * helpers (`scripts/checks/mobile-sweep.ts`) turn them into assertions.
  */
 import { settle, type PageLike } from './browser.ts'
+import spec from '../check/spec.json' with { type: 'json' }
 import { inPage, type InPageInput, type OverflowSample, type TargetSample } from './inpage.ts'
 
 /** The phone widths every cascivo surface must fit without scrolling sideways. */
-export const MOBILE_WIDTHS = [320, 360, 390, 414] as const
+export const MOBILE_WIDTHS: readonly number[] = spec.mobile.widths
 
 /** Viewport height used for the sweep. */
-export const MOBILE_HEIGHT = 812
+export const MOBILE_HEIGHT: number = spec.mobile.height
 
 /** WCAG 2.5.5 target size, and `--cascivo-target-min-coarse` (2.75rem). */
-export const MIN_TARGET_PX = 44
+export const MIN_TARGET_PX: number = spec.mobile.minTargetPx
 
 /** WCAG 2.2 AA (2.5.8) floor: below this a target fails outright. */
-export const MIN_TARGET_AA_PX = 24
+export const MIN_TARGET_AA_PX: number = spec.mobile.minTargetAaPx
 
 /** What counts as something a finger has to hit. */
-export const INTERACTIVE_SELECTOR =
-  'a[href],button,input:not([type="hidden"]),select,textarea,summary,' +
-  '[role="button"],[role="link"],[role="checkbox"],[role="radio"],[role="switch"],[role="tab"],[role="menuitem"]'
+export const INTERACTIVE_SELECTOR: string = spec.mobile.interactiveSelector
 
 const OFF: InPageInput = {
   names: null,

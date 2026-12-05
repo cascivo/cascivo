@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::ast::{Directive, Doc};
+use crate::ast::{Directive, Doc, Node};
 use crate::blitz::{self, Target};
 use crate::brand::{Brand, document_brand};
 use crate::css_gen::{BASE_CSS, COMPONENT_CSS, THEMES};
@@ -287,6 +287,17 @@ pub fn render_fragment(src: &str) -> Result<String, Vec<Diagnostic>> {
     }
 }
 
+/// Text of the first `heading` node in document order.
+fn first_heading(nodes: &[Node]) -> Option<String> {
+    nodes.iter().find_map(|n| {
+        if n.spec.name == "heading" {
+            n.text.clone().filter(|t| !t.trim().is_empty())
+        } else {
+            first_heading(&n.children)
+        }
+    })
+}
+
 pub fn render(src: &str, opts: &Options) -> Result<String, Vec<Diagnostic>> {
     let doc = parse(src)?;
     let (theme, brand_css) = document_brand(&doc, opts)?;
@@ -307,6 +318,13 @@ pub fn render(src: &str, opts: &Options) -> Result<String, Vec<Diagnostic>> {
             Directive::Lang(l) => lang = l,
             _ => {}
         }
+    }
+    // A native page has no tab to carry a title, but the audit (and a screen reader) still want
+    // one: fall back to the first heading. Browser output stays byte-identical.
+    let fallback;
+    if title.is_empty() && opts.target == Target::Blitz {
+        fallback = first_heading(&doc.nodes).unwrap_or_default();
+        title = &fallback;
     }
     let theme = theme.as_deref().unwrap_or("light");
     let mut css = full_css(theme, &brand_css, &cx.used);

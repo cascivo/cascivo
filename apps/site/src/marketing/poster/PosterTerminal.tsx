@@ -15,7 +15,7 @@ const CRATES = [
   },
   {
     title: 'Native',
-    body: 'The same .cv text in a native window on the Blitz engine. No browser; signals and event handlers in Rust. A git dependency until Blitz 0.3 is stable.',
+    body: 'The same .cv text in a native window on the Blitz engine. No browser; signals and event handlers in Rust, and a design check that runs in Blitz itself. A git dependency until Blitz 0.3 is stable.',
     tag: 'cascivo-blitz',
     href: '/docs/guides/using-cascivo-blitz',
   },

@@ -30,14 +30,20 @@ pub use cascivo_html::{Diagnostic, Target};
 pub use keyboard_types::{Key, Modifiers, NamedKey};
 
 mod app;
+pub mod audit;
 pub mod behaviors;
 mod dom;
 pub mod reactive;
+#[cfg(feature = "screenshot")]
+mod screenshot;
 
 pub use app::{App, Ctx, Event, InteractiveDocument};
+pub use audit::{AuditOptions, Report, audit_cv};
 pub use behaviors::Behaviors;
 pub use dom::Dom;
 pub use reactive::{Computed, Effect, Signal, batch, computed, effect, untracked};
+#[cfg(feature = "screenshot")]
+pub use screenshot::{ShotOptions, screenshot_cv};
 
 /// How to build the document.
 #[derive(Clone)]
@@ -78,6 +84,8 @@ pub enum Error {
     Cv(Vec<Diagnostic>),
     /// The window event loop failed.
     Window(String),
+    /// A screenshot could not be taken (bad size or PNG encoding).
+    Screenshot(String),
 }
 
 impl fmt::Display for Error {
@@ -93,6 +101,7 @@ impl fmt::Display for Error {
                 Ok(())
             }
             Error::Window(e) => write!(f, "window: {e}"),
+            Error::Screenshot(e) => write!(f, "screenshot: {e}"),
         }
     }
 }

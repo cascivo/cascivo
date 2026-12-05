@@ -33,6 +33,23 @@ Needs `@cascivo/design` and `playwright` as dev dependencies.
    of `npx cascivo design see <url>` and `references/critique-rubric.md`. Fix each "no",
    re-run check once, stop.
 
+## Native apps (.cv / Blitz)
+
+For a cascivo-blitz / `.cv` app there is no browser: use the Rust binary, same loop.
+Install: `cargo install --git https://github.com/cascivo/cascivo cascivo-blitz --features cli`.
+
+- `cascivo-blitz design check app.cv [--design DESIGN.md]` (also `.html`): same output, exit 1
+  on any error. `--json` for all findings, `--theme T`, `--scheme dark`.
+- `cascivo-blitz design see app.cv -o see.png`: PNG plus a text digest (landmarks, headings, controls).
+- Mobile category: off (default, 1280px) unless the app has a narrow window; then `--mobile` or
+  `--width N`.
+- States (dialog open, tab 2, error shown): the CLI sees only the first render. Write a small
+  Rust test/example that builds the `App`, drives `InteractiveDocument` (`click`, `focus`), then
+  calls `.audit(&AuditOptions::default())` or `.screenshot(&ShotOptions::default())`.
+- a11y is a native subset of axe, not all of it: `Report::skipped` lists what did not run
+  (ARIA validity, lists, tables, frames, media). Do not claim those rules pass.
+- Without `@title`, the page title is the first heading.
+
 ## Report
 
 The final score line, the rounds used, the direction and composition move in one line, any finding left and why.
