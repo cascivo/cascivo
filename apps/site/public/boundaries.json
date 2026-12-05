@@ -261,6 +261,13 @@
         "note": "Text colors and focus ring must resolve to --cascivo-* tokens"
       }
     ],
+    "BrightnessControl": [
+      {
+        "area": "steps",
+        "level": "strict",
+        "note": "Steps match the [data-dim] values in the night theme"
+      }
+    ],
     "Button": [
       {
         "area": "token names",

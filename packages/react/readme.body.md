@@ -233,10 +233,11 @@ routing break after adding one of these, check that the import resolves to
 
 ## Component index
 
-216 components, exported from `@cascivo/react`. Full props, examples, and live demos at [cascivo.com/docs](https://cascivo.com/docs).
+217 components, exported from `@cascivo/react`. Full props, examples, and live demos at [cascivo.com/docs](https://cascivo.com/docs).
 
 ### Inputs
 
+- **BrightnessControl** — Slider that dims the interface in steps for night-vision use, driving data-dim on the document root
 - **Button** — Triggers an action or event
 - **ButtonGroup** — Visually joins a set of related buttons into a single segmented control
 - **Calendar** — An accessible standalone month-grid date picker.

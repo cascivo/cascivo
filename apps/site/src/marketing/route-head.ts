@@ -23,7 +23,7 @@ export const ROUTE_HEAD: Record<string, RouteHead> = {
     description:
       // Count literal (not the injected global): this module is also imported by
       // scripts/sitemap/generate.ts under plain Node. claims:check guards drift.
-      'cascivo is the CSS-native, signal-driven, AI-first React design system: owned-code React components, 12 themes, an MCP server, and WCAG 2.2 AA — plus six functional example dashboards you can open and play with today.',
+      'cascivo is the CSS-native, signal-driven, AI-first React design system: owned-code React components, 13 themes, an MCP server, and WCAG 2.2 AA — plus six functional example dashboards you can open and play with today.',
     ogTitle: 'cascivo',
   },
   '/accessibility': {

@@ -3,11 +3,10 @@
   Canonical: https://cascivo.com/docs/testing.md
   registry v1.12.1 · generated 2026-12-03
 -->
-
 # Testing cascivo components
 
 How to test UIs built with cascivo using Vitest + Testing Library. cascivo's
-own component suite (216 components, `packages/components/src/*/[name].test.tsx`)
+own component suite (217 components, `packages/components/src/*/[name].test.tsx`)
 uses exactly this stack; the patterns below are lifted from it.
 
 ## Setup
@@ -57,7 +56,7 @@ stable contract to test against, not class names.
 ## The `useSignals` gotcha
 
 cascivo components call `useSignals()` internally, so **testing the components
-themselves just works**. The trap is in _your_ components: any React component
+themselves just works**. The trap is in *your* components: any React component
 that reads a signal's `.value` during render must call `useSignals()` (from
 `@cascivo/core`) as its first statement. Without it the component never
 subscribes — in tests the symptom is that handlers fire (spies are called) but
@@ -70,15 +69,7 @@ const count = signal(0) // module-level: no hook subscribes you
 
 function Counter() {
   useSignals() // ← without this, the count below never updates on screen
-  return (
-    <button
-      onClick={() => {
-        count.value++
-      }}
-    >
-      {count.value}
-    </button>
-  )
+  return <button onClick={() => { count.value++ }}>{count.value}</button>
 }
 ```
 
@@ -149,11 +140,8 @@ that is visually hidden, with a styled `<span>` painted on top. The span carries
 `pointer-events: none`, so a normal click passes through to the input:
 
 ```ts
-await page.getByRole('checkbox', { name: 'Select row' }).check() // ✓
-await page
-  .getByRole('row', { name: /storefront/ })
-  .getByRole('checkbox')
-  .check()
+await page.getByRole('checkbox', { name: 'Select row' }).check()          // ✓
+await page.getByRole('row', { name: /storefront/ }).getByRole('checkbox').check()
 ```
 
 If you are on a version before this was fixed, that call fails with

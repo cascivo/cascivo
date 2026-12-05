@@ -3,7 +3,6 @@
   Canonical: https://cascivo.com/docs/design-eval.md
   registry v1.12.1 · generated 2026-12-03
 -->
-
 # `@cascivo/design` eval: does the loop help?
 
 Second run, 2026-12-02. Six briefs, two arms, **three runs per cell** (36 pages), all built by the
@@ -30,15 +29,15 @@ Cells are `mean ± sample sd (min-max)` over three runs; the last row pools all 
 errors (a page that never got there counts as 4). Tokens are whole subagent sessions, fix rounds
 included.
 
-| Brief         | n     | A first try         | A final              | A rounds    | A tokens | A KB | B first try         | B final               | B rounds | B tokens | B KB |
-| ------------- | ----- | ------------------- | -------------------- | ----------- | -------- | ---- | ------------------- | --------------------- | -------- | -------- | ---- |
-| landing       | 3+3   | 78.3 ± 0.6 (78-79)  | 78.3 ± 0.6 (78-79)   | 0.00        | 76k      | 12.9 | 96.0 ± 4.4 (91-99)  | 100.0 ± 0.0 (100-100) | 0.00     | 86k      | 7.5  |
-| pricing       | 3+3   | 60.0 ± 11.1 (48-70) | 91.3 ± 10.3 (80-100) | 1.33        | 184k     | 20.8 | 91.3 ± 9.3 (81-99)  | 100.0 ± 0.0 (100-100) | 0.33     | 90k      | 11.0 |
-| dashboard     | 3+3   | 73.7 ± 9.0 (68-84)  | 95.3 ± 4.5 (91-100)  | 1.00        | 152k     | 16.2 | 89.0 ± 8.7 (84-99)  | 100.0 ± 0.0 (100-100) | 1.33     | 90k      | 11.6 |
-| settings      | 3+3   | 86.3 ± 4.0 (84-91)  | 86.3 ± 4.0 (84-91)   | 0.00        | 76k      | 14.2 | 95.3 ± 3.1 (92-98)  | 100.0 ± 0.0 (100-100) | 0.00     | 86k      | 9.7  |
-| list-detail   | 3+3   | 74.0 ± 4.6 (69-78)  | 94.3 ± 8.1 (85-100)  | 3.00 (1 >3) | 271k     | 17.1 | 95.7 ± 2.5 (93-98)  | 100.0 ± 0.0 (100-100) | 0.00     | 87k      | 11.0 |
-| signup-wizard | 3+3   | 90.7 ± 2.9 (89-94)  | 94.0 ± 5.0 (89-99)   | 0.33        | 102k     | 16.6 | 97.3 ± 3.1 (94-100) | 100.0 ± 0.0 (100-100) | 0.33     | 85k      | 9.5  |
-| **all**       | 18+18 | 77.2 ± 11.5 (48-94) | 89.9 ± 8.1 (78-100)  | 0.94 (1 >3) | 143k     | 16.3 | 94.1 ± 5.8 (81-100) | 100.0 ± 0.0 (100-100) | 0.33     | 87k      | 10.1 |
+| Brief | n | A first try | A final | A rounds | A tokens | A KB | B first try | B final | B rounds | B tokens | B KB |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| landing | 3+3 | 78.3 ± 0.6 (78-79) | 78.3 ± 0.6 (78-79) | 0.00 | 76k | 12.9 | 96.0 ± 4.4 (91-99) | 100.0 ± 0.0 (100-100) | 0.00 | 86k | 7.5 |
+| pricing | 3+3 | 60.0 ± 11.1 (48-70) | 91.3 ± 10.3 (80-100) | 1.33 | 184k | 20.8 | 91.3 ± 9.3 (81-99) | 100.0 ± 0.0 (100-100) | 0.33 | 90k | 11.0 |
+| dashboard | 3+3 | 73.7 ± 9.0 (68-84) | 95.3 ± 4.5 (91-100) | 1.00 | 152k | 16.2 | 89.0 ± 8.7 (84-99) | 100.0 ± 0.0 (100-100) | 1.33 | 90k | 11.6 |
+| settings | 3+3 | 86.3 ± 4.0 (84-91) | 86.3 ± 4.0 (84-91) | 0.00 | 76k | 14.2 | 95.3 ± 3.1 (92-98) | 100.0 ± 0.0 (100-100) | 0.00 | 86k | 9.7 |
+| list-detail | 3+3 | 74.0 ± 4.6 (69-78) | 94.3 ± 8.1 (85-100) | 3.00 (1 >3) | 271k | 17.1 | 95.7 ± 2.5 (93-98) | 100.0 ± 0.0 (100-100) | 0.00 | 87k | 11.0 |
+| signup-wizard | 3+3 | 90.7 ± 2.9 (89-94) | 94.0 ± 5.0 (89-99) | 0.33 | 102k | 16.6 | 97.3 ± 3.1 (94-100) | 100.0 ± 0.0 (100-100) | 0.33 | 85k | 9.5 |
+| **all** | 18+18 | 77.2 ± 11.5 (48-94) | 89.9 ± 8.1 (78-100) | 0.94 (1 >3) | 143k | 16.3 | 94.1 ± 5.8 (81-100) | 100.0 ± 0.0 (100-100) | 0.33 | 87k | 10.1 |
 
 - **Final score:** B 100.0 ± 0.0, A 89.9 ± 8.1. Every B page ended at 100; A ranged from 78 to 100.
 - **First try:** B 94.1 ± 5.8, A 77.2 ± 11.5. The gap is larger than either spread.
@@ -60,15 +59,15 @@ name. A separate Sonnet subagent per brief judged its three pairs on five criter
 [`prompts/judge.md`](https://github.com/cascivo/cascivo/blob/main/scripts/design/eval/prompts/judge.md)). The pair goes to the side with more
 criteria. The judge saw no code, no scores and no key.
 
-| Brief         | A wins | B wins | Ties |
-| ------------- | ------ | ------ | ---- |
-| landing       | 3      | 0      | 0    |
-| pricing       | 2      | 1      | 0    |
-| dashboard     | 2      | 1      | 0    |
-| settings      | 1      | 2      | 0    |
-| list-detail   | 1      | 2      | 0    |
-| signup-wizard | 2      | 1      | 0    |
-| **all**       | 11     | 7      | 0    |
+| Brief | A wins | B wins | Ties |
+| --- | --- | --- | --- |
+| landing | 3 | 0 | 0 |
+| pricing | 2 | 1 | 0 |
+| dashboard | 2 | 1 | 0 |
+| settings | 1 | 2 | 0 |
+| list-detail | 1 | 2 | 0 |
+| signup-wizard | 2 | 1 | 0 |
+| **all** | 11 | 7 | 0 |
 
 **A wins on looks, 11 to 7, no ties.** B does not match the baseline on distinctiveness.
 
@@ -131,24 +130,24 @@ arm, same model, same judge prompt. Raw rows:
 **Not the comparison that was planned.** The arm A pages of the run above were not kept, so arm A
 was built again with the unchanged prompt. Both arms are new pages; only arm B's instructions changed.
 
-| Brief     | A first try | A final | A rounds | A tokens | B first try | B final | B rounds | B tokens |
-| --------- | ----------- | ------- | -------- | -------- | ----------- | ------- | -------- | -------- |
-| landing   | 81          | 81      | 0        | 76k      | 99          | 100     | 0        | 90k      |
-| pricing   | 73          | 96      | 1        | 158k     | 96          | 100     | 0        | 91k      |
-| dashboard | 76          | 99      | 1        | 151k     | 98          | 100     | 0        | 98k      |
-| **mean**  | 76.7        | 92.0    | 0.67     | 128k     | 97.7        | 100.0   | 0        | 93k      |
+| Brief | A first try | A final | A rounds | A tokens | B first try | B final | B rounds | B tokens |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| landing | 81 | 81 | 0 | 76k | 99 | 100 | 0 | 90k |
+| pricing | 73 | 96 | 1 | 158k | 96 | 100 | 0 | 91k |
+| dashboard | 76 | 99 | 1 | 151k | 98 | 100 | 0 | 98k |
+| **mean** | 76.7 | 92.0 | 0.67 | 128k | 97.7 | 100.0 | 0 | 93k |
 
 Arm A's pricing page was clean after round 1, got a new error in round 2 and was clean again
 after round 3 (scores 73, 94, 88, 96). The harness looks at the page after every round asked for.
 
 Blind looks, one pair per brief:
 
-| Brief     | Winner   | Point of view | Type     | Colour   | Signature       | Composition |
-| --------- | -------- | ------------- | -------- | -------- | --------------- | ----------- |
-| landing   | A        | A             | A        | A        | A               | A           |
-| pricing   | B        | B             | B        | B        | tie             | B           |
-| dashboard | B        | B             | B        | B        | B               | B           |
-| **all**   | A 1, B 2 | A 1, B 2      | A 1, B 2 | A 1, B 2 | A 1, B 1, tie 1 | A 1, B 2    |
+| Brief | Winner | Point of view | Type | Colour | Signature | Composition |
+| --- | --- | --- | --- | --- | --- | --- |
+| landing | A | A | A | A | A | A |
+| pricing | B | B | B | B | tie | B |
+| dashboard | B | B | B | B | B | B |
+| **all** | A 1, B 2 | A 1, B 2 | A 1, B 2 | A 1, B 2 | A 1, B 1, tie 1 | A 1, B 2 |
 
 - **Composition moved.** B took it in 2 of 3 pairs; in the run above it took 0 of 18. The judge
   named the move each time: "an oversized green Team price and an uneven plan layout", "an oversized

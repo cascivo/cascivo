@@ -430,7 +430,7 @@ see how components behave without adding tracking, read these machine-readable C
 - Benchmark results (runtime, bundle, render counts vs Carbon/shadcn): https://github.com/cascivo/cascivo/blob/main/apps/bench/results/results.json
 - Accessibility conformance (axe sweep, AT matrix): https://github.com/cascivo/cascivo/tree/main/docs/specs
 
-## Component index (228 entries — 216 components + 12 page blocks)
+## Component index (229 entries — 217 components + 12 page blocks)
 
 Not all ship in `@cascivo/react`: 25 in @cascivo/charts, 10 in @cascivo/flow, 2 in @cascivo/editor — those are separate installs (see Quick Setup). Blocks are copy-paste only. Each entry below is tagged with its channel.
 
@@ -566,6 +566,7 @@ Naming note: `Stack` overlaps children into a card-pile (z-axis), NOT vertical s
 
 ### inputs
 
+- [brightness-control](https://cascivo.com/llms/brightness-control.md) — Slider that dims the interface in steps for night-vision use, driving data-dim on the document root _(npm @cascivo/react · or copy-paste)_
 - [button](https://cascivo.com/llms/button.md) — Triggers an action or event _(npm @cascivo/react · or copy-paste)_
 - [button-group](https://cascivo.com/llms/button-group.md) — Visually joins a set of related buttons into a single segmented control _(npm @cascivo/react · or copy-paste)_
 - [calendar](https://cascivo.com/llms/calendar.md) — An accessible standalone month-grid date picker. _(npm @cascivo/react · or copy-paste)_
@@ -745,6 +746,7 @@ _Generated: 2026-12-03 from registry v1.12.1_
 - [BottomSheet](https://cascivo.com/context/bottom-sheet.md) — Use when: A mobile surface that rises from the bottom and can be resized between detents by dragging
 - [Logo](https://cascivo.com/context/brand/logo.md) — Use when: Placing the cascivo logo in a header, footer, auth screen or splash
 - [Breadcrumb](https://cascivo.com/context/breadcrumb.md) — Use when: Showing the user where the current page sits in a navigation hierarchy
+- [BrightnessControl](https://cascivo.com/context/brightness-control.md) — Use when: Dark control rooms or bridges where operators need to lower overall luminance
 - [Button](https://cascivo.com/context/button.md) — Use when: Triggering an action or navigation the user initiates by click/press
 - [ButtonGroup](https://cascivo.com/context/button-group.md) — Use when: Presenting several related, independent actions that read as one control (e.g. an editor toolbar)
 - [Calendar](https://cascivo.com/context/calendar.md) — Use when: Showing an always-visible month grid for picking a single date (inline, not a popover)
@@ -3633,6 +3635,78 @@ Enhancement only. The component still does its job with JavaScript disabled — 
 ## Tags
 
 breadcrumb, navigation, hierarchy
+
+---
+
+_Generated from registry v1.12.1 on 2026-12-03. Docs track `main`; compare with https://cascivo.com/registry.json `.version`._
+
+---
+
+# BrightnessControl
+
+Slider that dims the interface in steps for night-vision use, driving data-dim on the document root
+
+## Install
+
+Copy-paste the source (you own and can edit it):
+
+```bash
+npx cascivo add brightness-control
+```
+
+Or use it from the prebuilt package without copying:
+
+```tsx
+import { BrightnessControl } from '@cascivo/react'
+```
+
+## Category
+
+`inputs`
+
+## Props
+
+| Prop | Type | Required | Default | Description |
+|------|------|----------|---------|-------------|
+| `value` | `number` | no | — | The controlled dim level in percent: 40, 55, 70, 85 or 100. |
+| `defaultValue` | `number` | no | `100` | The initial level when uncontrolled. |
+| `onValueChange` | `(value: number) => void` | no | — | Called with the new level in percent. |
+| `apply` | `boolean` | no | `true` | Writes the level to `data-dim` on `<html>`. Set false to drive the attribute yourself. |
+| `labels` | `BrightnessControlLabels` | no | — | Overrides the built-in strings (`label`, `valueText`). |
+| `disabled` | `boolean` | no | — | Disables the control. |
+
+## Examples
+
+### Basic
+
+```tsx
+<BrightnessControl />
+```
+
+### Persisted
+
+```tsx
+<BrightnessControl defaultValue={70} onValueChange={(v) => localStorage.setItem("dim", String(v))} />
+```
+
+## Client JavaScript
+
+Required. The component's primary job needs client JavaScript, so do not render it from a Server Component without hydrating — even if some or all of its markup appears in the server HTML.
+
+## Accessibility
+
+- **WCAG level:** 2.2-AA
+- **ARIA role:** `slider`
+- **Keyboard:** ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Home, End
+
+## Dependencies
+
+- `@cascivo/core`
+- `@cascivo/i18n`
+
+## Tags
+
+night, dim, brightness, theme
 
 ---
 

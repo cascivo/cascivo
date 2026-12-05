@@ -61,6 +61,11 @@
             "$ref": "themes/minimal.tokens.json"
           }
         ],
+        "night": [
+          {
+            "$ref": "themes/night.tokens.json"
+          }
+        ],
         "pastel": [
           {
             "$ref": "themes/pastel.tokens.json"

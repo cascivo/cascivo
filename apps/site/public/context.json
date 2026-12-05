@@ -381,6 +381,13 @@
           "note": "Text colors and focus ring must resolve to --cascivo-* tokens"
         }
       ],
+      "BrightnessControl": [
+        {
+          "area": "steps",
+          "level": "strict",
+          "note": "Steps match the [data-dim] values in the night theme"
+        }
+      ],
       "Button": [
         {
           "area": "token names",
@@ -2173,7 +2180,10 @@
           "default": "single",
           "schema": {
             "kind": "enum",
-            "values": ["single", "multiple"]
+            "values": [
+              "single",
+              "multiple"
+            ]
           }
         },
         {
@@ -2602,7 +2612,13 @@
           "required": true,
           "schema": {
             "kind": "enum",
-            "values": ["thinking", "generating", "complete", "error", "stopped"]
+            "values": [
+              "thinking",
+              "generating",
+              "complete",
+              "error",
+              "stopped"
+            ]
           }
         },
         {
@@ -2697,7 +2713,13 @@
           "default": "default",
           "schema": {
             "kind": "enum",
-            "values": ["default", "info", "success", "warning", "destructive"]
+            "values": [
+              "default",
+              "info",
+              "success",
+              "warning",
+              "destructive"
+            ]
           }
         },
         {
@@ -2764,8 +2786,12 @@
       "category": "display",
       "description": "Compact per-severity alert tally with one accessible summary label",
       "intent": {
-        "whenToUse": ["A glanceable severity tally in a header, status bar or nav item"],
-        "whenNotToUse": ["Listing the alerts themselves — use AlertList"],
+        "whenToUse": [
+          "A glanceable severity tally in a header, status bar or nav item"
+        ],
+        "whenNotToUse": [
+          "Listing the alerts themselves — use AlertList"
+        ],
         "antiPatterns": [
           {
             "bad": "A bare red number badge",
@@ -2930,7 +2956,10 @@
           "default": "default",
           "schema": {
             "kind": "enum",
-            "values": ["destructive", "default"]
+            "values": [
+              "destructive",
+              "default"
+            ]
           }
         }
       ],
@@ -3303,7 +3332,13 @@
           "default": "md",
           "schema": {
             "kind": "enum",
-            "values": ["xs", "sm", "md", "lg", "xl"]
+            "values": [
+              "xs",
+              "sm",
+              "md",
+              "lg",
+              "xl"
+            ]
           }
         },
         {
@@ -3313,7 +3348,11 @@
           "required": false,
           "schema": {
             "kind": "enum",
-            "values": ["online", "offline", "busy"]
+            "values": [
+              "online",
+              "offline",
+              "busy"
+            ]
           }
         }
       ],
@@ -3394,7 +3433,11 @@
           "default": "md",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md", "lg"]
+            "values": [
+              "sm",
+              "md",
+              "lg"
+            ]
           }
         },
         {
@@ -3504,7 +3547,10 @@
           "default": "md",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md"]
+            "values": [
+              "sm",
+              "md"
+            ]
           }
         },
         {
@@ -4216,7 +4262,13 @@
           "default": "mark",
           "schema": {
             "kind": "enum",
-            "values": ["mark", "mark-accent", "horizontal", "stacked", "nav"]
+            "values": [
+              "mark",
+              "mark-accent",
+              "horizontal",
+              "stacked",
+              "nav"
+            ]
           }
         },
         {
@@ -4333,6 +4385,103 @@
       "aiPrompt": "I am modifying the cascivo Breadcrumb component (navigation). Shows the current page location within a navigation hierarchy\n\nArchitecture constraints — follow exactly:\n- Signals only (useSignal/useComputed/useSignalEffect from @cascivo/core). Never useState/useEffect/useContext/useReducer.\n- Style only through --cascivo-* custom properties. No Tailwind, no inline styles, no CSS-in-JS.\n- Responsive via @container queries on the canonical scale (30rem/40rem/64rem/80rem). Do not use global viewport @media breakpoints.\n- @container queries need an ancestor that establishes containment (container-type: inline-size). An element can never be its own query container, so a component whose own rule restyles itself via @container must render an outer wrapper that establishes the container (see Grid/Columns). Section and other layout wrappers already establish one for their descendants.\n- Visual states (hover/focus/active/disabled) via CSS pseudo-classes, not JS.\n- CSS logical properties only (RTL-safe).\n\nBreadcrumb is strictly bound to these tokens — use only these, do not invent token names:\n  --cascivo-color-text, --cascivo-color-text-muted, --cascivo-color-text-subtle, --cascivo-radius-sm, --cascivo-focus-ring\n\nAccessibility: role \"navigation\", WCAG 2.2-AA, keyboard: Tab/Enter. Keep it AA.\n\nDo not change (strict): token names — Text colors and focus ring must resolve to --cascivo-* tokens\nFlexible: maxVisible.\n\nDo not invent props, tokens, or global viewport media queries."
     },
     {
+      "name": "BrightnessControl",
+      "category": "inputs",
+      "description": "Slider that dims the interface in steps for night-vision use, driving data-dim on the document root",
+      "intent": {
+        "whenToUse": [
+          "Dark control rooms or bridges where operators need to lower overall luminance",
+          "Paired with the night theme, whose tokens scale with the dim level"
+        ],
+        "whenNotToUse": [
+          "Choosing between light and dark themes: use a theme switcher",
+          "Any other numeric range: use Slider"
+        ],
+        "antiPatterns": [
+          {
+            "bad": "<Slider label=\"Brightness\" onChange={() => (document.body.style.filter = \"brightness(.5)\")} />",
+            "good": "<BrightnessControl />",
+            "why": "A page-wide CSS filter also dims alerts and lowers text contrast below AA; the dim level scales surface tokens and keeps ink legible"
+          }
+        ],
+        "related": [
+          {
+            "name": "Slider",
+            "relationship": "composes",
+            "reason": "Renders a native range input"
+          }
+        ],
+        "a11yRationale": "A native range input gives the slider role and keyboard support; aria-valuetext announces the level in percent.",
+        "flexibility": [
+          {
+            "area": "steps",
+            "level": "strict",
+            "note": "Steps match the [data-dim] values in the night theme"
+          }
+        ]
+      },
+      "props": [
+        {
+          "name": "value",
+          "description": "The controlled dim level in percent: 40, 55, 70, 85 or 100.",
+          "type": "number",
+          "required": false,
+          "schema": {
+            "kind": "number"
+          }
+        },
+        {
+          "name": "defaultValue",
+          "description": "The initial level when uncontrolled.",
+          "type": "number",
+          "required": false,
+          "default": "100",
+          "schema": {
+            "kind": "number"
+          }
+        },
+        {
+          "name": "onValueChange",
+          "description": "Called with the new level in percent.",
+          "type": "(value: number) => void",
+          "required": false,
+          "schema": {
+            "kind": "function"
+          }
+        },
+        {
+          "name": "apply",
+          "description": "Writes the level to `data-dim` on `<html>`. Set false to drive the attribute yourself.",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "schema": {
+            "kind": "boolean"
+          }
+        },
+        {
+          "name": "labels",
+          "description": "Overrides the built-in strings (`label`, `valueText`).",
+          "type": "BrightnessControlLabels",
+          "required": false,
+          "schema": {
+            "kind": "other"
+          }
+        },
+        {
+          "name": "disabled",
+          "description": "Disables the control.",
+          "type": "boolean",
+          "required": false,
+          "schema": {
+            "kind": "boolean"
+          }
+        }
+      ],
+      "contextUrl": "/context/brightness-control.md",
+      "aiPrompt": "I am modifying the cascivo BrightnessControl component (inputs). Slider that dims the interface in steps for night-vision use, driving data-dim on the document root\n\nArchitecture constraints — follow exactly:\n- Signals only (useSignal/useComputed/useSignalEffect from @cascivo/core). Never useState/useEffect/useContext/useReducer.\n- Style only through --cascivo-* custom properties. No Tailwind, no inline styles, no CSS-in-JS.\n- Responsive via @container queries on the canonical scale (30rem/40rem/64rem/80rem). Do not use global viewport @media breakpoints.\n- @container queries need an ancestor that establishes containment (container-type: inline-size). An element can never be its own query container, so a component whose own rule restyles itself via @container must render an outer wrapper that establishes the container (see Grid/Columns). Section and other layout wrappers already establish one for their descendants.\n- Visual states (hover/focus/active/disabled) via CSS pseudo-classes, not JS.\n- CSS logical properties only (RTL-safe).\n\nBrightnessControl is strictly bound to these tokens — use only these, do not invent token names:\n  none declared\n\nAccessibility: role \"slider\", WCAG 2.2-AA, keyboard: ArrowLeft/ArrowRight/ArrowUp/ArrowDown/Home/End. Keep it AA.\n\nDo not change (strict): steps — Steps match the [data-dim] values in the night theme\n\nDo not invent props, tokens, or global viewport media queries."
+    },
+    {
       "name": "Button",
       "category": "inputs",
       "description": "Triggers an action or event",
@@ -4391,7 +4540,12 @@
           "default": "primary",
           "schema": {
             "kind": "enum",
-            "values": ["primary", "secondary", "ghost", "destructive"]
+            "values": [
+              "primary",
+              "secondary",
+              "ghost",
+              "destructive"
+            ]
           }
         },
         {
@@ -4402,7 +4556,11 @@
           "default": "md",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md", "lg"]
+            "values": [
+              "sm",
+              "md",
+              "lg"
+            ]
           }
         },
         {
@@ -4516,7 +4674,10 @@
           "default": "horizontal",
           "schema": {
             "kind": "enum",
-            "values": ["horizontal", "vertical"]
+            "values": [
+              "horizontal",
+              "vertical"
+            ]
           }
         },
         {
@@ -4527,7 +4688,11 @@
           "default": "md",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md", "lg"]
+            "values": [
+              "sm",
+              "md",
+              "lg"
+            ]
           }
         },
         {
@@ -4731,7 +4896,11 @@
           "description": "Grid cell size",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md", "lg"]
+            "values": [
+              "sm",
+              "md",
+              "lg"
+            ]
           }
         },
         {
@@ -4884,7 +5053,11 @@
           "default": "default",
           "schema": {
             "kind": "enum",
-            "values": ["default", "outlined", "elevated"]
+            "values": [
+              "default",
+              "outlined",
+              "elevated"
+            ]
           }
         },
         {
@@ -4895,7 +5068,12 @@
           "default": "md",
           "schema": {
             "kind": "enum",
-            "values": ["none", "sm", "md", "lg"]
+            "values": [
+              "none",
+              "sm",
+              "md",
+              "lg"
+            ]
           }
         },
         {
@@ -5239,7 +5417,11 @@
           "description": "Area fill style — solid, a top→bottom gradient, or a pattern. A single non-stacked series defaults to `gradient` (a lone solid area reads as a heavy block); stacked and overlapping series default to `solid`.",
           "schema": {
             "kind": "enum",
-            "values": ["solid", "gradient", "pattern"]
+            "values": [
+              "solid",
+              "gradient",
+              "pattern"
+            ]
           }
         },
         {
@@ -5249,7 +5431,11 @@
           "description": "Pattern motif when fill=\"pattern\".",
           "schema": {
             "kind": "enum",
-            "values": ["dots", "lines", "cross"]
+            "values": [
+              "dots",
+              "lines",
+              "cross"
+            ]
           }
         },
         {
@@ -5402,7 +5588,10 @@
           "description": "Tooltip trigger — item (nearest point) or axis (a crosshair + a shared tooltip listing every series at the hovered x).",
           "schema": {
             "kind": "enum",
-            "values": ["item", "axis"]
+            "values": [
+              "item",
+              "axis"
+            ]
           }
         },
         {
@@ -5528,7 +5717,10 @@
           "default": "vertical",
           "schema": {
             "kind": "enum",
-            "values": ["vertical", "horizontal"]
+            "values": [
+              "vertical",
+              "horizontal"
+            ]
           }
         },
         {
@@ -5539,7 +5731,11 @@
           "description": "'percent' stacks each category and normalizes it to 100%.",
           "schema": {
             "kind": "enum",
-            "values": ["grouped", "stacked", "percent"]
+            "values": [
+              "grouped",
+              "stacked",
+              "percent"
+            ]
           }
         },
         {
@@ -5680,7 +5876,11 @@
           "description": "Bar fill style — solid, a gradient, or a pattern.",
           "schema": {
             "kind": "enum",
-            "values": ["solid", "gradient", "pattern"]
+            "values": [
+              "solid",
+              "gradient",
+              "pattern"
+            ]
           }
         },
         {
@@ -5690,7 +5890,11 @@
           "description": "Pattern motif when fill=\"pattern\".",
           "schema": {
             "kind": "enum",
-            "values": ["dots", "lines", "cross"]
+            "values": [
+              "dots",
+              "lines",
+              "cross"
+            ]
           }
         },
         {
@@ -6385,7 +6589,10 @@
           "description": "item (nearest candle) or axis (crosshair + OHLC at the hovered x).",
           "schema": {
             "kind": "enum",
-            "values": ["item", "axis"]
+            "values": [
+              "item",
+              "axis"
+            ]
           }
         },
         {
@@ -7179,7 +7386,11 @@
           "description": "Which direction is *good* for this metric — the colour, independent of the arrow (which follows the sign of `delta`). 'up' (default) suits revenue; use 'down' for errors, latency, cost or churn, where a rise is bad news; 'neutral' keeps the arrow and drops the sentiment colour.",
           "schema": {
             "kind": "enum",
-            "values": ["up", "down", "neutral"]
+            "values": [
+              "up",
+              "down",
+              "neutral"
+            ]
           }
         },
         {
@@ -7496,7 +7707,10 @@
           "description": "Tooltip trigger — item (nearest point) or axis (a crosshair + a shared tooltip listing every series at the hovered x).",
           "schema": {
             "kind": "enum",
-            "values": ["item", "axis"]
+            "values": [
+              "item",
+              "axis"
+            ]
           }
         },
         {
@@ -7634,7 +7848,10 @@
           "default": "bar",
           "schema": {
             "kind": "enum",
-            "values": ["bar", "gauge"]
+            "values": [
+              "bar",
+              "gauge"
+            ]
           }
         },
         {
@@ -7951,7 +8168,11 @@
           "description": "Bars (rose), a polar line, or a filled polar area.",
           "schema": {
             "kind": "enum",
-            "values": ["bar", "line", "area"]
+            "values": [
+              "bar",
+              "line",
+              "area"
+            ]
           }
         },
         {
@@ -8598,7 +8819,11 @@
           "description": "Renderer — svg (default), canvas (force), or auto (canvas past ~2000 points). Canvas keeps the full a11y fallback table + keyboard layer.",
           "schema": {
             "kind": "enum",
-            "values": ["svg", "canvas", "auto"]
+            "values": [
+              "svg",
+              "canvas",
+              "auto"
+            ]
           }
         },
         {
@@ -8804,7 +9029,10 @@
           "description": "silhouette centers the stack (streamgraph); zero is a baseline stack.",
           "schema": {
             "kind": "enum",
-            "values": ["silhouette", "zero"]
+            "values": [
+              "silhouette",
+              "zero"
+            ]
           }
         },
         {
@@ -9162,7 +9390,10 @@
           "default": "start",
           "schema": {
             "kind": "enum",
-            "values": ["start", "end"]
+            "values": [
+              "start",
+              "end"
+            ]
           }
         },
         {
@@ -9493,7 +9724,10 @@
           "default": "md",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md"]
+            "values": [
+              "sm",
+              "md"
+            ]
           }
         },
         {
@@ -9578,7 +9812,11 @@
           "default": "single",
           "schema": {
             "kind": "enum",
-            "values": ["inline", "single", "multi"]
+            "values": [
+              "inline",
+              "single",
+              "multi"
+            ]
           }
         },
         {
@@ -9588,7 +9826,12 @@
           "required": false,
           "schema": {
             "kind": "enum",
-            "values": ["bash", "css", "js", "ts"]
+            "values": [
+              "bash",
+              "css",
+              "js",
+              "ts"
+            ]
           }
         },
         {
@@ -9870,7 +10113,11 @@
           "default": "'hex'",
           "schema": {
             "kind": "enum",
-            "values": ["hex", "rgb", "hsl"]
+            "values": [
+              "hex",
+              "rgb",
+              "hsl"
+            ]
           }
         },
         {
@@ -9910,7 +10157,11 @@
           "default": "md",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md", "lg"]
+            "values": [
+              "sm",
+              "md",
+              "lg"
+            ]
           }
         },
         {
@@ -10225,7 +10476,11 @@
           "default": "'md'",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md", "lg"]
+            "values": [
+              "sm",
+              "md",
+              "lg"
+            ]
           }
         },
         {
@@ -10596,7 +10851,10 @@
           "default": "horizontal",
           "schema": {
             "kind": "enum",
-            "values": ["horizontal", "vertical"]
+            "values": [
+              "horizontal",
+              "vertical"
+            ]
           }
         },
         {
@@ -10699,7 +10957,10 @@
           "default": "on-page",
           "schema": {
             "kind": "enum",
-            "values": ["on-page", "disclosed"]
+            "values": [
+              "on-page",
+              "disclosed"
+            ]
           }
         },
         {
@@ -10932,7 +11193,10 @@
           "default": "md",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md"]
+            "values": [
+              "sm",
+              "md"
+            ]
           }
         },
         {
@@ -11008,7 +11272,10 @@
           "default": "horizontal",
           "schema": {
             "kind": "enum",
-            "values": ["horizontal", "vertical"]
+            "values": [
+              "horizontal",
+              "vertical"
+            ]
           }
         },
         {
@@ -11029,7 +11296,10 @@
           "default": "md",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md"]
+            "values": [
+              "sm",
+              "md"
+            ]
           }
         },
         {
@@ -11184,7 +11454,10 @@
           "default": "'client'",
           "schema": {
             "kind": "enum",
-            "values": ["client", "server"]
+            "values": [
+              "client",
+              "server"
+            ]
           }
         },
         {
@@ -11359,7 +11632,10 @@
           "default": "row",
           "schema": {
             "kind": "enum",
-            "values": ["row", "grid"]
+            "values": [
+              "row",
+              "grid"
+            ]
           }
         },
         {
@@ -11435,7 +11711,11 @@
           "default": "'normal'",
           "schema": {
             "kind": "enum",
-            "values": ["compact", "normal", "relaxed"]
+            "values": [
+              "compact",
+              "normal",
+              "relaxed"
+            ]
           }
         },
         {
@@ -11758,7 +12038,11 @@
           "description": "Field size",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md", "lg"]
+            "values": [
+              "sm",
+              "md",
+              "lg"
+            ]
           }
         },
         {
@@ -11962,7 +12246,11 @@
           "description": "Field/grid size",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md", "lg"]
+            "values": [
+              "sm",
+              "md",
+              "lg"
+            ]
           }
         },
         {
@@ -12166,7 +12454,12 @@
           "default": "end",
           "schema": {
             "kind": "enum",
-            "values": ["start", "end", "top", "bottom"]
+            "values": [
+              "start",
+              "end",
+              "top",
+              "bottom"
+            ]
           }
         },
         {
@@ -12329,7 +12622,10 @@
           "default": "bottom-start",
           "schema": {
             "kind": "enum",
-            "values": ["bottom-start", "bottom-end"]
+            "values": [
+              "bottom-start",
+              "bottom-end"
+            ]
           }
         },
         {
@@ -12987,7 +13283,10 @@
           "default": "md",
           "schema": {
             "kind": "enum",
-            "values": ["md", "lg"]
+            "values": [
+              "md",
+              "lg"
+            ]
           }
         }
       ],
@@ -13103,7 +13402,10 @@
           "default": "bottom-end",
           "schema": {
             "kind": "enum",
-            "values": ["bottom-end", "bottom-start"]
+            "values": [
+              "bottom-end",
+              "bottom-start"
+            ]
           }
         },
         {
@@ -13602,7 +13904,10 @@
           "default": "pill",
           "schema": {
             "kind": "enum",
-            "values": ["pill", "outline"]
+            "values": [
+              "pill",
+              "outline"
+            ]
           }
         },
         {
@@ -13881,7 +14186,11 @@
           "description": "Pattern style.",
           "schema": {
             "kind": "enum",
-            "values": ["dots", "grid", "cross"]
+            "values": [
+              "dots",
+              "grid",
+              "cross"
+            ]
           }
         },
         {
@@ -14092,8 +14401,12 @@
       "category": "display",
       "description": "Zoom in / out / fit-view controls for a flow canvas — real, i18n-labeled buttons.",
       "intent": {
-        "whenToUse": ["Giving users explicit zoom/fit controls on a flow canvas"],
-        "whenNotToUse": ["When the canvas is static/non-interactive"],
+        "whenToUse": [
+          "Giving users explicit zoom/fit controls on a flow canvas"
+        ],
+        "whenNotToUse": [
+          "When the canvas is static/non-interactive"
+        ],
         "antiPatterns": [],
         "related": [
           {
@@ -14130,7 +14443,12 @@
           "default": "bottom-left",
           "schema": {
             "kind": "enum",
-            "values": ["top-left", "top-right", "bottom-left", "bottom-right"]
+            "values": [
+              "top-left",
+              "top-right",
+              "bottom-left",
+              "bottom-right"
+            ]
           }
         },
         {
@@ -14292,7 +14610,11 @@
           "default": "bezier",
           "schema": {
             "kind": "enum",
-            "values": ["bezier", "straight", "smoothstep"]
+            "values": [
+              "bezier",
+              "straight",
+              "smoothstep"
+            ]
           }
         },
         {
@@ -14415,7 +14737,9 @@
           "Marking where edges connect to a node",
           "Enabling interactive connect (drag from a source to a target)"
         ],
-        "whenNotToUse": ["On nodes that are never connected"],
+        "whenNotToUse": [
+          "On nodes that are never connected"
+        ],
         "antiPatterns": [],
         "related": [
           {
@@ -14446,7 +14770,10 @@
           "required": true,
           "schema": {
             "kind": "enum",
-            "values": ["source", "target"]
+            "values": [
+              "source",
+              "target"
+            ]
           }
         },
         {
@@ -14456,7 +14783,12 @@
           "description": "Edge of the node (defaults: source→right, target→left).",
           "schema": {
             "kind": "enum",
-            "values": ["top", "right", "bottom", "left"]
+            "values": [
+              "top",
+              "right",
+              "bottom",
+              "left"
+            ]
           }
         },
         {
@@ -14500,7 +14832,9 @@
           "Orienting users in a large graph",
           "Letting users jump around by dragging the view rect"
         ],
-        "whenNotToUse": ["Tiny graphs that fit on screen"],
+        "whenNotToUse": [
+          "Tiny graphs that fit on screen"
+        ],
         "antiPatterns": [],
         "related": [
           {
@@ -14583,7 +14917,12 @@
           "default": "bottom-right",
           "schema": {
             "kind": "enum",
-            "values": ["top-left", "top-right", "bottom-left", "bottom-right"]
+            "values": [
+              "top-left",
+              "top-right",
+              "bottom-left",
+              "bottom-right"
+            ]
           }
         },
         {
@@ -14646,7 +14985,9 @@
           "Representing a unit in a graph that holds arbitrary themed content",
           "When you hand-compose a flow and need draggable, selectable boxes"
         ],
-        "whenNotToUse": ["For the common case — the declarative <Flow> renders nodes for you"],
+        "whenNotToUse": [
+          "For the common case — the declarative <Flow> renders nodes for you"
+        ],
         "antiPatterns": [
           {
             "bad": "Rendering node content into an SVG",
@@ -14802,8 +15143,12 @@
       "category": "display",
       "description": "An absolutely-positioned slot for custom flow-canvas UI (legend, toolbar).",
       "intent": {
-        "whenToUse": ["Overlaying custom UI (a legend, a toolbar) on a flow canvas"],
-        "whenNotToUse": ["For zoom/fit controls — use FlowControls"],
+        "whenToUse": [
+          "Overlaying custom UI (a legend, a toolbar) on a flow canvas"
+        ],
+        "whenNotToUse": [
+          "For zoom/fit controls — use FlowControls"
+        ],
         "antiPatterns": [],
         "related": [
           {
@@ -15441,7 +15786,13 @@
           "default": "derived from level (1→2xl, 2→xl, 3→lg, 4→md, 5→sm, 6→sm)",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md", "lg", "xl", "2xl"]
+            "values": [
+              "sm",
+              "md",
+              "lg",
+              "xl",
+              "2xl"
+            ]
           }
         },
         {
@@ -15632,7 +15983,11 @@
           "default": "ghost",
           "schema": {
             "kind": "enum",
-            "values": ["ghost", "outline", "filled"]
+            "values": [
+              "ghost",
+              "outline",
+              "filled"
+            ]
           }
         },
         {
@@ -15643,7 +15998,11 @@
           "default": "md",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md", "lg"]
+            "values": [
+              "sm",
+              "md",
+              "lg"
+            ]
           }
         },
         {
@@ -15781,7 +16140,13 @@
           "default": "md",
           "schema": {
             "kind": "enum",
-            "values": ["none", "sm", "md", "lg", "full"]
+            "values": [
+              "none",
+              "sm",
+              "md",
+              "lg",
+              "full"
+            ]
           }
         },
         {
@@ -15823,7 +16188,10 @@
       "category": "layout",
       "description": "Positions an overlay element (badge, dot, count) at a corner of its child",
       "intent": {
-        "whenToUse": ["Notification counts on icon buttons", "Status dots on avatars"],
+        "whenToUse": [
+          "Notification counts on icon buttons",
+          "Status dots on avatars"
+        ],
         "whenNotToUse": [
           "Inline badges within text — use Badge directly",
           "Status messages below a field — use a form hint or Alert"
@@ -15877,7 +16245,12 @@
           "default": "top-end",
           "schema": {
             "kind": "enum",
-            "values": ["top-start", "top-end", "bottom-start", "bottom-end"]
+            "values": [
+              "top-start",
+              "top-end",
+              "bottom-start",
+              "bottom-end"
+            ]
           }
         },
         {
@@ -16148,7 +16521,12 @@
           "required": true,
           "schema": {
             "kind": "enum",
-            "values": ["inactive", "active", "finished", "error"]
+            "values": [
+              "inactive",
+              "active",
+              "finished",
+              "error"
+            ]
           }
         },
         {
@@ -16273,7 +16651,11 @@
           "default": "md",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md", "lg"]
+            "values": [
+              "sm",
+              "md",
+              "lg"
+            ]
           }
         },
         {
@@ -16496,7 +16878,10 @@
           "default": "default",
           "schema": {
             "kind": "enum",
-            "values": ["default", "muted"]
+            "values": [
+              "default",
+              "muted"
+            ]
           }
         },
         {
@@ -16507,7 +16892,10 @@
           "default": "md",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md"]
+            "values": [
+              "sm",
+              "md"
+            ]
           }
         }
       ],
@@ -16567,7 +16955,10 @@
           "default": "horizontal",
           "schema": {
             "kind": "enum",
-            "values": ["horizontal", "vertical"]
+            "values": [
+              "horizontal",
+              "vertical"
+            ]
           }
         },
         {
@@ -16633,7 +17024,10 @@
           "default": "md",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md"]
+            "values": [
+              "sm",
+              "md"
+            ]
           }
         },
         {
@@ -16953,7 +17347,10 @@
           "default": "push",
           "schema": {
             "kind": "enum",
-            "values": ["push", "overlay"]
+            "values": [
+              "push",
+              "overlay"
+            ]
           }
         },
         {
@@ -17361,7 +17758,10 @@
           "description": "Flex direction. ⚠ Defaults to `vertical`, unlike CSS `flex-direction` (and unlike Chakra/MUI/Radix `Flex`, which default to a row) — `<Flex justify=\"between\">` alone produces a centered vertical stack.",
           "schema": {
             "kind": "enum",
-            "values": ["vertical", "horizontal"]
+            "values": [
+              "vertical",
+              "horizontal"
+            ]
           }
         },
         {
@@ -17381,7 +17781,12 @@
           "description": "align-items",
           "schema": {
             "kind": "enum",
-            "values": ["start", "center", "end", "stretch"]
+            "values": [
+              "start",
+              "center",
+              "end",
+              "stretch"
+            ]
           }
         },
         {
@@ -17391,7 +17796,12 @@
           "description": "justify-content",
           "schema": {
             "kind": "enum",
-            "values": ["start", "center", "end", "between"]
+            "values": [
+              "start",
+              "center",
+              "end",
+              "between"
+            ]
           }
         },
         {
@@ -17412,7 +17822,12 @@
           "description": "FlexItem: main-axis sizing. 'fixed' (flex: 0 0 auto) is what a fixed-width child like Sparkline needs; 'grow' takes the leftover width without shrinking; 'shrink' gives way but never grows.",
           "schema": {
             "kind": "enum",
-            "values": ["auto", "fixed", "grow", "shrink"]
+            "values": [
+              "auto",
+              "fixed",
+              "grow",
+              "shrink"
+            ]
           }
         },
         {
@@ -17495,7 +17910,12 @@
           "description": "Block-axis alignment of items within their cells (align-items); default stretch",
           "schema": {
             "kind": "enum",
-            "values": ["start", "center", "end", "stretch"]
+            "values": [
+              "start",
+              "center",
+              "end",
+              "stretch"
+            ]
           }
         },
         {
@@ -17505,7 +17925,12 @@
           "description": "Inline-axis alignment of items within their cells (justify-items); default stretch",
           "schema": {
             "kind": "enum",
-            "values": ["start", "center", "end", "stretch"]
+            "values": [
+              "start",
+              "center",
+              "end",
+              "stretch"
+            ]
           }
         },
         {
@@ -17711,7 +18136,11 @@
           "description": "Max inline size: content=72rem, wide=90rem, full=none",
           "schema": {
             "kind": "enum",
-            "values": ["content", "wide", "full"]
+            "values": [
+              "content",
+              "wide",
+              "full"
+            ]
           }
         },
         {
@@ -17980,7 +18409,10 @@
           "default": "standalone",
           "schema": {
             "kind": "enum",
-            "values": ["standalone", "inline"]
+            "values": [
+              "standalone",
+              "inline"
+            ]
           }
         },
         {
@@ -17991,7 +18423,11 @@
           "default": "md",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md", "lg"]
+            "values": [
+              "sm",
+              "md",
+              "lg"
+            ]
           }
         },
         {
@@ -18087,7 +18523,10 @@
           "default": "ul",
           "schema": {
             "kind": "enum",
-            "values": ["ul", "ol"]
+            "values": [
+              "ul",
+              "ol"
+            ]
           }
         },
         {
@@ -18098,7 +18537,11 @@
           "default": "derived from as (ul→disc, ol→decimal)",
           "schema": {
             "kind": "enum",
-            "values": ["disc", "decimal", "none"]
+            "values": [
+              "disc",
+              "decimal",
+              "none"
+            ]
           }
         },
         {
@@ -18436,7 +18879,11 @@
           "description": "Trigger visual variant",
           "schema": {
             "kind": "enum",
-            "values": ["primary", "secondary", "ghost"]
+            "values": [
+              "primary",
+              "secondary",
+              "ghost"
+            ]
           }
         },
         {
@@ -18447,7 +18894,11 @@
           "description": "Trigger size",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md", "lg"]
+            "values": [
+              "sm",
+              "md",
+              "lg"
+            ]
           }
         },
         {
@@ -18468,7 +18919,10 @@
           "description": "Aligns the menu to the start or end edge of the trigger",
           "schema": {
             "kind": "enum",
-            "values": ["start", "end"]
+            "values": [
+              "start",
+              "end"
+            ]
           }
         },
         {
@@ -18786,7 +19240,11 @@
           "default": "md",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md", "lg"]
+            "values": [
+              "sm",
+              "md",
+              "lg"
+            ]
           }
         },
         {
@@ -19029,7 +19487,10 @@
           "default": "'count'",
           "schema": {
             "kind": "enum",
-            "values": ["count", "chips"]
+            "values": [
+              "count",
+              "chips"
+            ]
           }
         },
         {
@@ -19136,7 +19597,11 @@
           "default": "'md'",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md", "lg"]
+            "values": [
+              "sm",
+              "md",
+              "lg"
+            ]
           }
         },
         {
@@ -19244,7 +19709,11 @@
           "default": "md",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md", "lg"]
+            "values": [
+              "sm",
+              "md",
+              "lg"
+            ]
           }
         },
         {
@@ -19408,7 +19877,11 @@
           "required": false,
           "schema": {
             "kind": "enum",
-            "values": ["horizontal", "vertical", "both"]
+            "values": [
+              "horizontal",
+              "vertical",
+              "both"
+            ]
           }
         },
         {
@@ -19508,7 +19981,12 @@
           "default": "info",
           "schema": {
             "kind": "enum",
-            "values": ["info", "success", "warning", "error"]
+            "values": [
+              "info",
+              "success",
+              "warning",
+              "error"
+            ]
           }
         },
         {
@@ -19724,7 +20202,11 @@
           "default": "md",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md", "lg"]
+            "values": [
+              "sm",
+              "md",
+              "lg"
+            ]
           }
         },
         {
@@ -19866,7 +20348,10 @@
           "default": "numeric",
           "schema": {
             "kind": "enum",
-            "values": ["numeric", "alphanumeric"]
+            "values": [
+              "numeric",
+              "alphanumeric"
+            ]
           }
         }
       ],
@@ -19956,7 +20441,10 @@
           "default": "bottom-end",
           "schema": {
             "kind": "enum",
-            "values": ["bottom-start", "bottom-end"]
+            "values": [
+              "bottom-start",
+              "bottom-end"
+            ]
           }
         },
         {
@@ -19988,7 +20476,10 @@
           "default": "md",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md"]
+            "values": [
+              "sm",
+              "md"
+            ]
           }
         },
         {
@@ -20217,7 +20708,11 @@
           "default": "md",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md", "lg"]
+            "values": [
+              "sm",
+              "md",
+              "lg"
+            ]
           }
         },
         {
@@ -20358,7 +20853,12 @@
           "default": "bottom",
           "schema": {
             "kind": "enum",
-            "values": ["top", "bottom", "left", "right"]
+            "values": [
+              "top",
+              "bottom",
+              "left",
+              "right"
+            ]
           }
         },
         {
@@ -20477,7 +20977,13 @@
           "default": "primary",
           "schema": {
             "kind": "enum",
-            "values": ["primary", "info", "success", "warning", "error"]
+            "values": [
+              "primary",
+              "info",
+              "success",
+              "warning",
+              "error"
+            ]
           }
         },
         {
@@ -20488,7 +20994,11 @@
           "default": "md",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md", "lg"]
+            "values": [
+              "sm",
+              "md",
+              "lg"
+            ]
           }
         }
       ],
@@ -20590,7 +21100,10 @@
           "default": "md",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md"]
+            "values": [
+              "sm",
+              "md"
+            ]
           }
         },
         {
@@ -20601,7 +21114,11 @@
           "description": "success/error tint the fill and show a glyph next to the label",
           "schema": {
             "kind": "enum",
-            "values": ["active", "success", "error"]
+            "values": [
+              "active",
+              "success",
+              "error"
+            ]
           }
         }
       ],
@@ -20684,7 +21201,11 @@
           "default": "md",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md", "lg"]
+            "values": [
+              "sm",
+              "md",
+              "lg"
+            ]
           }
         },
         {
@@ -21148,7 +21669,12 @@
           "description": "Higher levels tolerate more damage but hold less data",
           "schema": {
             "kind": "enum",
-            "values": ["L", "M", "Q", "H"]
+            "values": [
+              "L",
+              "M",
+              "Q",
+              "H"
+            ]
           }
         },
         {
@@ -21295,7 +21821,11 @@
           "default": "md",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md", "lg"]
+            "values": [
+              "sm",
+              "md",
+              "lg"
+            ]
           }
         },
         {
@@ -21306,7 +21836,13 @@
           "default": "primary",
           "schema": {
             "kind": "enum",
-            "values": ["primary", "info", "success", "warning", "error"]
+            "values": [
+              "primary",
+              "info",
+              "success",
+              "warning",
+              "error"
+            ]
           }
         },
         {
@@ -21649,7 +22185,11 @@
           "default": "md",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md", "lg"]
+            "values": [
+              "sm",
+              "md",
+              "lg"
+            ]
           }
         },
         {
@@ -22070,7 +22610,10 @@
           "default": "horizontal",
           "schema": {
             "kind": "enum",
-            "values": ["horizontal", "vertical"]
+            "values": [
+              "horizontal",
+              "vertical"
+            ]
           }
         },
         {
@@ -22194,7 +22737,11 @@
           "description": "Which axes may scroll",
           "schema": {
             "kind": "enum",
-            "values": ["vertical", "horizontal", "both"]
+            "values": [
+              "vertical",
+              "horizontal",
+              "both"
+            ]
           }
         },
         {
@@ -22205,7 +22752,11 @@
           "description": "Edge affordance: box-shadow, a mask-image fade, or none",
           "schema": {
             "kind": "enum",
-            "values": ["shadow", "mask", "none"]
+            "values": [
+              "shadow",
+              "mask",
+              "none"
+            ]
           }
         },
         {
@@ -22338,7 +22889,11 @@
           "default": "md",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md", "lg"]
+            "values": [
+              "sm",
+              "md",
+              "lg"
+            ]
           }
         },
         {
@@ -22621,7 +23176,10 @@
           "description": "Layout variant: centered (single column) or split (two columns)",
           "schema": {
             "kind": "enum",
-            "values": ["centered", "split"]
+            "values": [
+              "centered",
+              "split"
+            ]
           }
         },
         {
@@ -22986,7 +23544,11 @@
           "default": "md",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md", "lg"]
+            "values": [
+              "sm",
+              "md",
+              "lg"
+            ]
           }
         },
         {
@@ -23131,7 +23693,11 @@
           "default": "md",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md", "lg"]
+            "values": [
+              "sm",
+              "md",
+              "lg"
+            ]
           }
         },
         {
@@ -23236,7 +23802,10 @@
           "default": "horizontal",
           "schema": {
             "kind": "enum",
-            "values": ["horizontal", "vertical"]
+            "values": [
+              "horizontal",
+              "vertical"
+            ]
           }
         },
         {
@@ -23340,7 +23909,10 @@
           "default": "md",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md"]
+            "values": [
+              "sm",
+              "md"
+            ]
           }
         },
         {
@@ -23448,7 +24020,12 @@
           "default": "end",
           "schema": {
             "kind": "enum",
-            "values": ["start", "end", "top", "bottom"]
+            "values": [
+              "start",
+              "end",
+              "top",
+              "bottom"
+            ]
           }
         }
       ],
@@ -23659,7 +24236,11 @@
           "default": "span",
           "schema": {
             "kind": "enum",
-            "values": ["span", "p", "div"]
+            "values": [
+              "span",
+              "p",
+              "div"
+            ]
           }
         },
         {
@@ -23913,7 +24494,11 @@
           "default": "text",
           "schema": {
             "kind": "enum",
-            "values": ["text", "circle", "rect"]
+            "values": [
+              "text",
+              "circle",
+              "rect"
+            ]
           }
         },
         {
@@ -24305,7 +24890,11 @@
           "default": "md",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md", "lg"]
+            "values": [
+              "sm",
+              "md",
+              "lg"
+            ]
           }
         },
         {
@@ -24506,7 +25095,11 @@
           "default": "flat",
           "schema": {
             "kind": "enum",
-            "values": ["up", "down", "flat"]
+            "values": [
+              "up",
+              "down",
+              "flat"
+            ]
           }
         },
         {
@@ -24517,7 +25110,11 @@
           "default": "up",
           "schema": {
             "kind": "enum",
-            "values": ["up", "down", "neutral"]
+            "values": [
+              "up",
+              "down",
+              "neutral"
+            ]
           }
         },
         {
@@ -24602,7 +25199,13 @@
           "default": "neutral",
           "schema": {
             "kind": "enum",
-            "values": ["success", "warning", "error", "info", "neutral"]
+            "values": [
+              "success",
+              "warning",
+              "error",
+              "info",
+              "neutral"
+            ]
           }
         },
         {
@@ -24733,7 +25336,10 @@
           "description": "Axis the steps flow along: `horizontal` runs them across with connectors between, `vertical` stacks them down the page.",
           "schema": {
             "kind": "enum",
-            "values": ["horizontal", "vertical"]
+            "values": [
+              "horizontal",
+              "vertical"
+            ]
           }
         },
         {
@@ -25077,7 +25683,10 @@
           "default": "rotate",
           "schema": {
             "kind": "enum",
-            "values": ["rotate", "flip"]
+            "values": [
+              "rotate",
+              "flip"
+            ]
           }
         },
         {
@@ -25428,7 +26037,13 @@
           "default": "default",
           "schema": {
             "kind": "enum",
-            "values": ["default", "info", "success", "warning", "error"]
+            "values": [
+              "default",
+              "info",
+              "success",
+              "warning",
+              "error"
+            ]
           }
         },
         {
@@ -25439,7 +26054,10 @@
           "default": "md",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md"]
+            "values": [
+              "sm",
+              "md"
+            ]
           }
         },
         {
@@ -25768,7 +26386,11 @@
           "default": "p",
           "schema": {
             "kind": "enum",
-            "values": ["p", "span", "div"]
+            "values": [
+              "p",
+              "span",
+              "div"
+            ]
           }
         },
         {
@@ -25779,7 +26401,11 @@
           "default": "md",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md", "lg"]
+            "values": [
+              "sm",
+              "md",
+              "lg"
+            ]
           }
         },
         {
@@ -25790,7 +26416,11 @@
           "default": "normal",
           "schema": {
             "kind": "enum",
-            "values": ["normal", "medium", "semibold"]
+            "values": [
+              "normal",
+              "medium",
+              "semibold"
+            ]
           }
         },
         {
@@ -25914,7 +26544,11 @@
           "default": "vertical",
           "schema": {
             "kind": "enum",
-            "values": ["none", "vertical", "both"]
+            "values": [
+              "none",
+              "vertical",
+              "both"
+            ]
           }
         },
         {
@@ -26094,7 +26728,10 @@
           "default": "single",
           "schema": {
             "kind": "enum",
-            "values": ["single", "multi"]
+            "values": [
+              "single",
+              "multi"
+            ]
           }
         },
         {
@@ -26284,7 +26921,11 @@
           "default": "'md'",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md", "lg"]
+            "values": [
+              "sm",
+              "md",
+              "lg"
+            ]
           }
         },
         {
@@ -26384,7 +27025,10 @@
           "default": "vertical",
           "schema": {
             "kind": "enum",
-            "values": ["vertical", "horizontal"]
+            "values": [
+              "vertical",
+              "horizontal"
+            ]
           }
         }
       ],
@@ -26469,7 +27113,12 @@
           "default": "default",
           "schema": {
             "kind": "enum",
-            "values": ["default", "success", "warning", "destructive"]
+            "values": [
+              "default",
+              "success",
+              "warning",
+              "destructive"
+            ]
           }
         },
         {
@@ -26685,7 +27334,10 @@
           "default": "md",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md"]
+            "values": [
+              "sm",
+              "md"
+            ]
           }
         },
         {
@@ -26770,7 +27422,10 @@
           "required": true,
           "schema": {
             "kind": "enum",
-            "values": ["single", "multiple"]
+            "values": [
+              "single",
+              "multiple"
+            ]
           }
         },
         {
@@ -26817,7 +27472,10 @@
           "default": "horizontal",
           "schema": {
             "kind": "enum",
-            "values": ["horizontal", "vertical"]
+            "values": [
+              "horizontal",
+              "vertical"
+            ]
           }
         },
         {
@@ -26828,7 +27486,11 @@
           "default": "md",
           "schema": {
             "kind": "enum",
-            "values": ["sm", "md", "lg"]
+            "values": [
+              "sm",
+              "md",
+              "lg"
+            ]
           }
         },
         {
@@ -27061,7 +27723,14 @@
           "required": true,
           "schema": {
             "kind": "enum",
-            "values": ["pending", "running", "awaiting-approval", "complete", "error", "denied"]
+            "values": [
+              "pending",
+              "running",
+              "awaiting-approval",
+              "complete",
+              "error",
+              "denied"
+            ]
           }
         },
         {
@@ -27188,7 +27857,12 @@
           "default": "top",
           "schema": {
             "kind": "enum",
-            "values": ["top", "right", "bottom", "left"]
+            "values": [
+              "top",
+              "right",
+              "bottom",
+              "left"
+            ]
           }
         },
         {
@@ -27313,7 +27987,10 @@
           "default": "single",
           "schema": {
             "kind": "enum",
-            "values": ["single", "multi"]
+            "values": [
+              "single",
+              "multi"
+            ]
           }
         },
         {

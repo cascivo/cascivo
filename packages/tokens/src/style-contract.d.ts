@@ -45,6 +45,7 @@ export type CascivoComponentToken =
   | '--cascivo-data-table-max-height'
   | '--cascivo-date-picker-day-today-color'
   | '--cascivo-dialog-body-gap'
+  | '--cascivo-dim'
   | '--cascivo-dropdown-anchor'
   | '--cascivo-editor-bracket'
   | '--cascivo-editor-caret-line'

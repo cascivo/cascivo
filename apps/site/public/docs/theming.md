@@ -3,7 +3,6 @@
   Canonical: https://cascivo.com/docs/theming.md
   registry v1.12.1 · generated 2026-12-03
 -->
-
 # Theming & branding cascivo
 
 cascivo is a token-driven design system: every component reads CSS custom
@@ -63,11 +62,11 @@ Apply a theme by setting the attribute on any container:
 Both are correct, and which one applies is decided by whether you switch themes at runtime.
 This is the one place that answers it:
 
-| You are…                                                                                            | Put `data-theme` on                              | Who sets it                                     |
-| --------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ----------------------------------------------- |
-| Shipping one fixed theme                                                                            | any container — `<main>`, `#root`, a `<section>` | you, in JSX                                     |
-| Switching themes at runtime (`ThemeProvider` / `useTheme`)                                          | **`<html>`**                                     | `ThemeProvider` — do **not** also set it in JSX |
-| Theming one subtree differently (a docs preview, an embedded widget, a dark toolbar in a light app) | that subtree's wrapper                           | you, in JSX                                     |
+| You are… | Put `data-theme` on | Who sets it |
+| --- | --- | --- |
+| Shipping one fixed theme | any container — `<main>`, `#root`, a `<section>` | you, in JSX |
+| Switching themes at runtime (`ThemeProvider` / `useTheme`) | **`<html>`** | `ThemeProvider` — do **not** also set it in JSX |
+| Theming one subtree differently (a docs preview, an embedded widget, a dark toolbar in a light app) | that subtree's wrapper | you, in JSX |
 
 `ThemeProvider` writes the attribute on `document.documentElement` so the whole document —
 including portalled overlays that render outside your React tree — switches together. A
@@ -97,10 +96,10 @@ path and already import from `@cascivo/react`, keep doing that — it is the sam
 
 > Until 0.17.0 these shipped only from `@cascivo/react`, which is the prebuilt distribution
 > of every component. A copy-paste adopter reading "from `@cascivo/react`" was being told to
-> install 216 components to get a theme signal, so one hand-wrote the provider, the
+> install 217 components to get a theme signal, so one hand-wrote the provider, the
 > persistence, the preload script and the `data-theme` wiring instead.
 
-`data-theme` is the _what_; `ThemeProvider` is the _how_ — it
+`data-theme` is the *what*; `ThemeProvider` is the *how* — it
 persists the choice, drives the attribute, and is SSR-safe, so you never hand-wire a theme
 toggle (and never write a `useEffect` that toggles a `.dark` class):
 
@@ -117,7 +116,9 @@ function App() {
 
 function ThemeToggle() {
   const [theme, setTheme] = useTheme() // [themeName: string, setter]; calls useSignals() for you
-  return <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme}</button>
+  return (
+    <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme}</button>
+  )
 }
 ```
 
@@ -149,14 +150,14 @@ function ThemeToggle() {
   instead.)
 - **No flash on reload / SSR:** inline `themePreloadScript()` in your document `<head>`, before
   the app bundle, so the theme paints on the first byte. It follows the same precedence, and it
-  sets `data-theme` _before_ React hydrates — so add `suppressHydrationWarning` to the element
+  sets `data-theme` *before* React hydrates — so add `suppressHydrationWarning` to the element
   carrying the attribute (usually `<html>`), or React 19 logs a hydration mismatch:
 
 ```tsx
 import { themePreloadScript } from '@cascivo/core'
 
 // server-rendered document
-;<html suppressHydrationWarning>
+<html suppressHydrationWarning>
   <head>
     {/* defaultTheme:'dark' keeps a light-OS visitor dark; omit it to follow the OS */}
     <script dangerouslySetInnerHTML={{ __html: themePreloadScript({ defaultTheme: 'dark' }) }} />
@@ -366,6 +367,45 @@ file in `packages/themes/src/` as the canonical checklist of tokens to define.
 
 ---
 
+## Night theme and dimming (dark control rooms)
+
+`data-theme="night"` (`@cascivo/themes/night`, included in `all`) is for bridges, control
+rooms and any place where operators are dark-adapted.
+
+**Why not `dark` or `midnight`?** Both keep near-white text (L≈0.96) and saturated
+blue/violet accents. On a dark-adapted eye that is glare, and blue light is what bleaches
+rhodopsin. `night` instead caps ink at L≈0.78 (no bright whites), keeps surfaces at
+L≈0.11–0.18, and holds the whole palette, accents, status colours and the eight chart
+series, in a warm red→amber band with blue removed (info is a low-chroma teal, the
+only cool hue). Status is never colour alone, as everywhere in cascivo. It still meets
+WCAG 2.2 AA: text ≥4.5:1 and chart series ≥3:1 (`packages/themes/src/*.test.ts`).
+
+**Dimming.** Set `data-dim` to `100`, `85`, `70`, `55` or `40` on `<html>` (or any ancestor
+of the themed element). That sets `--cascivo-dim` (1 → 0.4); `night` derives its
+`background`, `surface`, `surface-2`, `foreground` and `text-muted` from it with `calc()`
+inside `oklch()`. This is deliberately tokens, not `filter: brightness()` on the page: a
+page-wide filter also dims alerts and focus rings and pushes text contrast below AA with
+no way to exempt them. Surfaces scale by the dim factor, while ink is compressed (text L 0.78 at 100, only down to 0.65 at 40) so
+contrast holds at the floor. Alert, status and accent colours
+are not dimmed. Each dimmed token is preceded by a static literal equal to the 100 value,
+so non-`calc()` browsers and tooling see a valid colour. Other themes ignore `data-dim`.
+
+```html
+<html data-theme="night" data-dim="70">
+```
+
+**Controls.** React: `<BrightnessControl />` (a labelled slider, i18n via
+`labels`/`@cascivo/i18n`) writes `data-dim` on `<html>`; pass `apply={false}` to own the
+attribute. No-React/htmx: `<cv-theme>` accepts a range input and persists it:
+
+```html
+<cv-theme attribute="data-dim" storage-key="cascade-dim">
+  <label>Brightness <input type="range" min="40" max="100" step="15" value="100" /></label>
+</cv-theme>
+```
+
+---
+
 ## Deriving instead of hand-authoring
 
 Themes derive their hover/active ladders and on-color text rather than restating
@@ -383,7 +423,7 @@ computed `color-scheme`. cascivo ships **twelve** themes
 terminal, cyberpunk, arcade`) and scopes them to **any container** via the
 `[data-theme]` attribute. `light-dark()` cannot express `warm` vs `brutalist`,
 and keying on `color-scheme` would collapse container-scoped multi-theming to a
-binary — so cascivo keeps `[data-theme]`. `light-dark()` _could_ be used narrowly
+binary — so cascivo keeps `[data-theme]`. `light-dark()` *could* be used narrowly
 inside the light/dark pair, but it buys little over the attribute system already
 in place, so the first-party themes do not use it.
 
@@ -401,5 +441,5 @@ build on.
 
 Every cascivo color — primitive and semantic — is already OKLCH (see
 `packages/tokens/src/index.css`). The common "use OKLCH so machines can derive
-in-system shades" advice is therefore already satisfied; the _derivation_ layer
+in-system shades" advice is therefore already satisfied; the *derivation* layer
 (relative color, `contrast-color()`) is built on top of it.

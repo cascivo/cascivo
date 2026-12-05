@@ -187,6 +187,12 @@ export const COMPONENTS: readonly IndexedComponent[] = [
     props: ['items: { label: string; href?: string }[]', 'label?: string'],
   },
   {
+    name: 'brightness-control',
+    kind: 'component',
+    text: 'Slider that dims the interface in steps for night-vision use, driving data-dim on the document root night dim brightness theme Dark control rooms or bridges where operators need to lower overall lumi…',
+    props: [],
+  },
+  {
     name: 'button',
     kind: 'component',
     text: 'Triggers an action or event action form interactive Triggering an action or navigation the user initiates by click/press',

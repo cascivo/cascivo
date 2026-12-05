@@ -679,6 +679,14 @@ pub mod breadcrumb {
     pub const BREADCRUMB: &str = "cv-breadcrumb-breadcrumb";
 }
 
+/// `brightness-control`
+pub mod brightness_control {
+    /// Root part.
+    pub const ROOT: &str = "cv-brightness-control-root";
+    /// Root alias class.
+    pub const ALIAS: &str = "cv-brightness-control";
+}
+
 /// `button`
 pub mod button {
     /// Root part.

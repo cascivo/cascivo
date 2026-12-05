@@ -16,11 +16,17 @@ const themeFiles = [
   'terminal',
   'cyberpunk',
   'arcade',
+  'night',
 ].map((n) => `${n}.css`)
 
 function tokenKeys(file: string): Set<string> {
   const css = readFileSync(join(SRC, file), 'utf8')
-  return new Set([...css.matchAll(/^\s*(--cascivo-[a-z0-9-]+)\s*:/gm)].map((m) => m[1]!))
+  // --cascivo-dim is the dimming control (set by [data-dim] in night.css), not a theme token.
+  return new Set(
+    [...css.matchAll(/^\s*(--cascivo-[a-z0-9-]+)\s*:/gm)]
+      .map((m) => m[1]!)
+      .filter((k) => k !== '--cascivo-dim'),
+  )
 }
 
 describe('theme token parity', () => {

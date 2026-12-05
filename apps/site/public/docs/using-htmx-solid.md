@@ -3,18 +3,17 @@
   Canonical: https://cascivo.com/docs/using-htmx-solid.md
   registry v1.12.1 · generated 2026-12-03
 -->
-
 # Using cascivo with htmx and Solid (no React)
 
 The no-React stack is four layers; take only what you need. Reasoning and a measured React comparison:
 [COMPARE-REACT-VS-HTMX-SOLID.md](/docs/compare-react-vs-htmx-solid.md).
 
-| Layer     | Package                                 | What it gives you                                                                                                                                                                                                                                                                                                                         |
-| --------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Markup    | `@cascivo/css`                          | Unhashed `cv-*` classes + `data-*` attributes, the typed `classes` map, `cascivo.css`. Guide: [CONTRACT.md](/docs/contract.md).                                                                                                                                                                                                           |
-| Behaviour | `@cascivo/elements`                     | Light-DOM custom elements (`cv-menu`, `cv-tabs`, `cv-form`, `cv-combobox`, `cv-date-picker`, `cv-dialog`, `cv-toaster`, `cv-data-table`, `cv-drawer`, `cv-command-menu`, `cv-theme`, `cv-tooltip`, `cv-multi-select`, `cv-tags-input`) plus the `/htmx` glue. One import per element; `custom-elements.json` lists attributes and events. |
-| Islands   | `@cascivo/solid`                        | `defineIsland` (htmx-safe mount/dispose), typed `cv-*` wrappers, `createForm`/`createI18n`/`createTheme`, `cv-*` JSX typings (`/elements`), Vite preset (`/vite`), test helper (`/testing`).                                                                                                                                              |
-| Server    | `cascivo-server` / `cascivo-web` (Rust) | Fragments, forms, sessions, CSRF, SSE. Guide: [USING-CASCIVO-SERVER.md](/docs/using-cascivo-server.md).                                                                                                                                                                                                                                   |
+| Layer | Package | What it gives you |
+| ----- | ------- | ----------------- |
+| Markup | `@cascivo/css` | Unhashed `cv-*` classes + `data-*` attributes, the typed `classes` map, `cascivo.css`. Guide: [CONTRACT.md](/docs/contract.md). |
+| Behaviour | `@cascivo/elements` | Light-DOM custom elements (`cv-menu`, `cv-tabs`, `cv-form`, `cv-combobox`, `cv-date-picker`, `cv-dialog`, `cv-toaster`, `cv-data-table`, `cv-drawer`, `cv-command-menu`, `cv-theme`, `cv-tooltip`, `cv-multi-select`, `cv-tags-input`) plus the `/htmx` glue. One import per element; `custom-elements.json` lists attributes and events. |
+| Islands | `@cascivo/solid` | `defineIsland` (htmx-safe mount/dispose), typed `cv-*` wrappers, `createForm`/`createI18n`/`createTheme`, `cv-*` JSX typings (`/elements`), Vite preset (`/vite`), test helper (`/testing`). |
+| Server | `cascivo-server` / `cascivo-web` (Rust) | Fragments, forms, sessions, CSRF, SSE. Guide: [USING-CASCIVO-SERVER.md](/docs/using-cascivo-server.md). |
 
 ## Install
 

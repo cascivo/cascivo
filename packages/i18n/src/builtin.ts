@@ -14,6 +14,11 @@ export const builtin = {
     next: 'Next page',
     nav: 'Pagination',
   }),
+  brightnessControl: defineMessages('cascade.brightnessControl', {
+    label: 'Brightness',
+    /** Spoken value of the slider, e.g. "70 percent". */
+    valueText: '{value} percent',
+  }),
   toast: defineMessages('cascade.toast', {
     dismiss: 'Dismiss notification',
     region: 'Notifications',
@@ -466,6 +471,10 @@ defineCatalog(builtin.pagination, 'de', {
   previous: 'Vorherige Seite',
   next: 'Nächste Seite',
   nav: 'Seitennummerierung',
+})
+defineCatalog(builtin.brightnessControl, 'de', {
+  label: 'Helligkeit',
+  valueText: '{value} Prozent',
 })
 defineCatalog(builtin.toast, 'de', {
   dismiss: 'Benachrichtigung schließen',

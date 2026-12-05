@@ -115,7 +115,7 @@ describe('dtcg export files', () => {
     const contexts = resolver.modifiers.theme.contexts
     const files = readdirSync(join(DIR, 'themes')).map((f) => f.replace('.tokens.json', ''))
     assert.deepEqual(Object.keys(contexts).sort(), files.sort())
-    assert.equal(files.length, 12, 'expected the twelve first-party themes')
+    assert.equal(files.length, 13, 'expected the thirteen first-party themes')
     assert.ok(resolver.modifiers.theme.default in contexts)
   })
 })

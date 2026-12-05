@@ -3,7 +3,6 @@
   Canonical: https://cascivo.com/docs/using-cascivo-server.md
   registry v1.12.1 · generated 2026-12-03
 -->
-
 # Dynamic apps with cascivo-server
 
 `cascivo-server` is an axum layer for HTML-first apps. Handlers return a `View` (a template plus
@@ -18,11 +17,11 @@ builds on [`cascivo-web`](/docs/using-cascivo-web.md): the templates are minijin
 
 ## When to use it
 
-| You want                                                                                     | Use                                                                |
-| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| A static site (blog, docs, marketing)                                                        | `cascivo-web` ([USING-CASCIVO-WEB.md](/docs/using-cascivo-web.md)) |
-| Pages that read and write data, with sign-in, forms and live updates, mostly server-rendered | `cascivo-server` (this guide)                                      |
-| A client-heavy React app                                                                     | `@cascivo/react` ([GETTING-STARTED.md](/docs/getting-started.md))  |
+| You want | Use |
+| -------- | --- |
+| A static site (blog, docs, marketing) | `cascivo-web` ([USING-CASCIVO-WEB.md](/docs/using-cascivo-web.md)) |
+| Pages that read and write data, with sign-in, forms and live updates, mostly server-rendered | `cascivo-server` (this guide) |
+| A client-heavy React app | `@cascivo/react` ([GETTING-STARTED.md](/docs/getting-started.md)) |
 
 ## Scaffold an app
 
@@ -36,11 +35,11 @@ cd my-app/web && pnpm install && pnpm build && cd ..   # /assets/*.js|css → we
 `new` refuses to overwrite files. `@cascivo/elements` and `@cascivo/solid` are not published yet,
 so `web/package.json` links them from a cascivo checkout: pass `--checkout <dir>` to point at one.
 
-| Target       | Runs on                                                                   | Pick it when                                                                                             |
-| ------------ | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `native`     | axum + tokio, `cargo run`                                                 | A VPS, a container platform, local work. Full tokio: `SqliteStore`, `Hub` fan-out for SSE, long streams. |
-| `workers`    | Cloudflare Workers (Rust → wasm)                                          | Edge latency and no servers. KV sessions, D1, R2. No tokio, no `Hub`; keep the wasm small.               |
-| `containers` | The native app in a distroless container behind a Worker + Durable Object | You want Cloudflare but need tokio, native SQLite, long SSE or a bundle too big for wasm.                |
+| Target | Runs on | Pick it when |
+| ------ | ------- | ------------ |
+| `native` | axum + tokio, `cargo run` | A VPS, a container platform, local work. Full tokio: `SqliteStore`, `Hub` fan-out for SSE, long streams. |
+| `workers` | Cloudflare Workers (Rust → wasm) | Edge latency and no servers. KV sessions, D1, R2. No tokio, no `Hub`; keep the wasm small. |
+| `containers` | The native app in a distroless container behind a Worker + Durable Object | You want Cloudflare but need tokio, native SQLite, long SSE or a bundle too big for wasm. |
 
 The three share `src/{app,auth,notes,demo}.rs` and the templates; only `platform.rs` (the clock the
 SSE demo sleeps on) and the entry point differ. Templates are compiled into the binary
@@ -82,16 +81,16 @@ run outer to inner: render, session, auth, CSRF, your routes.
 
 `View` is what a handler returns. The App layer renders it:
 
-| Method                    | Effect                                                                                              |
-| ------------------------- | --------------------------------------------------------------------------------------------------- |
-| `View::page(tpl)`         | The template. A plain request gets the whole page.                                                  |
-| `.ctx(value)`             | Template data (any `Serialize`). `request`, `user` and `flash` are the request's and cannot be set. |
-| `.fragment(block)`        | The block a partial htmx request gets instead of the page.                                          |
-| `.oob(tpl, block, ctx)`   | Also swap that block into `#<block>` out of band.                                                   |
-| `.toast(ToastKind, key)`  | A toast; `key` is an i18n key. `ToastKind` is `Info`, `Success`, `Warning`, `Danger`.               |
-| `.trigger(event, detail)` | An `HX-Trigger` event.                                                                              |
-| `.status(StatusCode)`     | The status (422 for a form with errors).                                                            |
-| `.push_url(LocalPath)`    | `HX-Push-Url`.                                                                                      |
+| Method | Effect |
+| ------ | ------ |
+| `View::page(tpl)` | The template. A plain request gets the whole page. |
+| `.ctx(value)` | Template data (any `Serialize`). `request`, `user` and `flash` are the request's and cannot be set. |
+| `.fragment(block)` | The block a partial htmx request gets instead of the page. |
+| `.oob(tpl, block, ctx)` | Also swap that block into `#<block>` out of band. |
+| `.toast(ToastKind, key)` | A toast; `key` is an i18n key. `ToastKind` is `Info`, `Success`, `Warning`, `Danger`. |
+| `.trigger(event, detail)` | An `HX-Trigger` event. |
+| `.status(StatusCode)` | The status (422 for a form with errors). |
+| `.push_url(LocalPath)` | `HX-Push-Url`. |
 
 Responses carry `Vary: HX-Request`, so a cache never serves a fragment as a page. A request counts as
 partial (`Hx::is_partial()`) when it is an htmx request that is not boosted and not a history
@@ -113,15 +112,9 @@ block in an element whose `id` is the block name, and the block is both the page
 swap payload.
 
 ```html
-<div id="notes">
-  {% block notes %}
-  <ul>
-    {% for n in notes %}
-    <li>{{ n.title }}</li>
-    {% endfor %}
-  </ul>
-  {% endblock %}
-</div>
+<div id="notes">{% block notes %}
+  <ul>{% for n in notes %}<li>{{ n.title }}</li>{% endfor %}</ul>
+{% endblock %}</div>
 ```
 
 ```rust
@@ -178,17 +171,11 @@ In the template, `form` is a `FormState` (`FormState::new::<T>()` for an empty f
 
 ```html
 <cv-form>
-  <form
-    method="post"
-    action="/notes"
-    hx-post="/notes"
-    hx-target="closest cv-form"
-    hx-swap="outerHTML"
-  >
-    {{ form.csrf() }} {% for e in form.errors() %}
-    <p role="alert">{{ e }}</p>
-    {% endfor %} {{ form.field("title", label="Title") }} {{ form.field("body", label="Body",
-    kind="textarea", rows=3) }}
+  <form method="post" action="/notes" hx-post="/notes" hx-target="closest cv-form" hx-swap="outerHTML">
+    {{ form.csrf() }}
+    {% for e in form.errors() %}<p role="alert">{{ e }}</p>{% endfor %}
+    {{ form.field("title", label="Title") }}
+    {{ form.field("body", label="Body", kind="textarea", rows=3) }}
     <button class="cv-button-button" data-variant="primary" data-size="md" type="submit">
       <span class="cv-button-label">Add note</span>
     </button>
@@ -248,13 +235,13 @@ App::new(engine)
 `SessionConfig { cookie, secure, same_site, idle, absolute }` defaults to 24 h idle and 7 days
 absolute; unknown ids are never adopted. Stores:
 
-| Store                                            | Where                                                                                                                                  |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `CookieStore::new(&[secret, old_secret])`        | Encrypted in the cookie (XChaCha20-Poly1305). The first key encrypts, the others only decrypt: rotate by prepending. Works everywhere. |
-| `MemoryStore`                                    | Per process. Tests and demos.                                                                                                          |
-| `SqliteStore::new(pool)`                         | Feature `sqlite`, native. Call `migrate()`; `delete_expired()` prunes.                                                                 |
-| `cascivo_worker::KvStore::new(&env, "SESSIONS")` | Workers KV.                                                                                                                            |
-| your own `SessionStore`                          | `load`, `save`, `delete`, keyed by `SessionId::storage_key()`.                                                                         |
+| Store | Where |
+| ----- | ----- |
+| `CookieStore::new(&[secret, old_secret])` | Encrypted in the cookie (XChaCha20-Poly1305). The first key encrypts, the others only decrypt: rotate by prepending. Works everywhere. |
+| `MemoryStore` | Per process. Tests and demos. |
+| `SqliteStore::new(pool)` | Feature `sqlite`, native. Call `migrate()`; `delete_expired()` prunes. |
+| `cascivo_worker::KvStore::new(&env, "SESSIONS")` | Workers KV. |
+| your own `SessionStore` | `load`, `save`, `delete`, keyed by `SessionId::storage_key()`. |
 
 The `Session` extractor has `get`, `insert`, `remove`, `flash(ToastKind, key)`, `rotate_id()`,
 `destroy()` and `csrf_token()`. A flash shows as a toast on the next page.
@@ -265,7 +252,7 @@ sessions, the token as form field `csrf` or header `X-CSRF-Token`. In templates:
 forms, and the htmx header once on the body:
 
 ```html
-<body hx-headers='{"X-CSRF-Token":"{{ request.csrf }}"}'></body>
+<body hx-headers='{"X-CSRF-Token":"{{ request.csrf }}"}'>
 ```
 
 `Csrf { check_origin, header, field, origins, exempt, body_limit }`; `exempt: vec!["/hooks/*"]` opts
@@ -323,11 +310,11 @@ async fn fetch(req: worker::HttpRequest, env: worker::Env, _: worker::Context)
 `serve(req, env, |env| Router)`, `serve_router` (cache the router in a `OnceLock`) and
 `serve_with(req, env, Bindings { d1, r2 }, &router)` for other binding names. Extractors:
 
-| Extractor    | Binding                                     | Feature |
-| ------------ | ------------------------------------------- | ------- |
-| `Env`        | the whole `worker::Env` (vars, secrets, KV) |         |
-| `D1(db)`     | `DB`                                        | `d1`    |
-| `R2(bucket)` | `BUCKET`                                    | `r2`    |
+| Extractor | Binding | Feature |
+| --------- | ------- | ------- |
+| `Env` | the whole `worker::Env` (vars, secrets, KV) | |
+| `D1(db)` | `DB` | `d1` |
+| `R2(bucket)` | `BUCKET` | `r2` |
 
 A missing binding is a 500. Handlers that await a binding future must have `#[worker::send]`
 (Workers are single-threaded and the futures are `!Send`):
@@ -395,17 +382,8 @@ arrows from activating). Load a panel lazily from the tab, with each panel its o
 route choosing from an allowlist:
 
 ```html
-<button
-  role="tab"
-  …
-  data-value="details"
-  hx-get="/c/tabs/details"
-  hx-trigger="focus once"
-  hx-target="#details"
-  hx-swap="innerHTML"
->
-  Details
-</button>
+<button role="tab" … data-value="details" hx-get="/c/tabs/details" hx-trigger="focus once"
+        hx-target="#details" hx-swap="innerHTML">Details</button>
 <div role="tabpanel" id="plan-content-details" hidden>
   <div id="details">{% block details %}Loading{% endblock %}</div>
 </div>
@@ -423,13 +401,8 @@ Most of the page stays server-rendered. For a piece that needs real client state
 (Solid is the only island framework). The markup carries the island's coordinates:
 
 ```html
-<div
-  id="save-bar"
-  data-island="save-bar"
-  data-client="load"
-  data-src="/assets/island.js"
-  data-css="/assets/island.css"
->
+<div id="save-bar" data-island="save-bar" data-client="load"
+     data-src="/assets/island.js" data-css="/assets/island.css">
   <span class="cv-badge-badge" data-variant="secondary">Draft</span>
 </div>
 ```
@@ -577,12 +550,12 @@ tokens invites BREACH. Compress at the edge instead.
 
 ## JavaScript budgets
 
-| Budget                                                     | Limit (gzip)              |
-| ---------------------------------------------------------- | ------------------------- |
-| Each element                                               | 3 KB                      |
-| cascivo page JS (elements + glue), htmx counted separately | 15 KB per page            |
-| Each Solid island, Solid runtime included                  | 10 KB                     |
-| Worker wasm                                                | 3 MB after `wasm-opt -Oz` |
+| Budget | Limit (gzip) |
+| ------ | ------------ |
+| Each element | 3 KB |
+| cascivo page JS (elements + glue), htmx counted separately | 15 KB per page |
+| Each Solid island, Solid runtime included | 10 KB |
+| Worker wasm | 3 MB after `wasm-opt -Oz` |
 
 htmx (and `htmx-ext-sse`) ships as its own file so the page budget counts only cascivo's code. The
 starter measures about 6.2 KB gz per page and 4.4 KB for its island. An island over 10 KB needs a

@@ -18,7 +18,7 @@ import { Bullet } from '@cascivo/charts'
 import { RadialBar } from '@cascivo/charts'
 import { Funnel } from '@cascivo/charts'
 
-// Palette gallery — all 12 themes, 8-series BarChart (one slot per Okabe-Ito color)
+// Palette gallery — all 13 themes, 8-series BarChart (one slot per Okabe-Ito color)
 const PALETTE_THEMES = [
   'light',
   'dark',
@@ -741,7 +741,7 @@ export function ChartsPage() {
       <section class="doc-section">
         <h2>Chart Palette Gallery</h2>
         <p>
-          Same data, all 12 themes — receipt for CVD-safe per-theme palettes. Eight series map to
+          Same data, all 13 themes — receipt for CVD-safe per-theme palettes. Eight series map to
           chart color slots 1–8 (Okabe-Ito base, theme-adjusted).{' '}
           <a href="/docs/specs/chart-palette.md">docs/specs/chart-palette.md</a>
         </p>
