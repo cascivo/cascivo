@@ -27,6 +27,9 @@ import '@cascivo/charts/styles.css' // bundler: automatic. Needed only for no-bu
 | `min` | `number` | no | `0` | Minimum allowed value. |
 | `max` | `number` | no | `100` | Maximum allowed value. |
 | `thresholds` | `{ upTo: number; color: string }[]` | no | — | Coloured zones from min upward; the last should reach max. |
+| `setpoint` | `number` | no | — | Target value, drawn as a marker across the band. |
+| `recommended` | `{ from: number; to: number; color?: string }[]` | no | — | Recommended ranges (value units), drawn as a thin arc just outside the band. |
+| `trend` | `'up' \| 'down' \| 'steady'` | no | — | Direction the value is moving in, drawn as an arrow under the readout. |
 | `unit` | `string` | no | `''` | Suffix after the centre value. |
 | `sweep` | `number` | no | `270` | Total sweep angle in degrees (270 = a speedometer arc). |
 | `ticks` | `number` | no | `5` | Major tick count. |
@@ -38,6 +41,16 @@ import '@cascivo/charts/styles.css' // bundler: automatic. Needed only for no-bu
 | `plain` | `boolean` | no | `false` | Marks only — no ticks/labels. For micro/inline charts. |
 
 ## Object types
+
+### `InstrumentRange`
+
+Shape of a `recommended` entry.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `from` | `number` | yes | Range start (value units). |
+| `to` | `number` | yes | Range end (value units). |
+| `color` | `string` | no | Range fill. |
 
 ### `GaugeThreshold`
 
@@ -67,6 +80,23 @@ import { Gauge } from '@cascivo/charts'
 />
 ```
 
+### Engine RPM with setpoint and recommended range
+
+```tsx
+import { Gauge } from '@cascivo/charts'
+
+<Gauge
+  title="Engine"
+  value={1480}
+  min={0}
+  max={2000}
+  unit=" rpm"
+  setpoint={1500}
+  recommended={[{ from: 1200, to: 1700 }]}
+  trend="up"
+/>
+```
+
 ## Client JavaScript
 
 Enhancement only. The component still does its job with JavaScript disabled — the server-rendered HTML is correct and nothing is unreachable; client JS adds polish on top.
@@ -75,6 +105,7 @@ Enhancement only. The component still does its job with JavaScript disabled — 
 
 - `--cascivo-color-accent`
 - `--cascivo-color-foreground`
+- `--cascivo-color-success`
 - `--cascivo-chart-grid`
 
 ## Accessibility

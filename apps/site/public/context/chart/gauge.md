@@ -30,6 +30,9 @@ Renders with role="img"; the value and range are in the fallback table.
 | `min` | `number` | No | 0 | Minimum allowed value. |
 | `max` | `number` | No | 100 | Maximum allowed value. |
 | `thresholds` | `{ upTo: number; color: string }[]` | No | — | Coloured zones from min upward; the last should reach max. |
+| `setpoint` | `number` | No | — | Target value, drawn as a marker across the band. |
+| `recommended` | `{ from: number; to: number; color?: string }[]` | No | — | Recommended ranges (value units), drawn as a thin arc just outside the band. |
+| `trend` | `'up' \| 'down' \| 'steady'` | No | — | Direction the value is moving in, drawn as an arrow under the readout. |
 | `unit` | `string` | No | '' | Suffix after the centre value. |
 | `sweep` | `number` | No | 270 | Total sweep angle in degrees (270 = a speedometer arc). |
 | `ticks` | `number` | No | 5 | Major tick count. |
@@ -41,6 +44,16 @@ Renders with role="img"; the value and range are in the fallback table.
 | `plain` | `boolean` | No | false | Marks only — no ticks/labels. For micro/inline charts. |
 
 ## Object types
+
+### `InstrumentRange`
+
+Shape of a `recommended` entry.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `from` | `number` | Yes | Range start (value units). |
+| `to` | `number` | Yes | Range end (value units). |
+| `color` | `string` | No | Range fill. |
 
 ### `GaugeThreshold`
 
@@ -55,6 +68,7 @@ Shape of the `thresholds` prop.
 
 - `--cascivo-color-accent`
 - `--cascivo-color-foreground`
+- `--cascivo-color-success`
 - `--cascivo-chart-grid`
 
 ## Examples
@@ -76,6 +90,23 @@ import { Gauge } from '@cascivo/charts'
 />
 ```
 
+### Engine RPM with setpoint and recommended range
+
+```jsx
+import { Gauge } from '@cascivo/charts'
+
+<Gauge
+  title="Engine"
+  value={1480}
+  min={0}
+  max={2000}
+  unit=" rpm"
+  setpoint={1500}
+  recommended={[{ from: 1200, to: 1700 }]}
+  trend="up"
+/>
+```
+
 ## AI context prompt
 
 Copy this into an LLM context bar before editing this component:
@@ -92,7 +123,7 @@ Architecture constraints — follow exactly:
 - CSS logical properties only (RTL-safe).
 
 Gauge is strictly bound to these tokens — use only these, do not invent token names:
-  --cascivo-color-accent, --cascivo-color-foreground, --cascivo-chart-grid
+  --cascivo-color-accent, --cascivo-color-foreground, --cascivo-color-success, --cascivo-chart-grid
 
 Accessibility: role "img", WCAG 2.1-AA, keyboard: Tab (focus chart). Keep it AA.
 

@@ -37,6 +37,12 @@
     color: var(--cascivo-color-foreground-muted);
   }
 
+  .trend {
+    display: inline-block;
+    vertical-align: middle;
+    margin-inline-start: var(--cascivo-space-1);
+  }
+
   .fill {
     transform-origin: left center;
     /* scaleX is compositor-safe (GPU-composited transform), unlike animating width. */

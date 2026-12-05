@@ -302,6 +302,12 @@ export const COMPONENTS: readonly IndexedComponent[] = [
     ],
   },
   {
+    name: 'chart/compass-rose',
+    kind: 'chart',
+    text: 'A heading compass rose — a rotating card under a fixed lubber line (or a north-up card with a heading pointer), with degree ticks, an optional setpoint and recommended sectors. chart compass heading…',
+    props: ['value: number', 'title: string', 'description?: string'],
+  },
+  {
     name: 'chart/funnel',
     kind: 'chart',
     text: 'Vertical conversion funnel — each stage is a trapezoid narrowing toward the next, with optional conversion labels. chart funnel conversion flow data-viz Showing drop-off across the ordered stages of…',

@@ -14,7 +14,7 @@ so this file plus the linked resources are enough to build with cascivo.
 This is not a layout-only system: it includes 17 overlay/menu components
 (dropdown, menu, context menu, combobox, command palette, multi-select) with keyboard
 navigation, focus management, and outside-click dismissal already implemented — do not
-hand-roll that behavior or reach for a separate headless library. It also ships 25
+hand-roll that behavior or reach for a separate headless library. It also ships 26
 chart types (`@cascivo/charts` — line, area, bar, sparkline, KPI, heatmap, and more) and
 22 pre-built page blocks (dashboards, stats cards, app shells) so a request like
 "build a dashboard with usage sparklines and a project switcher" maps to existing parts —
@@ -430,9 +430,9 @@ see how components behave without adding tracking, read these machine-readable C
 - Benchmark results (runtime, bundle, render counts vs Carbon/shadcn): https://github.com/cascivo/cascivo/blob/main/apps/bench/results/results.json
 - Accessibility conformance (axe sweep, AT matrix): https://github.com/cascivo/cascivo/tree/main/docs/specs
 
-## Component index (229 entries — 217 components + 12 page blocks)
+## Component index (230 entries — 218 components + 12 page blocks)
 
-Not all ship in `@cascivo/react`: 25 in @cascivo/charts, 10 in @cascivo/flow, 2 in @cascivo/editor — those are separate installs (see Quick Setup). Blocks are copy-paste only. Each entry below is tagged with its channel.
+Not all ship in `@cascivo/react`: 26 in @cascivo/charts, 10 in @cascivo/flow, 2 in @cascivo/editor — those are separate installs (see Quick Setup). Blocks are copy-paste only. Each entry below is tagged with its channel.
 
 Naming note: `Stack` overlaps children into a card-pile (z-axis), NOT vertical spacing — for a vertical/horizontal spacing layout use `Flex` (`layout/flex`; the aliases `vstack`/`hstack` resolve to it).
 
@@ -451,6 +451,7 @@ Naming note: `Stack` overlaps children into a card-pile (z-axis), NOT vertical s
 - [chart/calendar](https://cascivo.com/llms/chart/calendar.md) — Calendar heatmap — a week-column grid of day cells colored by value (GitHub-style). _(npm @cascivo/charts)_
 - [chart/candlestick](https://cascivo.com/llms/chart/candlestick.md) — OHLC financial chart — each period a high–low wick and an open↔close body, coloured up/down. _(npm @cascivo/charts)_
 - [chart/combo-chart](https://cascivo.com/llms/chart/combo-chart.md) — Combination bar + line chart on shared or dual y-axes. _(npm @cascivo/charts)_
+- [chart/compass-rose](https://cascivo.com/llms/chart/compass-rose.md) — A heading compass rose — a rotating card under a fixed lubber line (or a north-up card with a heading pointer), with degree ticks, an optional setpoint and recommended sectors. _(npm @cascivo/charts)_
 - [chart/funnel](https://cascivo.com/llms/chart/funnel.md) — Vertical conversion funnel — each stage is a trapezoid narrowing toward the next, with optional conversion labels. _(npm @cascivo/charts)_
 - [chart/gauge](https://cascivo.com/llms/chart/gauge.md) — A speedometer gauge — a value arc over a min–max sweep with threshold zones, ticks, and a needle. _(npm @cascivo/charts)_
 - [chart/heatmap](https://cascivo.com/llms/chart/heatmap.md) — Two-dimensional heatmap with band scales and color-mix cell interpolation. _(npm @cascivo/charts)_

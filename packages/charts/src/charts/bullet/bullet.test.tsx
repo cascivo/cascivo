@@ -26,4 +26,32 @@ describe('Bullet', () => {
     render(<Bullet value={72} target={80} ranges={[40, 70, 100]} label="Revenue %" />)
     expect(document.querySelector('[aria-live="polite"]')).toBeTruthy()
   })
+
+  it('draws recommended ranges and announces the trend', () => {
+    const { container } = render(
+      <Bullet
+        value={72}
+        target={80}
+        ranges={[40, 70, 100]}
+        label="Load"
+        recommended={[{ from: 60, to: 85 }]}
+        trend="up"
+      />,
+    )
+    const rec = container.querySelector('[data-recommended]')!
+    expect(Number(rec.getAttribute('x'))).toBeCloseTo(180, 3)
+    expect(Number(rec.getAttribute('width'))).toBeCloseTo(75, 3)
+    expect(container.querySelector('[data-trend="up"]')).toBeTruthy()
+    expect(container.querySelector('figure')!.getAttribute('aria-label')).toBe(
+      'Load: value 72, target 80, rising',
+    )
+  })
+
+  it('keeps the original label without instrument props', () => {
+    const { container } = render(<Bullet value={1} target={2} ranges={[3]} label="L" />)
+    expect(container.querySelector('figure')!.getAttribute('aria-label')).toBe(
+      'L: value 1, target 2',
+    )
+    expect(container.querySelector('[data-recommended], [data-trend]')).toBeNull()
+  })
 })

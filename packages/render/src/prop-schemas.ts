@@ -1183,6 +1183,19 @@ export const propSchemas: Record<string, PropSchema[]> = {
       ]
     },
     {
+      "name": "recommended",
+      "required": false
+    },
+    {
+      "name": "trend",
+      "required": false,
+      "enum": [
+        "up",
+        "down",
+        "steady"
+      ]
+    },
+    {
       "name": "min",
       "required": false,
       "primitives": [
@@ -2651,6 +2664,94 @@ export const propSchemas: Record<string, PropSchema[]> = {
       "required": false,
       "primitives": [
         "string"
+      ]
+    }
+  ],
+  "CompassRose": [
+    {
+      "name": "value",
+      "required": true,
+      "primitives": [
+        "number"
+      ]
+    },
+    {
+      "name": "setpoint",
+      "required": false,
+      "primitives": [
+        "number"
+      ]
+    },
+    {
+      "name": "recommended",
+      "required": false
+    },
+    {
+      "name": "orientation",
+      "required": false,
+      "enum": [
+        "heading-up",
+        "north-up"
+      ]
+    },
+    {
+      "name": "majorStep",
+      "required": false,
+      "primitives": [
+        "number"
+      ]
+    },
+    {
+      "name": "minorStep",
+      "required": false,
+      "primitives": [
+        "number"
+      ]
+    },
+    {
+      "name": "labels",
+      "required": false
+    },
+    {
+      "name": "title",
+      "required": true,
+      "primitives": [
+        "string"
+      ]
+    },
+    {
+      "name": "description",
+      "required": false,
+      "primitives": [
+        "string"
+      ]
+    },
+    {
+      "name": "width",
+      "required": false,
+      "primitives": [
+        "number"
+      ]
+    },
+    {
+      "name": "height",
+      "required": false,
+      "primitives": [
+        "number"
+      ]
+    },
+    {
+      "name": "className",
+      "required": false,
+      "primitives": [
+        "string"
+      ]
+    },
+    {
+      "name": "plain",
+      "required": false,
+      "primitives": [
+        "boolean"
       ]
     }
   ],
@@ -4908,6 +5009,26 @@ export const propSchemas: Record<string, PropSchema[]> = {
       "required": false
     },
     {
+      "name": "setpoint",
+      "required": false,
+      "primitives": [
+        "number"
+      ]
+    },
+    {
+      "name": "recommended",
+      "required": false
+    },
+    {
+      "name": "trend",
+      "required": false,
+      "enum": [
+        "up",
+        "down",
+        "steady"
+      ]
+    },
+    {
       "name": "unit",
       "required": false,
       "primitives": [
@@ -6488,6 +6609,26 @@ export const propSchemas: Record<string, PropSchema[]> = {
     {
       "name": "thresholds",
       "required": false
+    },
+    {
+      "name": "setpoint",
+      "required": false,
+      "primitives": [
+        "number"
+      ]
+    },
+    {
+      "name": "recommended",
+      "required": false
+    },
+    {
+      "name": "trend",
+      "required": false,
+      "enum": [
+        "up",
+        "down",
+        "steady"
+      ]
     },
     {
       "name": "width",

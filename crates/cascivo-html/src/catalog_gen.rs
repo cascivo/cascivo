@@ -643,6 +643,8 @@ pub static CATALOG: &[CompSpec] = &[
         props: &[
             PropSpec { name: "min", kind: PropKind::Num, default: Some("0"), summary: "Minimum allowed value" },
             PropSpec { name: "max", kind: PropKind::Num, default: Some("100"), summary: "Maximum allowed value" },
+            PropSpec { name: "setpoint", kind: PropKind::Num, default: None, summary: "Target value, drawn as a marker across the band" },
+            PropSpec { name: "trend", kind: PropKind::Enum(&["up", "down", "steady"]), default: None, summary: "Direction the value is moving in, drawn as an arrow under the readout" },
             PropSpec { name: "unit", kind: PropKind::Str, default: Some(""), summary: "Suffix after the centre value" },
             PropSpec { name: "sweep", kind: PropKind::Num, default: Some("270"), summary: "Total sweep angle in degrees (270 = a speedometer arc)" },
             PropSpec { name: "ticks", kind: PropKind::Num, default: Some("5"), summary: "Major tick count" },
@@ -998,6 +1000,8 @@ pub static CATALOG: &[CompSpec] = &[
             PropSpec { name: "min", kind: PropKind::Num, default: Some("0"), summary: "Minimum allowed value" },
             PropSpec { name: "max", kind: PropKind::Num, default: Some("100"), summary: "Maximum allowed value" },
             PropSpec { name: "variant", kind: PropKind::Enum(&["bar", "gauge"]), default: Some("bar"), summary: "bar draws a straight horizontal track; gauge draws a half-donut dial" },
+            PropSpec { name: "setpoint", kind: PropKind::Num, default: None, summary: "Target value, drawn as a marker on the track" },
+            PropSpec { name: "trend", kind: PropKind::Enum(&["up", "down", "steady"]), default: None, summary: "Direction the value is moving in, shown as an arrow beside the label" },
             PropSpec { name: "width", kind: PropKind::Num, default: None, summary: "Fixed SVG width in px. ⚠ Omit for a responsive chart — the chart fills and trac…" },
             PropSpec { name: "height", kind: PropKind::Num, default: None, summary: "SVG height in px" },
         ],

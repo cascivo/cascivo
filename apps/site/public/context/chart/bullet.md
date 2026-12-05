@@ -30,11 +30,25 @@ Renders with role="img" and requires a label prop for screen reader labeling.
 | `target` | `number` | Yes | — | Target marker value |
 | `ranges` | `number[]` | Yes | — | Qualitative range breakpoints (sorted ascending) |
 | `label` | `string` | Yes | — | Text label for the control. Rendered on screen. |
+| `recommended` | `{ from: number; to: number; color?: string }[]` | No | — | Recommended ranges (value units), drawn as a thin strip along the bottom edge. |
+| `trend` | `'up' \| 'down' \| 'steady'` | No | — | Direction the value is moving in, shown as an arrow beside the label. |
 | `min` | `number` | No | 0 | Minimum allowed value. |
 | `max` | `number` | No | — | Domain maximum (defaults to last range) |
 | `width` | `number` | No | 300 | SVG width in px. **This chart is fixed-width by default** — it is a compact, inline chart meant to sit in a table cell or beside a label, so omitting `width` gives you 300px rather than a container-filling chart. Pass a number to change it. The catalogue-wide "omit for a responsive chart" note does not apply to this chart. |
 | `height` | `number` | No | 40 | SVG height in px. Unlike `width`, height does NOT track the container — this is the knob you set to change the chart's aspect. |
 | `className` | `string` | No | — | Additional CSS class names merged onto the root element. |
+
+## Object types
+
+### `InstrumentRange`
+
+Shape of a `recommended` entry.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `from` | `number` | Yes | Range start (value units). |
+| `to` | `number` | Yes | Range end (value units). |
+| `color` | `string` | No | Range fill. |
 
 ## Tokens
 
@@ -42,6 +56,7 @@ Renders with role="img" and requires a label prop for screen reader labeling.
 - `--cascivo-gray-200`
 - `--cascivo-gray-300`
 - `--cascivo-gray-400`
+- `--cascivo-color-success`
 
 ## Examples
 
@@ -69,7 +84,7 @@ Architecture constraints — follow exactly:
 - CSS logical properties only (RTL-safe).
 
 Bullet is strictly bound to these tokens — use only these, do not invent token names:
-  --cascivo-chart-1, --cascivo-gray-200, --cascivo-gray-300, --cascivo-gray-400
+  --cascivo-chart-1, --cascivo-gray-200, --cascivo-gray-300, --cascivo-gray-400, --cascivo-color-success
 
 Accessibility: role "img", WCAG 2.1-AA. Keep it AA.
 

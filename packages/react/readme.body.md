@@ -233,7 +233,7 @@ routing break after adding one of these, check that the import resolves to
 
 ## Component index
 
-217 components, exported from `@cascivo/react`. Full props, examples, and live demos at [cascivo.com/docs](https://cascivo.com/docs).
+218 components, exported from `@cascivo/react`. Full props, examples, and live demos at [cascivo.com/docs](https://cascivo.com/docs).
 
 ### Inputs
 
@@ -455,6 +455,7 @@ routing break after adding one of these, check that the import resolves to
 - **CalendarHeatmap** — Calendar heatmap — a week-column grid of day cells colored by value (GitHub-style).
 - **Candlestick** — OHLC financial chart — each period a high–low wick and an open↔close body, coloured up/down.
 - **ComboChart** — Combination bar + line chart on shared or dual y-axes.
+- **CompassRose** — A heading compass rose — a rotating card under a fixed lubber line (or a north-up card with a heading pointer), with degree ticks, an optional setpoint and recommended sectors.
 - **Funnel** — Vertical conversion funnel — each stage is a trapezoid narrowing toward the next, with optional conversion labels.
 - **Gauge** — A speedometer gauge — a value arc over a min–max sweep with threshold zones, ticks, and a needle.
 - **Heatmap** — Two-dimensional heatmap with band scales and color-mix cell interpolation.
