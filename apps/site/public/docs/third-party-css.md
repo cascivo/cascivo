@@ -3,6 +3,7 @@
   Canonical: https://cascivo.com/docs/third-party-css.md
   registry v1.12.1 · generated 2026-12-03
 -->
+
 # Taming third-party CSS
 
 You want to drop a legacy library into a cascivo app — a heavy charting widget, a

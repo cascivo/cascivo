@@ -29,20 +29,20 @@ One aria-label summarises totals, unacknowledged count and per-severity counts; 
 
 ## Props
 
-| Name | Type | Required | Default | Description |
-|------|------|----------|---------|-------------|
-| `items` | `readonly AlertRecord[]` | Yes | — | Alerts to count: `{ id, severity, raisedAt, acknowledged? }`. Each non-empty severity shows its count; unacknowledged critical/high dots flash on the shared clock. |
+| Name    | Type                     | Required | Default | Description                                                                                                                                                         |
+| ------- | ------------------------ | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `items` | `readonly AlertRecord[]` | Yes      | —       | Alerts to count: `{ id, severity, raisedAt, acknowledged? }`. Each non-empty severity shows its count; unacknowledged critical/high dots flash on the shared clock. |
 
 ## Object types
 
 ### `AlertRecord`
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `id` | `string` | Yes | Stable alert id. |
-| `severity` | `'critical' \| 'high' \| 'medium' \| 'low' \| 'diagnostic'` | Yes | Priority tier; only critical and high need acknowledgement. |
-| `raisedAt` | `number` | Yes | Epoch ms the alert was raised; newer sorts first within a tier. |
-| `acknowledged` | `boolean` | No | True once an operator acknowledged it. |
+| Field          | Type                                                        | Required | Description                                                     |
+| -------------- | ----------------------------------------------------------- | -------- | --------------------------------------------------------------- |
+| `id`           | `string`                                                    | Yes      | Stable alert id.                                                |
+| `severity`     | `'critical' \| 'high' \| 'medium' \| 'low' \| 'diagnostic'` | Yes      | Priority tier; only critical and high need acknowledgement.     |
+| `raisedAt`     | `number`                                                    | Yes      | Epoch ms the alert was raised; newer sorts first within a tier. |
+| `acknowledged` | `boolean`                                                   | No       | True once an operator acknowledged it.                          |
 
 ## Tokens
 
@@ -65,13 +65,18 @@ One aria-label summarises totals, unacknowledged count and per-severity counts; 
 ### Header tally
 
 ```jsx
-<AlertCounter items={[{ id: 'a1', severity: 'critical', raisedAt: 2 }, { id: 'a2', severity: 'low', raisedAt: 1 }]} />
+<AlertCounter
+  items={[
+    { id: 'a1', severity: 'critical', raisedAt: 2 },
+    { id: 'a2', severity: 'low', raisedAt: 1 },
+  ]}
+/>
 ```
 
 ## Boundaries
 
-| Area | Level | Note |
-|------|-------|------|
+| Area        | Level  | Note                                              |
+| ----------- | ------ | ------------------------------------------------- |
 | token names | strict | Severity colours must come from --cascivo-alert-* |
 
 ## AI context prompt

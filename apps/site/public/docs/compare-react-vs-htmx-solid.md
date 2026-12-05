@@ -3,18 +3,19 @@
   Canonical: https://cascivo.com/docs/compare-react-vs-htmx-solid.md
   registry v1.12.1 · generated 2026-12-03
 -->
+
 # React vs htmx + Solid: one app, two stacks
 
 The same small app built twice with cascivo, then measured with one script. Use it to pick a stack
 for a new app. It is not a ranking of the two stacks.
 
-| | React | htmx + Solid |
-| - | - | - |
-| App | [`apps/examples/track-lite`](https://github.com/cascivo/cascivo/tree/main/apps/examples/track-lite) | [`apps/examples/track-lite-htmx`](https://github.com/cascivo/cascivo/tree/main/apps/examples/track-lite-htmx) |
-| UI | `@cascivo/react` components | server HTML on the `@cascivo/css` contract, `@cascivo/elements`, one `@cascivo/solid` island |
-| State | a module signal in the browser (no backend, as in Track) | axum + [`cascivo-server`](https://github.com/cascivo/cascivo/tree/main/crates/cascivo-server): memory store, sessions, CSRF |
-| Live updates | a `setInterval` teammate in the tab | a server teammate task + SSE `Hub` fan-out to every open tab |
-| Tests | Vitest + Testing Library, 4 flows | Rust `oneshot` smoke test, 8 flows (incl. CSRF, 422, SSE) |
+|              | React                                                                                               | htmx + Solid                                                                                                                |
+| ------------ | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| App          | [`apps/examples/track-lite`](https://github.com/cascivo/cascivo/tree/main/apps/examples/track-lite) | [`apps/examples/track-lite-htmx`](https://github.com/cascivo/cascivo/tree/main/apps/examples/track-lite-htmx)               |
+| UI           | `@cascivo/react` components                                                                         | server HTML on the `@cascivo/css` contract, `@cascivo/elements`, one `@cascivo/solid` island                                |
+| State        | a module signal in the browser (no backend, as in Track)                                            | axum + [`cascivo-server`](https://github.com/cascivo/cascivo/tree/main/crates/cascivo-server): memory store, sessions, CSRF |
+| Live updates | a `setInterval` teammate in the tab                                                                 | a server teammate task + SSE `Hub` fan-out to every open tab                                                                |
+| Tests        | Vitest + Testing Library, 4 flows                                                                   | Rust `oneshot` smoke test, 8 flows (incl. CSRF, 422, SSE)                                                                   |
 
 ## The app
 
@@ -48,20 +49,20 @@ response bodies, so the server's compression does not change the numbers.
 
 Measured on 2026-11-25: 4-core Xeon container, Chromium headless, localhost, 4x CPU throttle, median of 5 runs.
 
-| Metric | React (track-lite) | htmx + Solid (track-lite-htmx) |
-| ------ | ------------------ | ------------------------------ |
-| JS (raw / gzip) | 226.9 KB / 71.5 KB | 89.8 KB / 28.5 KB |
-| JS files (gzip KB) | one bundle 71.5 | htmx + sse 18.4, elements 6.2, Solid island 3.9 |
-| CSS (raw / gzip) | 95.6 KB / 11.6 KB | 174.5 KB / 20.8 KB |
-| HTML (raw / gzip) | 0.4 KB / 0.3 KB | 16.7 KB / 2.9 KB |
-| Requests on load | 3 | 6 (page, CSS, 3 scripts, SSE) |
-| FCP | 276 ms | 248 ms |
-| LCP | 276 ms | 248 ms |
-| Ready (first click that opens the dialog) | 427 ms | 419 ms |
-| One "Advance" click on the wire | 0 requests | 1 request, 9.7 KB raw / 0.9 KB gzip |
-| App LOC (non-blank; htmx includes Rust + templates) | 348 | 707 |
-| Test LOC | 43 | 237 |
-| Dependencies (direct / installed closure) | npm 7 / 18 | npm 7 / 21, cargo 8 / 83 |
+| Metric                                              | React (track-lite) | htmx + Solid (track-lite-htmx)                  |
+| --------------------------------------------------- | ------------------ | ----------------------------------------------- |
+| JS (raw / gzip)                                     | 226.9 KB / 71.5 KB | 89.8 KB / 28.5 KB                               |
+| JS files (gzip KB)                                  | one bundle 71.5    | htmx + sse 18.4, elements 6.2, Solid island 3.9 |
+| CSS (raw / gzip)                                    | 95.6 KB / 11.6 KB  | 174.5 KB / 20.8 KB                              |
+| HTML (raw / gzip)                                   | 0.4 KB / 0.3 KB    | 16.7 KB / 2.9 KB                                |
+| Requests on load                                    | 3                  | 6 (page, CSS, 3 scripts, SSE)                   |
+| FCP                                                 | 276 ms             | 248 ms                                          |
+| LCP                                                 | 276 ms             | 248 ms                                          |
+| Ready (first click that opens the dialog)           | 427 ms             | 419 ms                                          |
+| One "Advance" click on the wire                     | 0 requests         | 1 request, 9.7 KB raw / 0.9 KB gzip             |
+| App LOC (non-blank; htmx includes Rust + templates) | 348                | 707                                             |
+| Test LOC                                            | 43                 | 237                                             |
+| Dependencies (direct / installed closure)           | npm 7 / 18         | npm 7 / 21, cargo 8 / 83                        |
 
 Timings move by about ±20 ms between runs on this machine. Byte counts do not change.
 

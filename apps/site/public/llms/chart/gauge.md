@@ -21,24 +21,24 @@ import '@cascivo/charts/styles.css' // bundler: automatic. Needed only for no-bu
 
 ## Props
 
-| Prop | Type | Required | Default | Description |
-|------|------|----------|---------|-------------|
-| `value` | `number` | yes | — | The value the needle points to. |
-| `min` | `number` | no | `0` | Minimum allowed value. |
-| `max` | `number` | no | `100` | Maximum allowed value. |
-| `thresholds` | `{ upTo: number; color: string }[]` | no | — | Coloured zones from min upward; the last should reach max. |
-| `setpoint` | `number` | no | — | Target value, drawn as a marker across the band. |
-| `recommended` | `{ from: number; to: number; color?: string }[]` | no | — | Recommended ranges (value units), drawn as a thin arc just outside the band. |
-| `trend` | `'up' \| 'down' \| 'steady'` | no | — | Direction the value is moving in, drawn as an arrow under the readout. |
-| `unit` | `string` | no | `''` | Suffix after the centre value. |
-| `sweep` | `number` | no | `270` | Total sweep angle in degrees (270 = a speedometer arc). |
-| `ticks` | `number` | no | `5` | Major tick count. |
-| `title` | `string` | yes | — | Chart title (also aria-label). |
-| `description` | `string` | no | — | Supporting description text. |
-| `width` | `number` | no | — | Fixed SVG width in px. ⚠ **Omit for a responsive chart** — the chart fills and tracks its container via a ResizeObserver; there is no correct pixel number in a responsive grid. A fixed width is clamped to the container (max-inline-size: 100%) so it can never overflow its card, but it also stops the chart growing. `useChartSize` is NOT needed for this — charts call it internally. |
-| `height` | `number` | no | `240` | SVG height in px. Unlike `width`, height does NOT track the container — this is the knob you set to change the chart's aspect. |
-| `className` | `string` | no | — | Additional CSS class names merged onto the root element. |
-| `plain` | `boolean` | no | `false` | Marks only — no ticks/labels. For micro/inline charts. |
+| Prop          | Type                                             | Required | Default | Description                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------- | ------------------------------------------------ | -------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `value`       | `number`                                         | yes      | —       | The value the needle points to.                                                                                                                                                                                                                                                                                                                                                               |
+| `min`         | `number`                                         | no       | `0`     | Minimum allowed value.                                                                                                                                                                                                                                                                                                                                                                        |
+| `max`         | `number`                                         | no       | `100`   | Maximum allowed value.                                                                                                                                                                                                                                                                                                                                                                        |
+| `thresholds`  | `{ upTo: number; color: string }[]`              | no       | —       | Coloured zones from min upward; the last should reach max.                                                                                                                                                                                                                                                                                                                                    |
+| `setpoint`    | `number`                                         | no       | —       | Target value, drawn as a marker across the band.                                                                                                                                                                                                                                                                                                                                              |
+| `recommended` | `{ from: number; to: number; color?: string }[]` | no       | —       | Recommended ranges (value units), drawn as a thin arc just outside the band.                                                                                                                                                                                                                                                                                                                  |
+| `trend`       | `'up' \| 'down' \| 'steady'`                     | no       | —       | Direction the value is moving in, drawn as an arrow under the readout.                                                                                                                                                                                                                                                                                                                        |
+| `unit`        | `string`                                         | no       | `''`    | Suffix after the centre value.                                                                                                                                                                                                                                                                                                                                                                |
+| `sweep`       | `number`                                         | no       | `270`   | Total sweep angle in degrees (270 = a speedometer arc).                                                                                                                                                                                                                                                                                                                                       |
+| `ticks`       | `number`                                         | no       | `5`     | Major tick count.                                                                                                                                                                                                                                                                                                                                                                             |
+| `title`       | `string`                                         | yes      | —       | Chart title (also aria-label).                                                                                                                                                                                                                                                                                                                                                                |
+| `description` | `string`                                         | no       | —       | Supporting description text.                                                                                                                                                                                                                                                                                                                                                                  |
+| `width`       | `number`                                         | no       | —       | Fixed SVG width in px. ⚠ **Omit for a responsive chart** — the chart fills and tracks its container via a ResizeObserver; there is no correct pixel number in a responsive grid. A fixed width is clamped to the container (max-inline-size: 100%) so it can never overflow its card, but it also stops the chart growing. `useChartSize` is NOT needed for this — charts call it internally. |
+| `height`      | `number`                                         | no       | `240`   | SVG height in px. Unlike `width`, height does NOT track the container — this is the knob you set to change the chart's aspect.                                                                                                                                                                                                                                                                |
+| `className`   | `string`                                         | no       | —       | Additional CSS class names merged onto the root element.                                                                                                                                                                                                                                                                                                                                      |
+| `plain`       | `boolean`                                        | no       | `false` | Marks only — no ticks/labels. For micro/inline charts.                                                                                                                                                                                                                                                                                                                                        |
 
 ## Object types
 
@@ -46,20 +46,20 @@ import '@cascivo/charts/styles.css' // bundler: automatic. Needed only for no-bu
 
 Shape of a `recommended` entry.
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `from` | `number` | yes | Range start (value units). |
-| `to` | `number` | yes | Range end (value units). |
-| `color` | `string` | no | Range fill. |
+| Field   | Type     | Required | Description                |
+| ------- | -------- | -------- | -------------------------- |
+| `from`  | `number` | yes      | Range start (value units). |
+| `to`    | `number` | yes      | Range end (value units).   |
+| `color` | `string` | no       | Range fill.                |
 
 ### `GaugeThreshold`
 
 Shape of the `thresholds` prop.
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `upTo` | `number` | yes | Upper bound of this coloured zone (in value units). |
-| `color` | `string` | yes | — |
+| Field   | Type     | Required | Description                                         |
+| ------- | -------- | -------- | --------------------------------------------------- |
+| `upTo`  | `number` | yes      | Upper bound of this coloured zone (in value units). |
+| `color` | `string` | yes      | —                                                   |
 
 ## Examples
 
@@ -68,7 +68,7 @@ Shape of the `thresholds` prop.
 ```tsx
 import { Gauge } from '@cascivo/charts'
 
-<Gauge
+;<Gauge
   title="CPU load"
   value={72}
   unit="%"
@@ -85,7 +85,7 @@ import { Gauge } from '@cascivo/charts'
 ```tsx
 import { Gauge } from '@cascivo/charts'
 
-<Gauge
+;<Gauge
   title="Engine"
   value={1480}
   min={0}

@@ -22,27 +22,32 @@ import { AlertCounter } from '@cascivo/react'
 
 ## Props
 
-| Prop | Type | Required | Default | Description |
-|------|------|----------|---------|-------------|
-| `items` | `readonly AlertRecord[]` | yes | — | Alerts to count: `{ id, severity, raisedAt, acknowledged? }`. Each non-empty severity shows its count; unacknowledged critical/high dots flash on the shared clock. |
+| Prop    | Type                     | Required | Default | Description                                                                                                                                                         |
+| ------- | ------------------------ | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `items` | `readonly AlertRecord[]` | yes      | —       | Alerts to count: `{ id, severity, raisedAt, acknowledged? }`. Each non-empty severity shows its count; unacknowledged critical/high dots flash on the shared clock. |
 
 ## Object types
 
 ### `AlertRecord`
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `id` | `string` | yes | Stable alert id. |
-| `severity` | `'critical' \| 'high' \| 'medium' \| 'low' \| 'diagnostic'` | yes | Priority tier; only critical and high need acknowledgement. |
-| `raisedAt` | `number` | yes | Epoch ms the alert was raised; newer sorts first within a tier. |
-| `acknowledged` | `boolean` | no | True once an operator acknowledged it. |
+| Field          | Type                                                        | Required | Description                                                     |
+| -------------- | ----------------------------------------------------------- | -------- | --------------------------------------------------------------- |
+| `id`           | `string`                                                    | yes      | Stable alert id.                                                |
+| `severity`     | `'critical' \| 'high' \| 'medium' \| 'low' \| 'diagnostic'` | yes      | Priority tier; only critical and high need acknowledgement.     |
+| `raisedAt`     | `number`                                                    | yes      | Epoch ms the alert was raised; newer sorts first within a tier. |
+| `acknowledged` | `boolean`                                                   | no       | True once an operator acknowledged it.                          |
 
 ## Examples
 
 ### Header tally
 
 ```tsx
-<AlertCounter items={[{ id: 'a1', severity: 'critical', raisedAt: 2 }, { id: 'a2', severity: 'low', raisedAt: 1 }]} />
+<AlertCounter
+  items={[
+    { id: 'a1', severity: 'critical', raisedAt: 2 },
+    { id: 'a2', severity: 'low', raisedAt: 1 },
+  ]}
+/>
 ```
 
 ## Client JavaScript

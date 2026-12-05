@@ -3,6 +3,7 @@
   Canonical: https://cascivo.com/docs/contract.md
   registry v1.12.1 · generated 2026-12-03
 -->
+
 # The markup contract (`@cascivo/css`)
 
 cascivo's components are described by one contract: stable `cv-<unit>-<local>` class names, a
@@ -39,11 +40,11 @@ c.button.lable // type error: the map is typed from contract.json
 
 ## Tiers
 
-| Tier | Meaning | Rust emitter (`cascivo-html`) |
-| ---- | ------- | ----------------------------- |
-| `static` | Markup only | yes, with a parity case |
-| `native` | Native elements do the behaviour (`<details>`, form controls) | yes, with a parity case |
-| `behaviour` | Needs JS (menus, overlays, pickers). Markup is in the contract; behaviour is Phase 4 | no |
+| Tier        | Meaning                                                                              | Rust emitter (`cascivo-html`) |
+| ----------- | ------------------------------------------------------------------------------------ | ----------------------------- |
+| `static`    | Markup only                                                                          | yes, with a parity case       |
+| `native`    | Native elements do the behaviour (`<details>`, form controls)                        | yes, with a parity case       |
+| `behaviour` | Needs JS (menus, overlays, pickers). Markup is in the contract; behaviour is Phase 4 | no                            |
 
 Six `static` units have no emitter yet and are listed with a reason in
 `packages/components/test/html-conformance/parity-coverage-allowlist.json`: `code-snippet`,

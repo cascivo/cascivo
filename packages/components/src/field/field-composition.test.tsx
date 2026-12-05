@@ -100,6 +100,7 @@ const NOT_FIELD_WRAPPED: Record<string, string> = {
   PromptSuggestions: 'a named group of buttons named by their prompt text',
   InputGroup: 'a layout wrapper around a control that is itself Field-wrapped',
   Swap: 'a two-state icon button; names itself',
+  BrightnessControl: 'a labelled slider that carries its own visible label (`labels.label`)',
   Tile: 'a selectable card that names itself from its content',
   CheckboxCard: 'a card-shaped control that renders its own visible label',
   RadioCard: 'a card-shaped control that renders its own visible label',

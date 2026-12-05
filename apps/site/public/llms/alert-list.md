@@ -22,39 +22,53 @@ import { AlertList } from '@cascivo/react'
 
 ## Props
 
-| Prop | Type | Required | Default | Description |
-|------|------|----------|---------|-------------|
-| `items` | `readonly AlertListItem[]` | yes | — | Alerts to show: `{ id, severity, raisedAt, title, description?, acknowledged? }`. Sorted by severity, then unacknowledged first, then newest first. Severity is `critical \| high \| medium \| low \| diagnostic`; only critical and high need acknowledgement. |
-| `onSelect` | `(id: string) => void` | no | — | Called with the alert id when its row is activated. |
-| `onAcknowledge` | `(id: string) => void` | no | — | Called with the alert id when Acknowledge is pressed. Omit to hide the button; unacknowledged rows still carry the non-colour cue. |
-| `unackedOnly` | `boolean` | no | `false` | Show only alerts that still need acknowledgement. |
-| `labels` | `AlertListLabels` | no | — | Override the built-in strings (list label, empty text, acknowledge). |
+| Prop            | Type                       | Required | Default | Description                                                                                                                                                                                                                                                     |
+| --------------- | -------------------------- | -------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `items`         | `readonly AlertListItem[]` | yes      | —       | Alerts to show: `{ id, severity, raisedAt, title, description?, acknowledged? }`. Sorted by severity, then unacknowledged first, then newest first. Severity is `critical \| high \| medium \| low \| diagnostic`; only critical and high need acknowledgement. |
+| `onSelect`      | `(id: string) => void`     | no       | —       | Called with the alert id when its row is activated.                                                                                                                                                                                                             |
+| `onAcknowledge` | `(id: string) => void`     | no       | —       | Called with the alert id when Acknowledge is pressed. Omit to hide the button; unacknowledged rows still carry the non-colour cue.                                                                                                                              |
+| `unackedOnly`   | `boolean`                  | no       | `false` | Show only alerts that still need acknowledgement.                                                                                                                                                                                                               |
+| `labels`        | `AlertListLabels`          | no       | —       | Override the built-in strings (list label, empty text, acknowledge).                                                                                                                                                                                            |
 
 ## Object types
 
 ### `AlertListItem`
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `id` | `string` | yes | Stable alert id. |
-| `severity` | `'critical' \| 'high' \| 'medium' \| 'low' \| 'diagnostic'` | yes | Priority tier; only critical and high need acknowledgement. |
-| `raisedAt` | `number` | yes | Epoch ms the alert was raised; newer sorts first within a tier. |
-| `acknowledged` | `boolean` | no | True once an operator acknowledged it. |
-| `title` | `string` | yes | Short alert text. |
-| `description` | `ReactNode` | no | Optional detail line. |
+| Field          | Type                                                        | Required | Description                                                     |
+| -------------- | ----------------------------------------------------------- | -------- | --------------------------------------------------------------- |
+| `id`           | `string`                                                    | yes      | Stable alert id.                                                |
+| `severity`     | `'critical' \| 'high' \| 'medium' \| 'low' \| 'diagnostic'` | yes      | Priority tier; only critical and high need acknowledgement.     |
+| `raisedAt`     | `number`                                                    | yes      | Epoch ms the alert was raised; newer sorts first within a tier. |
+| `acknowledged` | `boolean`                                                   | no       | True once an operator acknowledged it.                          |
+| `title`        | `string`                                                    | yes      | Short alert text.                                               |
+| `description`  | `ReactNode`                                                 | no       | Optional detail line.                                           |
 
 ## Examples
 
 ### Acknowledge
 
 ```tsx
-<AlertList items={[{ id: 'a1', severity: 'critical', raisedAt: 2, title: 'Engine fire' }, { id: 'a2', severity: 'low', raisedAt: 1, title: 'Door open' }]} onSelect={() => {}} onAcknowledge={() => {}} />
+<AlertList
+  items={[
+    { id: 'a1', severity: 'critical', raisedAt: 2, title: 'Engine fire' },
+    { id: 'a2', severity: 'low', raisedAt: 1, title: 'Door open' },
+  ]}
+  onSelect={() => {}}
+  onAcknowledge={() => {}}
+/>
 ```
 
 ### Unacknowledged only
 
 ```tsx
-<AlertList unackedOnly items={[{ id: 'a1', severity: 'critical', raisedAt: 2, title: 'Engine fire' }, { id: 'a2', severity: 'low', raisedAt: 1, title: 'Door open' }]} onAcknowledge={() => {}} />
+<AlertList
+  unackedOnly
+  items={[
+    { id: 'a1', severity: 'critical', raisedAt: 2, title: 'Engine fire' },
+    { id: 'a2', severity: 'low', raisedAt: 1, title: 'Door open' },
+  ]}
+  onAcknowledge={() => {}}
+/>
 ```
 
 ## Client JavaScript

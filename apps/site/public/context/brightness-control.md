@@ -23,7 +23,7 @@
 
 ## Related components
 
-- **Slider** (composes): Renders a native range input
+- **Slider** (pairs-with): Renders a native range input
 
 ## Accessibility rationale
 
@@ -31,14 +31,14 @@ A native range input gives the slider role and keyboard support; aria-valuetext 
 
 ## Props
 
-| Name | Type | Required | Default | Description |
-|------|------|----------|---------|-------------|
-| `value` | `number` | No | — | The controlled dim level in percent: 40, 55, 70, 85 or 100. |
-| `defaultValue` | `number` | No | 100 | The initial level when uncontrolled. |
-| `onValueChange` | `(value: number) => void` | No | — | Called with the new level in percent. |
-| `apply` | `boolean` | No | true | Writes the level to `data-dim` on `<html>`. Set false to drive the attribute yourself. |
-| `labels` | `BrightnessControlLabels` | No | — | Overrides the built-in strings (`label`, `valueText`). |
-| `disabled` | `boolean` | No | — | Disables the control. |
+| Name            | Type                      | Required | Default | Description                                                                            |
+| --------------- | ------------------------- | -------- | ------- | -------------------------------------------------------------------------------------- |
+| `value`         | `number`                  | No       | —       | The controlled dim level in percent: 40, 55, 70, 85 or 100.                            |
+| `defaultValue`  | `number`                  | No       | 100     | The initial level when uncontrolled.                                                   |
+| `onValueChange` | `(value: number) => void` | No       | —       | Called with the new level in percent.                                                  |
+| `apply`         | `boolean`                 | No       | true    | Writes the level to `data-dim` on `<html>`. Set false to drive the attribute yourself. |
+| `labels`        | `BrightnessControlLabels` | No       | —       | Overrides the built-in strings (`label`, `valueText`).                                 |
+| `disabled`      | `boolean`                 | No       | —       | Disables the control.                                                                  |
 
 ## Examples
 
@@ -51,13 +51,16 @@ A native range input gives the slider role and keyboard support; aria-valuetext 
 ### Persisted
 
 ```jsx
-<BrightnessControl defaultValue={70} onValueChange={(v) => localStorage.setItem("dim", String(v))} />
+<BrightnessControl
+  defaultValue={70}
+  onValueChange={(v) => localStorage.setItem('dim', String(v))}
+/>
 ```
 
 ## Boundaries
 
-| Area | Level | Note |
-|------|-------|------|
+| Area  | Level  | Note                                                 |
+| ----- | ------ | ---------------------------------------------------- |
 | steps | strict | Steps match the [data-dim] values in the night theme |
 
 ## AI context prompt

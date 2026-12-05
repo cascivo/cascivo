@@ -22,14 +22,14 @@ import { BrightnessControl } from '@cascivo/react'
 
 ## Props
 
-| Prop | Type | Required | Default | Description |
-|------|------|----------|---------|-------------|
-| `value` | `number` | no | — | The controlled dim level in percent: 40, 55, 70, 85 or 100. |
-| `defaultValue` | `number` | no | `100` | The initial level when uncontrolled. |
-| `onValueChange` | `(value: number) => void` | no | — | Called with the new level in percent. |
-| `apply` | `boolean` | no | `true` | Writes the level to `data-dim` on `<html>`. Set false to drive the attribute yourself. |
-| `labels` | `BrightnessControlLabels` | no | — | Overrides the built-in strings (`label`, `valueText`). |
-| `disabled` | `boolean` | no | — | Disables the control. |
+| Prop            | Type                      | Required | Default | Description                                                                            |
+| --------------- | ------------------------- | -------- | ------- | -------------------------------------------------------------------------------------- |
+| `value`         | `number`                  | no       | —       | The controlled dim level in percent: 40, 55, 70, 85 or 100.                            |
+| `defaultValue`  | `number`                  | no       | `100`   | The initial level when uncontrolled.                                                   |
+| `onValueChange` | `(value: number) => void` | no       | —       | Called with the new level in percent.                                                  |
+| `apply`         | `boolean`                 | no       | `true`  | Writes the level to `data-dim` on `<html>`. Set false to drive the attribute yourself. |
+| `labels`        | `BrightnessControlLabels` | no       | —       | Overrides the built-in strings (`label`, `valueText`).                                 |
+| `disabled`      | `boolean`                 | no       | —       | Disables the control.                                                                  |
 
 ## Examples
 
@@ -42,7 +42,10 @@ import { BrightnessControl } from '@cascivo/react'
 ### Persisted
 
 ```tsx
-<BrightnessControl defaultValue={70} onValueChange={(v) => localStorage.setItem("dim", String(v))} />
+<BrightnessControl
+  defaultValue={70}
+  onValueChange={(v) => localStorage.setItem('dim', String(v))}
+/>
 ```
 
 ## Client JavaScript

@@ -4004,7 +4004,7 @@
           "related": [
             {
               "name": "Slider",
-              "relationship": "composes",
+              "relationship": "pairs-with",
               "reason": "Renders a native range input"
             }
           ],

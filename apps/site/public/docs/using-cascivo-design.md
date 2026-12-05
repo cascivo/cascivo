@@ -3,6 +3,7 @@
   Canonical: https://cascivo.com/docs/using-cascivo-design.md
   registry v1.12.1 · generated 2026-12-03
 -->
+
 # Plan and audit UI with `@cascivo/design`
 
 `@cascivo/design` gives an AI agent (or a person) two things a prompt cannot: a page plan chosen

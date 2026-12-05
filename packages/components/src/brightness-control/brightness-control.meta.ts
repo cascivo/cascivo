@@ -90,7 +90,9 @@ export const meta: ComponentMeta = {
         why: 'A page-wide CSS filter also dims alerts and lowers text contrast below AA; the dim level scales surface tokens and keeps ink legible',
       },
     ],
-    related: [{ name: 'Slider', relationship: 'composes', reason: 'Renders a native range input' }],
+    related: [
+      { name: 'Slider', relationship: 'pairs-with', reason: 'Renders a native range input' },
+    ],
     a11yRationale:
       'A native range input gives the slider role and keyboard support; aria-valuetext announces the level in percent.',
     flexibility: [
