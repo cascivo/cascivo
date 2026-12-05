@@ -27,6 +27,18 @@ export const meta: ComponentMeta = {
       required: true,
     },
     {
+      name: 'recommended',
+      type: '{ from: number; to: number; color?: string }[]',
+      required: false,
+      description: 'Recommended ranges (value units), drawn as a thin strip along the bottom edge.',
+    },
+    {
+      name: 'trend',
+      type: "'up' | 'down' | 'steady'",
+      required: false,
+      description: 'Direction the value is moving in, shown as an arrow beside the label.',
+    },
+    {
       name: 'min',
       description: 'Minimum allowed value.',
       type: 'number',
@@ -62,7 +74,24 @@ export const meta: ComponentMeta = {
       required: false,
     },
   ],
-  tokens: ['--cascivo-chart-1', '--cascivo-gray-200', '--cascivo-gray-300', '--cascivo-gray-400'],
+  typeDefs: [
+    {
+      name: 'InstrumentRange',
+      description: 'Shape of a `recommended` entry.',
+      fields: [
+        { name: 'from', type: 'number', required: true, description: 'Range start (value units).' },
+        { name: 'to', type: 'number', required: true, description: 'Range end (value units).' },
+        { name: 'color', type: 'string', required: false, description: 'Range fill.' },
+      ],
+    },
+  ],
+  tokens: [
+    '--cascivo-chart-1',
+    '--cascivo-gray-200',
+    '--cascivo-gray-300',
+    '--cascivo-gray-400',
+    '--cascivo-color-success',
+  ],
   accessibility: { role: 'img', wcag: '2.1-AA', keyboard: [] },
   examples: [
     {

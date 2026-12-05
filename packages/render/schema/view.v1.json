@@ -135,6 +135,7 @@
             "Combobox",
             "CommandMenu",
             "Comparison",
+            "CompassRose",
             "ConsoleApp",
             "ContainedList",
             "ContextMenu",
@@ -16271,6 +16272,49 @@
                       }
                     ]
                   },
+                  "recommended": {
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "type": "number"
+                            },
+                            "to": {
+                              "type": "number"
+                            },
+                            "color": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "$ref": "#/$defs/TranslationRef"
+                                }
+                              ]
+                            }
+                          },
+                          "required": ["from", "to"]
+                        }
+                      },
+                      {
+                        "$ref": "#/$defs/TranslationRef"
+                      }
+                    ]
+                  },
+                  "trend": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": ["up", "down", "steady"]
+                      },
+                      {
+                        "$ref": "#/$defs/TranslationRef"
+                      }
+                    ]
+                  },
                   "min": {
                     "anyOf": [
                       {
@@ -17076,6 +17120,210 @@
           "if": {
             "properties": {
               "component": {
+                "const": "CompassRose"
+              }
+            },
+            "required": ["component"]
+          },
+          "then": {
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/TranslationRef"
+                      }
+                    ]
+                  },
+                  "setpoint": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/TranslationRef"
+                      }
+                    ]
+                  },
+                  "recommended": {
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "type": "number"
+                            },
+                            "to": {
+                              "type": "number"
+                            },
+                            "color": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "$ref": "#/$defs/TranslationRef"
+                                }
+                              ]
+                            }
+                          },
+                          "required": ["from", "to"]
+                        }
+                      },
+                      {
+                        "$ref": "#/$defs/TranslationRef"
+                      }
+                    ]
+                  },
+                  "orientation": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": ["heading-up", "north-up"]
+                      },
+                      {
+                        "$ref": "#/$defs/TranslationRef"
+                      }
+                    ]
+                  },
+                  "majorStep": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/TranslationRef"
+                      }
+                    ]
+                  },
+                  "minorStep": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/TranslationRef"
+                      }
+                    ]
+                  },
+                  "title": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "$ref": "#/$defs/TranslationRef"
+                      }
+                    ]
+                  },
+                  "description": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "$ref": "#/$defs/TranslationRef"
+                      }
+                    ]
+                  },
+                  "width": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/TranslationRef"
+                      }
+                    ]
+                  },
+                  "height": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/TranslationRef"
+                      }
+                    ]
+                  },
+                  "className": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "$ref": "#/$defs/TranslationRef"
+                      }
+                    ]
+                  },
+                  "plain": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "$ref": "#/$defs/TranslationRef"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "allOf": [
+              {
+                "anyOf": [
+                  {
+                    "properties": {
+                      "props": {
+                        "required": ["value"]
+                      }
+                    },
+                    "required": ["props"]
+                  },
+                  {
+                    "properties": {
+                      "bind": {
+                        "required": ["value"]
+                      }
+                    },
+                    "required": ["bind"]
+                  }
+                ]
+              },
+              {
+                "anyOf": [
+                  {
+                    "properties": {
+                      "props": {
+                        "required": ["title"]
+                      }
+                    },
+                    "required": ["props"]
+                  },
+                  {
+                    "properties": {
+                      "bind": {
+                        "required": ["title"]
+                      }
+                    },
+                    "required": ["bind"]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "component": {
                 "const": "Funnel"
               }
             },
@@ -17331,6 +17579,59 @@
                           },
                           "required": ["upTo", "color"]
                         }
+                      },
+                      {
+                        "$ref": "#/$defs/TranslationRef"
+                      }
+                    ]
+                  },
+                  "setpoint": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/TranslationRef"
+                      }
+                    ]
+                  },
+                  "recommended": {
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "type": "number"
+                            },
+                            "to": {
+                              "type": "number"
+                            },
+                            "color": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "$ref": "#/$defs/TranslationRef"
+                                }
+                              ]
+                            }
+                          },
+                          "required": ["from", "to"]
+                        }
+                      },
+                      {
+                        "$ref": "#/$defs/TranslationRef"
+                      }
+                    ]
+                  },
+                  "trend": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": ["up", "down", "steady"]
                       },
                       {
                         "$ref": "#/$defs/TranslationRef"
@@ -18410,6 +18711,59 @@
                             "type": "number"
                           }
                         }
+                      },
+                      {
+                        "$ref": "#/$defs/TranslationRef"
+                      }
+                    ]
+                  },
+                  "setpoint": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/TranslationRef"
+                      }
+                    ]
+                  },
+                  "recommended": {
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "type": "number"
+                            },
+                            "to": {
+                              "type": "number"
+                            },
+                            "color": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "$ref": "#/$defs/TranslationRef"
+                                }
+                              ]
+                            }
+                          },
+                          "required": ["from", "to"]
+                        }
+                      },
+                      {
+                        "$ref": "#/$defs/TranslationRef"
+                      }
+                    ]
+                  },
+                  "trend": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": ["up", "down", "steady"]
                       },
                       {
                         "$ref": "#/$defs/TranslationRef"

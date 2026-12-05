@@ -1,0 +1,15 @@
+@layer cascivo.component {
+  /* The card and the heading pointer rotate with a CSS transform (not the SVG `transform`
+     attribute) so the change can transition. The angle fed in is unwrapped
+     (`unwrapAngle`), so 359° → 1° turns 2° through north instead of 358° backwards. */
+  .rotor {
+    transform-box: view-box;
+    transition: transform 300ms ease;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rotor {
+      transition: none;
+    }
+  }
+}

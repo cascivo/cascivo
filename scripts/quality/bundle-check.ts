@@ -89,7 +89,9 @@ const BUDGETS: Record<string, number> = {
   // table the validator checks every view against; components come from @cascivo/react.
   // Raised 16 → 30 for the A2UI v0.9 entry (store, surface, two catalogs): measured 27.3 across
   // 7 chunks, of which the entry itself is ~14 KB (the planned 24 / 8 KB did not hold).
-  '@cascivo/render': 30,
+  // Raised 30 → 31 for the instrument charts (CompassRose + setpoint/recommended/trend props):
+  // the generated prop-schema table grows with every chart prop; measured 30.0.
+  '@cascivo/render': 31,
   // Node-only, so never a browser cost. Measured 40.5 with every module landed: check + see +
   // theme (rules, the in-page collector, the theme token table) are ~12; the rest is data the
   // package answers from offline — the registry index plan() scores a brief against (~18), the

@@ -2869,6 +2869,12 @@
         { "name": "target", "type": "number", "required": true },
         { "name": "ranges", "type": "number[]", "required": true },
         { "name": "label", "type": "string", "required": true },
+        {
+          "name": "recommended",
+          "type": "{ from: number; to: number; color?: string }[]",
+          "required": false
+        },
+        { "name": "trend", "type": "'up' | 'down' | 'steady'", "required": false },
         { "name": "min", "type": "number", "required": false },
         { "name": "max", "type": "number", "required": false },
         { "name": "width", "type": "number", "required": false },
@@ -2943,6 +2949,28 @@
       ]
     },
     {
+      "name": "CompassRose",
+      "props": [
+        { "name": "value", "type": "number", "required": true },
+        { "name": "setpoint", "type": "number", "required": false },
+        {
+          "name": "recommended",
+          "type": "{ from: number; to: number; color?: string }[]",
+          "required": false
+        },
+        { "name": "orientation", "type": "'heading-up' | 'north-up'", "required": false },
+        { "name": "majorStep", "type": "number", "required": false },
+        { "name": "minorStep", "type": "number", "required": false },
+        { "name": "labels", "type": "Partial<CompassRoseLabels>", "required": false },
+        { "name": "title", "type": "string", "required": true },
+        { "name": "description", "type": "string", "required": false },
+        { "name": "width", "type": "number", "required": false },
+        { "name": "height", "type": "number", "required": false },
+        { "name": "className", "type": "string", "required": false },
+        { "name": "plain", "type": "boolean", "required": false }
+      ]
+    },
+    {
       "name": "Funnel",
       "props": [
         { "name": "data", "type": "FunnelStage[]", "required": true },
@@ -2963,6 +2991,13 @@
         { "name": "min", "type": "number", "required": false },
         { "name": "max", "type": "number", "required": false },
         { "name": "thresholds", "type": "{ upTo: number; color: string }[]", "required": false },
+        { "name": "setpoint", "type": "number", "required": false },
+        {
+          "name": "recommended",
+          "type": "{ from: number; to: number; color?: string }[]",
+          "required": false
+        },
+        { "name": "trend", "type": "'up' | 'down' | 'steady'", "required": false },
         { "name": "unit", "type": "string", "required": false },
         { "name": "sweep", "type": "number", "required": false },
         { "name": "ticks", "type": "number", "required": false },
@@ -3103,6 +3138,13 @@
         { "name": "max", "type": "number", "required": false },
         { "name": "variant", "type": "'bar' | 'gauge'", "required": false },
         { "name": "thresholds", "type": "MeterThresholds", "required": false },
+        { "name": "setpoint", "type": "number", "required": false },
+        {
+          "name": "recommended",
+          "type": "{ from: number; to: number; color?: string }[]",
+          "required": false
+        },
+        { "name": "trend", "type": "'up' | 'down' | 'steady'", "required": false },
         { "name": "width", "type": "number", "required": false },
         { "name": "height", "type": "number", "required": false }
       ]

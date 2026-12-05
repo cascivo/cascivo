@@ -24,18 +24,31 @@ Renders with role="meter" exposing min, max, and current value to assistive tech
 
 ## Props
 
-| Name         | Type               | Required | Default | Description                                                                                                                                                                                                                                                                                                                                                                                   |
-| ------------ | ------------------ | -------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `value`      | `number`           | Yes      | —       | Current value                                                                                                                                                                                                                                                                                                                                                                                 |
-| `label`      | `string`           | Yes      | —       | Text label for the control. Rendered on screen.                                                                                                                                                                                                                                                                                                                                               |
-| `min`        | `number`           | No       | 0       | Minimum allowed value.                                                                                                                                                                                                                                                                                                                                                                        |
-| `max`        | `number`           | No       | 100     | Maximum allowed value.                                                                                                                                                                                                                                                                                                                                                                        |
-| `variant`    | `'bar' \| 'gauge'` | No       | bar     | `bar` draws a straight horizontal track; `gauge` draws a half-donut dial.                                                                                                                                                                                                                                                                                                                     |
-| `thresholds` | `MeterThresholds`  | No       | —       | Color breakpoints                                                                                                                                                                                                                                                                                                                                                                             |
-| `width`      | `number`           | No       | —       | Fixed SVG width in px. ⚠ **Omit for a responsive chart** — the chart fills and tracks its container via a ResizeObserver; there is no correct pixel number in a responsive grid. A fixed width is clamped to the container (max-inline-size: 100%) so it can never overflow its card, but it also stops the chart growing. `useChartSize` is NOT needed for this — charts call it internally. |
-| `height`     | `number`           | No       | —       | SVG height in px. Unlike `width`, height does NOT track the container — this is the knob you set to change the chart's aspect.                                                                                                                                                                                                                                                                |
+| Name          | Type                                             | Required | Default | Description                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------- | ------------------------------------------------ | -------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `value`       | `number`                                         | Yes      | —       | Current value                                                                                                                                                                                                                                                                                                                                                                                 |
+| `label`       | `string`                                         | Yes      | —       | Text label for the control. Rendered on screen.                                                                                                                                                                                                                                                                                                                                               |
+| `min`         | `number`                                         | No       | 0       | Minimum allowed value.                                                                                                                                                                                                                                                                                                                                                                        |
+| `max`         | `number`                                         | No       | 100     | Maximum allowed value.                                                                                                                                                                                                                                                                                                                                                                        |
+| `variant`     | `'bar' \| 'gauge'`                               | No       | bar     | `bar` draws a straight horizontal track; `gauge` draws a half-donut dial.                                                                                                                                                                                                                                                                                                                     |
+| `thresholds`  | `MeterThresholds`                                | No       | —       | Color breakpoints                                                                                                                                                                                                                                                                                                                                                                             |
+| `setpoint`    | `number`                                         | No       | —       | Target value, drawn as a marker on the track.                                                                                                                                                                                                                                                                                                                                                 |
+| `recommended` | `{ from: number; to: number; color?: string }[]` | No       | —       | Recommended ranges (value units), drawn as a thin strip on the track.                                                                                                                                                                                                                                                                                                                         |
+| `trend`       | `'up' \| 'down' \| 'steady'`                     | No       | —       | Direction the value is moving in, shown as an arrow beside the label.                                                                                                                                                                                                                                                                                                                         |
+| `width`       | `number`                                         | No       | —       | Fixed SVG width in px. ⚠ **Omit for a responsive chart** — the chart fills and tracks its container via a ResizeObserver; there is no correct pixel number in a responsive grid. A fixed width is clamped to the container (max-inline-size: 100%) so it can never overflow its card, but it also stops the chart growing. `useChartSize` is NOT needed for this — charts call it internally. |
+| `height`      | `number`                                         | No       | —       | SVG height in px. Unlike `width`, height does NOT track the container — this is the knob you set to change the chart's aspect.                                                                                                                                                                                                                                                                |
 
 ## Object types
+
+### `InstrumentRange`
+
+Shape of a `recommended` entry.
+
+| Field   | Type     | Required | Description                |
+| ------- | -------- | -------- | -------------------------- |
+| `from`  | `number` | Yes      | Range start (value units). |
+| `to`    | `number` | Yes      | Range end (value units).   |
+| `color` | `string` | No       | Range fill.                |
 
 ### `MeterThresholds`
 
@@ -49,6 +62,8 @@ Shape of the `thresholds` prop.
 ## Tokens
 
 - `--cascivo-chart-1`
+- `--cascivo-color-success`
+- `--cascivo-color-foreground`
 
 ## Examples
 
@@ -76,7 +91,7 @@ Architecture constraints — follow exactly:
 - CSS logical properties only (RTL-safe).
 
 Meter is strictly bound to these tokens — use only these, do not invent token names:
-  --cascivo-chart-1
+  --cascivo-chart-1, --cascivo-color-success, --cascivo-color-foreground
 
 Accessibility: role "meter", WCAG 2.1-AA. Keep it AA.
 

@@ -41,6 +41,8 @@ export * from './engine/hierarchy'
 export * from './engine/sankey'
 export * from './engine/ramp'
 export * from './engine/polar'
+// Dial geometry — degree helpers, shortest-path angle wrap, arcs and collision-aware ticks.
+export * from './engine/dial'
 // Data pipeline — filter/sort/aggregate/bin/regression + encode (table → series).
 export * from './engine/transform'
 export * from './engine/dataset'
@@ -68,6 +70,7 @@ export * from './chrome/data-zoom'
 export * from './chrome/visual-map'
 export * from './chrome/toolbox'
 export * from './chrome/legend'
+export * from './chrome/instrument'
 
 // Wave-1 chart components
 export * from './charts/line-chart/line-chart'
@@ -103,3 +106,4 @@ export * from './charts/calendar/calendar'
 export * from './charts/candlestick/candlestick'
 export * from './charts/polar/polar'
 export * from './charts/gauge/gauge'
+export * from './charts/compass-rose/compass-rose'

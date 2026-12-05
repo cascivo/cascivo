@@ -39,6 +39,24 @@ export const meta: ComponentMeta = {
       description: 'Coloured zones from min upward; the last should reach max.',
     },
     {
+      name: 'setpoint',
+      type: 'number',
+      required: false,
+      description: 'Target value, drawn as a marker across the band.',
+    },
+    {
+      name: 'recommended',
+      type: '{ from: number; to: number; color?: string }[]',
+      required: false,
+      description: 'Recommended ranges (value units), drawn as a thin arc just outside the band.',
+    },
+    {
+      name: 'trend',
+      type: "'up' | 'down' | 'steady'",
+      required: false,
+      description: 'Direction the value is moving in, drawn as an arrow under the readout.',
+    },
+    {
       name: 'unit',
       type: 'string',
       required: false,
@@ -102,6 +120,15 @@ export const meta: ComponentMeta = {
   ],
   typeDefs: [
     {
+      name: 'InstrumentRange',
+      description: 'Shape of a `recommended` entry.',
+      fields: [
+        { name: 'from', type: 'number', required: true, description: 'Range start (value units).' },
+        { name: 'to', type: 'number', required: true, description: 'Range end (value units).' },
+        { name: 'color', type: 'string', required: false, description: 'Range fill.' },
+      ],
+    },
+    {
       name: 'GaugeThreshold',
       description: 'Shape of the `thresholds` prop.',
       fields: [
@@ -119,7 +146,12 @@ export const meta: ComponentMeta = {
       ],
     },
   ],
-  tokens: ['--cascivo-color-accent', '--cascivo-color-foreground', '--cascivo-chart-grid'],
+  tokens: [
+    '--cascivo-color-accent',
+    '--cascivo-color-foreground',
+    '--cascivo-color-success',
+    '--cascivo-chart-grid',
+  ],
   accessibility: { role: 'img', wcag: '2.1-AA', keyboard: ['Tab (focus chart)'] },
   examples: [
     {
@@ -135,6 +167,21 @@ export const meta: ComponentMeta = {
     { upTo: 80, color: 'var(--cascivo-chart-3)' },
     { upTo: 100, color: 'var(--cascivo-chart-4)' },
   ]}
+/>`,
+    },
+    {
+      title: 'Engine RPM with setpoint and recommended range',
+      code: `import { Gauge } from '@cascivo/charts'
+
+<Gauge
+  title="Engine"
+  value={1480}
+  min={0}
+  max={2000}
+  unit=" rpm"
+  setpoint={1500}
+  recommended={[{ from: 1200, to: 1700 }]}
+  trend="up"
 />`,
     },
   ],

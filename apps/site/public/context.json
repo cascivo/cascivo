@@ -5853,6 +5853,25 @@
           }
         },
         {
+          "name": "recommended",
+          "type": "{ from: number; to: number; color?: string }[]",
+          "required": false,
+          "description": "Recommended ranges (value units), drawn as a thin strip along the bottom edge.",
+          "schema": {
+            "kind": "other"
+          }
+        },
+        {
+          "name": "trend",
+          "type": "'up' | 'down' | 'steady'",
+          "required": false,
+          "description": "Direction the value is moving in, shown as an arrow beside the label.",
+          "schema": {
+            "kind": "enum",
+            "values": ["up", "down", "steady"]
+          }
+        },
+        {
           "name": "min",
           "description": "Minimum allowed value.",
           "type": "number",
@@ -5902,7 +5921,7 @@
         }
       ],
       "contextUrl": "/context/chart/bullet.md",
-      "aiPrompt": "I am modifying the cascivo Bullet component (chart). Bullet chart with background range bands, measure bar, and target tick.\n\nArchitecture constraints — follow exactly:\n- Signals only (useSignal/useComputed/useSignalEffect from @cascivo/core). Never useState/useEffect/useContext/useReducer.\n- Style only through --cascivo-* custom properties. No Tailwind, no inline styles, no CSS-in-JS.\n- Responsive via @container queries on the canonical scale (30rem/40rem/64rem/80rem). Do not use global viewport @media breakpoints.\n- @container queries need an ancestor that establishes containment (container-type: inline-size). An element can never be its own query container, so a component whose own rule restyles itself via @container must render an outer wrapper that establishes the container (see Grid/Columns). Section and other layout wrappers already establish one for their descendants.\n- Visual states (hover/focus/active/disabled) via CSS pseudo-classes, not JS.\n- CSS logical properties only (RTL-safe).\n\nBullet is strictly bound to these tokens — use only these, do not invent token names:\n  --cascivo-chart-1, --cascivo-gray-200, --cascivo-gray-300, --cascivo-gray-400\n\nAccessibility: role \"img\", WCAG 2.1-AA. Keep it AA.\n\nDo not invent props, tokens, or global viewport media queries."
+      "aiPrompt": "I am modifying the cascivo Bullet component (chart). Bullet chart with background range bands, measure bar, and target tick.\n\nArchitecture constraints — follow exactly:\n- Signals only (useSignal/useComputed/useSignalEffect from @cascivo/core). Never useState/useEffect/useContext/useReducer.\n- Style only through --cascivo-* custom properties. No Tailwind, no inline styles, no CSS-in-JS.\n- Responsive via @container queries on the canonical scale (30rem/40rem/64rem/80rem). Do not use global viewport @media breakpoints.\n- @container queries need an ancestor that establishes containment (container-type: inline-size). An element can never be its own query container, so a component whose own rule restyles itself via @container must render an outer wrapper that establishes the container (see Grid/Columns). Section and other layout wrappers already establish one for their descendants.\n- Visual states (hover/focus/active/disabled) via CSS pseudo-classes, not JS.\n- CSS logical properties only (RTL-safe).\n\nBullet is strictly bound to these tokens — use only these, do not invent token names:\n  --cascivo-chart-1, --cascivo-gray-200, --cascivo-gray-300, --cascivo-gray-400, --cascivo-color-success\n\nAccessibility: role \"img\", WCAG 2.1-AA. Keep it AA.\n\nDo not invent props, tokens, or global viewport media queries."
     },
     {
       "name": "CalendarHeatmap",
@@ -6435,6 +6454,158 @@
       "aiPrompt": "I am modifying the cascivo ComboChart component (chart). Combination bar + line chart on shared or dual y-axes.\n\nArchitecture constraints — follow exactly:\n- Signals only (useSignal/useComputed/useSignalEffect from @cascivo/core). Never useState/useEffect/useContext/useReducer.\n- Style only through --cascivo-* custom properties. No Tailwind, no inline styles, no CSS-in-JS.\n- Responsive via @container queries on the canonical scale (30rem/40rem/64rem/80rem). Do not use global viewport @media breakpoints.\n- @container queries need an ancestor that establishes containment (container-type: inline-size). An element can never be its own query container, so a component whose own rule restyles itself via @container must render an outer wrapper that establishes the container (see Grid/Columns). Section and other layout wrappers already establish one for their descendants.\n- Visual states (hover/focus/active/disabled) via CSS pseudo-classes, not JS.\n- CSS logical properties only (RTL-safe).\n\nComboChart is strictly bound to these tokens — use only these, do not invent token names:\n  --cascivo-chart-1, --cascivo-chart-2\n\nAccessibility: role \"img\", WCAG 2.1-AA, keyboard: Tab (focus chart)/ArrowLeft/ArrowRight (navigate points)/Home/End (first/last point)/Escape (clear focus). Keep it AA.\n\nDo not invent props, tokens, or global viewport media queries."
     },
     {
+      "name": "CompassRose",
+      "category": "chart",
+      "description": "A heading compass rose — a rotating card under a fixed lubber line (or a north-up card with a heading pointer), with degree ticks, an optional setpoint and recommended sectors.",
+      "intent": {
+        "whenToUse": [
+          "A heading or bearing that wraps at 360°",
+          "Showing a heading against a target heading or a recommended sector"
+        ],
+        "whenNotToUse": [
+          "A linear value against a range — use Gauge",
+          "Several directional magnitudes — use Polar"
+        ],
+        "antiPatterns": [],
+        "related": [
+          {
+            "name": "Gauge",
+            "relationship": "alternative",
+            "reason": "Use a gauge for a bounded linear value"
+          }
+        ],
+        "a11yRationale": "Renders with role=\"img\"; heading, setpoint, deviation and sectors are in the fallback table.",
+        "flexibility": []
+      },
+      "props": [
+        {
+          "name": "value",
+          "type": "number",
+          "required": true,
+          "description": "Heading in degrees (read modulo 360).",
+          "schema": {
+            "kind": "number"
+          }
+        },
+        {
+          "name": "setpoint",
+          "type": "number",
+          "required": false,
+          "description": "Target heading in degrees, drawn as a notch on the card.",
+          "schema": {
+            "kind": "number"
+          }
+        },
+        {
+          "name": "recommended",
+          "type": "{ from: number; to: number; color?: string }[]",
+          "required": false,
+          "description": "Recommended heading sectors in degrees; `to < from` wraps through north.",
+          "schema": {
+            "kind": "other"
+          }
+        },
+        {
+          "name": "orientation",
+          "type": "'heading-up' | 'north-up'",
+          "required": false,
+          "default": "heading-up",
+          "description": "`heading-up` turns the card under a fixed lubber line; `north-up` keeps north on top and turns a heading pointer.",
+          "schema": {
+            "kind": "enum",
+            "values": ["heading-up", "north-up"]
+          }
+        },
+        {
+          "name": "majorStep",
+          "type": "number",
+          "required": false,
+          "default": "30",
+          "description": "Degrees between labelled ticks.",
+          "schema": {
+            "kind": "number"
+          }
+        },
+        {
+          "name": "minorStep",
+          "type": "number",
+          "required": false,
+          "default": "10",
+          "description": "Degrees between minor ticks.",
+          "schema": {
+            "kind": "number"
+          }
+        },
+        {
+          "name": "labels",
+          "type": "Partial<CompassRoseLabels>",
+          "required": false,
+          "description": "Override the cardinal letters and table headings (for localisation).",
+          "schema": {
+            "kind": "other"
+          }
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": true,
+          "description": "Chart title (also aria-label).",
+          "schema": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "description",
+          "description": "Supporting description text.",
+          "type": "string",
+          "required": false,
+          "schema": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "width",
+          "description": "Fixed SVG width in px. ⚠ **Omit for a responsive chart** — the chart fills and tracks its container via a ResizeObserver; there is no correct pixel number in a responsive grid. A fixed width is clamped to the container (max-inline-size: 100%) so it can never overflow its card, but it also stops the chart growing. `useChartSize` is NOT needed for this — charts call it internally.",
+          "type": "number",
+          "required": false,
+          "schema": {
+            "kind": "number"
+          }
+        },
+        {
+          "name": "height",
+          "description": "SVG height in px. Unlike `width`, height does NOT track the container — this is the knob you set to change the chart's aspect.",
+          "type": "number",
+          "required": false,
+          "default": "240",
+          "schema": {
+            "kind": "number"
+          }
+        },
+        {
+          "name": "className",
+          "description": "Additional CSS class names merged onto the root element.",
+          "type": "string",
+          "required": false,
+          "schema": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "plain",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Marks only — no tick labels or readout. For micro/inline charts.",
+          "schema": {
+            "kind": "boolean"
+          }
+        }
+      ],
+      "contextUrl": "/context/chart/compass-rose.md",
+      "aiPrompt": "I am modifying the cascivo CompassRose component (chart). A heading compass rose — a rotating card under a fixed lubber line (or a north-up card with a heading pointer), with degree ticks, an optional setpoint and recommended sectors.\n\nArchitecture constraints — follow exactly:\n- Signals only (useSignal/useComputed/useSignalEffect from @cascivo/core). Never useState/useEffect/useContext/useReducer.\n- Style only through --cascivo-* custom properties. No Tailwind, no inline styles, no CSS-in-JS.\n- Responsive via @container queries on the canonical scale (30rem/40rem/64rem/80rem). Do not use global viewport @media breakpoints.\n- @container queries need an ancestor that establishes containment (container-type: inline-size). An element can never be its own query container, so a component whose own rule restyles itself via @container must render an outer wrapper that establishes the container (see Grid/Columns). Section and other layout wrappers already establish one for their descendants.\n- Visual states (hover/focus/active/disabled) via CSS pseudo-classes, not JS.\n- CSS logical properties only (RTL-safe).\n\nCompassRose is strictly bound to these tokens — use only these, do not invent token names:\n  --cascivo-color-accent, --cascivo-color-foreground, --cascivo-color-foreground-muted, --cascivo-color-success, --cascivo-color-surface, --cascivo-chart-grid\n\nAccessibility: role \"img\", WCAG 2.1-AA, keyboard: Tab (focus chart). Keep it AA.\n\nDo not invent props, tokens, or global viewport media queries."
+    },
+    {
       "name": "Funnel",
       "category": "chart",
       "description": "Vertical conversion funnel — each stage is a trapezoid narrowing toward the next, with optional conversion labels.",
@@ -6616,6 +6787,34 @@
           }
         },
         {
+          "name": "setpoint",
+          "type": "number",
+          "required": false,
+          "description": "Target value, drawn as a marker across the band.",
+          "schema": {
+            "kind": "number"
+          }
+        },
+        {
+          "name": "recommended",
+          "type": "{ from: number; to: number; color?: string }[]",
+          "required": false,
+          "description": "Recommended ranges (value units), drawn as a thin arc just outside the band.",
+          "schema": {
+            "kind": "other"
+          }
+        },
+        {
+          "name": "trend",
+          "type": "'up' | 'down' | 'steady'",
+          "required": false,
+          "description": "Direction the value is moving in, drawn as an arrow under the readout.",
+          "schema": {
+            "kind": "enum",
+            "values": ["up", "down", "steady"]
+          }
+        },
+        {
           "name": "unit",
           "type": "string",
           "required": false,
@@ -6703,7 +6902,7 @@
         }
       ],
       "contextUrl": "/context/chart/gauge.md",
-      "aiPrompt": "I am modifying the cascivo Gauge component (chart). A speedometer gauge — a value arc over a min–max sweep with threshold zones, ticks, and a needle.\n\nArchitecture constraints — follow exactly:\n- Signals only (useSignal/useComputed/useSignalEffect from @cascivo/core). Never useState/useEffect/useContext/useReducer.\n- Style only through --cascivo-* custom properties. No Tailwind, no inline styles, no CSS-in-JS.\n- Responsive via @container queries on the canonical scale (30rem/40rem/64rem/80rem). Do not use global viewport @media breakpoints.\n- @container queries need an ancestor that establishes containment (container-type: inline-size). An element can never be its own query container, so a component whose own rule restyles itself via @container must render an outer wrapper that establishes the container (see Grid/Columns). Section and other layout wrappers already establish one for their descendants.\n- Visual states (hover/focus/active/disabled) via CSS pseudo-classes, not JS.\n- CSS logical properties only (RTL-safe).\n\nGauge is strictly bound to these tokens — use only these, do not invent token names:\n  --cascivo-color-accent, --cascivo-color-foreground, --cascivo-chart-grid\n\nAccessibility: role \"img\", WCAG 2.1-AA, keyboard: Tab (focus chart). Keep it AA.\n\nDo not invent props, tokens, or global viewport media queries."
+      "aiPrompt": "I am modifying the cascivo Gauge component (chart). A speedometer gauge — a value arc over a min–max sweep with threshold zones, ticks, and a needle.\n\nArchitecture constraints — follow exactly:\n- Signals only (useSignal/useComputed/useSignalEffect from @cascivo/core). Never useState/useEffect/useContext/useReducer.\n- Style only through --cascivo-* custom properties. No Tailwind, no inline styles, no CSS-in-JS.\n- Responsive via @container queries on the canonical scale (30rem/40rem/64rem/80rem). Do not use global viewport @media breakpoints.\n- @container queries need an ancestor that establishes containment (container-type: inline-size). An element can never be its own query container, so a component whose own rule restyles itself via @container must render an outer wrapper that establishes the container (see Grid/Columns). Section and other layout wrappers already establish one for their descendants.\n- Visual states (hover/focus/active/disabled) via CSS pseudo-classes, not JS.\n- CSS logical properties only (RTL-safe).\n\nGauge is strictly bound to these tokens — use only these, do not invent token names:\n  --cascivo-color-accent, --cascivo-color-foreground, --cascivo-color-success, --cascivo-chart-grid\n\nAccessibility: role \"img\", WCAG 2.1-AA, keyboard: Tab (focus chart). Keep it AA.\n\nDo not invent props, tokens, or global viewport media queries."
     },
     {
       "name": "Heatmap",
@@ -7497,6 +7696,34 @@
           }
         },
         {
+          "name": "setpoint",
+          "type": "number",
+          "required": false,
+          "description": "Target value, drawn as a marker on the track.",
+          "schema": {
+            "kind": "number"
+          }
+        },
+        {
+          "name": "recommended",
+          "type": "{ from: number; to: number; color?: string }[]",
+          "required": false,
+          "description": "Recommended ranges (value units), drawn as a thin strip on the track.",
+          "schema": {
+            "kind": "other"
+          }
+        },
+        {
+          "name": "trend",
+          "type": "'up' | 'down' | 'steady'",
+          "required": false,
+          "description": "Direction the value is moving in, shown as an arrow beside the label.",
+          "schema": {
+            "kind": "enum",
+            "values": ["up", "down", "steady"]
+          }
+        },
+        {
           "name": "width",
           "description": "Fixed SVG width in px. ⚠ **Omit for a responsive chart** — the chart fills and tracks its container via a ResizeObserver; there is no correct pixel number in a responsive grid. A fixed width is clamped to the container (max-inline-size: 100%) so it can never overflow its card, but it also stops the chart growing. `useChartSize` is NOT needed for this — charts call it internally.",
           "type": "number",
@@ -7516,7 +7743,7 @@
         }
       ],
       "contextUrl": "/context/chart/meter.md",
-      "aiPrompt": "I am modifying the cascivo Meter component (chart). Progress meter in bar or gauge variant with threshold coloring.\n\nArchitecture constraints — follow exactly:\n- Signals only (useSignal/useComputed/useSignalEffect from @cascivo/core). Never useState/useEffect/useContext/useReducer.\n- Style only through --cascivo-* custom properties. No Tailwind, no inline styles, no CSS-in-JS.\n- Responsive via @container queries on the canonical scale (30rem/40rem/64rem/80rem). Do not use global viewport @media breakpoints.\n- @container queries need an ancestor that establishes containment (container-type: inline-size). An element can never be its own query container, so a component whose own rule restyles itself via @container must render an outer wrapper that establishes the container (see Grid/Columns). Section and other layout wrappers already establish one for their descendants.\n- Visual states (hover/focus/active/disabled) via CSS pseudo-classes, not JS.\n- CSS logical properties only (RTL-safe).\n\nMeter is strictly bound to these tokens — use only these, do not invent token names:\n  --cascivo-chart-1\n\nAccessibility: role \"meter\", WCAG 2.1-AA. Keep it AA.\n\nDo not invent props, tokens, or global viewport media queries."
+      "aiPrompt": "I am modifying the cascivo Meter component (chart). Progress meter in bar or gauge variant with threshold coloring.\n\nArchitecture constraints — follow exactly:\n- Signals only (useSignal/useComputed/useSignalEffect from @cascivo/core). Never useState/useEffect/useContext/useReducer.\n- Style only through --cascivo-* custom properties. No Tailwind, no inline styles, no CSS-in-JS.\n- Responsive via @container queries on the canonical scale (30rem/40rem/64rem/80rem). Do not use global viewport @media breakpoints.\n- @container queries need an ancestor that establishes containment (container-type: inline-size). An element can never be its own query container, so a component whose own rule restyles itself via @container must render an outer wrapper that establishes the container (see Grid/Columns). Section and other layout wrappers already establish one for their descendants.\n- Visual states (hover/focus/active/disabled) via CSS pseudo-classes, not JS.\n- CSS logical properties only (RTL-safe).\n\nMeter is strictly bound to these tokens — use only these, do not invent token names:\n  --cascivo-chart-1, --cascivo-color-success, --cascivo-color-foreground\n\nAccessibility: role \"meter\", WCAG 2.1-AA. Keep it AA.\n\nDo not invent props, tokens, or global viewport media queries."
     },
     {
       "name": "PieChart",

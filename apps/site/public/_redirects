@@ -64,6 +64,8 @@
 /context/candlestick.md  /context/chart/candlestick.md  301
 /llms/combo-chart.md  /llms/chart/combo-chart.md  301
 /context/combo-chart.md  /context/chart/combo-chart.md  301
+/llms/compass-rose.md  /llms/chart/compass-rose.md  301
+/context/compass-rose.md  /context/chart/compass-rose.md  301
 /llms/funnel.md  /llms/chart/funnel.md  301
 /context/funnel.md  /context/chart/funnel.md  301
 /llms/gauge.md  /llms/chart/gauge.md  301

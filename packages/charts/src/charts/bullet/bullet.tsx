@@ -3,12 +3,23 @@ import { useSignals } from '@cascivo/core'
 import { ChartFrame } from '../../core/chart-frame'
 import { linearScale } from '../../engine/scale'
 import type { TooltipModel } from '../../core/data-point'
+import {
+  RECOMMENDED_COLOR,
+  TREND_TEXT,
+  TrendArrow,
+  type InstrumentRange,
+  type InstrumentTrend,
+} from '../../chrome/instrument'
 
 export interface BulletProps {
   value: number
   target: number
   ranges: number[]
   label: string
+  /** Recommended ranges (value units), drawn as a thin strip along the bottom edge. */
+  recommended?: readonly InstrumentRange[]
+  /** Direction the value is moving in, shown as an arrow beside the label. */
+  trend?: InstrumentTrend
   /**
    * Minimum allowed value.
    *
@@ -44,6 +55,8 @@ export function Bullet({
   target,
   ranges,
   label,
+  recommended,
+  trend,
   min = 0,
   max,
   width = 300,
@@ -77,7 +90,7 @@ export function Bullet({
   return (
     <figure
       className={className}
-      aria-label={`${label}: value ${value}, target ${target}`}
+      aria-label={`${label}: value ${value}, target ${target}${trend ? `, ${TREND_TEXT[trend]}` : ''}`}
       style={{ margin: 0 }}
     >
       <ChartFrame
@@ -104,6 +117,22 @@ export function Bullet({
                 />
               )
             })}
+            {/* Recommended ranges */}
+            {recommended?.map((r, i) => {
+              const x0 = scale.map(Math.max(min, Math.min(r.from, r.to)))
+              const x1 = scale.map(Math.min(domainMax, Math.max(r.from, r.to)))
+              return (
+                <rect
+                  key={`rec-${i}`}
+                  x={x0}
+                  y={height - Math.max(2, height * 0.1)}
+                  width={Math.max(0, x1 - x0)}
+                  height={Math.max(2, height * 0.1)}
+                  fill={r.color ?? RECOMMENDED_COLOR}
+                  data-recommended=""
+                />
+              )
+            })}
             {/* Measure bar */}
             <rect
               x={scale.map(min)}
@@ -124,7 +153,20 @@ export function Bullet({
           </>
         )}
       </ChartFrame>
-      <figcaption style={{ fontSize: 12 }}>{label}</figcaption>
+      <figcaption style={{ fontSize: 12 }}>
+        {label}
+        {trend && (
+          <svg
+            width={10}
+            height={10}
+            viewBox="0 0 10 10"
+            aria-hidden="true"
+            style={{ marginInlineStart: 4 }}
+          >
+            <TrendArrow trend={trend} x={5} y={5} size={8} />
+          </svg>
+        )}
+      </figcaption>
     </figure>
   )
 }

@@ -41,4 +41,32 @@ describe('Gauge', () => {
     expect(getByLabelText('Speed')).toBeTruthy()
     expect(container.querySelector('[data-readout]')!.textContent).toBe('30%')
   })
+
+  it('draws a setpoint, recommended ranges and a trend arrow', () => {
+    const { container } = render(
+      <Gauge
+        title="Engine"
+        value={40}
+        setpoint={60}
+        recommended={[
+          { from: 30, to: 70 },
+          { from: 90, to: 80 },
+        ]}
+        trend="down"
+        width={240}
+        height={240}
+      />,
+    )
+    expect(container.querySelector('[data-setpoint]')).toBeTruthy()
+    expect(container.querySelectorAll('[data-recommended]').length).toBe(2)
+    expect(container.querySelector('[data-trend="down"]')).toBeTruthy()
+    const cells = [...container.querySelectorAll('td')].map((n) => n.textContent)
+    expect(cells).toEqual(['40', '0–100', '60', '30–70', '90–80', 'falling'])
+  })
+
+  it('renders none of the instrument marks by default', () => {
+    const { container } = render(<Gauge title="G" value={40} width={240} height={240} />)
+    expect(container.querySelector('[data-setpoint], [data-recommended], [data-trend]')).toBeNull()
+    expect(container.querySelectorAll('tr').length).toBe(2)
+  })
 })

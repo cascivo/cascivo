@@ -3,6 +3,13 @@ import { useSignals } from '@cascivo/core'
 import { ChartFrame } from '../../core/chart-frame'
 import { arcPath } from '../../engine/shape'
 import { polarPoint } from '../../engine/polar'
+import {
+  RECOMMENDED_COLOR,
+  TREND_TEXT,
+  TrendArrow,
+  type InstrumentRange,
+  type InstrumentTrend,
+} from '../../chrome/instrument'
 
 export interface GaugeThreshold {
   /** Upper bound of this coloured zone (in value units). */
@@ -28,6 +35,12 @@ export interface GaugeProps {
   max?: number
   /** Coloured zones from `min` upward; the last should reach `max`. */
   thresholds?: readonly GaugeThreshold[]
+  /** Target value, drawn as a marker across the band. */
+  setpoint?: number
+  /** Recommended ranges (in value units), drawn as a thin arc just outside the band. */
+  recommended?: readonly InstrumentRange[]
+  /** Direction the value is moving in, drawn as an arrow under the readout. */
+  trend?: InstrumentTrend
   /** Unit suffix shown after the centre value. */
   unit?: string
   /**
@@ -82,6 +95,9 @@ export function Gauge({
   min = 0,
   max = 100,
   thresholds,
+  setpoint,
+  recommended,
+  trend,
   unit = '',
   sweep = 270,
   ticks = 5,
@@ -100,6 +116,7 @@ export function Gauge({
   const sweepRad = sweep * DEG
   const startA = -sweepRad / 2
   const angleOf = (v: number) => startA + ((v - min) / span) * sweepRad
+  const clampToRange = (v: number) => Math.max(min, Math.min(max, v))
 
   const fallback = (
     <table>
@@ -118,6 +135,29 @@ export function Gauge({
             {min}–{max}
           </td>
         </tr>
+        {setpoint !== undefined && (
+          <tr>
+            <th>Setpoint</th>
+            <td>
+              {setpoint}
+              {unit}
+            </td>
+          </tr>
+        )}
+        {recommended?.map((r, i) => (
+          <tr key={i}>
+            <th>Recommended</th>
+            <td>
+              {r.from}–{r.to}
+            </td>
+          </tr>
+        ))}
+        {trend && (
+          <tr>
+            <th>Trend</th>
+            <td>{TREND_TEXT[trend]}</td>
+          </tr>
+        )}
       </tbody>
     </table>
   )
@@ -171,6 +211,39 @@ export function Gauge({
                 />
               )
             })}
+            {/* recommended ranges: a thin arc just outside the band */}
+            {recommended?.map((r, i) => {
+              const a0 = angleOf(clampToRange(Math.min(r.from, r.to)))
+              const a1 = angleOf(clampToRange(Math.max(r.from, r.to)))
+              if (a1 <= a0) return null
+              return (
+                <path
+                  key={`rec-${i}`}
+                  d={arcPath(cx, cy, outerR + 5, outerR + 2, a0, a1)}
+                  fill={r.color ?? RECOMMENDED_COLOR}
+                  data-recommended=""
+                />
+              )
+            })}
+            {/* setpoint marker across the band */}
+            {setpoint !== undefined &&
+              (() => {
+                const a = angleOf(clampToRange(setpoint))
+                const [x1, y1] = polarPoint(cx, cy, innerR - 3, a)
+                const [x2, y2] = polarPoint(cx, cy, outerR + (plain ? 4 : 7), a)
+                return (
+                  <line
+                    x1={x1}
+                    y1={y1}
+                    x2={x2}
+                    y2={y2}
+                    stroke="var(--cascivo-color-accent)"
+                    strokeWidth={3}
+                    strokeLinecap="round"
+                    data-setpoint=""
+                  />
+                )
+              })()}
             {/* ticks + labels */}
             {!plain &&
               tickVals.map((tv, i) => {
@@ -239,6 +312,7 @@ export function Gauge({
               {value}
               {unit}
             </text>
+            {trend && <TrendArrow trend={trend} x={cx} y={cy + outerR * 0.5 + 14} size={10} />}
           </g>
         )
       }}

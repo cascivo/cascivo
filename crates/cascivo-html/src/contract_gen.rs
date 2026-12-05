@@ -3602,6 +3602,7 @@ pub mod meter {
     pub const METER: &str = "cv-meter-meter";
     pub const SVG: &str = "cv-meter-svg";
     pub const TRACK: &str = "cv-meter-track";
+    pub const TREND: &str = "cv-meter-trend";
 }
 
 /// `modal`
