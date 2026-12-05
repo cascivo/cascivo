@@ -82,7 +82,8 @@ const PAGE_SECTIONS: SearchItem[] = [
     href: '/docs/guides/using-cascivo-design',
     type: 'page',
     description: 'cascivo design: plan a page from a brief, then check and see the rendered result',
-    keywords: 'design plan check see init theme audit score design_plan design_check',
+    keywords:
+      'design plan check see init theme audit score design_plan design_check blitz native cascivo-blitz screenshot',
   },
   {
     id: 'page-quickstart',

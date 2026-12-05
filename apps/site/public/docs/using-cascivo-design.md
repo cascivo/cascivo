@@ -75,6 +75,10 @@ It measures mobile overflow and touch targets (320 to 414px), WCAG 2.2 AA (axe-c
 contrast, token adherence and heading and type hierarchy. The rule table is in the
 [package README](https://github.com/cascivo/cascivo/blob/main/packages/design/README.md). `--json` gives the full report, `--max N` caps the text.
 
+Without a browser, `cascivo-blitz` runs the same rules natively on a Blitz document
+([USING-CASCIVO-BLITZ.md](/docs/using-cascivo-blitz.md#audit-a-page-without-a-browser)). Rule ids, limits
+and weights for both live in `packages/design/src/check/spec.json`.
+
 ### A direction, written down
 
 A page can pass every rule and still look like every other page. So choose a look first and
@@ -105,6 +109,12 @@ The copy in a plan is a placeholder; the structure is the point.
 rules give way to `scale/spacing` (a 4px grid) and `scale/colors` (at most 12 colours). The other
 rules and the score are the same, so a score compares across both kinds of page. Declared
 lengths pass the grid and declared colours do not count toward the 12.
+
+## Native apps
+
+A `.cv` app shown in a native Blitz window has no browser to drive. `cascivo-blitz design check`
+and `design see` run the same rules and the same loop on it; see the
+[cascivo-blitz guide](/docs/guides/using-cascivo-blitz).
 
 ## Pages behind a login
 

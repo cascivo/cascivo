@@ -222,7 +222,11 @@ export function AiPage() {
             <a href="/docs/guides/using-cascivo-design">
               <code>cascivo design</code>
             </a>
-            , capped at three rounds
+            , capped at three rounds; for <code>.cv</code> / Blitz apps,{' '}
+            <a href="/docs/guides/using-cascivo-blitz#command-line">
+              <code>cascivo-blitz design</code>
+            </a>{' '}
+            runs the same loop natively
           </li>
           <li>
             <code>cascivo-create-theme</code> — brand colors → semantic token overrides → WCAG AA

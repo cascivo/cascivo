@@ -13,6 +13,7 @@ import { readStorageState } from '../shared/storage-state.ts'
 import { loadTokens, scaleNames } from '../shared/tokens.ts'
 import { parseDesignMd, type Declared } from './declared.ts'
 import { evaluate } from './evaluate.ts'
+import spec from './spec.json' with { type: 'json' }
 import type { Finding, Score } from './types.ts'
 
 export { parseDesignMd } from './declared.ts'
@@ -51,10 +52,10 @@ export interface CheckResult {
 }
 
 /** Desktop viewport the non-mobile rules measure at. */
-const DESKTOP = { width: 1280, height: 800 } as const
+const DESKTOP: { width: number; height: number } = spec.desktop
 
 /** A page with more elements than this is sampled, in document order. */
-const MAX_ELEMENTS = 2000
+const MAX_ELEMENTS: number = spec.maxElements
 
 /** WCAG 2.2 AA and everything below it. */
 const NOTHING: Declared = { color: [], space: [], text: [], radius: [] }
@@ -70,7 +71,7 @@ function readDeclared(path: string | undefined): Declared {
   return parseDesignMd(source)
 }
 
-const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
+const AXE_TAGS: string[] = spec.a11y.axeTags
 
 function axeSource(): string {
   const mod: unknown = createRequire(import.meta.url)('axe-core')
@@ -122,12 +123,12 @@ export async function check(target: string, options: CheckOptions = {}): Promise
   const session = await openSession(state)
   try {
     const phone = await session.open(url, {
-      width: MOBILE_WIDTHS[0],
+      width: spec.mobile.targetWidth,
       height: MOBILE_HEIGHT,
       touch: true,
     })
     const overflow = await measureOverflow(phone, MOBILE_WIDTHS)
-    await phone.setViewportSize({ width: 390, height: MOBILE_HEIGHT })
+    await phone.setViewportSize({ width: spec.mobile.targetWidth, height: MOBILE_HEIGHT })
     const targets = await measureTapTargets(phone, INTERACTIVE_SELECTOR)
 
     const page = await session.open(url, {
