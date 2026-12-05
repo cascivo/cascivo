@@ -142,6 +142,10 @@ export const classes = {
     alias: 'cv-breadcrumb',
     breadcrumb: 'cv-breadcrumb-breadcrumb',
   },
+  brightnessControl: {
+    root: 'cv-brightness-control-root',
+    alias: 'cv-brightness-control',
+  },
   button: {
     root: 'cv-button-button',
     alias: 'cv-button',

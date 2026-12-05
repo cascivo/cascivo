@@ -1050,6 +1050,22 @@
         "parts": {}
       }
     },
+    "brightness-control": {
+      "name": "BrightnessControl",
+      "tier": "behaviour",
+      "alias": "cv-brightness-control",
+      "classes": {
+        "root": "cv-brightness-control-root"
+      },
+      "anatomy": {
+        "root": {
+          "element": "div",
+          "local": "root",
+          "class": "cv-brightness-control-root"
+        },
+        "parts": {}
+      }
+    },
     "button": {
       "name": "Button",
       "tier": "static",

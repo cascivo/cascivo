@@ -1,0 +1,6 @@
+@layer cascivo.component {
+  .root {
+    display: block;
+    min-inline-size: 10rem;
+  }
+}

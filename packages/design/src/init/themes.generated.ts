@@ -694,6 +694,82 @@ export const THEMES: Readonly<Record<string, ThemeTokens>> = {
       },
     },
   },
+  night: {
+    colors: {
+      primary: 'oklch(0.74 0.09 55)',
+      'on-primary': 'oklch(0.12 0.01 40)',
+      accent: 'oklch(0.72 0.12 55)',
+      background: 'oklch(0.11 0.012 35)',
+      surface: 'oklch(0.145 0.014 35)',
+      text: 'oklch(0.78 0.05 55)',
+      'text-muted': 'oklch(0.64 0.04 50)',
+      border: 'oklch(0.78 0.05 55 / 10%)',
+      destructive: 'oklch(0.68 0.16 25)',
+      success: 'oklch(0.7 0.1 140)',
+      warning: 'oklch(0.78 0.11 80)',
+      info: 'oklch(0.7 0.06 215)',
+    },
+    font: 'ui-sans-serif',
+    typography: {
+      display: {
+        fontSize: '2.25rem',
+        fontWeight: 600,
+        lineHeight: 1.25,
+      },
+      heading: {
+        fontSize: '1.5rem',
+        fontWeight: 600,
+        lineHeight: 1.25,
+      },
+      body: {
+        fontSize: '1rem',
+        fontWeight: 400,
+        lineHeight: 1.5,
+      },
+      label: {
+        fontSize: '0.875rem',
+        fontWeight: 500,
+        lineHeight: 1.5,
+      },
+      caption: {
+        fontSize: '0.75rem',
+        fontWeight: 400,
+        lineHeight: 1.5,
+      },
+    },
+    rounded: {
+      none: '0px',
+      sm: '0.25rem',
+      md: '0.375rem',
+      lg: '0.5rem',
+      xl: '0.75rem',
+      full: '9999px',
+    },
+    spacing: {
+      '1': '0.25rem',
+      '2': '0.5rem',
+      '3': '0.75rem',
+      '4': '1rem',
+      '6': '1.5rem',
+      '8': '2rem',
+      '12': '3rem',
+      '16': '4rem',
+    },
+    motion: {
+      fast: {
+        duration: '100ms',
+        timingFunction: 'cubic-bezier(0, 0, 0.2, 1)',
+      },
+      base: {
+        duration: '200ms',
+        timingFunction: 'cubic-bezier(0, 0, 0.2, 1)',
+      },
+      slow: {
+        duration: '300ms',
+        timingFunction: 'cubic-bezier(0.4, 0, 0.2, 1)',
+      },
+    },
+  },
   pastel: {
     colors: {
       primary: 'oklch(0.68 0.18 350)',

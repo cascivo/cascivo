@@ -827,6 +827,36 @@ export const propSchemas: Record<string, PropSchema[]> = {
       primitives: ['string'],
     },
   ],
+  BrightnessControl: [
+    {
+      name: 'value',
+      required: false,
+      primitives: ['number'],
+    },
+    {
+      name: 'defaultValue',
+      required: false,
+      primitives: ['number'],
+    },
+    {
+      name: 'onValueChange',
+      required: false,
+    },
+    {
+      name: 'apply',
+      required: false,
+      primitives: ['boolean'],
+    },
+    {
+      name: 'labels',
+      required: false,
+    },
+    {
+      name: 'disabled',
+      required: false,
+      primitives: ['boolean'],
+    },
+  ],
   BubbleChart: [
     {
       name: 'series',

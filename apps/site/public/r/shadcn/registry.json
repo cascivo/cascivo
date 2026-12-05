@@ -1077,6 +1077,39 @@
     },
     {
       "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+      "name": "brightness-control",
+      "type": "registry:component",
+      "files": [
+        {
+          "path": "brightness-control/brightness-control.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "brightness-control/index.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "brightness-control/brightness-control.module.css",
+          "type": "registry:component"
+        },
+        {
+          "path": "brightness-control/brightness-control.meta.ts",
+          "type": "registry:component"
+        }
+      ],
+      "description": "Slider that dims the interface in steps for night-vision use, driving data-dim on the document root",
+      "dependencies": ["@cascivo/core", "@cascivo/i18n"],
+      "registryDependencies": ["https://cascivo.com/r/shadcn/slider.json"],
+      "categories": ["inputs"],
+      "meta": {
+        "cascivo": {
+          "type": "component",
+          "version": "1.12.1"
+        }
+      }
+    },
+    {
+      "$schema": "https://ui.shadcn.com/schema/registry-item.json",
       "name": "button",
       "type": "registry:component",
       "files": [

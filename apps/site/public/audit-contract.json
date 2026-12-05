@@ -721,6 +721,17 @@
       ]
     },
     {
+      "name": "BrightnessControl",
+      "props": [
+        { "name": "value", "type": "number", "required": false },
+        { "name": "defaultValue", "type": "number", "required": false },
+        { "name": "onValueChange", "type": "(value: number) => void", "required": false },
+        { "name": "apply", "type": "boolean", "required": false },
+        { "name": "labels", "type": "BrightnessControlLabels", "required": false },
+        { "name": "disabled", "type": "boolean", "required": false }
+      ]
+    },
+    {
       "name": "Button",
       "props": [
         {
@@ -3917,7 +3928,12 @@
     "width",
     "wrap"
   ],
-  "consumedTokens": ["--cascivo-flash-tint", "--cascivo-table-zebra-bg", "--cascivo-tree-level"],
+  "consumedTokens": [
+    "--cascivo-dim",
+    "--cascivo-flash-tint",
+    "--cascivo-table-zebra-bg",
+    "--cascivo-tree-level"
+  ],
   "styleHooks": [
     "data-cascivo-appshell-main",
     "data-cascivo-appshell-nav",

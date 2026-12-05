@@ -28,6 +28,12 @@ const NON_THEME_CSS = new Set(['all.css', 'light-dark.css', 'base.css', 'tailwin
 // Subset counts that are correct as written. Key: `${file}:${match}`.
 const ALLOWLIST: { file: string; match: string; reason: string }[] = [
   {
+    file: 'docs/EMAIL-PRIMITIVES.md',
+    match: '12 themes',
+    reason:
+      'Generated from the email palettes (scripts/email/generate-palettes.ts), which exclude the night-vision theme',
+  },
+  {
     file: 'apps/site/src/marketing/pages/accessibility/AccessibilityStatement.tsx',
     match: '12 components',
     reason: 'AT test-plan scope (12 components × 4 stacks), not the library count',

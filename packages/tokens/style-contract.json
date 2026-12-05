@@ -127,6 +127,7 @@
     "--cascivo-data-table-max-height",
     "--cascivo-date-picker-day-today-color",
     "--cascivo-dialog-body-gap",
+    "--cascivo-dim",
     "--cascivo-disabled-opacity",
     "--cascivo-dropdown-anchor",
     "--cascivo-duration-100",
@@ -404,6 +405,7 @@
     "--cascivo-data-table-max-height",
     "--cascivo-date-picker-day-today-color",
     "--cascivo-dialog-body-gap",
+    "--cascivo-dim",
     "--cascivo-dropdown-anchor",
     "--cascivo-editor-bracket",
     "--cascivo-editor-caret-line",
@@ -469,7 +471,12 @@
     "--cascivo-z-modal",
     "--cascivo-z-overlay"
   ],
-  "consumedTokens": ["--cascivo-flash-tint", "--cascivo-table-zebra-bg", "--cascivo-tree-level"],
+  "consumedTokens": [
+    "--cascivo-dim",
+    "--cascivo-flash-tint",
+    "--cascivo-table-zebra-bg",
+    "--cascivo-tree-level"
+  ],
   "styleHooks": [
     {
       "hook": "data-cascivo-appshell-main",
