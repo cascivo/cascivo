@@ -1088,6 +1088,162 @@
       "channels": ["npm:@cascivo/react", "copy"]
     },
     {
+      "name": "alert-counter",
+      "type": "component",
+      "description": "Compact per-severity alert tally with one accessible summary label",
+      "category": "display",
+      "version": "1.12.1",
+      "files": [
+        "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/alert-counter/alert-counter.tsx",
+        "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/alert-counter/index.ts",
+        "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/alert-counter/alert-counter.module.css",
+        "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/alert-counter/alert-counter.meta.ts"
+      ],
+      "fileHashes": {
+        "alert-counter.tsx": "sha256-ea9767e0b1ecac739d848f951180f508b16e0ace115e6a0bb159ee6665a749ec",
+        "index.ts": "sha256-4101f030c9b833b7122c6c7eda1de35dca1993da7b127cce2330462ab17837f0",
+        "alert-counter.module.css": "sha256-9b39dc6761878a28eb9f360ae79e0b4f1a164c7f03a89c7fe54bc753ac234eb5",
+        "alert-counter.meta.ts": "sha256-436469382bfc83dcadbc89ca35e6b9b8aaec99b99079d706fbb380d39a7d7b1d"
+      },
+      "dependencies": ["@cascivo/core"],
+      "peerVersions": {
+        "@cascivo/core": ">=1.12.1"
+      },
+      "tags": ["alarm", "alert", "severity", "count", "operations", "maritime", "monitoring"],
+      "meta": {
+        "name": "AlertCounter",
+        "description": "Compact per-severity alert tally with one accessible summary label",
+        "category": "display",
+        "clientJs": "none",
+        "contractTier": "static",
+        "anatomy": {
+          "root": {
+            "element": "span",
+            "local": "alertCounter",
+            "aria": ["aria-label"],
+            "children": ["tier"],
+            "emit": "manual"
+          },
+          "parts": {
+            "tier": {
+              "element": "span",
+              "data": {
+                "data-severity": ["critical", "high", "medium", "low", "diagnostic"],
+                "data-unacked": "boolean",
+                "data-flash": ["fast", "slow"]
+              },
+              "children": ["dot", "$text"]
+            },
+            "dot": {
+              "element": "span",
+              "aria": ["aria-hidden"]
+            }
+          }
+        },
+        "states": [],
+        "variants": [],
+        "sizes": [],
+        "props": [
+          {
+            "name": "items",
+            "description": "Alerts to count: `{ id, severity, raisedAt, acknowledged? }`. Each non-empty severity shows its count; unacknowledged critical/high dots flash on the shared clock.",
+            "type": "readonly AlertRecord[]",
+            "required": true
+          }
+        ],
+        "typeDefs": [
+          {
+            "name": "AlertRecord",
+            "fields": [
+              {
+                "name": "id",
+                "type": "string",
+                "required": true,
+                "description": "Stable alert id."
+              },
+              {
+                "name": "severity",
+                "type": "'critical' | 'high' | 'medium' | 'low' | 'diagnostic'",
+                "required": true,
+                "description": "Priority tier; only critical and high need acknowledgement."
+              },
+              {
+                "name": "raisedAt",
+                "type": "number",
+                "required": true,
+                "description": "Epoch ms the alert was raised; newer sorts first within a tier."
+              },
+              {
+                "name": "acknowledged",
+                "type": "boolean",
+                "required": false,
+                "description": "True once an operator acknowledged it."
+              }
+            ]
+          }
+        ],
+        "tokens": [
+          "--cascivo-font-sans",
+          "--cascivo-text-sm",
+          "--cascivo-space-1",
+          "--cascivo-space-3",
+          "--cascivo-radius-full",
+          "--cascivo-color-text",
+          "--cascivo-alert-critical",
+          "--cascivo-alert-high",
+          "--cascivo-alert-medium",
+          "--cascivo-alert-low",
+          "--cascivo-alert-diagnostic",
+          "--cascivo-flash-phase",
+          "--cascivo-flash-phase-fast"
+        ],
+        "accessibility": {
+          "role": "img",
+          "wcag": "2.2-AA",
+          "keyboard": [],
+          "reducedMotion": true,
+          "forcedColors": true
+        },
+        "examples": [
+          {
+            "title": "Header tally",
+            "code": "<AlertCounter items={[{ id: 'a1', severity: 'critical', raisedAt: 2 }, { id: 'a2', severity: 'low', raisedAt: 1 }]} />"
+          }
+        ],
+        "dependencies": ["@cascivo/core"],
+        "registryDependencies": ["alert-list"],
+        "tags": ["alarm", "alert", "severity", "count", "operations", "maritime", "monitoring"],
+        "intent": {
+          "whenToUse": ["A glanceable severity tally in a header, status bar or nav item"],
+          "whenNotToUse": ["Listing the alerts themselves — use AlertList"],
+          "antiPatterns": [
+            {
+              "bad": "A bare red number badge",
+              "good": "<AlertCounter items={alerts} />",
+              "why": "Counts per severity with a text summary label; colour is never the only cue"
+            }
+          ],
+          "related": [
+            {
+              "name": "AlertList",
+              "relationship": "pairs-with",
+              "reason": "The detailed list behind the tally"
+            }
+          ],
+          "a11yRationale": "One aria-label summarises totals, unacknowledged count and per-severity counts; the visible dots are decorative. Unacknowledged tiers carry a ring in addition to the flash, which reduced-motion users never see.",
+          "flexibility": [
+            {
+              "area": "token names",
+              "level": "strict",
+              "note": "Severity colours must come from --cascivo-alert-*"
+            }
+          ]
+        }
+      },
+      "registryDependencies": ["alert-list"],
+      "channels": ["npm:@cascivo/react", "copy"]
+    },
+    {
       "name": "alert-dialog",
       "type": "component",
       "description": "Confirmation dialog requiring explicit user action; no light-dismiss",
@@ -1289,6 +1445,281 @@
               "area": "token names",
               "level": "strict",
               "note": "Visual styling resolves to semantic --cascivo-color-* tokens; destructive variant uses --cascivo-color-destructive"
+            }
+          ]
+        }
+      },
+      "channels": ["npm:@cascivo/react", "copy"]
+    },
+    {
+      "name": "alert-list",
+      "type": "component",
+      "description": "Priority-sorted list of operational alerts with severity, acknowledge action and severity-aware screen-reader announcements",
+      "category": "display",
+      "version": "1.12.1",
+      "files": [
+        "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/alert-list/alert-list.tsx",
+        "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/alert-list/index.ts",
+        "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/alert-list/severity.ts",
+        "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/alert-list/summary.ts",
+        "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/alert-list/alert-list.module.css",
+        "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/alert-list/alert-list.meta.ts"
+      ],
+      "fileHashes": {
+        "alert-list.tsx": "sha256-2471c32ebb4a1d34793bd4adff0f87811228370e12c2aa90dd6ee2de74181f9e",
+        "index.ts": "sha256-616c9088ab05bcdd70938ffb7ba9f247ac340c55e3f6bb8b38f5074b7b60f617",
+        "severity.ts": "sha256-c8212c592b1d822906a38e474630e0c127c84dc36e9ffa4543d2377d9fd5df24",
+        "summary.ts": "sha256-724adc11dc13ecfaecd677a6b70b9b666edd075ad35dc942629e183aabe76e14",
+        "alert-list.module.css": "sha256-d1b836f585167eea296c3c680cafac8d9d34ac94e5ad68aa40a47d3fd8828dca",
+        "alert-list.meta.ts": "sha256-aece52780d71354b8e7a64d7c907e6d9de02de7f0b4e5c17be379eb25e00b883"
+      },
+      "dependencies": ["@cascivo/core", "@cascivo/i18n"],
+      "peerVersions": {
+        "@cascivo/core": ">=1.12.1",
+        "@cascivo/i18n": ">=1.12.1"
+      },
+      "tags": ["alarm", "alert", "severity", "acknowledge", "operations", "maritime", "monitoring"],
+      "meta": {
+        "name": "AlertList",
+        "description": "Priority-sorted list of operational alerts with severity, acknowledge action and severity-aware screen-reader announcements",
+        "category": "display",
+        "clientJs": "required",
+        "contractTier": "static",
+        "anatomy": {
+          "root": {
+            "element": "section",
+            "local": "alertList",
+            "aria": ["aria-label"],
+            "children": ["list", "empty"],
+            "emit": "manual"
+          },
+          "parts": {
+            "list": {
+              "element": "ul",
+              "children": ["item"],
+              "when": "items"
+            },
+            "empty": {
+              "element": "p",
+              "children": ["$text"],
+              "when": "items.length === 0"
+            },
+            "item": {
+              "element": "li",
+              "data": {
+                "data-severity": ["critical", "high", "medium", "low", "diagnostic"],
+                "data-unacked": "boolean",
+                "data-flash": ["fast", "slow"]
+              },
+              "children": ["select", "ack"]
+            },
+            "select": {
+              "element": "button",
+              "children": ["marker", "text"]
+            },
+            "marker": {
+              "element": "span",
+              "aria": ["aria-hidden"]
+            },
+            "text": {
+              "element": "span",
+              "children": ["meta", "title", "description"]
+            },
+            "meta": {
+              "element": "span",
+              "children": ["severity", "state"]
+            },
+            "severity": {
+              "element": "span",
+              "children": ["$text"]
+            },
+            "state": {
+              "element": "span",
+              "children": ["$text"],
+              "when": "unacknowledged"
+            },
+            "title": {
+              "element": "span",
+              "children": ["$text"]
+            },
+            "description": {
+              "element": "span",
+              "children": ["$slot"],
+              "when": "description"
+            },
+            "ack": {
+              "element": "button",
+              "aria": ["aria-label"],
+              "children": ["$text"],
+              "when": "onAcknowledge"
+            }
+          }
+        },
+        "states": [],
+        "variants": [],
+        "sizes": [],
+        "props": [
+          {
+            "name": "items",
+            "description": "Alerts to show: `{ id, severity, raisedAt, title, description?, acknowledged? }`. Sorted by severity, then unacknowledged first, then newest first. Severity is `critical | high | medium | low | diagnostic`; only critical and high need acknowledgement.",
+            "type": "readonly AlertListItem[]",
+            "required": true
+          },
+          {
+            "name": "onSelect",
+            "description": "Called with the alert id when its row is activated.",
+            "type": "(id: string) => void",
+            "required": false
+          },
+          {
+            "name": "onAcknowledge",
+            "description": "Called with the alert id when Acknowledge is pressed. Omit to hide the button; unacknowledged rows still carry the non-colour cue.",
+            "type": "(id: string) => void",
+            "required": false
+          },
+          {
+            "name": "unackedOnly",
+            "description": "Show only alerts that still need acknowledgement.",
+            "type": "boolean",
+            "required": false,
+            "default": "false"
+          },
+          {
+            "name": "labels",
+            "description": "Override the built-in strings (list label, empty text, acknowledge).",
+            "type": "AlertListLabels",
+            "required": false
+          }
+        ],
+        "typeDefs": [
+          {
+            "name": "AlertListItem",
+            "fields": [
+              {
+                "name": "id",
+                "type": "string",
+                "required": true,
+                "description": "Stable alert id."
+              },
+              {
+                "name": "severity",
+                "type": "'critical' | 'high' | 'medium' | 'low' | 'diagnostic'",
+                "required": true,
+                "description": "Priority tier; only critical and high need acknowledgement."
+              },
+              {
+                "name": "raisedAt",
+                "type": "number",
+                "required": true,
+                "description": "Epoch ms the alert was raised; newer sorts first within a tier."
+              },
+              {
+                "name": "acknowledged",
+                "type": "boolean",
+                "required": false,
+                "description": "True once an operator acknowledged it."
+              },
+              {
+                "name": "title",
+                "type": "string",
+                "required": true,
+                "description": "Short alert text."
+              },
+              {
+                "name": "description",
+                "type": "ReactNode",
+                "required": false,
+                "description": "Optional detail line."
+              }
+            ]
+          }
+        ],
+        "tokens": [
+          "--cascivo-font-sans",
+          "--cascivo-font-medium",
+          "--cascivo-text-xs",
+          "--cascivo-text-sm",
+          "--cascivo-space-1",
+          "--cascivo-space-2",
+          "--cascivo-space-3",
+          "--cascivo-space-4",
+          "--cascivo-radius-surface",
+          "--cascivo-radius-full",
+          "--cascivo-color-text",
+          "--cascivo-color-text-muted",
+          "--cascivo-color-surface",
+          "--cascivo-color-border",
+          "--cascivo-color-bg-subtle",
+          "--cascivo-alert-critical",
+          "--cascivo-alert-high",
+          "--cascivo-alert-medium",
+          "--cascivo-alert-low",
+          "--cascivo-alert-diagnostic",
+          "--cascivo-flash-phase",
+          "--cascivo-flash-phase-fast",
+          "--cascivo-target-min-coarse"
+        ],
+        "accessibility": {
+          "role": "region",
+          "wcag": "2.2-AA",
+          "keyboard": ["Tab", "Enter", "Space"],
+          "reducedMotion": true,
+          "forcedColors": true
+        },
+        "examples": [
+          {
+            "title": "Acknowledge",
+            "code": "<AlertList items={[{ id: 'a1', severity: 'critical', raisedAt: 2, title: 'Engine fire' }, { id: 'a2', severity: 'low', raisedAt: 1, title: 'Door open' }]} onSelect={() => {}} onAcknowledge={() => {}} />"
+          },
+          {
+            "title": "Unacknowledged only",
+            "code": "<AlertList unackedOnly items={[{ id: 'a1', severity: 'critical', raisedAt: 2, title: 'Engine fire' }, { id: 'a2', severity: 'low', raisedAt: 1, title: 'Door open' }]} onAcknowledge={() => {}} />"
+          }
+        ],
+        "dependencies": ["@cascivo/core", "@cascivo/i18n"],
+        "tags": [
+          "alarm",
+          "alert",
+          "severity",
+          "acknowledge",
+          "operations",
+          "maritime",
+          "monitoring"
+        ],
+        "intent": {
+          "whenToUse": [
+            "Operator consoles and monitoring dashboards with many concurrent alerts of differing priority",
+            "Alerts that must be acknowledged (critical, high) before they are considered handled"
+          ],
+          "whenNotToUse": [
+            "A single inline message — use Alert",
+            "Transient confirmations — use Toast"
+          ],
+          "antiPatterns": [
+            {
+              "bad": "Colouring rows by severity and nothing else",
+              "good": "Rely on the built-in severity label and the unacknowledged marker",
+              "why": "Colour alone fails colour-blind operators and forced-colors mode"
+            }
+          ],
+          "related": [
+            {
+              "name": "AlertCounter",
+              "relationship": "pairs-with",
+              "reason": "Compact severity tally for the header"
+            },
+            {
+              "name": "Alert",
+              "relationship": "alternative",
+              "reason": "Single inline message"
+            }
+          ],
+          "a11yRationale": "New alerts are announced through one persistent live region: assertive for unacknowledged critical, polite otherwise. Severity is text, unacknowledged state is text plus a heavier edge, and the flash is a synced, sub-3 Hz, reduced-motion-gated accent on the dot only.",
+          "flexibility": [
+            {
+              "area": "token names",
+              "level": "strict",
+              "note": "Severity colours must come from --cascivo-alert-* so every theme stays legible"
             }
           ]
         }

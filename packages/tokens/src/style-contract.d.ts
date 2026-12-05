@@ -56,6 +56,8 @@ export type CascivoComponentToken =
   | '--cascivo-editor-match'
   | '--cascivo-editor-match-current'
   | '--cascivo-editor-tab-size'
+  | '--cascivo-flash-phase'
+  | '--cascivo-flash-phase-fast'
   | '--cascivo-flash-tint'
   | '--cascivo-focus-ring'
   | '--cascivo-header-bg'

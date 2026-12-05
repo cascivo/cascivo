@@ -1,0 +1,169 @@
+@layer cascivo.component {
+  .alertList {
+    container-type: inline-size;
+    font-family: var(--cascivo-font-sans);
+    color: var(--cascivo-color-text);
+  }
+
+  .list {
+    display: grid;
+    gap: var(--cascivo-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .empty {
+    margin: 0;
+    padding: var(--cascivo-space-4);
+    color: var(--cascivo-color-text-muted);
+    font-size: var(--cascivo-text-sm);
+  }
+
+  .item {
+    --_sev: var(--cascivo-alert-low);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: var(--cascivo-space-2);
+    border: 1px solid var(--cascivo-color-border);
+    border-inline-start: 0.25rem solid var(--_sev);
+    border-radius: var(--cascivo-radius-surface);
+    background: color-mix(in oklch, var(--_sev) 6%, var(--cascivo-color-surface));
+
+    &[data-severity='critical'] {
+      --_sev: var(--cascivo-alert-critical);
+    }
+    &[data-severity='high'] {
+      --_sev: var(--cascivo-alert-high);
+    }
+    &[data-severity='medium'] {
+      --_sev: var(--cascivo-alert-medium);
+    }
+    &[data-severity='low'] {
+      --_sev: var(--cascivo-alert-low);
+    }
+    &[data-severity='diagnostic'] {
+      --_sev: var(--cascivo-alert-diagnostic);
+    }
+
+    /* Non-colour, motion-free cue for anything unacknowledged: a heavier edge. It is the
+       whole cue under prefers-reduced-motion, and stays on top of the flash otherwise. */
+    &[data-unacked] {
+      border-inline-start-width: 0.5rem;
+      font-weight: var(--cascivo-font-medium);
+    }
+  }
+
+  .select {
+    display: flex;
+    flex: 1 1 12rem;
+    gap: var(--cascivo-space-3);
+    align-items: flex-start;
+    min-block-size: 2.25rem;
+    padding: var(--cascivo-space-3);
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--cascivo-color-focus-ring, var(--cascivo-color-accent));
+      outline-offset: -2px;
+    }
+  }
+
+  .marker {
+    flex-shrink: 0;
+    inline-size: 0.75rem;
+    block-size: 0.75rem;
+    margin-block-start: 0.25rem;
+    border-radius: var(--cascivo-radius-full);
+    background: var(--_sev);
+  }
+
+  /* Synced flash: the marker dims on the shared :root clock. Only the dot flashes, never
+     the text. Reduced motion never arms the clock, so the dot stays solid. */
+  @media (prefers-reduced-motion: no-preference) {
+    .item[data-flash='slow'] .marker {
+      opacity: calc(0.25 + 0.75 * var(--cascivo-flash-phase, 1));
+    }
+    .item[data-flash='fast'] .marker {
+      opacity: calc(0.25 + 0.75 * var(--cascivo-flash-phase-fast, 1));
+    }
+  }
+
+  .text {
+    display: grid;
+    gap: var(--cascivo-space-1);
+    min-inline-size: 0;
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--cascivo-space-2);
+    font-size: var(--cascivo-text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .severity {
+    color: var(--cascivo-color-text);
+  }
+
+  .state {
+    color: var(--cascivo-color-text-muted);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .title {
+    overflow-wrap: anywhere;
+  }
+
+  .description {
+    color: var(--cascivo-color-text-muted);
+    font-size: var(--cascivo-text-sm);
+  }
+
+  .ack {
+    align-self: center;
+    margin-inline-end: var(--cascivo-space-3);
+    padding: var(--cascivo-space-2) var(--cascivo-space-3);
+    border: 1px solid var(--cascivo-color-border-strong, var(--cascivo-color-border));
+    border-radius: var(--cascivo-radius-control, var(--cascivo-radius-surface));
+    background: var(--cascivo-color-surface);
+    color: inherit;
+    font: inherit;
+    font-size: var(--cascivo-text-sm);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--cascivo-color-bg-subtle);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--cascivo-color-focus-ring, var(--cascivo-color-accent));
+      outline-offset: 2px;
+    }
+  }
+
+  @media (pointer: coarse) {
+    .select,
+    .ack {
+      min-block-size: var(--cascivo-target-min-coarse, 2.75rem);
+    }
+    .ack {
+      min-inline-size: var(--cascivo-target-min-coarse, 2.75rem);
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  .marker {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}

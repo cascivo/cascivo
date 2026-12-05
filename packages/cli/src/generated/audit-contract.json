@@ -337,6 +337,16 @@
     { "name": "--cascivo-editor-syntax-regexp", "resolvedDefault": "oklch(0.53 0.13 135)" },
     { "name": "--cascivo-editor-syntax-boolean", "resolvedDefault": "oklch(0.54 0.15 40)" },
     { "name": "--cascivo-editor-syntax-property", "resolvedDefault": "oklch(0.53 0.12 240)" },
+    { "name": "--cascivo-alert-critical", "resolvedDefault": "oklch(0.54 0.188 22)" },
+    {
+      "name": "--cascivo-alert-high",
+      "resolvedDefault": "color-mix( in oklch, var(--cascivo-color-destructive) 55%, var(--cascivo-color-warning) )"
+    },
+    { "name": "--cascivo-alert-medium", "resolvedDefault": "oklch(0.768 0.145 75)" },
+    { "name": "--cascivo-alert-low", "resolvedDefault": "oklch(0.546 0.224 250)" },
+    { "name": "--cascivo-alert-diagnostic", "resolvedDefault": "oklch(0.5 0.016 264)" },
+    { "name": "--cascivo-flash-period-slow", "resolvedDefault": "1s" },
+    { "name": "--cascivo-flash-period-fast", "resolvedDefault": "0.5s" },
     {
       "name": "--cascivo-color-ai",
       "resolvedDefault": "color-mix( in oklch, oklch(0.6 0.2 285) 80%, oklch(from var(--cascivo-color-text) l 0 285) )"
@@ -500,6 +510,8 @@
     { "name": "--cascivo-editor-match", "resolvedDefault": "rgba(125, 211, 252, 0.28)" },
     { "name": "--cascivo-editor-match-current", "resolvedDefault": "rgba(250, 204, 21, 0.5)" },
     { "name": "--cascivo-editor-tab-size", "resolvedDefault": "2" },
+    { "name": "--cascivo-flash-phase", "resolvedDefault": "1" },
+    { "name": "--cascivo-flash-phase-fast", "resolvedDefault": "1" },
     { "name": "--cascivo-header-bg", "resolvedDefault": "var(--cascivo-color-surface)" },
     { "name": "--cascivo-kpi-padding", "resolvedDefault": "var(--cascivo-space-4)" },
     { "name": "--cascivo-logo-size", "resolvedDefault": "2rem" },
@@ -621,6 +633,10 @@
       ]
     },
     {
+      "name": "AlertCounter",
+      "props": [{ "name": "items", "type": "readonly AlertRecord[]", "required": true }]
+    },
+    {
       "name": "AlertDialog",
       "props": [
         { "name": "open", "type": "boolean", "required": true },
@@ -630,6 +646,16 @@
         { "name": "onCancel", "type": "() => void", "required": true },
         { "name": "labels", "type": "AlertDialogLabels", "required": false },
         { "name": "variant", "type": "'destructive' | 'default'", "required": false }
+      ]
+    },
+    {
+      "name": "AlertList",
+      "props": [
+        { "name": "items", "type": "readonly AlertListItem[]", "required": true },
+        { "name": "onSelect", "type": "(id: string) => void", "required": false },
+        { "name": "onAcknowledge", "type": "(id: string) => void", "required": false },
+        { "name": "unackedOnly", "type": "boolean", "required": false },
+        { "name": "labels", "type": "AlertListLabels", "required": false }
       ]
     },
     {

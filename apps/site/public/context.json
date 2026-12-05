@@ -244,6 +244,13 @@
           "note": "Severity colors must resolve to --cascivo-color-info/success/warning/destructive"
         }
       ],
+      "AlertCounter": [
+        {
+          "area": "token names",
+          "level": "strict",
+          "note": "Severity colours must come from --cascivo-alert-*"
+        }
+      ],
       "AlertDialog": [
         {
           "area": "dismiss behavior",
@@ -259,6 +266,13 @@
           "area": "token names",
           "level": "strict",
           "note": "Visual styling resolves to semantic --cascivo-color-* tokens; destructive variant uses --cascivo-color-destructive"
+        }
+      ],
+      "AlertList": [
+        {
+          "area": "token names",
+          "level": "strict",
+          "note": "Severity colours must come from --cascivo-alert-* so every theme stays legible"
         }
       ],
       "AspectRatio": [
@@ -2746,6 +2760,50 @@
       "aiPrompt": "I am modifying the cascivo Alert component (display). Highlights a short, important message inline\n\nArchitecture constraints — follow exactly:\n- Signals only (useSignal/useComputed/useSignalEffect from @cascivo/core). Never useState/useEffect/useContext/useReducer.\n- Style only through --cascivo-* custom properties. No Tailwind, no inline styles, no CSS-in-JS.\n- Responsive via @container queries on the canonical scale (30rem/40rem/64rem/80rem). Do not use global viewport @media breakpoints.\n- @container queries need an ancestor that establishes containment (container-type: inline-size). An element can never be its own query container, so a component whose own rule restyles itself via @container must render an outer wrapper that establishes the container (see Grid/Columns). Section and other layout wrappers already establish one for their descendants.\n- Visual states (hover/focus/active/disabled) via CSS pseudo-classes, not JS.\n- CSS logical properties only (RTL-safe).\n\nAlert is strictly bound to these tokens — use only these, do not invent token names:\n  --cascivo-color-info, --cascivo-color-success, --cascivo-color-warning, --cascivo-color-destructive, --cascivo-color-border, --cascivo-radius-md\n\nAccessibility: role \"alert\", WCAG 2.2-AA. Keep it AA.\n\nDo not change (strict): token names — Severity colors must resolve to --cascivo-color-info/success/warning/destructive\nFlexible: variant.\n\nDo not invent props, tokens, or global viewport media queries."
     },
     {
+      "name": "AlertCounter",
+      "category": "display",
+      "description": "Compact per-severity alert tally with one accessible summary label",
+      "intent": {
+        "whenToUse": ["A glanceable severity tally in a header, status bar or nav item"],
+        "whenNotToUse": ["Listing the alerts themselves — use AlertList"],
+        "antiPatterns": [
+          {
+            "bad": "A bare red number badge",
+            "good": "<AlertCounter items={alerts} />",
+            "why": "Counts per severity with a text summary label; colour is never the only cue"
+          }
+        ],
+        "related": [
+          {
+            "name": "AlertList",
+            "relationship": "pairs-with",
+            "reason": "The detailed list behind the tally"
+          }
+        ],
+        "a11yRationale": "One aria-label summarises totals, unacknowledged count and per-severity counts; the visible dots are decorative. Unacknowledged tiers carry a ring in addition to the flash, which reduced-motion users never see.",
+        "flexibility": [
+          {
+            "area": "token names",
+            "level": "strict",
+            "note": "Severity colours must come from --cascivo-alert-*"
+          }
+        ]
+      },
+      "props": [
+        {
+          "name": "items",
+          "description": "Alerts to count: `{ id, severity, raisedAt, acknowledged? }`. Each non-empty severity shows its count; unacknowledged critical/high dots flash on the shared clock.",
+          "type": "readonly AlertRecord[]",
+          "required": true,
+          "schema": {
+            "kind": "other"
+          }
+        }
+      ],
+      "contextUrl": "/context/alert-counter.md",
+      "aiPrompt": "I am modifying the cascivo AlertCounter component (display). Compact per-severity alert tally with one accessible summary label\n\nArchitecture constraints — follow exactly:\n- Signals only (useSignal/useComputed/useSignalEffect from @cascivo/core). Never useState/useEffect/useContext/useReducer.\n- Style only through --cascivo-* custom properties. No Tailwind, no inline styles, no CSS-in-JS.\n- Responsive via @container queries on the canonical scale (30rem/40rem/64rem/80rem). Do not use global viewport @media breakpoints.\n- @container queries need an ancestor that establishes containment (container-type: inline-size). An element can never be its own query container, so a component whose own rule restyles itself via @container must render an outer wrapper that establishes the container (see Grid/Columns). Section and other layout wrappers already establish one for their descendants.\n- Visual states (hover/focus/active/disabled) via CSS pseudo-classes, not JS.\n- CSS logical properties only (RTL-safe).\n\nAlertCounter is strictly bound to these tokens — use only these, do not invent token names:\n  --cascivo-font-sans, --cascivo-text-sm, --cascivo-space-1, --cascivo-space-3, --cascivo-radius-full, --cascivo-color-text, --cascivo-alert-critical, --cascivo-alert-high, --cascivo-alert-medium, --cascivo-alert-low, --cascivo-alert-diagnostic, --cascivo-flash-phase, --cascivo-flash-phase-fast\n\nAccessibility: role \"img\", WCAG 2.2-AA. Keep it AA.\n\nDo not change (strict): token names — Severity colours must come from --cascivo-alert-*\n\nDo not invent props, tokens, or global viewport media queries."
+    },
+    {
       "name": "AlertDialog",
       "category": "overlay",
       "description": "Confirmation dialog requiring explicit user action; no light-dismiss",
@@ -2878,6 +2936,98 @@
       ],
       "contextUrl": "/context/alert-dialog.md",
       "aiPrompt": "I am modifying the cascivo AlertDialog component (overlay). Confirmation dialog requiring explicit user action; no light-dismiss\n\nArchitecture constraints — follow exactly:\n- Signals only (useSignal/useComputed/useSignalEffect from @cascivo/core). Never useState/useEffect/useContext/useReducer.\n- Style only through --cascivo-* custom properties. No Tailwind, no inline styles, no CSS-in-JS.\n- Responsive via @container queries on the canonical scale (30rem/40rem/64rem/80rem). Do not use global viewport @media breakpoints.\n- @container queries need an ancestor that establishes containment (container-type: inline-size). An element can never be its own query container, so a component whose own rule restyles itself via @container must render an outer wrapper that establishes the container (see Grid/Columns). Section and other layout wrappers already establish one for their descendants.\n- Visual states (hover/focus/active/disabled) via CSS pseudo-classes, not JS.\n- CSS logical properties only (RTL-safe).\n\nAlertDialog is strictly bound to these tokens — use only these, do not invent token names:\n  --cascivo-color-surface, --cascivo-color-border, --cascivo-radius-lg, --cascivo-shadow-xl, --cascivo-motion-enter, --cascivo-motion-exit, --cascivo-color-accent, --cascivo-color-destructive\n\nAccessibility: role \"alertdialog\", WCAG 2.2-AA, keyboard: Tab/Shift+Tab/Enter/Space. Keep it AA.\n\nDo not change (strict): dismiss behavior — No light-dismiss — closing must go through onConfirm/onCancel; token names — Visual styling resolves to semantic --cascivo-color-* tokens; destructive variant uses --cascivo-color-destructive\nFlexible: action labels.\n\nDo not invent props, tokens, or global viewport media queries."
+    },
+    {
+      "name": "AlertList",
+      "category": "display",
+      "description": "Priority-sorted list of operational alerts with severity, acknowledge action and severity-aware screen-reader announcements",
+      "intent": {
+        "whenToUse": [
+          "Operator consoles and monitoring dashboards with many concurrent alerts of differing priority",
+          "Alerts that must be acknowledged (critical, high) before they are considered handled"
+        ],
+        "whenNotToUse": [
+          "A single inline message — use Alert",
+          "Transient confirmations — use Toast"
+        ],
+        "antiPatterns": [
+          {
+            "bad": "Colouring rows by severity and nothing else",
+            "good": "Rely on the built-in severity label and the unacknowledged marker",
+            "why": "Colour alone fails colour-blind operators and forced-colors mode"
+          }
+        ],
+        "related": [
+          {
+            "name": "AlertCounter",
+            "relationship": "pairs-with",
+            "reason": "Compact severity tally for the header"
+          },
+          {
+            "name": "Alert",
+            "relationship": "alternative",
+            "reason": "Single inline message"
+          }
+        ],
+        "a11yRationale": "New alerts are announced through one persistent live region: assertive for unacknowledged critical, polite otherwise. Severity is text, unacknowledged state is text plus a heavier edge, and the flash is a synced, sub-3 Hz, reduced-motion-gated accent on the dot only.",
+        "flexibility": [
+          {
+            "area": "token names",
+            "level": "strict",
+            "note": "Severity colours must come from --cascivo-alert-* so every theme stays legible"
+          }
+        ]
+      },
+      "props": [
+        {
+          "name": "items",
+          "description": "Alerts to show: `{ id, severity, raisedAt, title, description?, acknowledged? }`. Sorted by severity, then unacknowledged first, then newest first. Severity is `critical | high | medium | low | diagnostic`; only critical and high need acknowledgement.",
+          "type": "readonly AlertListItem[]",
+          "required": true,
+          "schema": {
+            "kind": "other"
+          }
+        },
+        {
+          "name": "onSelect",
+          "description": "Called with the alert id when its row is activated.",
+          "type": "(id: string) => void",
+          "required": false,
+          "schema": {
+            "kind": "function"
+          }
+        },
+        {
+          "name": "onAcknowledge",
+          "description": "Called with the alert id when Acknowledge is pressed. Omit to hide the button; unacknowledged rows still carry the non-colour cue.",
+          "type": "(id: string) => void",
+          "required": false,
+          "schema": {
+            "kind": "function"
+          }
+        },
+        {
+          "name": "unackedOnly",
+          "description": "Show only alerts that still need acknowledgement.",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "schema": {
+            "kind": "boolean"
+          }
+        },
+        {
+          "name": "labels",
+          "description": "Override the built-in strings (list label, empty text, acknowledge).",
+          "type": "AlertListLabels",
+          "required": false,
+          "schema": {
+            "kind": "other"
+          }
+        }
+      ],
+      "contextUrl": "/context/alert-list.md",
+      "aiPrompt": "I am modifying the cascivo AlertList component (display). Priority-sorted list of operational alerts with severity, acknowledge action and severity-aware screen-reader announcements\n\nArchitecture constraints — follow exactly:\n- Signals only (useSignal/useComputed/useSignalEffect from @cascivo/core). Never useState/useEffect/useContext/useReducer.\n- Style only through --cascivo-* custom properties. No Tailwind, no inline styles, no CSS-in-JS.\n- Responsive via @container queries on the canonical scale (30rem/40rem/64rem/80rem). Do not use global viewport @media breakpoints.\n- @container queries need an ancestor that establishes containment (container-type: inline-size). An element can never be its own query container, so a component whose own rule restyles itself via @container must render an outer wrapper that establishes the container (see Grid/Columns). Section and other layout wrappers already establish one for their descendants.\n- Visual states (hover/focus/active/disabled) via CSS pseudo-classes, not JS.\n- CSS logical properties only (RTL-safe).\n\nAlertList is strictly bound to these tokens — use only these, do not invent token names:\n  --cascivo-font-sans, --cascivo-font-medium, --cascivo-text-xs, --cascivo-text-sm, --cascivo-space-1, --cascivo-space-2, --cascivo-space-3, --cascivo-space-4, --cascivo-radius-surface, --cascivo-radius-full, --cascivo-color-text, --cascivo-color-text-muted, --cascivo-color-surface, --cascivo-color-border, --cascivo-color-bg-subtle, --cascivo-alert-critical, --cascivo-alert-high, --cascivo-alert-medium, --cascivo-alert-low, --cascivo-alert-diagnostic, --cascivo-flash-phase, --cascivo-flash-phase-fast, --cascivo-target-min-coarse\n\nAccessibility: role \"region\", WCAG 2.2-AA, keyboard: Tab/Enter/Space. Keep it AA.\n\nDo not change (strict): token names — Severity colours must come from --cascivo-alert-* so every theme stays legible\n\nDo not invent props, tokens, or global viewport media queries."
     },
     {
       "name": "AppShell",

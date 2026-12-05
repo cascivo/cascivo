@@ -2159,6 +2159,34 @@
       "$description": "CSS: --cascivo-editor-gutter-gap (component) = var(--cascivo-space-3)"
     }
   },
+  "flash": {
+    "flash-period-slow": {
+      "$type": "duration",
+      "$value": {
+        "value": 1,
+        "unit": "s"
+      },
+      "$description": "CSS: --cascivo-flash-period-slow (semantic)"
+    },
+    "flash-period-fast": {
+      "$type": "duration",
+      "$value": {
+        "value": 0.5,
+        "unit": "s"
+      },
+      "$description": "CSS: --cascivo-flash-period-fast (semantic)"
+    },
+    "flash-phase": {
+      "$type": "number",
+      "$value": 1,
+      "$description": "CSS: --cascivo-flash-phase (component)"
+    },
+    "flash-phase-fast": {
+      "$type": "number",
+      "$value": 1,
+      "$description": "CSS: --cascivo-flash-phase-fast (component)"
+    }
+  },
   "aspect": {
     "aspect-ratio": {
       "$type": "number",
@@ -2301,6 +2329,28 @@
       "$description": "CSS: --cascivo-stack-offset (component)"
     }
   },
+  "alert": {
+    "alert-medium": {
+      "$type": "color",
+      "$value": "{color.color-warning}",
+      "$description": "CSS: --cascivo-alert-medium (semantic) = var(--cascivo-color-warning)"
+    },
+    "alert-diagnostic": {
+      "$type": "color",
+      "$value": "{color.color-text-muted}",
+      "$description": "CSS: --cascivo-alert-diagnostic (semantic) = var(--cascivo-color-text-muted)"
+    },
+    "alert-critical": {
+      "$type": "color",
+      "$value": "{color.color-destructive}",
+      "$description": "CSS: --cascivo-alert-critical (semantic) = var(--cascivo-color-destructive)"
+    },
+    "alert-low": {
+      "$type": "color",
+      "$value": "{color.color-info}",
+      "$description": "CSS: --cascivo-alert-low (semantic) = var(--cascivo-color-info)"
+    }
+  },
   "link": {
     "link-color": {
       "$type": "color",
@@ -2414,6 +2464,7 @@
   "$extensions": {
     "com.cascivo": {
       "notExported": [
+        "--cascivo-alert-high",
         "--cascivo-button-ghost-bg",
         "--cascivo-calendar-day-selected-fg",
         "--cascivo-calendar-radius",

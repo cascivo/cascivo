@@ -185,6 +185,59 @@ pub mod alert {
     }
 }
 
+/// `alert-counter`
+pub mod alert_counter {
+    /// Root part.
+    pub const ROOT: &str = "cv-alert-counter-alertCounter";
+    /// Root alias class.
+    pub const ALIAS: &str = "cv-alert-counter";
+    pub const ALERT_COUNTER: &str = "cv-alert-counter-alertCounter";
+    pub const DOT: &str = "cv-alert-counter-dot";
+    pub const TIER: &str = "cv-alert-counter-tier";
+    /// `data-severity` values.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+    pub enum TierSeverity {
+        Critical,
+        High,
+        Medium,
+        Low,
+        Diagnostic,
+    }
+    impl TierSeverity {
+        pub const ALL: &[Self] = &[Self::Critical, Self::High, Self::Medium, Self::Low, Self::Diagnostic];
+        pub const fn as_str(self) -> &'static str {
+            match self {
+                Self::Critical => "critical",
+                Self::High => "high",
+                Self::Medium => "medium",
+                Self::Low => "low",
+                Self::Diagnostic => "diagnostic",
+            }
+        }
+        pub fn parse(s: &str) -> Option<Self> {
+            Self::ALL.iter().copied().find(|v| v.as_str() == s)
+        }
+    }
+    /// `data-flash` values.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+    pub enum TierFlash {
+        Fast,
+        Slow,
+    }
+    impl TierFlash {
+        pub const ALL: &[Self] = &[Self::Fast, Self::Slow];
+        pub const fn as_str(self) -> &'static str {
+            match self {
+                Self::Fast => "fast",
+                Self::Slow => "slow",
+            }
+        }
+        pub fn parse(s: &str) -> Option<Self> {
+            Self::ALL.iter().copied().find(|v| v.as_str() == s)
+        }
+    }
+}
+
 /// `alert-dialog`
 pub mod alert_dialog {
     /// Root part.
@@ -228,6 +281,69 @@ pub mod alert_dialog {
             match self {
                 Self::Default => "default",
                 Self::Destructive => "destructive",
+            }
+        }
+        pub fn parse(s: &str) -> Option<Self> {
+            Self::ALL.iter().copied().find(|v| v.as_str() == s)
+        }
+    }
+}
+
+/// `alert-list`
+pub mod alert_list {
+    /// Root part.
+    pub const ROOT: &str = "cv-alert-list-alertList";
+    /// Root alias class.
+    pub const ALIAS: &str = "cv-alert-list";
+    pub const ACK: &str = "cv-alert-list-ack";
+    pub const ALERT_LIST: &str = "cv-alert-list-alertList";
+    pub const DESCRIPTION: &str = "cv-alert-list-description";
+    pub const EMPTY: &str = "cv-alert-list-empty";
+    pub const ITEM: &str = "cv-alert-list-item";
+    pub const LIST: &str = "cv-alert-list-list";
+    pub const MARKER: &str = "cv-alert-list-marker";
+    pub const META: &str = "cv-alert-list-meta";
+    pub const SELECT: &str = "cv-alert-list-select";
+    pub const SEVERITY: &str = "cv-alert-list-severity";
+    pub const STATE: &str = "cv-alert-list-state";
+    pub const TEXT: &str = "cv-alert-list-text";
+    pub const TITLE: &str = "cv-alert-list-title";
+    /// `data-severity` values.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+    pub enum ItemSeverity {
+        Critical,
+        High,
+        Medium,
+        Low,
+        Diagnostic,
+    }
+    impl ItemSeverity {
+        pub const ALL: &[Self] = &[Self::Critical, Self::High, Self::Medium, Self::Low, Self::Diagnostic];
+        pub const fn as_str(self) -> &'static str {
+            match self {
+                Self::Critical => "critical",
+                Self::High => "high",
+                Self::Medium => "medium",
+                Self::Low => "low",
+                Self::Diagnostic => "diagnostic",
+            }
+        }
+        pub fn parse(s: &str) -> Option<Self> {
+            Self::ALL.iter().copied().find(|v| v.as_str() == s)
+        }
+    }
+    /// `data-flash` values.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+    pub enum ItemFlash {
+        Fast,
+        Slow,
+    }
+    impl ItemFlash {
+        pub const ALL: &[Self] = &[Self::Fast, Self::Slow];
+        pub const fn as_str(self) -> &'static str {
+            match self {
+                Self::Fast => "fast",
+                Self::Slow => "slow",
             }
         }
         pub fn parse(s: &str) -> Option<Self> {
