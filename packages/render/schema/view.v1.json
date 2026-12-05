@@ -96,7 +96,9 @@
             "AiDisclaimer",
             "AiStatus",
             "Alert",
+            "AlertCounter",
             "AlertDialog",
+            "AlertList",
             "AppFrame",
             "AppShell",
             "AreaChart",
@@ -834,6 +836,24 @@
           "if": {
             "properties": {
               "component": {
+                "const": "AlertCounter"
+              }
+            },
+            "required": ["component"]
+          },
+          "then": {
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "component": {
                 "const": "AlertDialog"
               }
             },
@@ -950,6 +970,35 @@
                 ]
               }
             ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "component": {
+                "const": "AlertList"
+              }
+            },
+            "required": ["component"]
+          },
+          "then": {
+            "properties": {
+              "props": {
+                "type": "object",
+                "properties": {
+                  "unackedOnly": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "$ref": "#/$defs/TranslationRef"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
           }
         },
         {

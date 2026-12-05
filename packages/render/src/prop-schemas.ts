@@ -190,6 +190,12 @@ export const propSchemas: Record<string, PropSchema[]> = {
       required: false,
     },
   ],
+  AlertCounter: [
+    {
+      name: 'items',
+      required: true,
+    },
+  ],
   AlertDialog: [
     {
       name: 'open',
@@ -222,6 +228,29 @@ export const propSchemas: Record<string, PropSchema[]> = {
       name: 'variant',
       required: false,
       enum: ['destructive', 'default'],
+    },
+  ],
+  AlertList: [
+    {
+      name: 'items',
+      required: true,
+    },
+    {
+      name: 'onSelect',
+      required: false,
+    },
+    {
+      name: 'onAcknowledge',
+      required: false,
+    },
+    {
+      name: 'unackedOnly',
+      required: false,
+      primitives: ['boolean'],
+    },
+    {
+      name: 'labels',
+      required: false,
     },
   ],
   AppFrame: [

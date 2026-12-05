@@ -302,7 +302,7 @@ statement, or it never re-renders. When you do own reactive state, use these:
 - Token names in TypeScript -> `import type { CascivoToken, CascivoColorToken } from '@cascivo/tokens/tokens'` (generated union of every `--cascivo-*` property — no CSS-file lookup).
 - Router links in config-driven navs (SideNav/ShellHeader/Breadcrumb/Dock/…) -> `setLinkComponent(YourLink)` once at startup. Import it (and the `LinkComponentProps` contract type) from `@cascivo/react` (re-exported there, so prebuilt-package users need NOT add `@cascivo/core`); copied source can import from `@cascivo/core`. Adapter: `setLinkComponent(({ href, ...rest }: LinkComponentProps) => <Link to={href} {...rest} />)` — spread the bag; the link stays a real `<a>` so middle-click/new-tab work.
 - Event-handler naming (predict the prop from what it receives): a **value** -> `onValueChange(value)` (Tabs, SegmentedControl, Combobox, MultiSelect, Toggle, Search, NumberInput, DatePicker, …); a raw DOM `ChangeEvent` -> `onChange(event)` (Checkbox, NativeSelect, PasswordInput, **Select**, **Slider** — these two wrap a real element and have NO `onValueChange`); activating an item -> `onSelect(value)` (Dropdown, OverflowMenu, chart points; on `Menu`/`ContextMenu` the `onSelect` lives on the *Item*, not the root). A few components keep a deprecated value-carrying `onChange` alias — prefer `onValueChange`.
-- Data/shape prop vocabulary (the other half of handler naming — nine wrong guesses in one 2026-08-08 dashboard, two more on 2026-08-22): a config-driven collection (nav, list, menu) -> **`items`** (20: Breadcrumb, ChainOfThought, DataList, Dock, Dropdown, MenuButton, NavigationMenu, OverflowMenu, PromptSuggestions, ShareMenu, SideNav, Sources, StructuredList, Switcher, Timeline, Toc, ToggleGroup, TreeView, VirtualList, FeatureGrid); the choices on a form control -> **`options`** (7: Combobox, Filter, MultiSelect, NativeSelect, SegmentedControl, Select, WheelPicker); a chart's data points -> **`data`** (11: CalendarHeatmap, Candlestick, Funnel, Heatmap, Histogram, PieChart, Polar, RadialBar, Sparkline, Sunburst, Treemap). Exceptions, named in full because they are where the guesses go wrong: `DataTable.rows` (it renders a real <table>, where "rows" is the domain word); `Textarea.rows` (the HTML `rows` attribute, not a collection); `CommandMenu.groups` (its items are nested inside labelled groups); `ProgressIndicator.steps` (the domain word for a stepper); `Steps.steps` (the domain word for a stepper; also accepts `items`). A visual style enum -> **`variant`**, never `shape`/`kind`/`type`; a discriminated-union tag -> **`kind`**, never `type` (e.g. annotations: [{ kind: 'line' }]); a rich replaceable slot -> **`actions`** as ReactNode (Notification, CardHeader, PageHeader — only `Alert.action` is the {label,onClick} shorthand); body text on a feedback component -> **`description`**, NOT children (Notification renders nothing for children).
+- Data/shape prop vocabulary (the other half of handler naming — nine wrong guesses in one 2026-08-08 dashboard, two more on 2026-08-22): a config-driven collection (nav, list, menu) -> **`items`** (22: AlertCounter, AlertList, Breadcrumb, ChainOfThought, DataList, Dock, Dropdown, MenuButton, NavigationMenu, OverflowMenu, PromptSuggestions, ShareMenu, SideNav, Sources, StructuredList, Switcher, Timeline, Toc, ToggleGroup, TreeView, VirtualList, FeatureGrid); the choices on a form control -> **`options`** (7: Combobox, Filter, MultiSelect, NativeSelect, SegmentedControl, Select, WheelPicker); a chart's data points -> **`data`** (11: CalendarHeatmap, Candlestick, Funnel, Heatmap, Histogram, PieChart, Polar, RadialBar, Sparkline, Sunburst, Treemap). Exceptions, named in full because they are where the guesses go wrong: `DataTable.rows` (it renders a real <table>, where "rows" is the domain word); `Textarea.rows` (the HTML `rows` attribute, not a collection); `CommandMenu.groups` (its items are nested inside labelled groups); `ProgressIndicator.steps` (the domain word for a stepper); `Steps.steps` (the domain word for a stepper; also accepts `items`). A visual style enum -> **`variant`**, never `shape`/`kind`/`type`; a discriminated-union tag -> **`kind`**, never `type` (e.g. annotations: [{ kind: 'line' }]); a rich replaceable slot -> **`actions`** as ReactNode (Notification, CardHeader, PageHeader — only `Alert.action` is the {label,onClick} shorthand); body text on a feedback component -> **`description`**, NOT children (Notification renders nothing for children).
 - Near-miss prop names (each one a real adopter's wrong guess): `<Text tone=…>` -> **`muted`** (a boolean; `tone` is the SEVERITY vocabulary on Status/Badge/Timeline/SideNav, not text emphasis); `gap="4"` -> **`gap={4}`** (numeric SpaceStep); `<Flex justify=…>` with no `direction` is already VERTICAL (the default, unlike CSS/Chakra/MUI/Radix); `const { theme } = useTheme()` -> a TUPLE `const [theme, setTheme]`; `DataList orientation="vertical"` moves the VALUE under its label, it does not stack the items (they stack either way); `<DataListItem>` is an INTERFACE, not a component (`DataList` takes `items`). Three former near-misses are now accepted both ways and cost nothing: `import { Switch }` (= `Toggle`), `<OverflowMenu label=…>` (= `ariaLabel`), `<Field hint=…>` (= `description`).
 - ⚠ `gap` takes a NUMBER: `gap={4}`, not `gap="4"`. Every other size-ish prop is a string union (`size="sm"`, `padding="md"`), but the space scale is a numeric `SpaceStep` (1|2|3|4|5|6|8|10|12) — this applies to Flex/Grid/AutoGrid `gap` and `AppShell.padding`. One adopter wrote `gap="4"` and got 20 type errors in a single run.
 - Items-prop-driven vs children-driven: `DataList`/`StructuredList`/`Timeline`/`Steps` take an `items` ARRAY; `ListItem`/`ContainedListItem`/`MenuItem`/`TabsTrigger` are composed as children. `DataListItem` is an INTERFACE, not a component — write <DataList items={[{ label, value }]} />, not <DataList><DataListItem/></DataList>. DataList items are { label, value } (NOT { term, description }, despite rendering a <dl>).
@@ -430,7 +430,7 @@ see how components behave without adding tracking, read these machine-readable C
 - Benchmark results (runtime, bundle, render counts vs Carbon/shadcn): https://github.com/cascivo/cascivo/blob/main/apps/bench/results/results.json
 - Accessibility conformance (axe sweep, AT matrix): https://github.com/cascivo/cascivo/tree/main/docs/specs
 
-## Component index (226 entries — 214 components + 12 page blocks)
+## Component index (228 entries — 216 components + 12 page blocks)
 
 Not all ship in `@cascivo/react`: 25 in @cascivo/charts, 10 in @cascivo/flow, 2 in @cascivo/editor — those are separate installs (see Quick Setup). Blocks are copy-paste only. Each entry below is tagged with its channel.
 
@@ -478,6 +478,8 @@ Naming note: `Stack` overlaps children into a card-pile (z-axis), NOT vertical s
 
 - [ai-badge](https://cascivo.com/llms/ai-badge.md) — Small "AI" marker for AI-generated content; with children it opens a toggletip explaining how AI was involved _(npm @cascivo/react · or copy-paste)_
 - [alert](https://cascivo.com/llms/alert.md) — Highlights a short, important message inline _(npm @cascivo/react · or copy-paste)_
+- [alert-counter](https://cascivo.com/llms/alert-counter.md) — Compact per-severity alert tally with one accessible summary label _(npm @cascivo/react · or copy-paste)_
+- [alert-list](https://cascivo.com/llms/alert-list.md) — Priority-sorted list of operational alerts with severity, acknowledge action and severity-aware screen-reader announcements _(npm @cascivo/react · or copy-paste)_
 - [avatar](https://cascivo.com/llms/avatar.md) — Displays a user image with initials fallback _(npm @cascivo/react · or copy-paste)_
 - [avatar-group](https://cascivo.com/llms/avatar-group.md) — Overlapping stack of avatars with a max cap and an i18n-labelled +N overflow chip _(npm @cascivo/react · or copy-paste)_
 - [badge](https://cascivo.com/llms/badge.md) — Small status label or category indicator _(npm @cascivo/react · or copy-paste)_
@@ -709,7 +711,9 @@ _Generated: 2026-12-03 from registry v1.12.1_
 - [AiDisclaimer](https://cascivo.com/context/ai-disclaimer.md) — Use when: Under an AI chat composer or answer, telling readers the output can be wrong
 - [AiStatus](https://cascivo.com/context/ai-status.md) — Use when: Telling the reader an AI request is in flight, and which phase it is in (thinking before output, generating while it streams)
 - [Alert](https://cascivo.com/context/alert.md) — Use when: Surfacing a persistent, contextual message inline within a view (warning, error, info, success)
+- [AlertCounter](https://cascivo.com/context/alert-counter.md) — Use when: A glanceable severity tally in a header, status bar or nav item
 - [AlertDialog](https://cascivo.com/context/alert-dialog.md) — Use when: Confirming a destructive or irreversible action (delete, overwrite, sign out) before it happens
+- [AlertList](https://cascivo.com/context/alert-list.md) — Use when: Operator consoles and monitoring dashboards with many concurrent alerts of differing priority
 - [AppShell](https://cascivo.com/context/app-shell.md) — Use when: Building an application screen with a persistent header and side navigation
 - [AspectRatio](https://cascivo.com/context/aspect-ratio.md) — Use when: Reserving a stable box for media that loads asynchronously, avoiding layout shift
 - [Avatar](https://cascivo.com/context/avatar.md) — Use when: Representing a person or entity with a thumbnail image and initials fallback
@@ -1480,6 +1484,92 @@ _Generated from registry v1.12.1 on 2026-12-03. Docs track `main`; compare with 
 
 ---
 
+# AlertCounter
+
+Compact per-severity alert tally with one accessible summary label
+
+## Install
+
+Copy-paste the source (you own and can edit it):
+
+```bash
+npx cascivo add alert-counter
+```
+
+Or use it from the prebuilt package without copying:
+
+```tsx
+import { AlertCounter } from '@cascivo/react'
+```
+
+## Category
+
+`display`
+
+## Props
+
+| Prop | Type | Required | Default | Description |
+|------|------|----------|---------|-------------|
+| `items` | `readonly AlertRecord[]` | yes | — | Alerts to count: `{ id, severity, raisedAt, acknowledged? }`. Each non-empty severity shows its count; unacknowledged critical/high dots flash on the shared clock. |
+
+## Object types
+
+### `AlertRecord`
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `id` | `string` | yes | Stable alert id. |
+| `severity` | `'critical' \| 'high' \| 'medium' \| 'low' \| 'diagnostic'` | yes | Priority tier; only critical and high need acknowledgement. |
+| `raisedAt` | `number` | yes | Epoch ms the alert was raised; newer sorts first within a tier. |
+| `acknowledged` | `boolean` | no | True once an operator acknowledged it. |
+
+## Examples
+
+### Header tally
+
+```tsx
+<AlertCounter items={[{ id: 'a1', severity: 'critical', raisedAt: 2 }, { id: 'a2', severity: 'low', raisedAt: 1 }]} />
+```
+
+## Client JavaScript
+
+None. Renders complete and correct with JavaScript disabled, and can be rendered directly from a React Server Component without hydrating.
+
+## Design tokens
+
+- `--cascivo-font-sans`
+- `--cascivo-text-sm`
+- `--cascivo-space-1`
+- `--cascivo-space-3`
+- `--cascivo-radius-full`
+- `--cascivo-color-text`
+- `--cascivo-alert-critical`
+- `--cascivo-alert-high`
+- `--cascivo-alert-medium`
+- `--cascivo-alert-low`
+- `--cascivo-alert-diagnostic`
+- `--cascivo-flash-phase`
+- `--cascivo-flash-phase-fast`
+
+## Accessibility
+
+- **WCAG level:** 2.2-AA
+- **ARIA role:** `img`
+
+## Dependencies
+
+- `@cascivo/core`
+
+## Tags
+
+alarm, alert, severity, count, operations, maritime, monitoring
+
+---
+
+_Generated from registry v1.12.1 on 2026-12-03. Docs track `main`; compare with https://cascivo.com/registry.json `.version`._
+
+---
+
 # AlertDialog
 
 Confirmation dialog requiring explicit user action; no light-dismiss
@@ -1581,6 +1671,116 @@ Required. The component's primary job needs client JavaScript, so do not render 
 ## Tags
 
 overlay, dialog, confirm, destructive
+
+---
+
+_Generated from registry v1.12.1 on 2026-12-03. Docs track `main`; compare with https://cascivo.com/registry.json `.version`._
+
+---
+
+# AlertList
+
+Priority-sorted list of operational alerts with severity, acknowledge action and severity-aware screen-reader announcements
+
+## Install
+
+Copy-paste the source (you own and can edit it):
+
+```bash
+npx cascivo add alert-list
+```
+
+Or use it from the prebuilt package without copying:
+
+```tsx
+import { AlertList } from '@cascivo/react'
+```
+
+## Category
+
+`display`
+
+## Props
+
+| Prop | Type | Required | Default | Description |
+|------|------|----------|---------|-------------|
+| `items` | `readonly AlertListItem[]` | yes | — | Alerts to show: `{ id, severity, raisedAt, title, description?, acknowledged? }`. Sorted by severity, then unacknowledged first, then newest first. Severity is `critical \| high \| medium \| low \| diagnostic`; only critical and high need acknowledgement. |
+| `onSelect` | `(id: string) => void` | no | — | Called with the alert id when its row is activated. |
+| `onAcknowledge` | `(id: string) => void` | no | — | Called with the alert id when Acknowledge is pressed. Omit to hide the button; unacknowledged rows still carry the non-colour cue. |
+| `unackedOnly` | `boolean` | no | `false` | Show only alerts that still need acknowledgement. |
+| `labels` | `AlertListLabels` | no | — | Override the built-in strings (list label, empty text, acknowledge). |
+
+## Object types
+
+### `AlertListItem`
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `id` | `string` | yes | Stable alert id. |
+| `severity` | `'critical' \| 'high' \| 'medium' \| 'low' \| 'diagnostic'` | yes | Priority tier; only critical and high need acknowledgement. |
+| `raisedAt` | `number` | yes | Epoch ms the alert was raised; newer sorts first within a tier. |
+| `acknowledged` | `boolean` | no | True once an operator acknowledged it. |
+| `title` | `string` | yes | Short alert text. |
+| `description` | `ReactNode` | no | Optional detail line. |
+
+## Examples
+
+### Acknowledge
+
+```tsx
+<AlertList items={[{ id: 'a1', severity: 'critical', raisedAt: 2, title: 'Engine fire' }, { id: 'a2', severity: 'low', raisedAt: 1, title: 'Door open' }]} onSelect={() => {}} onAcknowledge={() => {}} />
+```
+
+### Unacknowledged only
+
+```tsx
+<AlertList unackedOnly items={[{ id: 'a1', severity: 'critical', raisedAt: 2, title: 'Engine fire' }, { id: 'a2', severity: 'low', raisedAt: 1, title: 'Door open' }]} onAcknowledge={() => {}} />
+```
+
+## Client JavaScript
+
+Required. The component's primary job needs client JavaScript, so do not render it from a Server Component without hydrating — even if some or all of its markup appears in the server HTML.
+
+## Design tokens
+
+- `--cascivo-font-sans`
+- `--cascivo-font-medium`
+- `--cascivo-text-xs`
+- `--cascivo-text-sm`
+- `--cascivo-space-1`
+- `--cascivo-space-2`
+- `--cascivo-space-3`
+- `--cascivo-space-4`
+- `--cascivo-radius-surface`
+- `--cascivo-radius-full`
+- `--cascivo-color-text`
+- `--cascivo-color-text-muted`
+- `--cascivo-color-surface`
+- `--cascivo-color-border`
+- `--cascivo-color-bg-subtle`
+- `--cascivo-alert-critical`
+- `--cascivo-alert-high`
+- `--cascivo-alert-medium`
+- `--cascivo-alert-low`
+- `--cascivo-alert-diagnostic`
+- `--cascivo-flash-phase`
+- `--cascivo-flash-phase-fast`
+- `--cascivo-target-min-coarse`
+
+## Accessibility
+
+- **WCAG level:** 2.2-AA
+- **ARIA role:** `region`
+- **Keyboard:** Tab, Enter, Space
+
+## Dependencies
+
+- `@cascivo/core`
+- `@cascivo/i18n`
+
+## Tags
+
+alarm, alert, severity, acknowledge, operations, maritime, monitoring
 
 ---
 

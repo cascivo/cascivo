@@ -3,6 +3,11 @@
 
 /** Every `--cascivo-*` custom property cascivo ships (primitive + semantic). */
 export type CascivoToken =
+  | '--cascivo-alert-critical'
+  | '--cascivo-alert-diagnostic'
+  | '--cascivo-alert-high'
+  | '--cascivo-alert-low'
+  | '--cascivo-alert-medium'
   | '--cascivo-blue-100'
   | '--cascivo-blue-200'
   | '--cascivo-blue-300'
@@ -135,6 +140,8 @@ export type CascivoToken =
   | '--cascivo-editor-syntax-tag'
   | '--cascivo-editor-syntax-type'
   | '--cascivo-editor-syntax-variable'
+  | '--cascivo-flash-period-fast'
+  | '--cascivo-flash-period-slow'
   | '--cascivo-focus-ring'
   | '--cascivo-font-bold'
   | '--cascivo-font-display'

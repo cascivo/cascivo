@@ -10,7 +10,7 @@
   ],
   "resolutionTheme": "light",
   "generatedAt": "2026-12-03",
-  "count": 362,
+  "count": 371,
   "tokens": [
     {
       "name": "--cascivo-gray-0",
@@ -2065,6 +2065,69 @@
       "canonical": true
     },
     {
+      "name": "--cascivo-alert-critical",
+      "value": "var(--cascivo-color-destructive)",
+      "layer": "semantic",
+      "group": "alert",
+      "resolvedDefault": "oklch(0.54 0.188 22)",
+      "resolvesPerTheme": true,
+      "canonical": true
+    },
+    {
+      "name": "--cascivo-alert-high",
+      "value": "color-mix( in oklch, var(--cascivo-color-destructive) 55%, var(--cascivo-color-warning) )",
+      "layer": "semantic",
+      "group": "alert",
+      "resolvedDefault": "color-mix( in oklch, var(--cascivo-color-destructive) 55%, var(--cascivo-color-warning) )",
+      "resolvesPerTheme": false,
+      "canonical": true
+    },
+    {
+      "name": "--cascivo-alert-medium",
+      "value": "var(--cascivo-color-warning)",
+      "layer": "semantic",
+      "group": "alert",
+      "resolvedDefault": "oklch(0.768 0.145 75)",
+      "resolvesPerTheme": true,
+      "canonical": true
+    },
+    {
+      "name": "--cascivo-alert-low",
+      "value": "var(--cascivo-color-info)",
+      "layer": "semantic",
+      "group": "alert",
+      "resolvedDefault": "oklch(0.546 0.224 250)",
+      "resolvesPerTheme": true,
+      "canonical": true
+    },
+    {
+      "name": "--cascivo-alert-diagnostic",
+      "value": "var(--cascivo-color-text-muted)",
+      "layer": "semantic",
+      "group": "alert",
+      "resolvedDefault": "oklch(0.5 0.016 264)",
+      "resolvesPerTheme": true,
+      "canonical": true
+    },
+    {
+      "name": "--cascivo-flash-period-slow",
+      "value": "1s",
+      "layer": "semantic",
+      "group": "flash",
+      "resolvedDefault": "1s",
+      "resolvesPerTheme": false,
+      "canonical": true
+    },
+    {
+      "name": "--cascivo-flash-period-fast",
+      "value": "0.5s",
+      "layer": "semantic",
+      "group": "flash",
+      "resolvedDefault": "0.5s",
+      "resolvesPerTheme": false,
+      "canonical": true
+    },
+    {
       "name": "--cascivo-color-ai",
       "value": "color-mix( in oklch, oklch(0.6 0.2 285) 80%, oklch(from var(--cascivo-color-text) l 0 285) )",
       "layer": "semantic",
@@ -2997,6 +3060,24 @@
       "layer": "component",
       "group": "editor",
       "resolvedDefault": "2",
+      "resolvesPerTheme": false,
+      "canonical": true
+    },
+    {
+      "name": "--cascivo-flash-phase",
+      "value": "1",
+      "layer": "component",
+      "group": "flash",
+      "resolvedDefault": "1",
+      "resolvesPerTheme": false,
+      "canonical": true
+    },
+    {
+      "name": "--cascivo-flash-phase-fast",
+      "value": "1",
+      "layer": "component",
+      "group": "flash",
+      "resolvedDefault": "1",
       "resolvesPerTheme": false,
       "canonical": true
     },

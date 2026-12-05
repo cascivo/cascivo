@@ -454,6 +454,43 @@
     --cascivo-editor-syntax-property: oklch(0.53 0.12 240);
   }
 
+  :root,
+  [data-theme] {
+    /* ── Alert severity (ISA-18.2 / IEC 62682 priority ladder) ──────────────
+       Derived from each theme's own semantic hues, so every theme stays legible:
+       critical = destructive, medium = warning, low = info, high = destructive
+       leaning to warning, diagnostic = muted text. Colour is never the only cue
+       (components add an icon/label), these are the accent for it. */
+    --cascivo-alert-critical: var(--cascivo-color-destructive);
+    --cascivo-alert-high: color-mix(
+      in oklch,
+      var(--cascivo-color-destructive) 55%,
+      var(--cascivo-color-warning)
+    );
+    --cascivo-alert-medium: var(--cascivo-color-warning);
+    --cascivo-alert-low: var(--cascivo-color-info);
+    --cascivo-alert-diagnostic: var(--cascivo-color-text-muted);
+
+    /* Synced attention flash. One period per tier; both stay under 3 Hz (WCAG 2.3.1).
+       The animation lives on :root (see the flash clock below) so every flashing
+       element in the document shares one phase. */
+    --cascivo-flash-period-slow: 1s; /* 1 Hz: high priority */
+    --cascivo-flash-period-fast: 0.5s; /* 2 Hz: critical */
+  }
+
+  /* Flash clock. A registered number animated on :root and inherited, so every consumer
+     reads the SAME phase (1 = lit, 0 = dim) no matter when it mounted: per-element
+     animations would each start at their own mount time and drift apart. Armed only while
+     something flashes (:has) so an idle page pays no per-frame style cost, and only for
+     users who have not asked for reduced motion; they get the static cue instead. */
+  @media (prefers-reduced-motion: no-preference) {
+    :root:has([data-flash]) {
+      animation:
+        cascivo-flash-phase var(--cascivo-flash-period-slow) linear infinite,
+        cascivo-flash-phase-fast var(--cascivo-flash-period-fast) linear infinite;
+    }
+  }
+
   /* Dark-surface themes: restore the brighter chart hues for editor syntax, which
      clear WCAG AA 4.5:1 on a dark editor background (the light-theme darkened
      literals above would be too low-contrast there). */

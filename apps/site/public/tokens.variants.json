@@ -107,6 +107,111 @@
   },
   "tokens": [
     {
+      "name": "--cascivo-alert-critical",
+      "layer": "semantic",
+      "group": "alert",
+      "byTheme": {
+        "arcade": "oklch(0.52 0.24 25)",
+        "brutalist": "oklch(0.52 0.22 22)",
+        "corporate": "oklch(0.54 0.19 22)",
+        "cyberpunk": "oklch(0.665 0.25 18)",
+        "dark": "oklch(0.72 0.16 22)",
+        "flat": "oklch(0.52 0.2 22)",
+        "light-dark": null,
+        "light": "oklch(0.54 0.188 22)",
+        "midnight": "oklch(0.72 0.16 22)",
+        "minimal": "oklch(0.55 0.14 22)",
+        "pastel": "oklch(0.55 0.18 22)",
+        "tailwind": null,
+        "terminal": "oklch(0.72 0.16 22)",
+        "warm": "oklch(0.54 0.188 22)"
+      }
+    },
+    {
+      "name": "--cascivo-alert-diagnostic",
+      "layer": "semantic",
+      "group": "alert",
+      "byTheme": {
+        "arcade": "oklch(0.51 0.02 265)",
+        "brutalist": "oklch(0.5 0 0)",
+        "corporate": "oklch(0.525 0.012 255)",
+        "cyberpunk": "oklch(0.64 0.05 300)",
+        "dark": "oklch(0.614 0.018 264)",
+        "flat": "oklch(0.52 0 0)",
+        "light-dark": null,
+        "light": "oklch(0.5 0.016 264)",
+        "midnight": "oklch(0.625 0.02 280)",
+        "minimal": "oklch(0.525 0.012 80)",
+        "pastel": "oklch(0.535 0.02 325)",
+        "tailwind": null,
+        "terminal": "oklch(0.635 0.04 148)",
+        "warm": "oklch(0.525 0.025 65)"
+      }
+    },
+    {
+      "name": "--cascivo-alert-high",
+      "layer": "semantic",
+      "group": "alert",
+      "byTheme": {
+        "arcade": "color-mix( in oklch, var(--cascivo-color-destructive) 55%, var(--cascivo-color-warning) )",
+        "brutalist": "color-mix( in oklch, var(--cascivo-color-destructive) 55%, var(--cascivo-color-warning) )",
+        "corporate": "color-mix( in oklch, var(--cascivo-color-destructive) 55%, var(--cascivo-color-warning) )",
+        "cyberpunk": "color-mix( in oklch, var(--cascivo-color-destructive) 55%, var(--cascivo-color-warning) )",
+        "dark": "color-mix( in oklch, var(--cascivo-color-destructive) 55%, var(--cascivo-color-warning) )",
+        "flat": "color-mix( in oklch, var(--cascivo-color-destructive) 55%, var(--cascivo-color-warning) )",
+        "light-dark": "color-mix( in oklch, var(--cascivo-color-destructive) 55%, var(--cascivo-color-warning) )",
+        "light": "color-mix( in oklch, var(--cascivo-color-destructive) 55%, var(--cascivo-color-warning) )",
+        "midnight": "color-mix( in oklch, var(--cascivo-color-destructive) 55%, var(--cascivo-color-warning) )",
+        "minimal": "color-mix( in oklch, var(--cascivo-color-destructive) 55%, var(--cascivo-color-warning) )",
+        "pastel": "color-mix( in oklch, var(--cascivo-color-destructive) 55%, var(--cascivo-color-warning) )",
+        "tailwind": "color-mix( in oklch, var(--cascivo-color-destructive) 55%, var(--cascivo-color-warning) )",
+        "terminal": "color-mix( in oklch, var(--cascivo-color-destructive) 55%, var(--cascivo-color-warning) )",
+        "warm": "color-mix( in oklch, var(--cascivo-color-destructive) 55%, var(--cascivo-color-warning) )"
+      }
+    },
+    {
+      "name": "--cascivo-alert-low",
+      "layer": "semantic",
+      "group": "alert",
+      "byTheme": {
+        "arcade": "oklch(0.5 0.2 250)",
+        "brutalist": "oklch(0.48 0.2 250)",
+        "corporate": "oklch(0.5 0.16 255)",
+        "cyberpunk": "oklch(0.78 0.16 200)",
+        "dark": "oklch(0.65 0.2 250)",
+        "flat": "oklch(0.5 0.18 250)",
+        "light-dark": null,
+        "light": "oklch(0.546 0.224 250)",
+        "midnight": "oklch(0.7 0.22 290)",
+        "minimal": "oklch(0.55 0.1 250)",
+        "pastel": "oklch(0.68 0.18 350)",
+        "tailwind": null,
+        "terminal": "oklch(0.82 0.2 145)",
+        "warm": "oklch(0.546 0.224 250)"
+      }
+    },
+    {
+      "name": "--cascivo-alert-medium",
+      "layer": "semantic",
+      "group": "alert",
+      "byTheme": {
+        "arcade": "oklch(0.68 0.17 75)",
+        "brutalist": "oklch(0.65 0.17 75)",
+        "corporate": "oklch(0.65 0.14 75)",
+        "cyberpunk": "oklch(0.82 0.17 75)",
+        "dark": "oklch(0.82 0.13 75)",
+        "flat": "oklch(0.6 0.16 75)",
+        "light-dark": null,
+        "light": "oklch(0.768 0.145 75)",
+        "midnight": "oklch(0.82 0.13 75)",
+        "minimal": "oklch(0.65 0.12 75)",
+        "pastel": "oklch(0.72 0.14 75)",
+        "tailwind": null,
+        "terminal": "oklch(0.82 0.16 75)",
+        "warm": "oklch(0.768 0.145 75)"
+      }
+    },
+    {
       "name": "--cascivo-border-default",
       "layer": "semantic",
       "group": "border",
@@ -2343,6 +2448,48 @@
         "tailwind": "var(--cascivo-color-foreground, oklch(0.205 0.005 264))",
         "terminal": "var(--cascivo-color-foreground, oklch(0.205 0.005 264))",
         "warm": "var(--cascivo-color-foreground, oklch(0.205 0.005 264))"
+      }
+    },
+    {
+      "name": "--cascivo-flash-period-fast",
+      "layer": "semantic",
+      "group": "flash",
+      "byTheme": {
+        "arcade": "0.5s",
+        "brutalist": "0.5s",
+        "corporate": "0.5s",
+        "cyberpunk": "0.5s",
+        "dark": "0.5s",
+        "flat": "0.5s",
+        "light-dark": "0.5s",
+        "light": "0.5s",
+        "midnight": "0.5s",
+        "minimal": "0.5s",
+        "pastel": "0.5s",
+        "tailwind": "0.5s",
+        "terminal": "0.5s",
+        "warm": "0.5s"
+      }
+    },
+    {
+      "name": "--cascivo-flash-period-slow",
+      "layer": "semantic",
+      "group": "flash",
+      "byTheme": {
+        "arcade": "1s",
+        "brutalist": "1s",
+        "corporate": "1s",
+        "cyberpunk": "1s",
+        "dark": "1s",
+        "flat": "1s",
+        "light-dark": "1s",
+        "light": "1s",
+        "midnight": "1s",
+        "minimal": "1s",
+        "pastel": "1s",
+        "tailwind": "1s",
+        "terminal": "1s",
+        "warm": "1s"
       }
     },
     {

@@ -74,3 +74,15 @@
   inherits: true;
   initial-value: oklch(1 0 0);
 }
+
+/* Alert flash clock (see index.css): inherited so descendants read the :root phase. */
+@property --cascivo-flash-phase {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+@property --cascivo-flash-phase-fast {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}

@@ -49,6 +49,12 @@ export const COMPONENTS: readonly IndexedComponent[] = [
     props: ["variant?: 'default' | 'info' | 'success' | 'warning' | 'd…", 'title?: string'],
   },
   {
+    name: 'alert-counter',
+    kind: 'component',
+    text: 'Compact per-severity alert tally with one accessible summary label alarm alert severity count operations maritime monitoring A glanceable severity tally in a header, status bar or nav item',
+    props: ['items: readonly AlertRecord[]'],
+  },
+  {
     name: 'alert-dialog',
     kind: 'component',
     text: 'Confirmation dialog requiring explicit user action; no light-dismiss overlay dialog confirm destructive Confirming a destructive or irreversible action (delete, overwrite, sign out) before it happens',
@@ -59,6 +65,12 @@ export const COMPONENTS: readonly IndexedComponent[] = [
       'onConfirm: () => void',
       'onCancel: () => void',
     ],
+  },
+  {
+    name: 'alert-list',
+    kind: 'component',
+    text: 'Priority-sorted list of operational alerts with severity, acknowledge action and severity-aware screen-reader announcements alarm alert severity acknowledge operations maritime monitoring Operator co…',
+    props: ['items: readonly AlertListItem[]'],
   },
   {
     name: 'app-shell',

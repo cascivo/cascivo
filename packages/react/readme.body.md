@@ -233,7 +233,7 @@ routing break after adding one of these, check that the import resolves to
 
 ## Component index
 
-214 components, exported from `@cascivo/react`. Full props, examples, and live demos at [cascivo.com/docs](https://cascivo.com/docs).
+216 components, exported from `@cascivo/react`. Full props, examples, and live demos at [cascivo.com/docs](https://cascivo.com/docs).
 
 ### Inputs
 
@@ -286,6 +286,8 @@ routing break after adding one of these, check that the import resolves to
 
 - **AiBadge** — Small "AI" marker for AI-generated content; with children it opens a toggletip explaining how AI was involved
 - **Alert** — Highlights a short, important message inline
+- **AlertCounter** — Compact per-severity alert tally with one accessible summary label
+- **AlertList** — Priority-sorted list of operational alerts with severity, acknowledge action and severity-aware screen-reader announcements
 - **Avatar** — Displays a user image with initials fallback
 - **AvatarGroup** — Overlapping stack of avatars with a max cap and an i18n-labelled +N overflow chip
 - **Badge** — Small status label or category indicator

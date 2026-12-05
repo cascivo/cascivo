@@ -206,6 +206,39 @@
     },
     {
       "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+      "name": "alert-counter",
+      "type": "registry:component",
+      "files": [
+        {
+          "path": "alert-counter/alert-counter.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "alert-counter/index.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "alert-counter/alert-counter.module.css",
+          "type": "registry:component"
+        },
+        {
+          "path": "alert-counter/alert-counter.meta.ts",
+          "type": "registry:component"
+        }
+      ],
+      "description": "Compact per-severity alert tally with one accessible summary label",
+      "dependencies": ["@cascivo/core"],
+      "registryDependencies": ["https://cascivo.com/r/shadcn/alert-list.json"],
+      "categories": ["display"],
+      "meta": {
+        "cascivo": {
+          "type": "component",
+          "version": "1.12.1"
+        }
+      }
+    },
+    {
+      "$schema": "https://ui.shadcn.com/schema/registry-item.json",
       "name": "alert-dialog",
       "type": "registry:component",
       "files": [
@@ -229,6 +262,46 @@
       "description": "Confirmation dialog requiring explicit user action; no light-dismiss",
       "dependencies": ["@cascivo/core", "@cascivo/i18n"],
       "categories": ["overlay"],
+      "meta": {
+        "cascivo": {
+          "type": "component",
+          "version": "1.12.1"
+        }
+      }
+    },
+    {
+      "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+      "name": "alert-list",
+      "type": "registry:component",
+      "files": [
+        {
+          "path": "alert-list/alert-list.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "alert-list/index.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "alert-list/severity.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "alert-list/summary.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "alert-list/alert-list.module.css",
+          "type": "registry:component"
+        },
+        {
+          "path": "alert-list/alert-list.meta.ts",
+          "type": "registry:component"
+        }
+      ],
+      "description": "Priority-sorted list of operational alerts with severity, acknowledge action and severity-aware screen-reader announcements",
+      "dependencies": ["@cascivo/core", "@cascivo/i18n"],
+      "categories": ["display"],
       "meta": {
         "cascivo": {
           "type": "component",
