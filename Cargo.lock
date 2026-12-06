@@ -653,11 +653,11 @@ dependencies = [
 
 [[package]]
 name = "cascivo-html"
-version = "0.4.0"
+version = "0.4.1"
 
 [[package]]
 name = "cascivo-html-cli"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "cascivo-html",
  "ureq",
@@ -691,14 +691,14 @@ dependencies = [
 
 [[package]]
 name = "cascivo-tui"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "ratatui",
 ]
 
 [[package]]
 name = "cascivo-web"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "axum",
  "cascivo-html",

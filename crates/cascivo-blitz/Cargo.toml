@@ -24,7 +24,7 @@ screenshot = ["dep:blitz-paint", "dep:anyrender", "dep:anyrender_vello_cpu", "de
 cli = ["screenshot"]
 
 [dependencies]
-cascivo-html = { path = "../cascivo-html", version = "0.4.0" }
+cascivo-html = { path = "../cascivo-html", version = "0.4.1" }
 blitz-dom = { version = "=0.3.0-beta.4", default-features = false, features = [
   "svg",
   "woff",
