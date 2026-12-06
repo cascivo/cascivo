@@ -1,5 +1,11 @@
 # Cascivo Mono changelog
 
+## Round 12 (QA)
+
+- Static TTFs: Thin, Light, Regular, Medium, Bold, Black (opsz 14, hinted).
+- Marked monospaced (`post.isFixedPitch`, PANOSE proportion 9): Windows and terminal font pickers now list it as fixed-pitch.
+- `coverage.json` (1,125 characters, 1,281 glyphs); gates for the shipped OpenType features, statics, FreeType cells; Font Bakery in CI.
+
 ## Round 11 (display)
 
 - Y: a seam between arms and stem at 400-900 (steep arms whose end cut sat over the stem's top); the stem now runs up into the arms.

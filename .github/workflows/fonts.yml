@@ -8,6 +8,7 @@ on:
   pull_request:
     paths:
       - 'fonts/cascivo-sans/**'
+      - 'fonts/cascivo-mono/**'
       - 'apps/site/public/fonts/cascivo-sans/**'
       - 'apps/site/src/marketing/pages/cascivo-sans/**'
       - '.github/workflows/fonts.yml'
@@ -15,6 +16,7 @@ on:
     branches: [main]
     paths:
       - 'fonts/cascivo-sans/**'
+      - 'fonts/cascivo-mono/**'
       - 'apps/site/public/fonts/cascivo-sans/**'
       - '.github/workflows/fonts.yml'
 
@@ -55,3 +57,35 @@ jobs:
 
       - name: Font Bakery
         run: fontbakery check-universal "fonts/CascivoSans[opsz,wght].ttf" "fonts/CascivoSans-Italic[opsz,wght].ttf"
+
+  # Mono is built by the Sans engine (CASCIVO_FAMILY=mono), so an engine change rebuilds and re-gates it too
+  cascivo-mono:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: fonts/cascivo-mono
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: fonts/cascivo-sans/requirements.txt
+
+      - name: Install
+        run: pip install -r ../cascivo-sans/requirements.txt
+
+      - name: Build, and check the committed fonts match the source
+        run: |
+          (cd ../cascivo-sans && CASCIVO_FAMILY=mono python3 -I src/build.py)
+          git diff --exit-code --stat -- fonts/ coverage.json
+
+      - name: Tests (one advance, cells, features, statics, coverage)
+        run: python3 -I -m unittest discover -s src
+
+      # Separately: run together, the family checks compare the variable font with the statics
+      - name: Font Bakery
+        run: |
+          fontbakery check-universal "fonts/CascivoMono[opsz,wght].ttf"
+          fontbakery check-universal fonts/CascivoMono-*.ttf

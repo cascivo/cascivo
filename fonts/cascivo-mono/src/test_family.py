@@ -15,6 +15,11 @@ CELL = 600
 ASC, DESC = 1000, -300  # the line box: a terminal's cell at line-height 1
 BOX = set(range(0x2500, 0x25A0)) | set(range(0xE0B0, 0xE0B4))
 # every master and the corners between them (900 at opsz 8 adds both deltas), plus Bold, a terminal's other workhorse
+# C1: the OpenType features the font ships, exactly. A feature added or dropped fails test_shipped_features until it is
+# listed here on purpose (cv01-cv04 and calt join GSUB_FEATURES when they ship; kern never joins GPOS_FEATURES).
+GSUB_FEATURES = frozenset({'case', 'ccmp', 'dnom', 'frac', 'lnum', 'locl', 'numr', 'onum', 'ordn', 'pnum', 'sinf', 'ss01', 'ss02',
+                           'subs', 'sups', 'tnum', 'zero'})
+GPOS_FEATURES = frozenset({'mark', 'mkmk'})
 LOCATIONS = [{'wght': w, 'opsz': z} for w in (100, 400, 700, 900) for z in (8, 14, 48)]
 
 
@@ -228,6 +233,16 @@ class MonoFont(unittest.TestCase):
         if 'GSUB' in self.font:
             tags = {r.FeatureTag for r in self.font['GSUB'].table.FeatureList.FeatureRecord}
             self.assertFalse(tags & {'liga', 'dlig', 'calt', 'clig', 'rlig'}, tags)
+
+    def test_shipped_features(self):
+        for table, want in (('GSUB', GSUB_FEATURES), ('GPOS', GPOS_FEATURES)):
+            got = {r.FeatureTag for r in self.font[table].table.FeatureList.FeatureRecord} if table in self.font else set()
+            self.assertEqual(got, set(want), f'{table}: added {sorted(got - want)}, dropped {sorted(want - got)}')
+
+    def test_monospace_metadata(self):
+        # Windows' font mapper and terminals' font pickers list a font as monospaced by these, not by its advances (Font Bakery)
+        self.assertNotEqual(self.font['post'].isFixedPitch, 0)
+        self.assertEqual(self.font['OS/2'].panose.bProportion, 9)
 
     def test_ots(self):
         try:

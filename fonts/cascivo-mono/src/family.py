@@ -18,6 +18,15 @@ NAME = 'Cascivo Mono'
 PS = 'CascivoMono'
 MAX_ERR = 1.0  # cu2qu tolerance (build.MAX_ERR, Sans 2.5): at 2.5 units the Black rounds showed flats and kinks in 136 px headlines
 ITALIC = False
+# static TTFs beside the variable font, for apps that ignore variable fonts (COMPARISON-openmono.md C3; test_qa.STATICS)
+STATICS = (('Thin', 100), ('Light', 300), ('Regular', 400), ('Medium', 500), ('Bold', 700), ('Black', 900))
+
+
+def vf(font):
+    """Monospace metadata: Windows' font mapper and terminals' font pickers read these, not the advances."""
+    font['post'].isFixedPitch = 1
+    panose = font['OS/2'].panose
+    panose.bFamilyType, panose.bProportion = 2, 9  # Latin text, monospaced
 
 W = 600  # the one advance, at every weight and optical size
 MARGIN = 35  # ink wider than W - 2 MARGIN is squeezed horizontally to fit (m, w, M, W, dashes)

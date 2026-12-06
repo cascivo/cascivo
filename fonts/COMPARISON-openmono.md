@@ -71,6 +71,8 @@ cluster B touches the build/feature code and C's new tests should be written aft
 
 ### Cluster C: QA and build gates
 
+Status: C1-C6 done (round 12, `cascivo-mono/NOTES.md`).
+
 | Id | OpenMono does | Change for Cascivo | Effort | Value |
 | --- | --- | --- | --- | --- |
 | C1 | Documented ligature-off recipes imply a verifiable default | Add a check that the shipped `GSUB` features equal an allowlist (`kern` absent, `calt` only when B2 ships); fails on drift. `test_family.py`. | S | M |

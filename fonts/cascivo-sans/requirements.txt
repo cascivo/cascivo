@@ -9,3 +9,4 @@ scipy==1.18.1
 scikit-image==0.26.0
 pillow==12.3.0
 fontbakery==1.1.0
+freetype-py==2.3.0

@@ -154,6 +154,26 @@ small sizes 9.84, optical sizes 1.27 (the refs have no opsz axis, so that row is
 Known gaps: Black's O Q A 6 9 0 are still squeezed slightly (~0.9); wide non-Latin glyphs (Cyrillic Ш Ж, Georgian, Hebrew) and
 the flattened composites (Greek capitals with breathings down to ~0.65) are squeezed rather than redrawn; stacked Vietnamese
 capitals reach over the line box (to 1206 at Black; the win metrics hold them); Black is a little darker than JetBrains Mono's; f's
-crossbar is short on the left; no ✓ ✗; no statics, no italic.
+crossbar is short on the left; no ✓ ✗; no italic.
+
+Round 12, QA and build gates (fonts/COMPARISON-openmono.md cluster C; design untouched, VF outlines identical).
+
+- Coverage: 1,125 characters, 1,281 glyphs. Generated at build into `coverage.json` (per Unicode block, from the cmap);
+  `test_qa.Coverage` fails when this line or the file drifts from the font (C4).
+- Shipped features pinned (C1): `GSUB_FEATURES` / `GPOS_FEATURES` at the top of `test_family.py` must equal the font's feature
+  tags. Adding cv01-cv04 or calt means adding them there; `kern` never joins GPOS.
+- Statics (C3): `CascivoMono-{Thin,Light,Regular,Medium,Bold,Black}.ttf` (100/300/400/500/700/900 at opsz 14), cut by
+  `fontTools.varLib.instancer` in the engine's save step (`STATICS` in `family.py`, `_save_static`), ttfautohint-hinted like Sans's.
+  Regular and Bold share the legacy family; the others are `Cascivo Mono <Weight>` / Regular with typographic family 16/17.
+  ~150-160 KB each. `test_qa.Statics`: every advance 0 or 600 and identical across statics, names, weight class, outlines match the VF.
+- Monospace metadata: `post.isFixedPitch` 1, PANOSE family 2 / proportion 9 (`vf` hook). Font Bakery's only FAIL on Mono.
+- Font Bakery 1.1.0 `check-universal` (C2), run on the VF and on the statics separately (together the family checks compare a VF
+  with statics and fail on fsSelection and axis ranges): 0 FAIL. Accepted WARNs: `numberOfHMetrics` (296, not 3: marks are 0
+  wide), `post` v3 (no glyph names, ~2 KB), no kerning (by design), `alt_caron` (d l L carons are drawn out, not checkable),
+  overlapping path segments (stroke-built outlines overlap by design, flagged in glyf), unreachable glyphs (component-only parts),
+  contour counts (statics: flattened composites, the dotted 0, slabbed letters).
+- FreeType (C5, `test_qa.TerminalCells`): at 11-16 px, hinted (v40) and unhinted, VF, Regular and Bold statics, every ASCII and
+  box glyph advances one rounded cell, and ─ │ ┼ ═ ║ ╬ ━ ┃ █ cover the cell (and line box) edge to edge: no seam.
+- CI (C6): `cascivo-mono` job in `.github/workflows/fonts.yml`: build, committed fonts must match, unittests, Font Bakery.
 
 Licence: SIL OFL 1.1, see [OFL.txt](./OFL.txt).
