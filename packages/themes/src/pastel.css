@@ -33,11 +33,12 @@
     --cascivo-color-foreground-muted: oklch(0.535 0.025 325);
     --cascivo-color-text: var(--cascivo-color-foreground);
     --cascivo-color-text-subtle: var(--cascivo-color-foreground-muted);
-    /* L adjusted 0.7 → 0.535 so muted text clears WCAG 2.2 AA (4.5:1) on this
-       theme's background, surface AND surface-2 — it was 2.37:1 on the worst of the
-       three. Hue and chroma are untouched, so the theme's character is unchanged.
+    /* L adjusted 0.7 → 0.52 so muted text clears WCAG 2.2 AA (4.5:1) on this
+       theme's background, surface AND surface-2 (it was 2.37:1 at 0.7), and on the
+       alert tints (0.535 gave 4.47:1 on alert-list's critical row; 0.52 gives 4.76:1).
+       Hue and chroma are untouched, so the theme's character is unchanged.
        Guarded by scripts/checks/muted-text-contrast.test.ts. */
-    --cascivo-color-text-muted: oklch(0.535 0.02 325);
+    --cascivo-color-text-muted: oklch(0.52 0.02 325);
     --cascivo-color-text-on-accent: oklch(0.145 0.005 250); /* static fallback */
     --cascivo-color-text-on-destructive: oklch(1 0 0); /* static fallback */
     /* Progressive auto-contrast: contrast-color() stored in a custom property

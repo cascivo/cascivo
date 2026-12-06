@@ -1,4 +1,4 @@
-# Cascivo Mono (v1, round 4)
+# Cascivo Mono (v1, round 12)
 
 Monospaced sibling of Cascivo Sans, built from the Sans engine through the `family.py` hooks (fonts/PLAN-families.md).
 Upright only, axes opsz 8-48 and wght 100-900.
@@ -148,10 +148,61 @@ O Q A 6 9 0). Ink at 400 before -> after, x JetBrains Mono's: ~ 0.69 -> 0.91, ' 
 - Not done: 1 (0.64x; JetBrains Mono's has a foot, which round 8 rejected as l-like), t 0.72x (T_WIDE folds past 1.6), Thin still
   0.55-0.75x JetBrains Mono Thin's, Black O Q A 6 9 0 squeezed (~0.9), Black : a touch heavy (1.19x). No italic (needs a decision).
 
+Round 13, OpenType features (fonts/COMPARISON-openmono.md cluster B, items B1 and B3; `src/family.py` only, engine untouched,
+Sans byte-identical). Ideas from OpenMono's feature list; no OpenMono or Iosevka glyphs or code. Nothing new is drawn.
+
+- B1, character variants, off by default, each with a `cvParameters` UI label: `cv01` slashed zero (Sans's `zero.slash`, as `zero`;
+  wins over `ss01` when both are on), `cv02` single-storey a and `cv03` tailed f (the engine's italic drawings, drawn upright),
+  `cv04` tailed l (Sans's own l, without Mono's slabs). Accented a and l (á à ä ą ĺ ľ ļ ...) are composites of the alternate,
+  built after `mono()` so a caron on `topright` (ľ) keeps the default's place beside the stem. Not covered: ł ŀ (drawn, not
+  composites), and the alternates have no `.case` or small-figure forms.
+- B3, reposition-only `calt`, on by default: in `== === != !== <= >= => -> <- <-> <=> :: // && || |> <|` the first glyph's ink
+  slides right to CALT_EDGE (25) units from its cell's edge (`<name>.nr`) and the last one's left (`.nl`), a middle glyph stays.
+  The pair's gap is then 50 units at every weight (`==` 121 -> 50, `->` 201 -> 50, `::` 451 -> 50 at 400). Each output is a
+  composite of the plain glyph with an x offset (per master, so the offset varies), advance 600, ink inside the cell; Bold's
+  `mid_master` keeps them out of its re-centring. One chaining lookup, longest sequence first; `ignore` rules leave any sequence
+  inside a longer run of these characters alone (`==== --> /// ::: <<= https://`). Off: `font-feature-settings: "calt" 0`.
+  `<` `>` `&` are nearly cell-wide, so `<= >= => &&` move little; joining them needs B2's drawn shapes.
+- GSUB features this font now ships (for C1's allowlist): `calt case ccmp cv01 cv02 cv03 cv04 dnom frac lnum locl numr onum ordn
+pnum sinf ss01 ss02 subs sups tnum zero`. On by default in HarfBuzz/browsers/terminals that shape: `ccmp`, `locl`, `calt`. Still
+  no `liga` `dlig` `clig` `rlig` and no GPOS `kern`.
+- Bytes: WOFF2 73 568 -> 75 944, Latin slice 28 324 -> 29 620 (the cv composites of the accented letters, the nudge composites,
+  the GSUB), TTF 210 664 -> 218 284. Budgets unchanged.
+- Tests (`test_family.py`, class `MonoFeatures`, shaped with uharfbuzz): every `calt` sequence shapes to N glyphs of advance 600
+  with ink in the cell at 4 weights x 3 sizes; ASCII and code lines with `calt` off shape to the cmap's glyphs, with it on only
+  `= ! < > - : / & |` change; runs left alone; the gaps close to <= 0.6 of before (>= 30 units); cv01-cv04 named, off by default,
+  different outlines, accented a and l follow. `test_no_ligatures` now allows `calt`. All but the runs test fail on the round 11 font.
+- Specimen: `specimens/features.png` (`python3 -I src/specimen_features.py`: calt off/on at 100/400/900 with cell ticks, runs,
+  cv01-cv04 off/on).
+- Later (B2): drawn cell-preserving shapes for `-> => <= >= != ==` (a shaft that reaches into the next cell, joined bars), each
+  output still 600 wide; needs a design pass. B5 italic, B6 Armenian/IPA, B7 Nerd family as in the comparison.
+
 v1 score vs JetBrains Mono + Geist Mono: overall 7.78; rhythm 7.25, weight axis 9.04, shape 8.56, colour 6.69,
 small sizes 9.84, optical sizes 1.27 (the refs have no opsz axis, so that row is not meaningful).
 
 Known gaps: Black's O Q A 6 9 0 are still squeezed slightly (~0.9); wide non-Latin glyphs (Cyrillic Ш Ж, Georgian, Hebrew) and
 the flattened composites (Greek capitals with breathings down to ~0.65) are squeezed rather than redrawn; stacked Vietnamese
 capitals reach over the line box (to 1206 at Black; the win metrics hold them); Black is a little darker than JetBrains Mono's; f's
-crossbar is short on the left; no ✓ ✗; no statics, no italic.
+crossbar is short on the left; no ✓ ✗; no italic.
+
+Round 12, QA and build gates (fonts/COMPARISON-openmono.md cluster C; design untouched, VF outlines identical).
+
+- Coverage: 1,125 characters, 1,329 glyphs. Generated at build into `coverage.json` (per Unicode block, from the cmap);
+  `test_qa.Coverage` fails when this line or the file drifts from the font (C4).
+- Shipped features pinned (C1): `GSUB_FEATURES` / `GPOS_FEATURES` at the top of `test_family.py` must equal the font's feature
+  tags. cv01-cv04 and calt (round 13) are listed; `kern` never joins GPOS.
+- Statics (C3): `CascivoMono-{Thin,Light,Regular,Medium,Bold,Black}.ttf` (100/300/400/500/700/900 at opsz 14), cut by
+  `fontTools.varLib.instancer` in the engine's save step (`STATICS` in `family.py`, `_save_static`), ttfautohint-hinted like Sans's.
+  Regular and Bold share the legacy family; the others are `Cascivo Mono <Weight>` / Regular with typographic family 16/17.
+  ~150-160 KB each. `test_qa.Statics`: every advance 0 or 600 and identical across statics, names, weight class, outlines match the VF.
+- Monospace metadata: `post.isFixedPitch` 1, PANOSE family 2 / proportion 9 (`vf` hook). Font Bakery's only FAIL on Mono.
+- Font Bakery 1.1.0 `check-universal` (C2), run on the VF and on the statics separately (together the family checks compare a VF
+  with statics and fail on fsSelection and axis ranges): 0 FAIL. Accepted WARNs: `numberOfHMetrics` (296, not 3: marks are 0
+  wide), `post` v3 (no glyph names, ~2 KB), no kerning (by design), `alt_caron` (d l L carons are drawn out, not checkable),
+  overlapping path segments (stroke-built outlines overlap by design, flagged in glyf), unreachable glyphs (component-only parts),
+  contour counts (statics: flattened composites, the dotted 0, slabbed letters).
+- FreeType (C5, `test_qa.TerminalCells`): at 11-16 px, hinted (v40) and unhinted, VF, Regular and Bold statics, every ASCII and
+  box glyph advances one rounded cell, and ─ │ ┼ ═ ║ ╬ ━ ┃ █ cover the cell (and line box) edge to edge: no seam.
+- CI (C6): `cascivo-mono` job in `.github/workflows/fonts.yml`: build, committed fonts must match, unittests, Font Bakery.
+
+Licence: SIL OFL 1.1, see [OFL.txt](./OFL.txt).

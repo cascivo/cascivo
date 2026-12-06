@@ -145,7 +145,7 @@
         "midnight": "oklch(0.625 0.02 280)",
         "minimal": "oklch(0.525 0.012 80)",
         "night": "oklch(0.64 0.04 50)",
-        "pastel": "oklch(0.535 0.02 325)",
+        "pastel": "oklch(0.52 0.02 325)",
         "tailwind": null,
         "terminal": "oklch(0.635 0.04 148)",
         "warm": "oklch(0.525 0.025 65)"
@@ -1765,7 +1765,7 @@
         "midnight": "oklch(0.625 0.02 280)",
         "minimal": "oklch(0.525 0.012 80)",
         "night": "oklch(0.64 0.04 50)",
-        "pastel": "oklch(0.535 0.02 325)",
+        "pastel": "oklch(0.52 0.02 325)",
         "tailwind": null,
         "terminal": "oklch(0.635 0.04 148)",
         "warm": "oklch(0.525 0.025 65)"

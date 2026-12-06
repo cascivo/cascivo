@@ -12,8 +12,8 @@
       "$type": "color",
       "$value": {
         "colorSpace": "oklch",
-        "components": [0.535, 0.02, 325],
-        "hex": "#736974"
+        "components": [0.52, 0.02, 325],
+        "hex": "#6f656f"
       }
     },
     "alert-low": {
@@ -524,8 +524,8 @@
       "$type": "color",
       "$value": {
         "colorSpace": "oklch",
-        "components": [0.535, 0.02, 325],
-        "hex": "#736974"
+        "components": [0.52, 0.02, 325],
+        "hex": "#6f656f"
       }
     },
     "color-text-on-accent": {

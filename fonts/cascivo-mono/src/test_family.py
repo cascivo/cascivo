@@ -15,6 +15,11 @@ CELL = 600
 ASC, DESC = 1000, -300  # the line box: a terminal's cell at line-height 1
 BOX = set(range(0x2500, 0x25A0)) | set(range(0xE0B0, 0xE0B4))
 # every master and the corners between them (900 at opsz 8 adds both deltas), plus Bold, a terminal's other workhorse
+# C1: the OpenType features the font ships, exactly. A feature added or dropped fails test_shipped_features until it is
+# listed here on purpose (kern never joins GPOS_FEATURES).
+GSUB_FEATURES = frozenset({'calt', 'case', 'ccmp', 'cv01', 'cv02', 'cv03', 'cv04', 'dnom', 'frac', 'lnum', 'locl', 'numr', 'onum', 'ordn', 'pnum', 'sinf', 'ss01', 'ss02',
+                           'subs', 'sups', 'tnum', 'zero'})
+GPOS_FEATURES = frozenset({'mark', 'mkmk'})
 LOCATIONS = [{'wght': w, 'opsz': z} for w in (100, 400, 700, 900) for z in (8, 14, 48)]
 
 
@@ -223,11 +228,21 @@ class MonoFont(unittest.TestCase):
         cmap = TTFont(os.path.join(FONTS, 'CascivoMono-Latin[opsz,wght].woff2')).getBestCmap()
         self.assertFalse((BOX | {0x2260, 0x2264, 0x2265}) - set(cmap))
 
-    def test_no_ligatures_or_contextual_alternates(self):
-        # terminals shape runs of text: a ligature or a contextual swap can change a glyph the user typed
+    def test_no_ligatures(self):
+        # terminals shape runs of text: a ligature merges cells. calt ships, but only moves ink inside each cell (test_calt_*)
         if 'GSUB' in self.font:
             tags = {r.FeatureTag for r in self.font['GSUB'].table.FeatureList.FeatureRecord}
-            self.assertFalse(tags & {'liga', 'dlig', 'calt', 'clig', 'rlig'}, tags)
+            self.assertFalse(tags & {'liga', 'dlig', 'clig', 'rlig'}, tags)
+
+    def test_shipped_features(self):
+        for table, want in (('GSUB', GSUB_FEATURES), ('GPOS', GPOS_FEATURES)):
+            got = {r.FeatureTag for r in self.font[table].table.FeatureList.FeatureRecord} if table in self.font else set()
+            self.assertEqual(got, set(want), f'{table}: added {sorted(got - want)}, dropped {sorted(want - got)}')
+
+    def test_monospace_metadata(self):
+        # Windows' font mapper and terminals' font pickers list a font as monospaced by these, not by its advances (Font Bakery)
+        self.assertNotEqual(self.font['post'].isFixedPitch, 0)
+        self.assertEqual(self.font['OS/2'].panose.bProportion, 9)
 
     def test_ots(self):
         try:
@@ -442,3 +457,129 @@ if __name__ == '__main__':
     def test_r_arm_longer(self):
         loc = {'wght': 400, 'opsz': 14}
         self.assertGreaterEqual(self.width(loc, 'r'), 420)  # before 398
+
+
+# ------------------------------------------------------------------------------------------------
+# Cluster B (fonts/COMPARISON-openmono.md): B1 character variants, B3 reposition-only calt
+
+CALT = ['==', '===', '!=', '!==', '<=', '>=', '=>', '->', '<-', '<->', '<=>', '::', '//', '&&', '||', '|>', '<|']
+CODE = ['if (a == b && c != d) return x->y;', 'let v = a <= b || c >= d; f = (x) => x * 2;', 'std::vector<int> v; // ok',
+        'x |> f |> g; a <| b; p <=> q; a === b !== c; l <- r; <-> ===', 'https://example.com --> <!-- ==== ::: /// &&&']
+
+
+class MonoFeatures(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import uharfbuzz as hb
+
+        cls.font = TTFont(TTF)
+        cls.cmap = cls.font.getBestCmap()
+        cls.blob = hb.Blob.from_file_path(TTF)
+
+    def shape(self, text, loc=None, features=None):
+        import uharfbuzz as hb
+
+        font = hb.Font(hb.Face(self.blob))
+        font.set_variations(loc or {'wght': 400, 'opsz': 14})
+        buf = hb.Buffer()
+        buf.add_str(text)
+        buf.guess_segment_properties()
+        hb.shape(font, buf, features or {})
+        names = [self.font.getGlyphName(i.codepoint) for i in buf.glyph_infos]
+        return names, [p.x_advance for p in buf.glyph_positions]
+
+    def ink(self, loc, name):
+        gs = self.font.getGlyphSet(location=loc)
+        bp = BoundsPen(gs)
+        gs[name].draw(bp)
+        return bp.bounds
+
+    def test_calt_outputs_keep_one_advance_and_cell(self):
+        for loc in LOCATIONS:
+            for seq in CALT:
+                names, adv = self.shape(seq, loc)
+                self.assertEqual(len(names), len(seq), seq)
+                self.assertEqual(adv, [CELL] * len(seq), f'{seq} {loc}')
+                self.assertNotEqual(names, [self.cmap[ord(c)] for c in seq], f'{seq}: calt did nothing')
+                for n in names:
+                    b = self.ink(loc, n)
+                    self.assertGreaterEqual(b[0], 0, f'{n} {loc}')
+                    self.assertLessEqual(b[2], CELL, f'{n} {loc}')
+
+    def test_default_text_unchanged_except_calt(self):
+        text = ''.join(chr(c) for c in range(0x21, 0x7F)) + ' ' + ' '.join(CODE)
+        plain = [self.cmap[ord(c)] for c in text]
+        off, adv = self.shape(text, features={'calt': False})
+        self.assertEqual(off, plain)
+        self.assertEqual(set(adv), {CELL})
+        on, adv = self.shape(text)
+        self.assertEqual(set(adv), {CELL})
+        moved = {text[i] for i, (a, b) in enumerate(zip(on, plain)) if a != b}
+        self.assertTrue(moved)
+        self.assertLessEqual(moved, set('=!<>-:/&|'), moved)
+
+    def test_no_nested_components(self):
+        # Font Bakery found-nested-components: the colon nudges once referenced the composite colon
+        glyf = self.font['glyf']
+        nested = sorted(n for n in self.font.getGlyphOrder() if glyf[n].isComposite()
+                        and any(glyf[c.glyphName].isComposite() for c in glyf[n].components))
+        self.assertEqual(nested, [])
+
+    def test_calt_leaves_runs_alone(self):
+        # longer runs are rules and arrows of their own (==== --> ///): no partial match inside them
+        for run in ('====', '-->', '<--', '///', ':::', '&&&', '|||', '<<=', '=>>', '!!='):
+            self.assertEqual(self.shape(run)[0], [self.cmap[ord(c)] for c in run], run)
+
+    def test_calt_closes_gaps(self):
+        loc = {'wght': 400, 'opsz': 14}
+
+        def gap(names):
+            a, b = self.ink(loc, names[0]), self.ink(loc, names[1])
+            return CELL + b[0] - a[2]
+
+        for seq in ('==', '->', '::', '!=', '//', '|>'):
+            before = gap([self.cmap[ord(c)] for c in seq])
+            after = gap(self.shape(seq, loc)[0])
+            self.assertLessEqual(after, 0.6 * before, f'{seq} {before} -> {after}')
+            self.assertGreaterEqual(after, 30, f'{seq} touches: {after}')
+
+    def test_character_variants(self):
+        from fontTools.pens.recordingPen import DecomposingRecordingPen
+
+        gsub = self.font['GSUB'].table
+        names = self.font['name']
+        labels = {}
+        for r in gsub.FeatureList.FeatureRecord:
+            if r.FeatureTag.startswith('cv'):
+                fp = r.Feature.FeatureParams
+                self.assertIsNotNone(fp, r.FeatureTag)
+                labels[r.FeatureTag] = names.getDebugName(fp.FeatUILabelNameID)
+        self.assertEqual(sorted(labels), ['cv01', 'cv02', 'cv03', 'cv04'])
+        self.assertTrue(all(labels.values()), labels)
+        loc = {'wght': 400, 'opsz': 14}
+        gs = self.font.getGlyphSet(location=loc)
+
+        def outline(n):
+            pen = DecomposingRecordingPen(gs)
+            gs[n].draw(pen)
+            return pen.value
+
+        for tag, ch in (('cv01', '0'), ('cv02', 'a'), ('cv03', 'f'), ('cv04', 'l')):
+            base = self.cmap[ord(ch)]
+            self.assertEqual(self.shape(ch)[0], [base], f'{tag} is off by default')
+            alt, adv = self.shape(ch, features={tag: True})
+            self.assertNotEqual(alt, [base], tag)
+            self.assertEqual(adv, [CELL], tag)
+            self.assertNotEqual(outline(alt[0]), outline(base), tag)
+            for loc2 in LOCATIONS:
+                b = self.ink(loc2, alt[0])
+                self.assertTrue(0 <= b[0] and b[2] <= CELL and DESC <= b[1] and b[3] <= ASC, f'{alt[0]} {loc2} {b}')
+        # accented letters follow their base
+        self.assertNotEqual(self.shape('\u00e1', features={'cv02': True})[0], self.shape('\u00e1')[0])
+        self.assertNotEqual(self.shape('\u013a', features={'cv04': True})[0], self.shape('\u013a')[0])
+        # cv03's f has a tail under the baseline; cv04's l has no foot slab (narrower than the slabbed l)
+        self.assertLess(self.ink(loc, self.shape('f', features={'cv03': True})[0][0])[1], -100)
+        tailed, slabbed = self.ink(loc, self.shape('l', features={'cv04': True})[0][0]), self.ink(loc, self.cmap[ord('l')])
+        self.assertLess(tailed[2] - tailed[0], slabbed[2] - slabbed[0])
+        # slashed zero wins over ss01's dotted zero when both are on
+        self.assertEqual(self.shape('0', features={'cv01': True, 'ss01': True})[0], self.shape('0', features={'cv01': True})[0])

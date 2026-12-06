@@ -172,3 +172,5 @@ Known gaps:
   double quote at Black (457 against 317).
 - The 1 at Black still has a wide left sidebearing (it carries the 11 px I/1 gate), so "$1" opens a little.
 - Optical-sizes score stays low (1.19), as for Sans against these refs. No italic; no glyph redraws; no site wiring.
+
+Licence: SIL OFL 1.1, see [OFL.txt](./OFL.txt).
