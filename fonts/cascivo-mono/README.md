@@ -3,11 +3,11 @@
 Monospaced sibling of [Cascivo Sans](../cascivo-sans/README.md): variable `wght` 100-900 and `opsz` 8-48,
 upright only, licensed under the [SIL OFL 1.1](./OFL.txt). Not on npm; the files are in `fonts/`.
 
-| File                                | Use                                                      |
-| ----------------------------------- | -------------------------------------------------------- |
-| `CascivoMono[opsz,wght].ttf`        | install on a system, editors, terminals                  |
-| `CascivoMono[opsz,wght].woff2`      | web, full coverage                                       |
-| `CascivoMono-Latin[opsz,wght].woff2`| web, Latin + box drawing, blocks, Powerline, `≤ ≥ ≠`     |
+| File                                 | Use                                                  |
+| ------------------------------------ | ---------------------------------------------------- |
+| `CascivoMono[opsz,wght].ttf`         | install on a system, editors, terminals              |
+| `CascivoMono[opsz,wght].woff2`       | web, full coverage                                   |
+| `CascivoMono-Latin[opsz,wght].woff2` | web, Latin + box drawing, blocks, Powerline, `≤ ≥ ≠` |
 
 A release zip (`ttf/`, `woff2/`, `OFL.txt`) comes from `python3 -I scripts/fonts/release-zip.py`.
 
@@ -28,9 +28,10 @@ Variable-font support differs by app. If an app lists no weights, install static
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
-  unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A,
-    U+201C-201E, U+2022, U+2026, U+2039-203A, U+20AC, U+2122, U+2212, U+2260, U+2264-2265, U+2500-259F,
-    U+2713, U+2717, U+E0B0-E0B3;
+  unicode-range:
+    U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A,
+    U+201C-201E, U+2022, U+2026, U+2039-203A, U+20AC, U+2122, U+2212, U+2260, U+2264-2265,
+    U+2500-259F, U+2713, U+2717, U+E0B0-E0B3;
 }
 @font-face {
   font-family: 'Cascivo Mono';
@@ -58,7 +59,11 @@ Pick the family `Cascivo Mono`. Weight and variation syntax is per app; check th
 
 ```jsonc
 // VS Code settings.json
-{ "editor.fontFamily": "'Cascivo Mono', monospace", "editor.fontLigatures": false, "editor.lineHeight": 1.3 }
+{
+  "editor.fontFamily": "'Cascivo Mono', monospace",
+  "editor.fontLigatures": false,
+  "editor.lineHeight": 1.3,
+}
 ```
 
 ```toml
@@ -82,16 +87,16 @@ iTerm2: Settings, Profiles, Text, Font. Terminals that ignore variable axes show
 
 Read with fontTools from the TTF.
 
-| Property                           | Value                                  |
-| ---------------------------------- | -------------------------------------- |
-| Units per em                       | 1000                                   |
-| Advance (every spacing glyph)      | 600, at every weight and optical size  |
-| hhea ascent / descent / line gap   | 1000 / -300 / 0                        |
-| OS/2 typo ascender / descender     | 1000 / -300, line gap 0                |
-| `USE_TYPO_METRICS`                 | set                                    |
-| OS/2 win ascent / descent          | 1222 / 400 (covers stacked accents)    |
-| x-height / cap height              | 550 / 700                              |
-| Box lines                          | light 90, heavy 180, double 2 x 70; overshoot the cell 20 across, 100 up and down |
+| Property                         | Value                                                                             |
+| -------------------------------- | --------------------------------------------------------------------------------- |
+| Units per em                     | 1000                                                                              |
+| Advance (every spacing glyph)    | 600, at every weight and optical size                                             |
+| hhea ascent / descent / line gap | 1000 / -300 / 0                                                                   |
+| OS/2 typo ascender / descender   | 1000 / -300, line gap 0                                                           |
+| `USE_TYPO_METRICS`               | set                                                                               |
+| OS/2 win ascent / descent        | 1222 / 400 (covers stacked accents)                                               |
+| x-height / cap height            | 550 / 700                                                                         |
+| Box lines                        | light 90, heavy 180, double 2 x 70; overshoot the cell 20 across, 100 up and down |
 
 The cell is the line box (1300 units), so `line-height: 1.3` matches the font's own spacing; use `1` for box-drawing UIs
 that must tile vertically. Narrower sibling: [Cascivo Condensed](../cascivo-condensed/NOTES.md). Design history: [NOTES.md](./NOTES.md),

@@ -164,7 +164,7 @@ Sans byte-identical). Ideas from OpenMono's feature list; no OpenMono or Iosevka
   inside a longer run of these characters alone (`==== --> /// ::: <<= https://`). Off: `font-feature-settings: "calt" 0`.
   `<` `>` `&` are nearly cell-wide, so `<= >= => &&` move little; joining them needs B2's drawn shapes.
 - GSUB features this font now ships (for C1's allowlist): `calt case ccmp cv01 cv02 cv03 cv04 dnom frac lnum locl numr onum ordn
-  pnum sinf ss01 ss02 subs sups tnum zero`. On by default in HarfBuzz/browsers/terminals that shape: `ccmp`, `locl`, `calt`. Still
+pnum sinf ss01 ss02 subs sups tnum zero`. On by default in HarfBuzz/browsers/terminals that shape: `ccmp`, `locl`, `calt`. Still
   no `liga` `dlig` `clig` `rlig` and no GPOS `kern`.
 - Bytes: WOFF2 73 568 -> 75 944, Latin slice 28 324 -> 29 620 (the cv composites of the accented letters, the nudge composites,
   the GSUB), TTF 210 664 -> 218 284. Budgets unchanged.
