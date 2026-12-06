@@ -3113,7 +3113,7 @@
         "brightness-control.tsx": "sha256-143fa0ebf61b4303b52152cc630fa5021e4e137635f6f2f1a254ac5be6242b2a",
         "index.ts": "sha256-a884937251e65bc9ec3468867ffaaa4e1c65a9638728cec708cd656066eb43b8",
         "brightness-control.module.css": "sha256-ac3115e315a2863cdaa609bb5b2c6d9bccf2b8c123ed2293fb6cc56c1a537ad8",
-        "brightness-control.meta.ts": "sha256-a0ee994c837072ae8c9564d45f13434fd98c5903507df5e23822b2e54a9258db"
+        "brightness-control.meta.ts": "sha256-c22a45658bb53b8c899f15f7e02ee5efd2de3864c92006b1834f8af2c9d50699"
       },
       "dependencies": ["@cascivo/core", "@cascivo/i18n"],
       "peerVersions": {

@@ -26,6 +26,7 @@ const PALETTE_THEMES = [
   'flat',
   'minimal',
   'midnight',
+  'night',
   'pastel',
   'brutalist',
   'corporate',

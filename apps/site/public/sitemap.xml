@@ -1777,6 +1777,10 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://cascivo.com/docs/themes/night</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://cascivo.com/docs/themes/pastel</loc>
     <priority>0.6</priority>
   </url>

@@ -10,6 +10,7 @@ export type Theme =
   | 'flat'
   | 'minimal'
   | 'midnight'
+  | 'night'
   | 'pastel'
   | 'brutalist'
   | 'corporate'
@@ -26,6 +27,7 @@ export const THEMES: Theme[] = [
   'flat',
   'minimal',
   'midnight',
+  'night',
   'pastel',
   'brutalist',
   'corporate',
@@ -101,7 +103,7 @@ if (typeof document !== 'undefined') {
  * Load every deferred theme stylesheet, without changing the active theme.
  *
  * The themes section on the home page scopes `data-theme` to a preview card, so
- * the twelve first-party themes must be present even while the page itself runs
+ * the thirteen first-party themes must be present even while the page itself runs
  * on `poster`. It is called from a lazy, below-the-fold section, so the extra
  * CSS still never touches the critical path.
  */
@@ -146,7 +148,14 @@ export const setTheme = applyTheme
 // halves of one theme.
 
 /** Themes that paint a dark surface (`color-scheme: dark`). */
-const DARK_THEMES = new Set<Theme>(['poster-dark', 'dark', 'midnight', 'terminal', 'cyberpunk'])
+const DARK_THEMES = new Set<Theme>([
+  'poster-dark',
+  'dark',
+  'midnight',
+  'night',
+  'terminal',
+  'cyberpunk',
+])
 
 /** Themes that ship as a light/dark pair. */
 const SCHEME_PAIR: Partial<Record<Theme, Theme>> = {

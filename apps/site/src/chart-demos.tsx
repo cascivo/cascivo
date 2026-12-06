@@ -23,6 +23,7 @@ import { Gauge } from '@cascivo/charts'
 import { Polar } from '@cascivo/charts'
 import { Stream } from '@cascivo/charts'
 import { Sunburst } from '@cascivo/charts'
+import { CompassRose } from '@cascivo/charts'
 
 // Small, self-contained sample datasets — mirrors the proven usages on the
 // /docs/charts gallery page so each component's own doc page renders one live,
@@ -309,11 +310,23 @@ export const chartDemos: Record<string, () => JSX.Element> = {
       title="Throughput"
       width={240}
       height={170}
+      setpoint={60}
+      recommended={[{ from: 40, to: 70 }]}
+      trend="up"
       thresholds={[
         { upTo: 50, color: 'var(--cascivo-color-success)' },
         { upTo: 80, color: 'var(--cascivo-color-warning)' },
         { upTo: 100, color: 'var(--cascivo-color-destructive)' },
       ]}
+    />
+  ),
+  'compass-rose': () => (
+    <CompassRose
+      value={352}
+      setpoint={10}
+      recommended={[{ from: 340, to: 30 }]}
+      title="Vessel heading"
+      height={260}
     />
   ),
   polar: () => <Polar data={polarData} title="Wind by direction" mode="bar" height={260} />,

@@ -7,7 +7,7 @@ interface Tile {
   href: string
 }
 
-// Eight tiles, each ending in a mono receipt link to the page that proves it. This band
+// Ten tiles, each ending in a mono receipt link to the page that proves it. This band
 // replaced four full sections (email, machine mode, templates, the five differences):
 // each still has its own page, and the landing only needs to show that it exists.
 const TILES: Tile[] = [
@@ -54,6 +54,18 @@ const TILES: Tile[] = [
     href: '/docs/machine-mode.md',
   },
   {
+    title: 'Operational dashboards',
+    body: 'Alerts with a five-step severity model that flash on one shared clock, plus gauges, compass roses and bullets with setpoints and recommended ranges.',
+    tag: 'alert-list · compass-rose',
+    href: '/docs/alert-list',
+  },
+  {
+    title: 'Night theme and dimming',
+    body: 'A red-amber night-vision theme with no blue, and a brightness control that dims it in steps while keeping text at WCAG AA.',
+    tag: 'night · brightness-control',
+    href: '/docs/themes/night',
+  },
+  {
     title: 'Templates',
     body: 'Whole-page starting points — dashboard, auth, landing — that install like a component and are yours to edit.',
     tag: '@cascivo/dashboard',
@@ -68,7 +80,7 @@ export function PosterBreadth() {
         <h2 className="pg-display pg-display--section">More than components</h2>
         <p className="pg-eyebrow">07 / beyond components</p>
       </div>
-      <div className="pg-tiles pg-tiles--4">
+      <div className="pg-tiles pg-tiles--5">
         {TILES.map((t, i) => (
           <div key={t.title} className="pg-pad pg-diff">
             <p className="pg-diff-num">{String(i + 1).padStart(2, '0')}</p>

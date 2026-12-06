@@ -13,6 +13,7 @@ export {
   CalendarHeatmap,
   Candlestick,
   ComboChart,
+  CompassRose,
   Funnel,
   Gauge,
   Heatmap,

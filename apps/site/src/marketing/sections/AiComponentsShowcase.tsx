@@ -42,7 +42,7 @@ export function AiComponentsShowcase() {
       <p className="agents-sub">
         Thinking, reasoning, tool calls, sources, feedback. Each one is a registry component with a
         manifest. Each announces phase changes once and never streamed tokens, and each loop stops
-        under reduced motion. One AI hue runs through all twelve themes.
+        under reduced motion. One AI hue runs through all thirteen themes.
       </p>
 
       <div className="ai-showcase-grid">
