@@ -951,8 +951,11 @@ def _nudge(o):
     B = sys.modules['__main__']
     for n in CALT_GLYPHS.values():
         x0, _, x1, _ = _comp_bounds(o, n, B)  # colon is a composite of the period
-        o.comps[n + '.nr'] = [(n, max(0.0, W - CALT_EDGE - x1), 0.0, 1)]
-        o.comps[n + '.nl'] = [(n, -max(0.0, x0 - CALT_EDGE), 0.0, 1)]
+        # a composite base (colon) is referenced through its own components: a component that is itself a composite
+        # fails Font Bakery's found-nested-components and trips some rasterizers
+        parts = o.comps[n] if n in o.comps and n not in o.contours else [(n, 0.0, 0.0, 1)]
+        for suffix, dx in (('.nr', max(0.0, W - CALT_EDGE - x1)), ('.nl', -max(0.0, x0 - CALT_EDGE))):
+            o.comps[n + suffix] = [(g, gx + dx, gy, a) for g, gx, gy, a in parts]
         o.adv[n + '.nr'] = o.adv[n + '.nl'] = W
 
 

@@ -518,6 +518,13 @@ class MonoFeatures(unittest.TestCase):
         self.assertTrue(moved)
         self.assertLessEqual(moved, set('=!<>-:/&|'), moved)
 
+    def test_no_nested_components(self):
+        # Font Bakery found-nested-components: the colon nudges once referenced the composite colon
+        glyf = self.font['glyf']
+        nested = sorted(n for n in self.font.getGlyphOrder() if glyf[n].isComposite()
+                        and any(glyf[c.glyphName].isComposite() for c in glyf[n].components))
+        self.assertEqual(nested, [])
+
     def test_calt_leaves_runs_alone(self):
         # longer runs are rules and arrows of their own (==== --> ///): no partial match inside them
         for run in ('====', '-->', '<--', '///', ':::', '&&&', '|||', '<<=', '=>>', '!!='):
