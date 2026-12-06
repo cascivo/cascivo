@@ -1,4 +1,4 @@
-# Cascivo Mono (v1, round 4)
+# Cascivo Mono (v1, round 12)
 
 Monospaced sibling of Cascivo Sans, built from the Sans engine through the `family.py` hooks (fonts/PLAN-families.md).
 Upright only, axes opsz 8-48 and wght 100-900.
@@ -147,6 +147,35 @@ O Q A 6 9 0). Ink at 400 before -> after, x JetBrains Mono's: ~ 0.69 -> 0.91, ' 
   at 400 / 100, f's left arm >= 0.8 of its right at 400-900, r >= 420 at 400. All fail on the round 9 font.
 - Not done: 1 (0.64x; JetBrains Mono's has a foot, which round 8 rejected as l-like), t 0.72x (T_WIDE folds past 1.6), Thin still
   0.55-0.75x JetBrains Mono Thin's, Black O Q A 6 9 0 squeezed (~0.9), Black : a touch heavy (1.19x). No italic (needs a decision).
+
+Round 12, OpenType features (fonts/COMPARISON-openmono.md cluster B, items B1 and B3; `src/family.py` only, engine untouched,
+Sans byte-identical). Ideas from OpenMono's feature list; no OpenMono or Iosevka glyphs or code. Nothing new is drawn.
+
+- B1, character variants, off by default, each with a `cvParameters` UI label: `cv01` slashed zero (Sans's `zero.slash`, as `zero`;
+  wins over `ss01` when both are on), `cv02` single-storey a and `cv03` tailed f (the engine's italic drawings, drawn upright),
+  `cv04` tailed l (Sans's own l, without Mono's slabs). Accented a and l (á à ä ą ĺ ľ ļ ...) are composites of the alternate,
+  built after `mono()` so a caron on `topright` (ľ) keeps the default's place beside the stem. Not covered: ł ŀ (drawn, not
+  composites), and the alternates have no `.case` or small-figure forms.
+- B3, reposition-only `calt`, on by default: in `== === != !== <= >= => -> <- <-> <=> :: // && || |> <|` the first glyph's ink
+  slides right to CALT_EDGE (25) units from its cell's edge (`<name>.nr`) and the last one's left (`.nl`), a middle glyph stays.
+  The pair's gap is then 50 units at every weight (`==` 121 -> 50, `->` 201 -> 50, `::` 451 -> 50 at 400). Each output is a
+  composite of the plain glyph with an x offset (per master, so the offset varies), advance 600, ink inside the cell; Bold's
+  `mid_master` keeps them out of its re-centring. One chaining lookup, longest sequence first; `ignore` rules leave any sequence
+  inside a longer run of these characters alone (`==== --> /// ::: <<= https://`). Off: `font-feature-settings: "calt" 0`.
+  `<` `>` `&` are nearly cell-wide, so `<= >= => &&` move little; joining them needs B2's drawn shapes.
+- GSUB features this font now ships (for C1's allowlist): `calt case ccmp cv01 cv02 cv03 cv04 dnom frac lnum locl numr onum ordn
+  pnum sinf ss01 ss02 subs sups tnum zero`. On by default in HarfBuzz/browsers/terminals that shape: `ccmp`, `locl`, `calt`. Still
+  no `liga` `dlig` `clig` `rlig` and no GPOS `kern`.
+- Bytes: WOFF2 73 568 -> 75 944, Latin slice 28 324 -> 29 620 (the cv composites of the accented letters, the nudge composites,
+  the GSUB), TTF 210 664 -> 218 284. Budgets unchanged.
+- Tests (`test_family.py`, class `MonoFeatures`, shaped with uharfbuzz): every `calt` sequence shapes to N glyphs of advance 600
+  with ink in the cell at 4 weights x 3 sizes; ASCII and code lines with `calt` off shape to the cmap's glyphs, with it on only
+  `= ! < > - : / & |` change; runs left alone; the gaps close to <= 0.6 of before (>= 30 units); cv01-cv04 named, off by default,
+  different outlines, accented a and l follow. `test_no_ligatures` now allows `calt`. All but the runs test fail on the round 11 font.
+- Specimen: `specimens/features.png` (`python3 -I src/specimen_features.py`: calt off/on at 100/400/900 with cell ticks, runs,
+  cv01-cv04 off/on).
+- Later (B2): drawn cell-preserving shapes for `-> => <= >= != ==` (a shaft that reaches into the next cell, joined bars), each
+  output still 600 wide; needs a design pass. B5 italic, B6 Armenian/IPA, B7 Nerd family as in the comparison.
 
 v1 score vs JetBrains Mono + Geist Mono: overall 7.78; rhythm 7.25, weight axis 9.04, shape 8.56, colour 6.69,
 small sizes 9.84, optical sizes 1.27 (the refs have no opsz axis, so that row is not meaningful).

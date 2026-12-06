@@ -541,7 +541,7 @@ _marks()
 
 def fea(text):
     # kerning is meaningless on one advance; kern_fea is also stubbed out in _patch
-    return re.sub(r'feature kern \{.*?\} kern;', '', text, flags=re.S)
+    return re.sub(r'feature kern \{.*?\} kern;', '', text, flags=re.S) + _cv_fea() + _calt_fea()
 
 
 # ------------------------------------------------------------------------------------------------
@@ -647,6 +647,8 @@ def _patch():
 
     def mid_master(reg, black, nat):
         m = orig_mid(reg, black, nat)
+        for n in reg.comps:  # the family's own composites (cv, calt nudges): build.add_composites sets only the engine's advances
+            m.adv.setdefault(n, reg.adv[n])
         # Bold is drawn by build_glyf as lerp(Regular, Black) + o.shift: both are in the cell already, so
         # drop the squeeze and the sidebearing shift and re-centre the plain interpolation.
         t = (nat.p.wght - reg.p.wght) / (black.p.wght - reg.p.wght)
@@ -667,7 +669,7 @@ def _patch():
             m.comps[n] = [(g, lerp(ox, bx), lerp(oy, by), lerp(a, ba_)) for (g, ox, oy, a), (_, bx, by, ba_) in zip(parts, black.comps[n])]
         m.squeeze = {}
         before = {n: [c for c in cs] for n, cs in m.contours.items()}
-        mono(m, scale=False, keep=own | set(BOX))
+        mono(m, scale=False, keep=own | set(BOX) | _NUDGED)  # the calt nudges are lerped already; centring would undo them
         # build_glyf ignores Bold's own contours (outside BOLD_OWN): carry the centring as o.shift
         sh = {}
         for n, cs in m.contours.items():
@@ -784,7 +786,9 @@ def master(o):
     _delims(o)
     mono(o, keep=BOX)
     cell(o)
+    _cv_comps(o)
     _OVER.update(n for n in o.comps if _overflows(o, n))
+    _nudge(o)
 
 
 # Composites whose ink leaves the cell (Ð Ø ¼ Œ ” ǆ, Vietnamese stacked accents, Greek capitals with breathings): mono() can only move
@@ -855,3 +859,105 @@ def cell(o):
         s, off = W / (b[2] - b[0]), -W * b[0] / (b[2] - b[0])
         o.contours[n] = [B.transform_contour(c, lambda q, s=s, off=off: (s * q[0] + off, q[1])) for c in o.contours[n]]
         o.bounds[n] = (0, b[1], W, b[3])
+
+
+# ------------------------------------------------------------------------------------------------
+# OpenType features (fonts/COMPARISON-openmono.md, cluster B; ideas only, nothing copied from OpenMono or Iosevka)
+#
+# B1, character variants, off by default: cv01 slashed zero (Sans's zero.slash, as the `zero` feature), cv02 single-storey a and
+# cv03 tailed f (the engine's italic drawings, drawn upright), cv04 tailed l (Sans's own l, without Mono's slabs). Accented
+# composites of a and l follow their base. Nothing new is drawn.
+
+CV = {'cv02': ('a', 'Single-storey a'), 'cv03': ('f', 'Tailed f'), 'cv04': ('l', 'Tailed l (as in Cascivo Sans)')}
+CV01 = 'Slashed zero'
+_CV_PAIRS = {}  # tag -> [(glyph, alternate)], filled by the first master (fea() runs after every master is drawn)
+
+
+def _register_cv():
+    import glyphs as GL
+
+    def italic_drawing(fn):
+        def draw(g, p):
+            q = copy.copy(p)
+            q.italic = True  # the italic's single-storey a and descending f, drawn upright: the slant is applied from p, not q
+            _drawn_with(g, q, lambda: fn(g, q))
+        return draw
+
+    GL.glyph('a.cv02')(italic_drawing(GL.GLYPHS['a'][1]))
+    GL.glyph('f.cv03')(italic_drawing(GL.GLYPHS['f'][1]))
+    GL.glyph('l.cv04')(GL.GLYPHS['l'][1])  # Mono's slabs are added by name (_slabs), so this l keeps Sans's tail
+
+
+_register_cv()
+
+
+def _cv_comps(o):
+    """Accented a and l (á ą ĺ ľ ...) as composites of the alternate, each mark moved by its anchor's shift. Runs after mono():
+    every glyph is centred in its cell, so a caron on `topright` (ľ ď ť) keeps the place it has beside the default letter, clear
+    of the slabbed l's serif and so of the tailed l's stem (at the tailed l's own topright it touched the stem)."""
+    for tag, (base, _) in CV.items():
+        alt = f'{base}.{tag}'
+        if alt not in o.contours or base not in o.anchors:
+            continue
+        pairs = [(base, alt)]
+        ba, aa = o.anchors[base], o.anchors[alt]
+        delta = {k: aa[k][0] - v[0] for k, v in ba.items() if k in aa and k != 'topright'}
+        for n, parts in list(o.comps.items()):
+            if parts[0][0] != base or abs(parts[0][1]) > 1e-6 or abs(parts[0][2]) > 1e-6 or n.endswith('.' + tag):
+                continue
+            new = [(alt, 0.0, 0.0, parts[0][3])]
+            for g, ox, oy, a in parts[1:]:
+                hit = [k for k, v in ba.items() if abs(v[0] - ox) < 0.5 and abs(v[1] - oy) < 0.5 and k in delta]
+                k = hit[0] if hit else ('top' if oy > 0 else 'bottom')
+                new.append((g, ox + delta.get(k, 0.0), oy, a))
+            o.comps[f'{n}.{tag}'] = new  # created after mono(): Bold's mid_master lerps them, its mono() centres them as their base
+            o.adv[f'{n}.{tag}'] = o.adv[n]
+            pairs.append((n, f'{n}.{tag}'))
+        _CV_PAIRS.setdefault(tag, pairs)
+
+
+def _cv_fea():
+    out = [f'\nfeature cv01 {{\n  cvParameters {{ FeatUILabelNameID {{ name "{CV01}"; }}; }};\n'
+           '  sub [zero zero.dot.tf] by zero.slash;\n  sub [zero.pnum zero.dot] by zero.zero.pnum;\n} cv01;\n']
+    for tag, (_, label) in CV.items():
+        pairs = _CV_PAIRS.get(tag, [])
+        out.append(f'\nfeature {tag} {{\n  cvParameters {{ FeatUILabelNameID {{ name "{label}"; }}; }};\n'
+                   + ''.join(f'  sub {a} by {b};\n' for a, b in pairs) + f'}} {tag};\n')
+    return ''.join(out)
+
+
+# B3, reposition-only contextual alternates, on by default (calt): in the sequences below the first glyph's ink slides right
+# to CALT_EDGE units from its cell's edge (`.nr`) and the last one's slides left (`.nl`), so `==` `->` `::` read as one sign
+# while every glyph keeps its own 600 cell: cursor, selection and column counts are those of plain text. A middle glyph stays.
+# Each nudge is a composite of the plain glyph (no new outlines). A sequence inside a longer run of these characters
+# (==== --> ///) is left alone. Off with `font-feature-settings: "calt" 0`.
+CALT_EDGE = 25  # the pair's gap is then 2 CALT_EDGE at every weight (the overflow check, _overflows, allows MARGIN / 2)
+CALT_GLYPHS = {'=': 'equal', '!': 'exclam', '<': 'less', '>': 'greater', '-': 'hyphen', ':': 'colon', '/': 'slash',
+               '&': 'ampersand', '|': 'bar'}
+CALT_SEQS = ['!==', '===', '<=>', '<->', '==', '!=', '<=', '>=', '=>', '->', '<-', '::', '//', '&&', '||', '|>', '<|']
+_NUDGED = {n + s for n in CALT_GLYPHS.values() for s in ('.nr', '.nl')}
+
+
+def _nudge(o):
+    B = sys.modules['__main__']
+    for n in CALT_GLYPHS.values():
+        x0, _, x1, _ = _comp_bounds(o, n, B)  # colon is a composite of the period
+        o.comps[n + '.nr'] = [(n, max(0.0, W - CALT_EDGE - x1), 0.0, 1)]
+        o.comps[n + '.nl'] = [(n, -max(0.0, x0 - CALT_EDGE), 0.0, 1)]
+        o.adv[n + '.nr'] = o.adv[n + '.nl'] = W
+
+
+def _calt_fea():
+    base = list(CALT_GLYPHS.values())
+    seq = lambda s: [CALT_GLYPHS[c] for c in s]  # noqa: E731
+    out = ['\n@calt_run = [' + ' '.join(sorted(set(base) | _NUDGED)) + '];\n',
+           'lookup CALT_NR {\n' + ''.join(f'  sub {n} by {n}.nr;\n' for n in base) + '} CALT_NR;\n',
+           'lookup CALT_NL {\n' + ''.join(f'  sub {n} by {n}.nl;\n' for n in base) + '} CALT_NL;\n',
+           'feature calt {\n  lookup CALT_SEQ {\n']
+    for s in sorted(CALT_SEQS, key=len, reverse=True):  # longest first: the first rule that matches at a position wins
+        g = seq(s)
+        marked = ' '.join(f"{n}'" for n in g)
+        out.append(f'    ignore sub @calt_run {marked}, {marked} @calt_run;\n')
+        out.append(f"    sub {g[0]}' lookup CALT_NR " + ''.join(f"{n}' " for n in g[1:-1]) + f"{g[-1]}' lookup CALT_NL;\n")
+    out.append('  } CALT_SEQ;\n} calt;\n')
+    return ''.join(out)

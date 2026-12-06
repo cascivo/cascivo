@@ -1,5 +1,13 @@
 # Cascivo Mono changelog
 
+## Round 12 (OpenType features)
+
+- `cv01` slashed zero, `cv02` single-storey a, `cv03` tailed f, `cv04` tailed l: off by default, named in the UI; accented a and l
+  follow.
+- `calt`, on by default, reposition-only: `== === != !== <= >= => -> <- <-> <=> :: // && || |> <|` close up inside their own cells
+  (every glyph keeps the 600 advance; longer runs untouched). Turn off with `font-feature-settings: "calt" 0`.
+- WOFF2 73 568 -> 75 944 B, Latin slice 28 324 -> 29 620 B. Sheet: `specimens/features.png` (`src/specimen_features.py`).
+
 ## Round 11 (display)
 
 - Y: a seam between arms and stem at 400-900 (steep arms whose end cut sat over the stem's top); the stem now runs up into the arms.
