@@ -157,3 +157,5 @@ Known gaps (v2):
 - Sans skeleton kept (Sans a, single-storey g, round shapes, e): serif a / g / e overrides not done in round 2.
 - Heavy capitals' P R B counters run open against Source Serif (shape row); rounds (oo, OO) set tighter than Source Serif's.
 - Weight axis and opsz rows score low (engine-wide, inherited from Sans).
+
+Licence: SIL OFL 1.1, see [OFL.txt](./OFL.txt).

@@ -155,3 +155,5 @@ Known gaps: Black's O Q A 6 9 0 are still squeezed slightly (~0.9); wide non-Lat
 the flattened composites (Greek capitals with breathings down to ~0.65) are squeezed rather than redrawn; stacked Vietnamese
 capitals reach over the line box (to 1206 at Black; the win metrics hold them); Black is a little darker than JetBrains Mono's; f's
 crossbar is short on the left; no ✓ ✗; no statics, no italic.
+
+Licence: SIL OFL 1.1, see [OFL.txt](./OFL.txt).
