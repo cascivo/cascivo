@@ -11,8 +11,8 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-0079bf?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-18%2B-0079bf?style=flat-square&logo=react&logoColor=white)](https://react.dev/)
 ![CSS](https://img.shields.io/badge/CSS-native-0079bf?style=flat-square&logo=css3&logoColor=white)
-![components](https://img.shields.io/badge/components-214-0079bf?style=flat-square)
-![themes](https://img.shields.io/badge/themes-12-0079bf?style=flat-square)
+![components](https://img.shields.io/badge/components-218-0079bf?style=flat-square)
+![themes](https://img.shields.io/badge/themes-13-0079bf?style=flat-square)
 ![WCAG_2.2](https://img.shields.io/badge/WCAG_2.2-AA-0079bf?style=flat-square)
 [![AI--first](https://img.shields.io/badge/AI--first-MCP-8b5cf6?style=flat-square)](https://github.com/cascivo/cascivo/tree/main/packages/mcp)
 
@@ -40,13 +40,13 @@ You own the code. Like shadcn/ui, components are copy-pasted into your project v
 
 ## Highlights
 
-- **214 registry entries, one token system** — 147 standalone components (inputs, display, overlay, navigation, layout, feedback), 25 charts, 14 layouts, plus page blocks, sections and flow-diagram parts. Every entry installs with `cascivo add`.
+- **218 registry entries, one token system** — 150 standalone components (inputs, display, overlay, navigation, layout, feedback), 26 charts, 14 layouts, plus page blocks, sections and flow-diagram parts. Every entry installs with `cascivo add`.
 - **Interactive behavior included, not DIY** — dropdowns, menus, context menus, comboboxes, command palettes (⌘K), multi-selects, and tabs ship with keyboard navigation (arrow keys, Home/End, typeahead), focus trapping, and outside-click dismissal already wired, via native `<dialog>`/Popover APIs and `@cascivo/core` primitives (`useRovingFocus`, `FocusScope`, `DismissableLayer`, `useTypeahead`). Nothing to hand-roll or pair with a separate headless library.
-- **Data viz out of the box** — `@cascivo/charts` ships 25 chart types (line, area, bar, sparkline, KPI, heatmap, and more) on a shared scale/shape/decimation engine, token-scaled to match your theme. Pre-built dashboard blocks (`dashboard-charts`, `stats-cards`) and five full example apps (deploy/pulse/trade/pay/track) show them composed into real consoles.
-- **Email that matches your product** — `@cascivo/email` renders transactional mail from the same 12 themes, resolved to literal sRGB because no email client supports a custom property. Table-based layout, inline styles, a derived plain-text part, and a conformance lint that reads the rendered document against a vendored Can I email matrix and fails the build on anything Outlook Windows cannot render.
+- **Data viz out of the box** — `@cascivo/charts` ships 26 chart types (line, area, bar, sparkline, KPI, heatmap, and more) on a shared scale/shape/decimation engine, token-scaled to match your theme. Pre-built dashboard blocks (`dashboard-charts`, `stats-cards`) and five full example apps (deploy/pulse/trade/pay/track) show them composed into real consoles.
+- **Email that matches your product** — `@cascivo/email` renders transactional mail from the same 13 themes, resolved to literal sRGB because no email client supports a custom property. Table-based layout, inline styles, a derived plain-text part, and a conformance lint that reads the rendered document against a vendored Can I email matrix and fails the build on anything Outlook Windows cannot render.
 - **Modern CSS only** — `@layer` for predictable cascade, `@container` for slot-aware responsiveness, `:has()` for stateful styling. No Tailwind, no runtime style injection.
 - **Signal-driven interactivity** — fine-grained Preact Signals + a micro-FSM update precise DOM nodes with zero unnecessary React re-renders. RSC-compatible (`"use client"` preserved).
-- **Beautiful by default** — 12 first-party themes (light, dark, warm, midnight, pastel, brutalist, corporate, terminal, cyberpunk, and more), applied via `data-theme` on any container, scoped to any subtree.
+- **Beautiful by default** — 13 first-party themes (light, dark, warm, midnight, pastel, brutalist, corporate, terminal, cyberpunk, and more), applied via `data-theme` on any container, scoped to any subtree.
 - **Three-level tokens** — primitive → semantic → component. Themes remap the semantic layer; you override component tokens for per-brand adaptation with no rebuild.
 - **AI-first context layer** — every component ships a `<name>.meta.ts` manifest (e.g. `button.meta.ts`); an MCP server, Claude Code skills, a closed-set token catalog, and `cascivo audit --ai` let agents generate against real props and have their output checked.
 - **Earned accessibility** — WCAG 2.2 AA + APG-conformant, verified by an axe sweep over every story that gates each pull request; CVD-safe chart palettes (Okabe-Ito, oklch); keyboard-navigable chart tooltips with `aria-live`; screen-reader announcements checked nightly in CI with NVDA and VoiceOver, results published per component on the [accessibility page](https://cascivo.com/accessibility) (manual sessions, including JAWS, still pending).
@@ -191,7 +191,7 @@ cascivo/
 │   ├── css/          # @cascivo/css     — markup contract: unhashed cv-* classes + data-* attributes
 │   ├── elements/     # @cascivo/elements — light-DOM custom elements + htmx glue (no React)
 │   ├── solid/        # @cascivo/solid   — Solid islands for server-rendered markup
-│   ├── themes/       # @cascivo/themes  — 12 first-party themes
+│   ├── themes/       # @cascivo/themes  — 13 first-party themes
 │   ├── icons/        # @cascivo/icons   — optional SVG icon set
 │   ├── i18n/         # @cascivo/i18n    — signal-driven locale store + catalogs
 │   ├── storage/      # @cascivo/storage — persisted signals (localStorage/IndexedDB)
@@ -396,20 +396,20 @@ Not published to npm. `components` and `layouts` are the source of truth the CLI
 
 ## Components
 
-**214 components** — display 68 · inputs 44 · layout 27 · chart 25 · navigation 19 · overlay 17 · feedback 14.
+**218 components** — display 70 · inputs 45 · layout 27 · chart 26 · navigation 19 · overlay 17 · feedback 14.
 
 Browse the full catalog with live previews at [cascivo.com/docs/components](https://cascivo.com/docs/components), or read the machine index at [registry.json](https://cascivo.com/registry.json).
 
 <details>
-<summary>All 214 components by category</summary>
+<summary>All 218 components by category</summary>
 
-**display** (68) — ai-badge, alert, avatar, avatar-group, badge, block/console-app, block/dashboard-charts, block/empty-dashboard, block/login-page, block/notification-center, block/page-with-breadcrumb, block/settings-form-page, block/sidebar-app, block/stats-cards, block/users-table-page, blockquote, brand/logo, card, carousel, chain-of-thought, chat-bubble, code, code-snippet, collapsible, comparison, contained-list, data-list, data-table, editor/highlight, empty-state, flow/flow, flow/flow-background, flow/flow-canvas, flow/flow-controls, flow/flow-edge, flow/flow-handle, flow/flow-minimap, flow/flow-node, flow/flow-panel, flow/flow-story, heading, image, inline-citation, item, kbd, list, log-viewer, prose, qr-code, reasoning, relative-time, separator, skeleton, sources, stat, status, streaming-text, structured-list, swipe-item, tag, terminal, text, timeline, tool-call, tree-view, user, virtual-list, visually-hidden
+**display** (70) — ai-badge, alert, alert-counter, alert-list, avatar, avatar-group, badge, block/console-app, block/dashboard-charts, block/empty-dashboard, block/login-page, block/notification-center, block/page-with-breadcrumb, block/settings-form-page, block/sidebar-app, block/stats-cards, block/users-table-page, blockquote, brand/logo, card, carousel, chain-of-thought, chat-bubble, code, code-snippet, collapsible, comparison, contained-list, data-list, data-table, editor/highlight, empty-state, flow/flow, flow/flow-background, flow/flow-canvas, flow/flow-controls, flow/flow-edge, flow/flow-handle, flow/flow-minimap, flow/flow-node, flow/flow-panel, flow/flow-story, heading, image, inline-citation, item, kbd, list, log-viewer, prose, qr-code, reasoning, relative-time, separator, skeleton, sources, stat, status, streaming-text, structured-list, swipe-item, tag, terminal, text, timeline, tool-call, tree-view, user, virtual-list, visually-hidden
 
-**inputs** (44) — button, button-group, calendar, checkbox, checkbox-card, color-picker, combobox, copy-button, date-picker, date-range-picker, editable, editor/code-editor, fab, field, file-uploader, filter, form, icon-button, input, input-group, label, message-actions, multi-select, native-select, number-input, otp-input, password-input, prompt-suggestions, radio, radio-card, rating-group, reorder-list, search, segmented-control, select, slider, swap, tags-input, textarea, tile, time-picker, toggle, toggle-group, wheel-picker
+**inputs** (45) — brightness-control, button, button-group, calendar, checkbox, checkbox-card, color-picker, combobox, copy-button, date-picker, date-range-picker, editable, editor/code-editor, fab, field, file-uploader, filter, form, icon-button, input, input-group, label, message-actions, multi-select, native-select, number-input, otp-input, password-input, prompt-suggestions, radio, radio-card, rating-group, reorder-list, search, segmented-control, select, slider, swap, tags-input, textarea, tile, time-picker, toggle, toggle-group, wheel-picker
 
 **layout** (27) — app-shell, aspect-ratio, indicator, join, layout/app-shell, layout/auth-layout, layout/auto-grid, layout/center, layout/columns, layout/dashboard-layout, layout/flex, layout/grid, layout/masonry, layout/page-header, layout/section, layout/settings-layout, layout/spacer, layout/split-view, resizable, scroll-area, section/cta, section/feature-grid, section/hero, section/media-masonry, section/page-footer, section/stats-band, stack
 
-**chart** (25) — chart/area-chart, chart/bar-chart, chart/boxplot, chart/bubble-chart, chart/bullet, chart/calendar, chart/candlestick, chart/combo-chart, chart/funnel, chart/gauge, chart/heatmap, chart/histogram, chart/kpi, chart/line-chart, chart/meter, chart/pie-chart, chart/polar, chart/radar, chart/radial-bar, chart/sankey, chart/scatter-chart, chart/sparkline, chart/stream, chart/sunburst, chart/treemap
+**chart** (26) — chart/area-chart, chart/bar-chart, chart/boxplot, chart/bubble-chart, chart/bullet, chart/calendar, chart/candlestick, chart/combo-chart, chart/compass-rose, chart/funnel, chart/gauge, chart/heatmap, chart/histogram, chart/kpi, chart/line-chart, chart/meter, chart/pie-chart, chart/polar, chart/radar, chart/radial-bar, chart/sankey, chart/scatter-chart, chart/sparkline, chart/stream, chart/sunburst, chart/treemap
 
 **navigation** (19) — accordion, breadcrumb, dock, header, header-panel, large-title-header, link, menu-button, menubar, navigation-menu, pagination, progress-indicator, shell-header, side-nav, skip-nav, steps, switcher, tabs, toc
 

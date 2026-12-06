@@ -106,7 +106,7 @@ export function PosterShowcase() {
           unlike the mono-caps links around it. */}
       <p className="pg-pad pg-note pg-frameworks-aside">
         Not a React app? <code>@cascivo/tokens</code> and <code>@cascivo/themes</code> are
-        framework-agnostic CSS — the colour system, type scale and twelve themes work anywhere,
+        framework-agnostic CSS — the colour system, type scale and thirteen themes work anywhere,
         components or not. There&apos;s a{' '}
         <a href={`${DOCS_REPO}/USING-WITH-GHOST.md`} target="_blank" rel="noopener noreferrer">
           Ghost (Handlebars) theme ↗

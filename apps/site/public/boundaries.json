@@ -124,6 +124,13 @@
         "note": "Severity colors must resolve to --cascivo-color-info/success/warning/destructive"
       }
     ],
+    "AlertCounter": [
+      {
+        "area": "token names",
+        "level": "strict",
+        "note": "Severity colours must come from --cascivo-alert-*"
+      }
+    ],
     "AlertDialog": [
       {
         "area": "dismiss behavior",
@@ -139,6 +146,13 @@
         "area": "token names",
         "level": "strict",
         "note": "Visual styling resolves to semantic --cascivo-color-* tokens; destructive variant uses --cascivo-color-destructive"
+      }
+    ],
+    "AlertList": [
+      {
+        "area": "token names",
+        "level": "strict",
+        "note": "Severity colours must come from --cascivo-alert-* so every theme stays legible"
       }
     ],
     "AspectRatio": [
@@ -245,6 +259,13 @@
         "area": "token names",
         "level": "strict",
         "note": "Text colors and focus ring must resolve to --cascivo-* tokens"
+      }
+    ],
+    "BrightnessControl": [
+      {
+        "area": "steps",
+        "level": "strict",
+        "note": "Steps match the [data-dim] values in the night theme"
       }
     ],
     "Button": [

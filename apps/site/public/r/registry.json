@@ -1005,6 +1005,156 @@
     },
     {
       "schemaVersion": 2,
+      "name": "alert-counter",
+      "type": "component",
+      "description": "Compact per-severity alert tally with one accessible summary label",
+      "version": "1.12.1",
+      "files": [
+        {
+          "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/alert-counter/alert-counter.tsx"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/alert-counter/index.ts"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/alert-counter/alert-counter.module.css"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/alert-counter/alert-counter.meta.ts"
+        }
+      ],
+      "dependencies": ["@cascivo/core"],
+      "tags": ["alarm", "alert", "severity", "count", "operations", "maritime", "monitoring"],
+      "category": "display",
+      "registryDependencies": ["alert-list"],
+      "meta": {
+        "name": "AlertCounter",
+        "description": "Compact per-severity alert tally with one accessible summary label",
+        "category": "display",
+        "clientJs": "none",
+        "contractTier": "static",
+        "anatomy": {
+          "root": {
+            "element": "span",
+            "local": "alertCounter",
+            "aria": ["aria-label"],
+            "children": ["tier"],
+            "emit": "manual"
+          },
+          "parts": {
+            "tier": {
+              "element": "span",
+              "data": {
+                "data-severity": ["critical", "high", "medium", "low", "diagnostic"],
+                "data-unacked": "boolean",
+                "data-flash": ["fast", "slow"]
+              },
+              "children": ["dot", "$text"]
+            },
+            "dot": {
+              "element": "span",
+              "aria": ["aria-hidden"]
+            }
+          }
+        },
+        "states": [],
+        "variants": [],
+        "sizes": [],
+        "props": [
+          {
+            "name": "items",
+            "description": "Alerts to count: `{ id, severity, raisedAt, acknowledged? }`. Each non-empty severity shows its count; unacknowledged critical/high dots flash on the shared clock.",
+            "type": "readonly AlertRecord[]",
+            "required": true
+          }
+        ],
+        "typeDefs": [
+          {
+            "name": "AlertRecord",
+            "fields": [
+              {
+                "name": "id",
+                "type": "string",
+                "required": true,
+                "description": "Stable alert id."
+              },
+              {
+                "name": "severity",
+                "type": "'critical' | 'high' | 'medium' | 'low' | 'diagnostic'",
+                "required": true,
+                "description": "Priority tier; only critical and high need acknowledgement."
+              },
+              {
+                "name": "raisedAt",
+                "type": "number",
+                "required": true,
+                "description": "Epoch ms the alert was raised; newer sorts first within a tier."
+              },
+              {
+                "name": "acknowledged",
+                "type": "boolean",
+                "required": false,
+                "description": "True once an operator acknowledged it."
+              }
+            ]
+          }
+        ],
+        "tokens": [
+          "--cascivo-font-sans",
+          "--cascivo-text-sm",
+          "--cascivo-space-1",
+          "--cascivo-space-3",
+          "--cascivo-radius-full",
+          "--cascivo-color-text",
+          "--cascivo-alert-critical",
+          "--cascivo-alert-high",
+          "--cascivo-alert-medium",
+          "--cascivo-alert-low",
+          "--cascivo-alert-diagnostic",
+          "--cascivo-flash-phase",
+          "--cascivo-flash-phase-fast"
+        ],
+        "accessibility": {
+          "role": "img",
+          "wcag": "2.2-AA",
+          "keyboard": [],
+          "reducedMotion": true,
+          "forcedColors": true
+        },
+        "examples": [],
+        "dependencies": ["@cascivo/core"],
+        "registryDependencies": ["alert-list"],
+        "tags": ["alarm", "alert", "severity", "count", "operations", "maritime", "monitoring"],
+        "intent": {
+          "whenToUse": ["A glanceable severity tally in a header, status bar or nav item"],
+          "whenNotToUse": ["Listing the alerts themselves — use AlertList"],
+          "antiPatterns": [
+            {
+              "bad": "A bare red number badge",
+              "good": "<AlertCounter items={alerts} />",
+              "why": "Counts per severity with a text summary label; colour is never the only cue"
+            }
+          ],
+          "related": [
+            {
+              "name": "AlertList",
+              "relationship": "pairs-with",
+              "reason": "The detailed list behind the tally"
+            }
+          ],
+          "a11yRationale": "One aria-label summarises totals, unacknowledged count and per-severity counts; the visible dots are decorative. Unacknowledged tiers carry a ring in addition to the flash, which reduced-motion users never see.",
+          "flexibility": [
+            {
+              "area": "token names",
+              "level": "strict",
+              "note": "Severity colours must come from --cascivo-alert-*"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaVersion": 2,
       "name": "alert-dialog",
       "type": "component",
       "description": "Confirmation dialog requiring explicit user action; no light-dismiss",
@@ -1194,6 +1344,272 @@
               "area": "token names",
               "level": "strict",
               "note": "Visual styling resolves to semantic --cascivo-color-* tokens; destructive variant uses --cascivo-color-destructive"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaVersion": 2,
+      "name": "alert-list",
+      "type": "component",
+      "description": "Priority-sorted list of operational alerts with severity, acknowledge action and severity-aware screen-reader announcements",
+      "version": "1.12.1",
+      "files": [
+        {
+          "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/alert-list/alert-list.tsx"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/alert-list/index.ts"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/alert-list/severity.ts"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/alert-list/summary.ts"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/alert-list/alert-list.module.css"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/alert-list/alert-list.meta.ts"
+        }
+      ],
+      "dependencies": ["@cascivo/core", "@cascivo/i18n"],
+      "tags": ["alarm", "alert", "severity", "acknowledge", "operations", "maritime", "monitoring"],
+      "category": "display",
+      "meta": {
+        "name": "AlertList",
+        "description": "Priority-sorted list of operational alerts with severity, acknowledge action and severity-aware screen-reader announcements",
+        "category": "display",
+        "clientJs": "required",
+        "contractTier": "static",
+        "anatomy": {
+          "root": {
+            "element": "section",
+            "local": "alertList",
+            "aria": ["aria-label"],
+            "children": ["list", "empty"],
+            "emit": "manual"
+          },
+          "parts": {
+            "list": {
+              "element": "ul",
+              "children": ["item"],
+              "when": "items"
+            },
+            "empty": {
+              "element": "p",
+              "children": ["$text"],
+              "when": "items.length === 0"
+            },
+            "item": {
+              "element": "li",
+              "data": {
+                "data-severity": ["critical", "high", "medium", "low", "diagnostic"],
+                "data-unacked": "boolean",
+                "data-flash": ["fast", "slow"]
+              },
+              "children": ["select", "ack"]
+            },
+            "select": {
+              "element": "button",
+              "children": ["marker", "text"]
+            },
+            "marker": {
+              "element": "span",
+              "aria": ["aria-hidden"]
+            },
+            "text": {
+              "element": "span",
+              "children": ["meta", "title", "description"]
+            },
+            "meta": {
+              "element": "span",
+              "children": ["severity", "state"]
+            },
+            "severity": {
+              "element": "span",
+              "children": ["$text"]
+            },
+            "state": {
+              "element": "span",
+              "children": ["$text"],
+              "when": "unacknowledged"
+            },
+            "title": {
+              "element": "span",
+              "children": ["$text"]
+            },
+            "description": {
+              "element": "span",
+              "children": ["$slot"],
+              "when": "description"
+            },
+            "ack": {
+              "element": "button",
+              "aria": ["aria-label"],
+              "children": ["$text"],
+              "when": "onAcknowledge"
+            }
+          }
+        },
+        "states": [],
+        "variants": [],
+        "sizes": [],
+        "props": [
+          {
+            "name": "items",
+            "description": "Alerts to show: `{ id, severity, raisedAt, title, description?, acknowledged? }`. Sorted by severity, then unacknowledged first, then newest first. Severity is `critical | high | medium | low | diagnostic`; only critical and high need acknowledgement.",
+            "type": "readonly AlertListItem[]",
+            "required": true
+          },
+          {
+            "name": "onSelect",
+            "description": "Called with the alert id when its row is activated.",
+            "type": "(id: string) => void",
+            "required": false
+          },
+          {
+            "name": "onAcknowledge",
+            "description": "Called with the alert id when Acknowledge is pressed. Omit to hide the button; unacknowledged rows still carry the non-colour cue.",
+            "type": "(id: string) => void",
+            "required": false
+          },
+          {
+            "name": "unackedOnly",
+            "description": "Show only alerts that still need acknowledgement.",
+            "type": "boolean",
+            "required": false,
+            "default": "false"
+          },
+          {
+            "name": "labels",
+            "description": "Override the built-in strings (list label, empty text, acknowledge).",
+            "type": "AlertListLabels",
+            "required": false
+          }
+        ],
+        "typeDefs": [
+          {
+            "name": "AlertListItem",
+            "fields": [
+              {
+                "name": "id",
+                "type": "string",
+                "required": true,
+                "description": "Stable alert id."
+              },
+              {
+                "name": "severity",
+                "type": "'critical' | 'high' | 'medium' | 'low' | 'diagnostic'",
+                "required": true,
+                "description": "Priority tier; only critical and high need acknowledgement."
+              },
+              {
+                "name": "raisedAt",
+                "type": "number",
+                "required": true,
+                "description": "Epoch ms the alert was raised; newer sorts first within a tier."
+              },
+              {
+                "name": "acknowledged",
+                "type": "boolean",
+                "required": false,
+                "description": "True once an operator acknowledged it."
+              },
+              {
+                "name": "title",
+                "type": "string",
+                "required": true,
+                "description": "Short alert text."
+              },
+              {
+                "name": "description",
+                "type": "ReactNode",
+                "required": false,
+                "description": "Optional detail line."
+              }
+            ]
+          }
+        ],
+        "tokens": [
+          "--cascivo-font-sans",
+          "--cascivo-font-medium",
+          "--cascivo-text-xs",
+          "--cascivo-text-sm",
+          "--cascivo-space-1",
+          "--cascivo-space-2",
+          "--cascivo-space-3",
+          "--cascivo-space-4",
+          "--cascivo-radius-surface",
+          "--cascivo-radius-full",
+          "--cascivo-color-text",
+          "--cascivo-color-text-muted",
+          "--cascivo-color-surface",
+          "--cascivo-color-border",
+          "--cascivo-color-bg-subtle",
+          "--cascivo-alert-critical",
+          "--cascivo-alert-high",
+          "--cascivo-alert-medium",
+          "--cascivo-alert-low",
+          "--cascivo-alert-diagnostic",
+          "--cascivo-flash-phase",
+          "--cascivo-flash-phase-fast",
+          "--cascivo-target-min-coarse"
+        ],
+        "accessibility": {
+          "role": "region",
+          "wcag": "2.2-AA",
+          "keyboard": ["Tab", "Enter", "Space"],
+          "reducedMotion": true,
+          "forcedColors": true
+        },
+        "examples": [],
+        "dependencies": ["@cascivo/core", "@cascivo/i18n"],
+        "tags": [
+          "alarm",
+          "alert",
+          "severity",
+          "acknowledge",
+          "operations",
+          "maritime",
+          "monitoring"
+        ],
+        "intent": {
+          "whenToUse": [
+            "Operator consoles and monitoring dashboards with many concurrent alerts of differing priority",
+            "Alerts that must be acknowledged (critical, high) before they are considered handled"
+          ],
+          "whenNotToUse": [
+            "A single inline message — use Alert",
+            "Transient confirmations — use Toast"
+          ],
+          "antiPatterns": [
+            {
+              "bad": "Colouring rows by severity and nothing else",
+              "good": "Rely on the built-in severity label and the unacknowledged marker",
+              "why": "Colour alone fails colour-blind operators and forced-colors mode"
+            }
+          ],
+          "related": [
+            {
+              "name": "AlertCounter",
+              "relationship": "pairs-with",
+              "reason": "Compact severity tally for the header"
+            },
+            {
+              "name": "Alert",
+              "relationship": "alternative",
+              "reason": "Single inline message"
+            }
+          ],
+          "a11yRationale": "New alerts are announced through one persistent live region: assertive for unacknowledged critical, polite otherwise. Severity is text, unacknowledged state is text plus a heavier edge, and the flash is a synced, sub-3 Hz, reduced-motion-gated accent on the dot only.",
+          "flexibility": [
+            {
+              "area": "token names",
+              "level": "strict",
+              "note": "Severity colours must come from --cascivo-alert-* so every theme stays legible"
             }
           ]
         }
@@ -3479,6 +3895,132 @@
     },
     {
       "schemaVersion": 2,
+      "name": "brightness-control",
+      "type": "component",
+      "description": "Slider that dims the interface in steps for night-vision use, driving data-dim on the document root",
+      "version": "1.12.1",
+      "files": [
+        {
+          "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/brightness-control/brightness-control.tsx"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/brightness-control/index.ts"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/brightness-control/brightness-control.module.css"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/brightness-control/brightness-control.meta.ts"
+        }
+      ],
+      "dependencies": ["@cascivo/core", "@cascivo/i18n"],
+      "tags": ["night", "dim", "brightness", "theme"],
+      "category": "inputs",
+      "registryDependencies": ["slider"],
+      "meta": {
+        "name": "BrightnessControl",
+        "description": "Slider that dims the interface in steps for night-vision use, driving data-dim on the document root",
+        "category": "inputs",
+        "clientJs": "required",
+        "contractTier": "behaviour",
+        "anatomy": {
+          "root": {
+            "element": "div",
+            "local": "root"
+          },
+          "parts": {}
+        },
+        "states": [],
+        "variants": [],
+        "sizes": [],
+        "props": [
+          {
+            "name": "value",
+            "description": "The controlled dim level in percent: 40, 55, 70, 85 or 100.",
+            "type": "number",
+            "required": false
+          },
+          {
+            "name": "defaultValue",
+            "description": "The initial level when uncontrolled.",
+            "type": "number",
+            "required": false,
+            "default": "100"
+          },
+          {
+            "name": "onValueChange",
+            "description": "Called with the new level in percent.",
+            "type": "(value: number) => void",
+            "required": false
+          },
+          {
+            "name": "apply",
+            "description": "Writes the level to `data-dim` on `<html>`. Set false to drive the attribute yourself.",
+            "type": "boolean",
+            "required": false,
+            "default": "true"
+          },
+          {
+            "name": "labels",
+            "description": "Overrides the built-in strings (`label`, `valueText`).",
+            "type": "BrightnessControlLabels",
+            "required": false
+          },
+          {
+            "name": "disabled",
+            "description": "Disables the control.",
+            "type": "boolean",
+            "required": false
+          }
+        ],
+        "tokens": [],
+        "accessibility": {
+          "role": "slider",
+          "wcag": "2.2-AA",
+          "keyboard": ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"],
+          "apgPattern": "slider",
+          "forcedColors": true
+        },
+        "examples": [],
+        "dependencies": ["@cascivo/core", "@cascivo/i18n"],
+        "registryDependencies": ["slider"],
+        "tags": ["night", "dim", "brightness", "theme"],
+        "intent": {
+          "whenToUse": [
+            "Dark control rooms or bridges where operators need to lower overall luminance",
+            "Paired with the night theme, whose tokens scale with the dim level"
+          ],
+          "whenNotToUse": [
+            "Choosing between light and dark themes: use a theme switcher",
+            "Any other numeric range: use Slider"
+          ],
+          "antiPatterns": [
+            {
+              "bad": "<Slider label=\"Brightness\" onChange={() => (document.body.style.filter = \"brightness(.5)\")} />",
+              "good": "<BrightnessControl />",
+              "why": "A page-wide CSS filter also dims alerts and lowers text contrast below AA; the dim level scales surface tokens and keeps ink legible"
+            }
+          ],
+          "related": [
+            {
+              "name": "Slider",
+              "relationship": "pairs-with",
+              "reason": "Renders a native range input"
+            }
+          ],
+          "a11yRationale": "A native range input gives the slider role and keyboard support; aria-valuetext announces the level in percent.",
+          "flexibility": [
+            {
+              "area": "steps",
+              "level": "strict",
+              "note": "Steps match the [data-dim] values in the night theme"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schemaVersion": 2,
       "name": "button",
       "type": "component",
       "description": "Triggers an action or event",
@@ -5696,6 +6238,18 @@
             "required": true
           },
           {
+            "name": "recommended",
+            "type": "{ from: number; to: number; color?: string }[]",
+            "required": false,
+            "description": "Recommended ranges (value units), drawn as a thin strip along the bottom edge."
+          },
+          {
+            "name": "trend",
+            "type": "'up' | 'down' | 'steady'",
+            "required": false,
+            "description": "Direction the value is moving in, shown as an arrow beside the label."
+          },
+          {
             "name": "min",
             "description": "Minimum allowed value.",
             "type": "number",
@@ -5729,11 +6283,38 @@
             "required": false
           }
         ],
+        "typeDefs": [
+          {
+            "name": "InstrumentRange",
+            "description": "Shape of a `recommended` entry.",
+            "fields": [
+              {
+                "name": "from",
+                "type": "number",
+                "required": true,
+                "description": "Range start (value units)."
+              },
+              {
+                "name": "to",
+                "type": "number",
+                "required": true,
+                "description": "Range end (value units)."
+              },
+              {
+                "name": "color",
+                "type": "string",
+                "required": false,
+                "description": "Range fill."
+              }
+            ]
+          }
+        ],
         "tokens": [
           "--cascivo-chart-1",
           "--cascivo-gray-200",
           "--cascivo-gray-300",
-          "--cascivo-gray-400"
+          "--cascivo-gray-400",
+          "--cascivo-color-success"
         ],
         "accessibility": {
           "role": "img",
@@ -6387,6 +6968,221 @@
     },
     {
       "schemaVersion": 2,
+      "name": "chart/compass-rose",
+      "type": "chart",
+      "description": "A heading compass rose — a rotating card under a fixed lubber line (or a north-up card with a heading pointer), with degree ticks, an optional setpoint and recommended sectors.",
+      "version": "1.12.1",
+      "files": [],
+      "dependencies": ["@cascivo/charts"],
+      "tags": ["chart", "compass", "heading", "instrument", "maritime", "data-viz"],
+      "category": "chart",
+      "install": "@cascivo/charts",
+      "styles": "@cascivo/charts/styles.css",
+      "meta": {
+        "name": "CompassRose",
+        "description": "A heading compass rose — a rotating card under a fixed lubber line (or a north-up card with a heading pointer), with degree ticks, an optional setpoint and recommended sectors.",
+        "category": "chart",
+        "clientJs": "enhancement",
+        "states": [],
+        "variants": [],
+        "sizes": [],
+        "props": [
+          {
+            "name": "value",
+            "type": "number",
+            "required": true,
+            "description": "Heading in degrees (read modulo 360)."
+          },
+          {
+            "name": "setpoint",
+            "type": "number",
+            "required": false,
+            "description": "Target heading in degrees, drawn as a notch on the card."
+          },
+          {
+            "name": "recommended",
+            "type": "{ from: number; to: number; color?: string }[]",
+            "required": false,
+            "description": "Recommended heading sectors in degrees; `to < from` wraps through north."
+          },
+          {
+            "name": "orientation",
+            "type": "'heading-up' | 'north-up'",
+            "required": false,
+            "default": "heading-up",
+            "description": "`heading-up` turns the card under a fixed lubber line; `north-up` keeps north on top and turns a heading pointer."
+          },
+          {
+            "name": "majorStep",
+            "type": "number",
+            "required": false,
+            "default": "30",
+            "description": "Degrees between labelled ticks."
+          },
+          {
+            "name": "minorStep",
+            "type": "number",
+            "required": false,
+            "default": "10",
+            "description": "Degrees between minor ticks."
+          },
+          {
+            "name": "labels",
+            "type": "Partial<CompassRoseLabels>",
+            "required": false,
+            "description": "Override the cardinal letters and table headings (for localisation)."
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "required": true,
+            "description": "Chart title (also aria-label)."
+          },
+          {
+            "name": "description",
+            "description": "Supporting description text.",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "width",
+            "description": "Fixed SVG width in px. ⚠ **Omit for a responsive chart** — the chart fills and tracks its container via a ResizeObserver; there is no correct pixel number in a responsive grid. A fixed width is clamped to the container (max-inline-size: 100%) so it can never overflow its card, but it also stops the chart growing. `useChartSize` is NOT needed for this — charts call it internally.",
+            "type": "number",
+            "required": false
+          },
+          {
+            "name": "height",
+            "description": "SVG height in px. Unlike `width`, height does NOT track the container — this is the knob you set to change the chart's aspect.",
+            "type": "number",
+            "required": false,
+            "default": "240"
+          },
+          {
+            "name": "className",
+            "description": "Additional CSS class names merged onto the root element.",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "plain",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Marks only — no tick labels or readout. For micro/inline charts."
+          }
+        ],
+        "typeDefs": [
+          {
+            "name": "InstrumentRange",
+            "description": "Shape of a `recommended` entry.",
+            "fields": [
+              {
+                "name": "from",
+                "type": "number",
+                "required": true,
+                "description": "Start heading (degrees)."
+              },
+              {
+                "name": "to",
+                "type": "number",
+                "required": true,
+                "description": "End heading (degrees)."
+              },
+              {
+                "name": "color",
+                "type": "string",
+                "required": false,
+                "description": "Sector fill."
+              }
+            ]
+          },
+          {
+            "name": "CompassRoseLabels",
+            "description": "Text the compass renders.",
+            "fields": [
+              {
+                "name": "north",
+                "type": "string",
+                "required": true
+              },
+              {
+                "name": "east",
+                "type": "string",
+                "required": true
+              },
+              {
+                "name": "south",
+                "type": "string",
+                "required": true
+              },
+              {
+                "name": "west",
+                "type": "string",
+                "required": true
+              },
+              {
+                "name": "heading",
+                "type": "string",
+                "required": true
+              },
+              {
+                "name": "setpoint",
+                "type": "string",
+                "required": true
+              },
+              {
+                "name": "deviation",
+                "type": "string",
+                "required": true
+              },
+              {
+                "name": "recommended",
+                "type": "string",
+                "required": true
+              }
+            ]
+          }
+        ],
+        "tokens": [
+          "--cascivo-color-accent",
+          "--cascivo-color-foreground",
+          "--cascivo-color-foreground-muted",
+          "--cascivo-color-success",
+          "--cascivo-color-surface",
+          "--cascivo-chart-grid"
+        ],
+        "accessibility": {
+          "role": "img",
+          "wcag": "2.1-AA",
+          "keyboard": ["Tab (focus chart)"]
+        },
+        "examples": [],
+        "dependencies": ["@cascivo/charts"],
+        "tags": ["chart", "compass", "heading", "instrument", "maritime", "data-viz"],
+        "intent": {
+          "whenToUse": [
+            "A heading or bearing that wraps at 360°",
+            "Showing a heading against a target heading or a recommended sector"
+          ],
+          "whenNotToUse": [
+            "A linear value against a range — use Gauge",
+            "Several directional magnitudes — use Polar"
+          ],
+          "antiPatterns": [],
+          "related": [
+            {
+              "name": "Gauge",
+              "relationship": "alternative",
+              "reason": "Use a gauge for a bounded linear value"
+            }
+          ],
+          "a11yRationale": "Renders with role=\"img\"; heading, setpoint, deviation and sectors are in the fallback table.",
+          "flexibility": []
+        }
+      }
+    },
+    {
+      "schemaVersion": 2,
       "name": "chart/funnel",
       "type": "chart",
       "description": "Vertical conversion funnel — each stage is a trapezoid narrowing toward the next, with optional conversion labels.",
@@ -6585,6 +7381,24 @@
             "description": "Coloured zones from min upward; the last should reach max."
           },
           {
+            "name": "setpoint",
+            "type": "number",
+            "required": false,
+            "description": "Target value, drawn as a marker across the band."
+          },
+          {
+            "name": "recommended",
+            "type": "{ from: number; to: number; color?: string }[]",
+            "required": false,
+            "description": "Recommended ranges (value units), drawn as a thin arc just outside the band."
+          },
+          {
+            "name": "trend",
+            "type": "'up' | 'down' | 'steady'",
+            "required": false,
+            "description": "Direction the value is moving in, drawn as an arrow under the readout."
+          },
+          {
             "name": "unit",
             "type": "string",
             "required": false,
@@ -6646,6 +7460,30 @@
         ],
         "typeDefs": [
           {
+            "name": "InstrumentRange",
+            "description": "Shape of a `recommended` entry.",
+            "fields": [
+              {
+                "name": "from",
+                "type": "number",
+                "required": true,
+                "description": "Range start (value units)."
+              },
+              {
+                "name": "to",
+                "type": "number",
+                "required": true,
+                "description": "Range end (value units)."
+              },
+              {
+                "name": "color",
+                "type": "string",
+                "required": false,
+                "description": "Range fill."
+              }
+            ]
+          },
+          {
             "name": "GaugeThreshold",
             "description": "Shape of the `thresholds` prop.",
             "fields": [
@@ -6663,7 +7501,12 @@
             ]
           }
         ],
-        "tokens": ["--cascivo-color-accent", "--cascivo-color-foreground", "--cascivo-chart-grid"],
+        "tokens": [
+          "--cascivo-color-accent",
+          "--cascivo-color-foreground",
+          "--cascivo-color-success",
+          "--cascivo-chart-grid"
+        ],
         "accessibility": {
           "role": "img",
           "wcag": "2.1-AA",
@@ -7492,6 +8335,24 @@
             "description": "Color breakpoints"
           },
           {
+            "name": "setpoint",
+            "type": "number",
+            "required": false,
+            "description": "Target value, drawn as a marker on the track."
+          },
+          {
+            "name": "recommended",
+            "type": "{ from: number; to: number; color?: string }[]",
+            "required": false,
+            "description": "Recommended ranges (value units), drawn as a thin strip on the track."
+          },
+          {
+            "name": "trend",
+            "type": "'up' | 'down' | 'steady'",
+            "required": false,
+            "description": "Direction the value is moving in, shown as an arrow beside the label."
+          },
+          {
             "name": "width",
             "description": "Fixed SVG width in px. ⚠ **Omit for a responsive chart** — the chart fills and tracks its container via a ResizeObserver; there is no correct pixel number in a responsive grid. A fixed width is clamped to the container (max-inline-size: 100%) so it can never overflow its card, but it also stops the chart growing. `useChartSize` is NOT needed for this — charts call it internally.",
             "type": "number",
@@ -7505,6 +8366,30 @@
           }
         ],
         "typeDefs": [
+          {
+            "name": "InstrumentRange",
+            "description": "Shape of a `recommended` entry.",
+            "fields": [
+              {
+                "name": "from",
+                "type": "number",
+                "required": true,
+                "description": "Range start (value units)."
+              },
+              {
+                "name": "to",
+                "type": "number",
+                "required": true,
+                "description": "Range end (value units)."
+              },
+              {
+                "name": "color",
+                "type": "string",
+                "required": false,
+                "description": "Range fill."
+              }
+            ]
+          },
           {
             "name": "MeterThresholds",
             "description": "Shape of the `thresholds` prop.",
@@ -7522,7 +8407,7 @@
             ]
           }
         ],
-        "tokens": ["--cascivo-chart-1"],
+        "tokens": ["--cascivo-chart-1", "--cascivo-color-success", "--cascivo-color-foreground"],
         "accessibility": {
           "role": "meter",
           "wcag": "2.1-AA",

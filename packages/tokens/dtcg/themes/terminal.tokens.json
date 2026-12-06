@@ -1,4 +1,38 @@
 {
+  "alert": {
+    "alert-critical": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [0.72, 0.16, 22],
+        "hex": "#f97676"
+      }
+    },
+    "alert-diagnostic": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [0.635, 0.04, 148],
+        "hex": "#7b927d"
+      }
+    },
+    "alert-low": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [0.82, 0.2, 145],
+        "hex": "#60e56b"
+      }
+    },
+    "alert-medium": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [0.82, 0.16, 75],
+        "hex": "#ffb330"
+      }
+    }
+  },
   "border": {
     "border-default": {
       "$type": "color",
@@ -667,6 +701,22 @@
         "colorSpace": "oklch",
         "components": [0.54, 0.12, 350],
         "hex": "#a14e78"
+      }
+    }
+  },
+  "flash": {
+    "flash-period-fast": {
+      "$type": "duration",
+      "$value": {
+        "value": 0.5,
+        "unit": "s"
+      }
+    },
+    "flash-period-slow": {
+      "$type": "duration",
+      "$value": {
+        "value": 1,
+        "unit": "s"
       }
     }
   },

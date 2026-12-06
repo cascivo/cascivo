@@ -14,6 +14,11 @@ export const builtin = {
     next: 'Next page',
     nav: 'Pagination',
   }),
+  brightnessControl: defineMessages('cascade.brightnessControl', {
+    label: 'Brightness',
+    /** Spoken value of the slider, e.g. "70 percent". */
+    valueText: '{value} percent',
+  }),
   toast: defineMessages('cascade.toast', {
     dismiss: 'Dismiss notification',
     region: 'Notifications',
@@ -429,6 +434,25 @@ export const builtin = {
     commandMenu: 'Command menu',
     commandMenuEmpty: 'No commands',
   }),
+  alerts: defineMessages('cascade.alerts', {
+    listLabel: 'Alerts',
+    empty: 'No active alerts',
+    acknowledge: 'Acknowledge',
+    acknowledgeNamed: 'Acknowledge {title}',
+    unacknowledged: 'Unacknowledged',
+    acknowledged: 'Acknowledged',
+    critical: 'Critical',
+    high: 'High',
+    medium: 'Medium',
+    low: 'Low',
+    diagnostic: 'Diagnostic',
+    summary: {
+      one: '{count} alert, {unacked} unacknowledged',
+      other: '{count} alerts, {unacked} unacknowledged',
+    },
+    summaryNone: 'No alerts',
+    severityCount: '{count} {severity}',
+  }),
   a2ui: defineMessages('cascade.a2ui', {
     openMedia: 'Open media',
     invalid: 'Invalid value',
@@ -447,6 +471,10 @@ defineCatalog(builtin.pagination, 'de', {
   previous: 'Vorherige Seite',
   next: 'Nächste Seite',
   nav: 'Seitennummerierung',
+})
+defineCatalog(builtin.brightnessControl, 'de', {
+  label: 'Helligkeit',
+  valueText: '{value} Prozent',
 })
 defineCatalog(builtin.toast, 'de', {
   dismiss: 'Benachrichtigung schließen',
@@ -862,6 +890,25 @@ defineCatalog(builtin.editor, 'de', {
   findCount: '{current} von {total}',
   commandMenu: 'Befehlsmenü',
   commandMenuEmpty: 'Keine Befehle',
+})
+defineCatalog(builtin.alerts, 'de', {
+  listLabel: 'Alarme',
+  empty: 'Keine aktiven Alarme',
+  acknowledge: 'Quittieren',
+  acknowledgeNamed: '{title} quittieren',
+  unacknowledged: 'Nicht quittiert',
+  acknowledged: 'Quittiert',
+  critical: 'Kritisch',
+  high: 'Hoch',
+  medium: 'Mittel',
+  low: 'Niedrig',
+  diagnostic: 'Diagnose',
+  summary: {
+    one: '{count} Alarm, {unacked} nicht quittiert',
+    other: '{count} Alarme, {unacked} nicht quittiert',
+  },
+  summaryNone: 'Keine Alarme',
+  severityCount: '{count} {severity}',
 })
 defineCatalog(builtin.a2ui, 'de', {
   openMedia: 'Medien öffnen',

@@ -3,7 +3,7 @@
  * sm: 30rem (480px)  md: 48rem (768px)  lg: 56rem (896px)  xl: 64rem (1024px)  2xl: 80rem (1280px)
  */
 
-/* Tokens + all twelve themes are imported once by app.css (the app entry). */
+/* Tokens + all thirteen themes are imported once by app.css (the app entry). */
 
 /* ── Cross-document view transitions ─────────────────── */
 @view-transition {

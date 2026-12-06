@@ -58,6 +58,13 @@ export const classes = {
     icon: 'cv-alert-icon',
     title: 'cv-alert-title',
   },
+  alertCounter: {
+    root: 'cv-alert-counter-alertCounter',
+    alias: 'cv-alert-counter',
+    alertCounter: 'cv-alert-counter-alertCounter',
+    dot: 'cv-alert-counter-dot',
+    tier: 'cv-alert-counter-tier',
+  },
   alertDialog: {
     root: 'cv-alert-dialog-dialog',
     alias: 'cv-alert-dialog',
@@ -68,6 +75,23 @@ export const classes = {
     description: 'cv-alert-dialog-description',
     dialog: 'cv-alert-dialog-dialog',
     title: 'cv-alert-dialog-title',
+  },
+  alertList: {
+    root: 'cv-alert-list-alertList',
+    alias: 'cv-alert-list',
+    ack: 'cv-alert-list-ack',
+    alertList: 'cv-alert-list-alertList',
+    description: 'cv-alert-list-description',
+    empty: 'cv-alert-list-empty',
+    item: 'cv-alert-list-item',
+    list: 'cv-alert-list-list',
+    marker: 'cv-alert-list-marker',
+    meta: 'cv-alert-list-meta',
+    select: 'cv-alert-list-select',
+    severity: 'cv-alert-list-severity',
+    state: 'cv-alert-list-state',
+    text: 'cv-alert-list-text',
+    title: 'cv-alert-list-title',
   },
   appShell: {
     root: 'cv-app-shell-shell',
@@ -141,6 +165,10 @@ export const classes = {
     root: 'cv-breadcrumb-breadcrumb',
     alias: 'cv-breadcrumb',
     breadcrumb: 'cv-breadcrumb-breadcrumb',
+  },
+  brightnessControl: {
+    root: 'cv-brightness-control-root',
+    alias: 'cv-brightness-control',
   },
   button: {
     root: 'cv-button-button',

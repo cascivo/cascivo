@@ -244,6 +244,13 @@
           "note": "Severity colors must resolve to --cascivo-color-info/success/warning/destructive"
         }
       ],
+      "AlertCounter": [
+        {
+          "area": "token names",
+          "level": "strict",
+          "note": "Severity colours must come from --cascivo-alert-*"
+        }
+      ],
       "AlertDialog": [
         {
           "area": "dismiss behavior",
@@ -259,6 +266,13 @@
           "area": "token names",
           "level": "strict",
           "note": "Visual styling resolves to semantic --cascivo-color-* tokens; destructive variant uses --cascivo-color-destructive"
+        }
+      ],
+      "AlertList": [
+        {
+          "area": "token names",
+          "level": "strict",
+          "note": "Severity colours must come from --cascivo-alert-* so every theme stays legible"
         }
       ],
       "AspectRatio": [
@@ -365,6 +379,13 @@
           "area": "token names",
           "level": "strict",
           "note": "Text colors and focus ring must resolve to --cascivo-* tokens"
+        }
+      ],
+      "BrightnessControl": [
+        {
+          "area": "steps",
+          "level": "strict",
+          "note": "Steps match the [data-dim] values in the night theme"
         }
       ],
       "Button": [
@@ -2746,6 +2767,50 @@
       "aiPrompt": "I am modifying the cascivo Alert component (display). Highlights a short, important message inline\n\nArchitecture constraints — follow exactly:\n- Signals only (useSignal/useComputed/useSignalEffect from @cascivo/core). Never useState/useEffect/useContext/useReducer.\n- Style only through --cascivo-* custom properties. No Tailwind, no inline styles, no CSS-in-JS.\n- Responsive via @container queries on the canonical scale (30rem/40rem/64rem/80rem). Do not use global viewport @media breakpoints.\n- @container queries need an ancestor that establishes containment (container-type: inline-size). An element can never be its own query container, so a component whose own rule restyles itself via @container must render an outer wrapper that establishes the container (see Grid/Columns). Section and other layout wrappers already establish one for their descendants.\n- Visual states (hover/focus/active/disabled) via CSS pseudo-classes, not JS.\n- CSS logical properties only (RTL-safe).\n\nAlert is strictly bound to these tokens — use only these, do not invent token names:\n  --cascivo-color-info, --cascivo-color-success, --cascivo-color-warning, --cascivo-color-destructive, --cascivo-color-border, --cascivo-radius-md\n\nAccessibility: role \"alert\", WCAG 2.2-AA. Keep it AA.\n\nDo not change (strict): token names — Severity colors must resolve to --cascivo-color-info/success/warning/destructive\nFlexible: variant.\n\nDo not invent props, tokens, or global viewport media queries."
     },
     {
+      "name": "AlertCounter",
+      "category": "display",
+      "description": "Compact per-severity alert tally with one accessible summary label",
+      "intent": {
+        "whenToUse": ["A glanceable severity tally in a header, status bar or nav item"],
+        "whenNotToUse": ["Listing the alerts themselves — use AlertList"],
+        "antiPatterns": [
+          {
+            "bad": "A bare red number badge",
+            "good": "<AlertCounter items={alerts} />",
+            "why": "Counts per severity with a text summary label; colour is never the only cue"
+          }
+        ],
+        "related": [
+          {
+            "name": "AlertList",
+            "relationship": "pairs-with",
+            "reason": "The detailed list behind the tally"
+          }
+        ],
+        "a11yRationale": "One aria-label summarises totals, unacknowledged count and per-severity counts; the visible dots are decorative. Unacknowledged tiers carry a ring in addition to the flash, which reduced-motion users never see.",
+        "flexibility": [
+          {
+            "area": "token names",
+            "level": "strict",
+            "note": "Severity colours must come from --cascivo-alert-*"
+          }
+        ]
+      },
+      "props": [
+        {
+          "name": "items",
+          "description": "Alerts to count: `{ id, severity, raisedAt, acknowledged? }`. Each non-empty severity shows its count; unacknowledged critical/high dots flash on the shared clock.",
+          "type": "readonly AlertRecord[]",
+          "required": true,
+          "schema": {
+            "kind": "other"
+          }
+        }
+      ],
+      "contextUrl": "/context/alert-counter.md",
+      "aiPrompt": "I am modifying the cascivo AlertCounter component (display). Compact per-severity alert tally with one accessible summary label\n\nArchitecture constraints — follow exactly:\n- Signals only (useSignal/useComputed/useSignalEffect from @cascivo/core). Never useState/useEffect/useContext/useReducer.\n- Style only through --cascivo-* custom properties. No Tailwind, no inline styles, no CSS-in-JS.\n- Responsive via @container queries on the canonical scale (30rem/40rem/64rem/80rem). Do not use global viewport @media breakpoints.\n- @container queries need an ancestor that establishes containment (container-type: inline-size). An element can never be its own query container, so a component whose own rule restyles itself via @container must render an outer wrapper that establishes the container (see Grid/Columns). Section and other layout wrappers already establish one for their descendants.\n- Visual states (hover/focus/active/disabled) via CSS pseudo-classes, not JS.\n- CSS logical properties only (RTL-safe).\n\nAlertCounter is strictly bound to these tokens — use only these, do not invent token names:\n  --cascivo-font-sans, --cascivo-text-sm, --cascivo-space-1, --cascivo-space-3, --cascivo-radius-full, --cascivo-color-text, --cascivo-alert-critical, --cascivo-alert-high, --cascivo-alert-medium, --cascivo-alert-low, --cascivo-alert-diagnostic, --cascivo-flash-phase, --cascivo-flash-phase-fast\n\nAccessibility: role \"img\", WCAG 2.2-AA. Keep it AA.\n\nDo not change (strict): token names — Severity colours must come from --cascivo-alert-*\n\nDo not invent props, tokens, or global viewport media queries."
+    },
+    {
       "name": "AlertDialog",
       "category": "overlay",
       "description": "Confirmation dialog requiring explicit user action; no light-dismiss",
@@ -2878,6 +2943,98 @@
       ],
       "contextUrl": "/context/alert-dialog.md",
       "aiPrompt": "I am modifying the cascivo AlertDialog component (overlay). Confirmation dialog requiring explicit user action; no light-dismiss\n\nArchitecture constraints — follow exactly:\n- Signals only (useSignal/useComputed/useSignalEffect from @cascivo/core). Never useState/useEffect/useContext/useReducer.\n- Style only through --cascivo-* custom properties. No Tailwind, no inline styles, no CSS-in-JS.\n- Responsive via @container queries on the canonical scale (30rem/40rem/64rem/80rem). Do not use global viewport @media breakpoints.\n- @container queries need an ancestor that establishes containment (container-type: inline-size). An element can never be its own query container, so a component whose own rule restyles itself via @container must render an outer wrapper that establishes the container (see Grid/Columns). Section and other layout wrappers already establish one for their descendants.\n- Visual states (hover/focus/active/disabled) via CSS pseudo-classes, not JS.\n- CSS logical properties only (RTL-safe).\n\nAlertDialog is strictly bound to these tokens — use only these, do not invent token names:\n  --cascivo-color-surface, --cascivo-color-border, --cascivo-radius-lg, --cascivo-shadow-xl, --cascivo-motion-enter, --cascivo-motion-exit, --cascivo-color-accent, --cascivo-color-destructive\n\nAccessibility: role \"alertdialog\", WCAG 2.2-AA, keyboard: Tab/Shift+Tab/Enter/Space. Keep it AA.\n\nDo not change (strict): dismiss behavior — No light-dismiss — closing must go through onConfirm/onCancel; token names — Visual styling resolves to semantic --cascivo-color-* tokens; destructive variant uses --cascivo-color-destructive\nFlexible: action labels.\n\nDo not invent props, tokens, or global viewport media queries."
+    },
+    {
+      "name": "AlertList",
+      "category": "display",
+      "description": "Priority-sorted list of operational alerts with severity, acknowledge action and severity-aware screen-reader announcements",
+      "intent": {
+        "whenToUse": [
+          "Operator consoles and monitoring dashboards with many concurrent alerts of differing priority",
+          "Alerts that must be acknowledged (critical, high) before they are considered handled"
+        ],
+        "whenNotToUse": [
+          "A single inline message — use Alert",
+          "Transient confirmations — use Toast"
+        ],
+        "antiPatterns": [
+          {
+            "bad": "Colouring rows by severity and nothing else",
+            "good": "Rely on the built-in severity label and the unacknowledged marker",
+            "why": "Colour alone fails colour-blind operators and forced-colors mode"
+          }
+        ],
+        "related": [
+          {
+            "name": "AlertCounter",
+            "relationship": "pairs-with",
+            "reason": "Compact severity tally for the header"
+          },
+          {
+            "name": "Alert",
+            "relationship": "alternative",
+            "reason": "Single inline message"
+          }
+        ],
+        "a11yRationale": "New alerts are announced through one persistent live region: assertive for unacknowledged critical, polite otherwise. Severity is text, unacknowledged state is text plus a heavier edge, and the flash is a synced, sub-3 Hz, reduced-motion-gated accent on the dot only.",
+        "flexibility": [
+          {
+            "area": "token names",
+            "level": "strict",
+            "note": "Severity colours must come from --cascivo-alert-* so every theme stays legible"
+          }
+        ]
+      },
+      "props": [
+        {
+          "name": "items",
+          "description": "Alerts to show: `{ id, severity, raisedAt, title, description?, acknowledged? }`. Sorted by severity, then unacknowledged first, then newest first. Severity is `critical | high | medium | low | diagnostic`; only critical and high need acknowledgement.",
+          "type": "readonly AlertListItem[]",
+          "required": true,
+          "schema": {
+            "kind": "other"
+          }
+        },
+        {
+          "name": "onSelect",
+          "description": "Called with the alert id when its row is activated.",
+          "type": "(id: string) => void",
+          "required": false,
+          "schema": {
+            "kind": "function"
+          }
+        },
+        {
+          "name": "onAcknowledge",
+          "description": "Called with the alert id when Acknowledge is pressed. Omit to hide the button; unacknowledged rows still carry the non-colour cue.",
+          "type": "(id: string) => void",
+          "required": false,
+          "schema": {
+            "kind": "function"
+          }
+        },
+        {
+          "name": "unackedOnly",
+          "description": "Show only alerts that still need acknowledgement.",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "schema": {
+            "kind": "boolean"
+          }
+        },
+        {
+          "name": "labels",
+          "description": "Override the built-in strings (list label, empty text, acknowledge).",
+          "type": "AlertListLabels",
+          "required": false,
+          "schema": {
+            "kind": "other"
+          }
+        }
+      ],
+      "contextUrl": "/context/alert-list.md",
+      "aiPrompt": "I am modifying the cascivo AlertList component (display). Priority-sorted list of operational alerts with severity, acknowledge action and severity-aware screen-reader announcements\n\nArchitecture constraints — follow exactly:\n- Signals only (useSignal/useComputed/useSignalEffect from @cascivo/core). Never useState/useEffect/useContext/useReducer.\n- Style only through --cascivo-* custom properties. No Tailwind, no inline styles, no CSS-in-JS.\n- Responsive via @container queries on the canonical scale (30rem/40rem/64rem/80rem). Do not use global viewport @media breakpoints.\n- @container queries need an ancestor that establishes containment (container-type: inline-size). An element can never be its own query container, so a component whose own rule restyles itself via @container must render an outer wrapper that establishes the container (see Grid/Columns). Section and other layout wrappers already establish one for their descendants.\n- Visual states (hover/focus/active/disabled) via CSS pseudo-classes, not JS.\n- CSS logical properties only (RTL-safe).\n\nAlertList is strictly bound to these tokens — use only these, do not invent token names:\n  --cascivo-font-sans, --cascivo-font-medium, --cascivo-text-xs, --cascivo-text-sm, --cascivo-space-1, --cascivo-space-2, --cascivo-space-3, --cascivo-space-4, --cascivo-radius-surface, --cascivo-radius-full, --cascivo-color-text, --cascivo-color-text-muted, --cascivo-color-surface, --cascivo-color-border, --cascivo-color-bg-subtle, --cascivo-alert-critical, --cascivo-alert-high, --cascivo-alert-medium, --cascivo-alert-low, --cascivo-alert-diagnostic, --cascivo-flash-phase, --cascivo-flash-phase-fast, --cascivo-target-min-coarse\n\nAccessibility: role \"region\", WCAG 2.2-AA, keyboard: Tab/Enter/Space. Keep it AA.\n\nDo not change (strict): token names — Severity colours must come from --cascivo-alert-* so every theme stays legible\n\nDo not invent props, tokens, or global viewport media queries."
     },
     {
       "name": "AppShell",
@@ -4181,6 +4338,103 @@
       ],
       "contextUrl": "/context/breadcrumb.md",
       "aiPrompt": "I am modifying the cascivo Breadcrumb component (navigation). Shows the current page location within a navigation hierarchy\n\nArchitecture constraints — follow exactly:\n- Signals only (useSignal/useComputed/useSignalEffect from @cascivo/core). Never useState/useEffect/useContext/useReducer.\n- Style only through --cascivo-* custom properties. No Tailwind, no inline styles, no CSS-in-JS.\n- Responsive via @container queries on the canonical scale (30rem/40rem/64rem/80rem). Do not use global viewport @media breakpoints.\n- @container queries need an ancestor that establishes containment (container-type: inline-size). An element can never be its own query container, so a component whose own rule restyles itself via @container must render an outer wrapper that establishes the container (see Grid/Columns). Section and other layout wrappers already establish one for their descendants.\n- Visual states (hover/focus/active/disabled) via CSS pseudo-classes, not JS.\n- CSS logical properties only (RTL-safe).\n\nBreadcrumb is strictly bound to these tokens — use only these, do not invent token names:\n  --cascivo-color-text, --cascivo-color-text-muted, --cascivo-color-text-subtle, --cascivo-radius-sm, --cascivo-focus-ring\n\nAccessibility: role \"navigation\", WCAG 2.2-AA, keyboard: Tab/Enter. Keep it AA.\n\nDo not change (strict): token names — Text colors and focus ring must resolve to --cascivo-* tokens\nFlexible: maxVisible.\n\nDo not invent props, tokens, or global viewport media queries."
+    },
+    {
+      "name": "BrightnessControl",
+      "category": "inputs",
+      "description": "Slider that dims the interface in steps for night-vision use, driving data-dim on the document root",
+      "intent": {
+        "whenToUse": [
+          "Dark control rooms or bridges where operators need to lower overall luminance",
+          "Paired with the night theme, whose tokens scale with the dim level"
+        ],
+        "whenNotToUse": [
+          "Choosing between light and dark themes: use a theme switcher",
+          "Any other numeric range: use Slider"
+        ],
+        "antiPatterns": [
+          {
+            "bad": "<Slider label=\"Brightness\" onChange={() => (document.body.style.filter = \"brightness(.5)\")} />",
+            "good": "<BrightnessControl />",
+            "why": "A page-wide CSS filter also dims alerts and lowers text contrast below AA; the dim level scales surface tokens and keeps ink legible"
+          }
+        ],
+        "related": [
+          {
+            "name": "Slider",
+            "relationship": "pairs-with",
+            "reason": "Renders a native range input"
+          }
+        ],
+        "a11yRationale": "A native range input gives the slider role and keyboard support; aria-valuetext announces the level in percent.",
+        "flexibility": [
+          {
+            "area": "steps",
+            "level": "strict",
+            "note": "Steps match the [data-dim] values in the night theme"
+          }
+        ]
+      },
+      "props": [
+        {
+          "name": "value",
+          "description": "The controlled dim level in percent: 40, 55, 70, 85 or 100.",
+          "type": "number",
+          "required": false,
+          "schema": {
+            "kind": "number"
+          }
+        },
+        {
+          "name": "defaultValue",
+          "description": "The initial level when uncontrolled.",
+          "type": "number",
+          "required": false,
+          "default": "100",
+          "schema": {
+            "kind": "number"
+          }
+        },
+        {
+          "name": "onValueChange",
+          "description": "Called with the new level in percent.",
+          "type": "(value: number) => void",
+          "required": false,
+          "schema": {
+            "kind": "function"
+          }
+        },
+        {
+          "name": "apply",
+          "description": "Writes the level to `data-dim` on `<html>`. Set false to drive the attribute yourself.",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "schema": {
+            "kind": "boolean"
+          }
+        },
+        {
+          "name": "labels",
+          "description": "Overrides the built-in strings (`label`, `valueText`).",
+          "type": "BrightnessControlLabels",
+          "required": false,
+          "schema": {
+            "kind": "other"
+          }
+        },
+        {
+          "name": "disabled",
+          "description": "Disables the control.",
+          "type": "boolean",
+          "required": false,
+          "schema": {
+            "kind": "boolean"
+          }
+        }
+      ],
+      "contextUrl": "/context/brightness-control.md",
+      "aiPrompt": "I am modifying the cascivo BrightnessControl component (inputs). Slider that dims the interface in steps for night-vision use, driving data-dim on the document root\n\nArchitecture constraints — follow exactly:\n- Signals only (useSignal/useComputed/useSignalEffect from @cascivo/core). Never useState/useEffect/useContext/useReducer.\n- Style only through --cascivo-* custom properties. No Tailwind, no inline styles, no CSS-in-JS.\n- Responsive via @container queries on the canonical scale (30rem/40rem/64rem/80rem). Do not use global viewport @media breakpoints.\n- @container queries need an ancestor that establishes containment (container-type: inline-size). An element can never be its own query container, so a component whose own rule restyles itself via @container must render an outer wrapper that establishes the container (see Grid/Columns). Section and other layout wrappers already establish one for their descendants.\n- Visual states (hover/focus/active/disabled) via CSS pseudo-classes, not JS.\n- CSS logical properties only (RTL-safe).\n\nBrightnessControl is strictly bound to these tokens — use only these, do not invent token names:\n  none declared\n\nAccessibility: role \"slider\", WCAG 2.2-AA, keyboard: ArrowLeft/ArrowRight/ArrowUp/ArrowDown/Home/End. Keep it AA.\n\nDo not change (strict): steps — Steps match the [data-dim] values in the night theme\n\nDo not invent props, tokens, or global viewport media queries."
     },
     {
       "name": "Button",
@@ -5853,6 +6107,25 @@
           }
         },
         {
+          "name": "recommended",
+          "type": "{ from: number; to: number; color?: string }[]",
+          "required": false,
+          "description": "Recommended ranges (value units), drawn as a thin strip along the bottom edge.",
+          "schema": {
+            "kind": "other"
+          }
+        },
+        {
+          "name": "trend",
+          "type": "'up' | 'down' | 'steady'",
+          "required": false,
+          "description": "Direction the value is moving in, shown as an arrow beside the label.",
+          "schema": {
+            "kind": "enum",
+            "values": ["up", "down", "steady"]
+          }
+        },
+        {
           "name": "min",
           "description": "Minimum allowed value.",
           "type": "number",
@@ -5902,7 +6175,7 @@
         }
       ],
       "contextUrl": "/context/chart/bullet.md",
-      "aiPrompt": "I am modifying the cascivo Bullet component (chart). Bullet chart with background range bands, measure bar, and target tick.\n\nArchitecture constraints — follow exactly:\n- Signals only (useSignal/useComputed/useSignalEffect from @cascivo/core). Never useState/useEffect/useContext/useReducer.\n- Style only through --cascivo-* custom properties. No Tailwind, no inline styles, no CSS-in-JS.\n- Responsive via @container queries on the canonical scale (30rem/40rem/64rem/80rem). Do not use global viewport @media breakpoints.\n- @container queries need an ancestor that establishes containment (container-type: inline-size). An element can never be its own query container, so a component whose own rule restyles itself via @container must render an outer wrapper that establishes the container (see Grid/Columns). Section and other layout wrappers already establish one for their descendants.\n- Visual states (hover/focus/active/disabled) via CSS pseudo-classes, not JS.\n- CSS logical properties only (RTL-safe).\n\nBullet is strictly bound to these tokens — use only these, do not invent token names:\n  --cascivo-chart-1, --cascivo-gray-200, --cascivo-gray-300, --cascivo-gray-400\n\nAccessibility: role \"img\", WCAG 2.1-AA. Keep it AA.\n\nDo not invent props, tokens, or global viewport media queries."
+      "aiPrompt": "I am modifying the cascivo Bullet component (chart). Bullet chart with background range bands, measure bar, and target tick.\n\nArchitecture constraints — follow exactly:\n- Signals only (useSignal/useComputed/useSignalEffect from @cascivo/core). Never useState/useEffect/useContext/useReducer.\n- Style only through --cascivo-* custom properties. No Tailwind, no inline styles, no CSS-in-JS.\n- Responsive via @container queries on the canonical scale (30rem/40rem/64rem/80rem). Do not use global viewport @media breakpoints.\n- @container queries need an ancestor that establishes containment (container-type: inline-size). An element can never be its own query container, so a component whose own rule restyles itself via @container must render an outer wrapper that establishes the container (see Grid/Columns). Section and other layout wrappers already establish one for their descendants.\n- Visual states (hover/focus/active/disabled) via CSS pseudo-classes, not JS.\n- CSS logical properties only (RTL-safe).\n\nBullet is strictly bound to these tokens — use only these, do not invent token names:\n  --cascivo-chart-1, --cascivo-gray-200, --cascivo-gray-300, --cascivo-gray-400, --cascivo-color-success\n\nAccessibility: role \"img\", WCAG 2.1-AA. Keep it AA.\n\nDo not invent props, tokens, or global viewport media queries."
     },
     {
       "name": "CalendarHeatmap",
@@ -6435,6 +6708,158 @@
       "aiPrompt": "I am modifying the cascivo ComboChart component (chart). Combination bar + line chart on shared or dual y-axes.\n\nArchitecture constraints — follow exactly:\n- Signals only (useSignal/useComputed/useSignalEffect from @cascivo/core). Never useState/useEffect/useContext/useReducer.\n- Style only through --cascivo-* custom properties. No Tailwind, no inline styles, no CSS-in-JS.\n- Responsive via @container queries on the canonical scale (30rem/40rem/64rem/80rem). Do not use global viewport @media breakpoints.\n- @container queries need an ancestor that establishes containment (container-type: inline-size). An element can never be its own query container, so a component whose own rule restyles itself via @container must render an outer wrapper that establishes the container (see Grid/Columns). Section and other layout wrappers already establish one for their descendants.\n- Visual states (hover/focus/active/disabled) via CSS pseudo-classes, not JS.\n- CSS logical properties only (RTL-safe).\n\nComboChart is strictly bound to these tokens — use only these, do not invent token names:\n  --cascivo-chart-1, --cascivo-chart-2\n\nAccessibility: role \"img\", WCAG 2.1-AA, keyboard: Tab (focus chart)/ArrowLeft/ArrowRight (navigate points)/Home/End (first/last point)/Escape (clear focus). Keep it AA.\n\nDo not invent props, tokens, or global viewport media queries."
     },
     {
+      "name": "CompassRose",
+      "category": "chart",
+      "description": "A heading compass rose — a rotating card under a fixed lubber line (or a north-up card with a heading pointer), with degree ticks, an optional setpoint and recommended sectors.",
+      "intent": {
+        "whenToUse": [
+          "A heading or bearing that wraps at 360°",
+          "Showing a heading against a target heading or a recommended sector"
+        ],
+        "whenNotToUse": [
+          "A linear value against a range — use Gauge",
+          "Several directional magnitudes — use Polar"
+        ],
+        "antiPatterns": [],
+        "related": [
+          {
+            "name": "Gauge",
+            "relationship": "alternative",
+            "reason": "Use a gauge for a bounded linear value"
+          }
+        ],
+        "a11yRationale": "Renders with role=\"img\"; heading, setpoint, deviation and sectors are in the fallback table.",
+        "flexibility": []
+      },
+      "props": [
+        {
+          "name": "value",
+          "type": "number",
+          "required": true,
+          "description": "Heading in degrees (read modulo 360).",
+          "schema": {
+            "kind": "number"
+          }
+        },
+        {
+          "name": "setpoint",
+          "type": "number",
+          "required": false,
+          "description": "Target heading in degrees, drawn as a notch on the card.",
+          "schema": {
+            "kind": "number"
+          }
+        },
+        {
+          "name": "recommended",
+          "type": "{ from: number; to: number; color?: string }[]",
+          "required": false,
+          "description": "Recommended heading sectors in degrees; `to < from` wraps through north.",
+          "schema": {
+            "kind": "other"
+          }
+        },
+        {
+          "name": "orientation",
+          "type": "'heading-up' | 'north-up'",
+          "required": false,
+          "default": "heading-up",
+          "description": "`heading-up` turns the card under a fixed lubber line; `north-up` keeps north on top and turns a heading pointer.",
+          "schema": {
+            "kind": "enum",
+            "values": ["heading-up", "north-up"]
+          }
+        },
+        {
+          "name": "majorStep",
+          "type": "number",
+          "required": false,
+          "default": "30",
+          "description": "Degrees between labelled ticks.",
+          "schema": {
+            "kind": "number"
+          }
+        },
+        {
+          "name": "minorStep",
+          "type": "number",
+          "required": false,
+          "default": "10",
+          "description": "Degrees between minor ticks.",
+          "schema": {
+            "kind": "number"
+          }
+        },
+        {
+          "name": "labels",
+          "type": "Partial<CompassRoseLabels>",
+          "required": false,
+          "description": "Override the cardinal letters and table headings (for localisation).",
+          "schema": {
+            "kind": "other"
+          }
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": true,
+          "description": "Chart title (also aria-label).",
+          "schema": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "description",
+          "description": "Supporting description text.",
+          "type": "string",
+          "required": false,
+          "schema": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "width",
+          "description": "Fixed SVG width in px. ⚠ **Omit for a responsive chart** — the chart fills and tracks its container via a ResizeObserver; there is no correct pixel number in a responsive grid. A fixed width is clamped to the container (max-inline-size: 100%) so it can never overflow its card, but it also stops the chart growing. `useChartSize` is NOT needed for this — charts call it internally.",
+          "type": "number",
+          "required": false,
+          "schema": {
+            "kind": "number"
+          }
+        },
+        {
+          "name": "height",
+          "description": "SVG height in px. Unlike `width`, height does NOT track the container — this is the knob you set to change the chart's aspect.",
+          "type": "number",
+          "required": false,
+          "default": "240",
+          "schema": {
+            "kind": "number"
+          }
+        },
+        {
+          "name": "className",
+          "description": "Additional CSS class names merged onto the root element.",
+          "type": "string",
+          "required": false,
+          "schema": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "plain",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Marks only — no tick labels or readout. For micro/inline charts.",
+          "schema": {
+            "kind": "boolean"
+          }
+        }
+      ],
+      "contextUrl": "/context/chart/compass-rose.md",
+      "aiPrompt": "I am modifying the cascivo CompassRose component (chart). A heading compass rose — a rotating card under a fixed lubber line (or a north-up card with a heading pointer), with degree ticks, an optional setpoint and recommended sectors.\n\nArchitecture constraints — follow exactly:\n- Signals only (useSignal/useComputed/useSignalEffect from @cascivo/core). Never useState/useEffect/useContext/useReducer.\n- Style only through --cascivo-* custom properties. No Tailwind, no inline styles, no CSS-in-JS.\n- Responsive via @container queries on the canonical scale (30rem/40rem/64rem/80rem). Do not use global viewport @media breakpoints.\n- @container queries need an ancestor that establishes containment (container-type: inline-size). An element can never be its own query container, so a component whose own rule restyles itself via @container must render an outer wrapper that establishes the container (see Grid/Columns). Section and other layout wrappers already establish one for their descendants.\n- Visual states (hover/focus/active/disabled) via CSS pseudo-classes, not JS.\n- CSS logical properties only (RTL-safe).\n\nCompassRose is strictly bound to these tokens — use only these, do not invent token names:\n  --cascivo-color-accent, --cascivo-color-foreground, --cascivo-color-foreground-muted, --cascivo-color-success, --cascivo-color-surface, --cascivo-chart-grid\n\nAccessibility: role \"img\", WCAG 2.1-AA, keyboard: Tab (focus chart). Keep it AA.\n\nDo not invent props, tokens, or global viewport media queries."
+    },
+    {
       "name": "Funnel",
       "category": "chart",
       "description": "Vertical conversion funnel — each stage is a trapezoid narrowing toward the next, with optional conversion labels.",
@@ -6616,6 +7041,34 @@
           }
         },
         {
+          "name": "setpoint",
+          "type": "number",
+          "required": false,
+          "description": "Target value, drawn as a marker across the band.",
+          "schema": {
+            "kind": "number"
+          }
+        },
+        {
+          "name": "recommended",
+          "type": "{ from: number; to: number; color?: string }[]",
+          "required": false,
+          "description": "Recommended ranges (value units), drawn as a thin arc just outside the band.",
+          "schema": {
+            "kind": "other"
+          }
+        },
+        {
+          "name": "trend",
+          "type": "'up' | 'down' | 'steady'",
+          "required": false,
+          "description": "Direction the value is moving in, drawn as an arrow under the readout.",
+          "schema": {
+            "kind": "enum",
+            "values": ["up", "down", "steady"]
+          }
+        },
+        {
           "name": "unit",
           "type": "string",
           "required": false,
@@ -6703,7 +7156,7 @@
         }
       ],
       "contextUrl": "/context/chart/gauge.md",
-      "aiPrompt": "I am modifying the cascivo Gauge component (chart). A speedometer gauge — a value arc over a min–max sweep with threshold zones, ticks, and a needle.\n\nArchitecture constraints — follow exactly:\n- Signals only (useSignal/useComputed/useSignalEffect from @cascivo/core). Never useState/useEffect/useContext/useReducer.\n- Style only through --cascivo-* custom properties. No Tailwind, no inline styles, no CSS-in-JS.\n- Responsive via @container queries on the canonical scale (30rem/40rem/64rem/80rem). Do not use global viewport @media breakpoints.\n- @container queries need an ancestor that establishes containment (container-type: inline-size). An element can never be its own query container, so a component whose own rule restyles itself via @container must render an outer wrapper that establishes the container (see Grid/Columns). Section and other layout wrappers already establish one for their descendants.\n- Visual states (hover/focus/active/disabled) via CSS pseudo-classes, not JS.\n- CSS logical properties only (RTL-safe).\n\nGauge is strictly bound to these tokens — use only these, do not invent token names:\n  --cascivo-color-accent, --cascivo-color-foreground, --cascivo-chart-grid\n\nAccessibility: role \"img\", WCAG 2.1-AA, keyboard: Tab (focus chart). Keep it AA.\n\nDo not invent props, tokens, or global viewport media queries."
+      "aiPrompt": "I am modifying the cascivo Gauge component (chart). A speedometer gauge — a value arc over a min–max sweep with threshold zones, ticks, and a needle.\n\nArchitecture constraints — follow exactly:\n- Signals only (useSignal/useComputed/useSignalEffect from @cascivo/core). Never useState/useEffect/useContext/useReducer.\n- Style only through --cascivo-* custom properties. No Tailwind, no inline styles, no CSS-in-JS.\n- Responsive via @container queries on the canonical scale (30rem/40rem/64rem/80rem). Do not use global viewport @media breakpoints.\n- @container queries need an ancestor that establishes containment (container-type: inline-size). An element can never be its own query container, so a component whose own rule restyles itself via @container must render an outer wrapper that establishes the container (see Grid/Columns). Section and other layout wrappers already establish one for their descendants.\n- Visual states (hover/focus/active/disabled) via CSS pseudo-classes, not JS.\n- CSS logical properties only (RTL-safe).\n\nGauge is strictly bound to these tokens — use only these, do not invent token names:\n  --cascivo-color-accent, --cascivo-color-foreground, --cascivo-color-success, --cascivo-chart-grid\n\nAccessibility: role \"img\", WCAG 2.1-AA, keyboard: Tab (focus chart). Keep it AA.\n\nDo not invent props, tokens, or global viewport media queries."
     },
     {
       "name": "Heatmap",
@@ -7497,6 +7950,34 @@
           }
         },
         {
+          "name": "setpoint",
+          "type": "number",
+          "required": false,
+          "description": "Target value, drawn as a marker on the track.",
+          "schema": {
+            "kind": "number"
+          }
+        },
+        {
+          "name": "recommended",
+          "type": "{ from: number; to: number; color?: string }[]",
+          "required": false,
+          "description": "Recommended ranges (value units), drawn as a thin strip on the track.",
+          "schema": {
+            "kind": "other"
+          }
+        },
+        {
+          "name": "trend",
+          "type": "'up' | 'down' | 'steady'",
+          "required": false,
+          "description": "Direction the value is moving in, shown as an arrow beside the label.",
+          "schema": {
+            "kind": "enum",
+            "values": ["up", "down", "steady"]
+          }
+        },
+        {
           "name": "width",
           "description": "Fixed SVG width in px. ⚠ **Omit for a responsive chart** — the chart fills and tracks its container via a ResizeObserver; there is no correct pixel number in a responsive grid. A fixed width is clamped to the container (max-inline-size: 100%) so it can never overflow its card, but it also stops the chart growing. `useChartSize` is NOT needed for this — charts call it internally.",
           "type": "number",
@@ -7516,7 +7997,7 @@
         }
       ],
       "contextUrl": "/context/chart/meter.md",
-      "aiPrompt": "I am modifying the cascivo Meter component (chart). Progress meter in bar or gauge variant with threshold coloring.\n\nArchitecture constraints — follow exactly:\n- Signals only (useSignal/useComputed/useSignalEffect from @cascivo/core). Never useState/useEffect/useContext/useReducer.\n- Style only through --cascivo-* custom properties. No Tailwind, no inline styles, no CSS-in-JS.\n- Responsive via @container queries on the canonical scale (30rem/40rem/64rem/80rem). Do not use global viewport @media breakpoints.\n- @container queries need an ancestor that establishes containment (container-type: inline-size). An element can never be its own query container, so a component whose own rule restyles itself via @container must render an outer wrapper that establishes the container (see Grid/Columns). Section and other layout wrappers already establish one for their descendants.\n- Visual states (hover/focus/active/disabled) via CSS pseudo-classes, not JS.\n- CSS logical properties only (RTL-safe).\n\nMeter is strictly bound to these tokens — use only these, do not invent token names:\n  --cascivo-chart-1\n\nAccessibility: role \"meter\", WCAG 2.1-AA. Keep it AA.\n\nDo not invent props, tokens, or global viewport media queries."
+      "aiPrompt": "I am modifying the cascivo Meter component (chart). Progress meter in bar or gauge variant with threshold coloring.\n\nArchitecture constraints — follow exactly:\n- Signals only (useSignal/useComputed/useSignalEffect from @cascivo/core). Never useState/useEffect/useContext/useReducer.\n- Style only through --cascivo-* custom properties. No Tailwind, no inline styles, no CSS-in-JS.\n- Responsive via @container queries on the canonical scale (30rem/40rem/64rem/80rem). Do not use global viewport @media breakpoints.\n- @container queries need an ancestor that establishes containment (container-type: inline-size). An element can never be its own query container, so a component whose own rule restyles itself via @container must render an outer wrapper that establishes the container (see Grid/Columns). Section and other layout wrappers already establish one for their descendants.\n- Visual states (hover/focus/active/disabled) via CSS pseudo-classes, not JS.\n- CSS logical properties only (RTL-safe).\n\nMeter is strictly bound to these tokens — use only these, do not invent token names:\n  --cascivo-chart-1, --cascivo-color-success, --cascivo-color-foreground\n\nAccessibility: role \"meter\", WCAG 2.1-AA. Keep it AA.\n\nDo not invent props, tokens, or global viewport media queries."
     },
     {
       "name": "PieChart",

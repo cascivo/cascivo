@@ -22,6 +22,7 @@ const FIRST_PARTY: Theme[] = [
   'flat',
   'minimal',
   'midnight',
+  'night',
   'pastel',
   'brutalist',
   'corporate',
@@ -85,7 +86,7 @@ export function PosterThemes() {
             {/* `secondary` maps to the accent in the brutalist family, so Save and
                 Cancel rendered as two identical primaries. `ghost` is the
                 catalogue's quiet variant and reads as the secondary action under
-                every one of the twelve themes this card previews. */}
+                every one of the thirteen themes this card previews. */}
             <div className="pg-theme-card-actions">
               <Button variant="primary">Save</Button>
               <Button variant="ghost">Cancel</Button>

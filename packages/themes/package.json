@@ -44,6 +44,8 @@
     "./flat.css": "./src/flat.css",
     "./minimal": "./src/minimal.css",
     "./minimal.css": "./src/minimal.css",
+    "./night": "./src/night.css",
+    "./night.css": "./src/night.css",
     "./midnight": "./src/midnight.css",
     "./midnight.css": "./src/midnight.css",
     "./pastel": "./src/pastel.css",

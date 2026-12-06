@@ -57,7 +57,7 @@ describe('webData', () => {
     expect(data.showcase).toHaveLength(4)
     expect(data.showcaseTotal).toBe(SHOWCASE.length)
     expect(data.showcase[0]?.host).not.toMatch(/^https?:/)
-    expect(data.themes).toHaveLength(12)
+    expect(data.themes).toHaveLength(13)
     expect(Array.isArray(data.starters)).toBe(true)
   })
 })

@@ -254,7 +254,7 @@ export function AiPage() {
           contract: phase changes are announced once (through <code>AiStatus</code> or{' '}
           <code>announce()</code> from <code>@cascivo/core</code>) and streamed tokens never are.
           Every loop stops under reduced motion. One AI hue, <code>--cascivo-color-ai</code>, runs
-          through all twelve themes.
+          through all thirteen themes.
         </p>
 
         <h3>Work in progress</h3>

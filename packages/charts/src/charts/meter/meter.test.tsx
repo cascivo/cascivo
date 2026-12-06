@@ -46,4 +46,47 @@ describe('Meter', () => {
       expect(container.querySelector('[fill="var(--cascivo-color-border)"]')).toBeNull()
     }
   })
+
+  it('bar: draws setpoint, recommended range and trend with value text', () => {
+    const { container } = render(
+      <Meter
+        value={50}
+        label="Fuel"
+        width={200}
+        setpoint={75}
+        recommended={[{ from: 40, to: 80 }]}
+        trend="steady"
+      />,
+    )
+    const meter = container.querySelector('[role="meter"]')!
+    expect(meter.getAttribute('aria-valuetext')).toBe('50, setpoint 75, steady')
+    expect(Number(container.querySelector('[data-setpoint]')!.getAttribute('x'))).toBe(149)
+    const rec = container.querySelector('[data-recommended]')!
+    expect(Number(rec.getAttribute('x'))).toBe(80)
+    expect(Number(rec.getAttribute('width'))).toBe(80)
+    expect(container.querySelector('[data-trend="steady"]')).toBeTruthy()
+  })
+
+  it('gauge: draws setpoint and recommended arc', () => {
+    const { container } = render(
+      <Meter
+        value={30}
+        label="Pressure"
+        variant="gauge"
+        width={200}
+        setpoint={60}
+        recommended={[{ from: 20, to: 70 }]}
+      />,
+    )
+    expect(container.querySelector('[data-setpoint]')).toBeTruthy()
+    expect(container.querySelector('[data-recommended]')).toBeTruthy()
+    expect(container.querySelector('[role="meter"]')!.getAttribute('aria-valuetext')).toBe(
+      '30, setpoint 60',
+    )
+  })
+
+  it('leaves aria-valuetext unset without instrument props', () => {
+    const { container } = render(<Meter value={10} label="X" />)
+    expect(container.querySelector('[role="meter"]')!.hasAttribute('aria-valuetext')).toBe(false)
+  })
 })

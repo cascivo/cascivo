@@ -120,7 +120,9 @@ jobs:
           # flag rewrites all ~470 PNGs, which buries the handful of real
           # rendering changes a reviewer is supposed to look at.
           pnpm --filter @cascivo/site exec playwright test visual.spec.ts --update-snapshots=changed || true
-          if ! git diff --quiet apps/site/test/snapshots; then
+          # `git diff` ignores untracked files, so brand-new baselines (a new
+          # component) were written but never committed; porcelain sees both.
+          if [ -n "$(git status --porcelain apps/site/test/snapshots)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "github-actions[bot]@users.noreply.github.com"
             git add apps/site/test/snapshots

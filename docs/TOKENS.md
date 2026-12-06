@@ -383,6 +383,11 @@ remains canonical.
 
 | Token | Value | Notes |
 | ----- | ----- | ----- |
+| **`--cascivo-alert-critical`** | `var(--cascivo-color-destructive)` |  |
+| **`--cascivo-alert-diagnostic`** | `var(--cascivo-color-text-muted)` |  |
+| **`--cascivo-alert-high`** | `color-mix( in oklch, var(--cascivo-color-destructive) 55%, var(--cascivo-color-warning) )` |  |
+| **`--cascivo-alert-low`** | `var(--cascivo-color-info)` |  |
+| **`--cascivo-alert-medium`** | `var(--cascivo-color-warning)` |  |
 | **`--cascivo-disabled-opacity`** | `0.5` |  |
 | **`--cascivo-editor-bg`** | `var(--cascivo-color-surface, oklch(0.985 0.002 264))` |  |
 | **`--cascivo-editor-border`** | `var(--cascivo-color-border, oklch(0.928 0.006 264))` |  |
@@ -405,6 +410,8 @@ remains canonical.
 | **`--cascivo-editor-syntax-tag`** | `var(--cascivo-color-accent-text, oklch(0.52 0.2 250))` |  |
 | **`--cascivo-editor-syntax-type`** | `oklch(0.54 0.12 350)` |  |
 | **`--cascivo-editor-syntax-variable`** | `var(--cascivo-editor-fg)` |  |
+| **`--cascivo-flash-period-fast`** | `0.5s` |  |
+| **`--cascivo-flash-period-slow`** | `1s` |  |
 | **`--cascivo-hover-opacity`** | `0.8` |  |
 | **`--cascivo-link-color`** | `var(--cascivo-color-accent-text)` |  |
 | **`--cascivo-search-width`** | `100%` |  |

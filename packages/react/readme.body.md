@@ -233,10 +233,11 @@ routing break after adding one of these, check that the import resolves to
 
 ## Component index
 
-214 components, exported from `@cascivo/react`. Full props, examples, and live demos at [cascivo.com/docs](https://cascivo.com/docs).
+218 components, exported from `@cascivo/react`. Full props, examples, and live demos at [cascivo.com/docs](https://cascivo.com/docs).
 
 ### Inputs
 
+- **BrightnessControl** — Slider that dims the interface in steps for night-vision use, driving data-dim on the document root
 - **Button** — Triggers an action or event
 - **ButtonGroup** — Visually joins a set of related buttons into a single segmented control
 - **Calendar** — An accessible standalone month-grid date picker.
@@ -286,6 +287,8 @@ routing break after adding one of these, check that the import resolves to
 
 - **AiBadge** — Small "AI" marker for AI-generated content; with children it opens a toggletip explaining how AI was involved
 - **Alert** — Highlights a short, important message inline
+- **AlertCounter** — Compact per-severity alert tally with one accessible summary label
+- **AlertList** — Priority-sorted list of operational alerts with severity, acknowledge action and severity-aware screen-reader announcements
 - **Avatar** — Displays a user image with initials fallback
 - **AvatarGroup** — Overlapping stack of avatars with a max cap and an i18n-labelled +N overflow chip
 - **Badge** — Small status label or category indicator
@@ -452,6 +455,7 @@ routing break after adding one of these, check that the import resolves to
 - **CalendarHeatmap** — Calendar heatmap — a week-column grid of day cells colored by value (GitHub-style).
 - **Candlestick** — OHLC financial chart — each period a high–low wick and an open↔close body, coloured up/down.
 - **ComboChart** — Combination bar + line chart on shared or dual y-axes.
+- **CompassRose** — A heading compass rose — a rotating card under a fixed lubber line (or a north-up card with a heading pointer), with degree ticks, an optional setpoint and recommended sectors.
 - **Funnel** — Vertical conversion funnel — each stage is a trapezoid narrowing toward the next, with optional conversion labels.
 - **Gauge** — A speedometer gauge — a value arc over a min–max sweep with threshold zones, ticks, and a needle.
 - **Heatmap** — Two-dimensional heatmap with band scales and color-mix cell interpolation.

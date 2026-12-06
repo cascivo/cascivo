@@ -1,0 +1,193 @@
+/* cascivo — Night Theme */
+/* Night-vision control-room theme. Why it is not `dark`/`midnight`: those keep near-white
+   text (L≈0.96) and saturated blue/violet accents, which bleach dark-adapted eyes and
+   cost the rod response on a bridge or operations floor. Night caps ink at L≈0.78 (no
+   bright whites), holds the whole palette in a warm red→amber band (hue ≈25-80, blue
+   removed) and sits the surfaces at L≈0.11-0.18. It still clears WCAG 2.2 AA.
+   Dimming: --cascivo-dim (0.4-1, set by [data-dim]) scales surface and ink lightness via the
+   derived declarations below; each is preceded by a static literal that IS the dim=1 value,
+   so tooling that resolves plain oklch() literals and non-calc browsers see the same colour.
+   Ink lightness is compressed (not scaled) so contrast holds at the dimmest step. */
+
+@import '@cascivo/tokens';
+
+@layer cascivo.theme {
+  [data-theme='night'] {
+    color-scheme: dark;
+
+    /* ── Interaction state (HeroUI parity) ── */
+    --cascivo-disabled-opacity: 0.5;
+    --cascivo-hover-opacity: 0.8;
+
+    /* ── Typography ───────────── */
+    --cascivo-font-display: var(--cascivo-font-sans);
+
+    /* ── Surface ──────────────────────────────────────── */
+    --cascivo-color-background: oklch(0.11 0.012 35);
+    --cascivo-color-surface: oklch(0.145 0.014 35);
+    --cascivo-color-surface-2: oklch(0.18 0.016 35);
+    --cascivo-color-bg: var(--cascivo-color-background);
+    --cascivo-color-bg-subtle: var(--cascivo-color-surface);
+    --cascivo-color-surface-raised: var(--cascivo-color-surface-2);
+    --cascivo-color-surface-overlay: var(--cascivo-color-surface);
+    --cascivo-color-border: oklch(0.78 0.05 55 / 10%);
+    --cascivo-color-border-strong: oklch(0.78 0.05 55 / 18%);
+    --cascivo-border-subtle: oklch(0.78 0.05 55 / 0.07);
+    --cascivo-border-default: oklch(0.78 0.05 55 / 0.12);
+    --cascivo-border-strong: oklch(0.78 0.05 55 / 0.2);
+
+    /* ── Text ─────────────────────────────────────────── */
+    --cascivo-color-foreground: oklch(0.78 0.05 55);
+    --cascivo-color-foreground-muted: oklch(0.66 0.045 50);
+    --cascivo-color-text: var(--cascivo-color-foreground);
+    --cascivo-color-text-subtle: var(--cascivo-color-foreground-muted);
+    /* L adjusted 0.52 → 0.625 so muted text clears WCAG 2.2 AA (4.5:1) on this
+       theme's background, surface AND surface-2 — it was 2.99:1 on the worst of the
+       three. Hue and chroma are untouched, so the theme's character is unchanged.
+       Guarded by scripts/checks/muted-text-contrast.test.ts. */
+    --cascivo-color-text-muted: oklch(0.64 0.04 50);
+    --cascivo-color-text-on-accent: oklch(0.12 0.01 40); /* static fallback */
+    --cascivo-color-text-on-destructive: oklch(0.12 0.01 40); /* static fallback */
+    /* Progressive auto-contrast: contrast-color() stored in a custom property
+   does not honor the static fallback on unsupported browsers — the var()
+   substitution keeps the invalid token and the color inherits foreground.
+   Guard the upgrade so only supporting browsers apply it. */
+    @supports (color: contrast-color(red)) {
+      & {
+        --cascivo-color-text-on-accent: contrast-color(var(--cascivo-color-accent));
+        --cascivo-color-text-on-destructive: contrast-color(var(--cascivo-color-destructive));
+      }
+    }
+    /* ── Accent — violet ──────────────────────────────── */
+    --cascivo-color-accent: oklch(0.72 0.12 55);
+    --cascivo-color-accent-foreground: oklch(0.12 0.01 40);
+    --cascivo-color-accent-hover: oklch(0.77 0.11 55); /* static fallback */
+    --cascivo-color-accent-active: oklch(0.8 0.1 55); /* static fallback */
+    --cascivo-color-accent-subtle: oklch(0.72 0.12 55 / 0.12);
+    --cascivo-color-accent-muted: oklch(0.72 0.12 55 / 0.22);
+
+    /* The accent used as TYPE. This theme's accent reads on its own
+       surface, so both stay pointed at it — see packages/tokens. */
+    --cascivo-color-accent-text: var(--cascivo-color-accent);
+    --cascivo-color-accent-text-hover: var(--cascivo-color-accent-hover);
+    /* ── Primary — light fill for dark bg ─────────────── */
+    --cascivo-color-primary: oklch(0.74 0.09 55);
+    --cascivo-color-primary-fg: oklch(0.12 0.01 40);
+    --cascivo-color-primary-hover: oklch(0.78 0.08 55);
+    --cascivo-color-primary-active: oklch(0.8 0.07 55);
+    --cascivo-color-active-bg: oklch(0.78 0.05 55 / 8%);
+
+    /* ── Destructive ──────────────────────────────────── */
+    --cascivo-color-destructive: oklch(0.68 0.16 25);
+    --cascivo-color-destructive-hover: oklch(0.62 0.17 25); /* static fallback */
+    --cascivo-color-destructive-subtle: oklch(0.68 0.16 25 / 0.12);
+
+    /* ── Semantic status colors ───────────────────────── */
+    --cascivo-color-error: oklch(0.68 0.16 25);
+    --cascivo-color-warning: oklch(0.78 0.11 80);
+    --cascivo-color-success: oklch(0.7 0.1 140);
+    --cascivo-color-success-subtle: oklch(0.7 0.1 140 / 0.12);
+    --cascivo-color-warning-subtle: oklch(0.78 0.11 80 / 0.12);
+    --cascivo-color-info: oklch(0.7 0.06 215);
+    --cascivo-color-info-subtle: oklch(0.7 0.06 215 / 0.12);
+    --cascivo-color-success-foreground: oklch(0.7 0.1 140);
+    --cascivo-color-warning-foreground: oklch(0.78 0.11 80);
+    --cascivo-color-destructive-foreground: oklch(0.78 0.1 25);
+    --cascivo-color-info-foreground: oklch(0.74 0.06 215);
+
+    /* ── Dimming (progressive enhancement over the literals above) ──
+       --cascivo-dim: 1 = full, 0.4 = dimmest (set by [data-dim]; see docs/THEMING.md).
+       Surfaces scale with it; ink is compressed so AA holds at 0.4. */
+    @supports (color: oklch(calc(0.5 * 1) 0 0)) {
+      & {
+        --cascivo-color-background: oklch(calc(0.11 * var(--cascivo-dim, 1)) 0.012 35);
+        --cascivo-color-surface: oklch(calc(0.145 * var(--cascivo-dim, 1)) 0.014 35);
+        --cascivo-color-surface-2: oklch(calc(0.18 * var(--cascivo-dim, 1)) 0.016 35);
+        --cascivo-color-foreground: oklch(calc(0.56 + 0.22 * var(--cascivo-dim, 1)) 0.05 55);
+        --cascivo-color-text-muted: oklch(calc(0.53 + 0.11 * var(--cascivo-dim, 1)) 0.04 50);
+      }
+    }
+
+    /* ── Radius — 10px ───────────────────────────────── */
+    --cascivo-radius-base: 0.625rem;
+    --cascivo-radius-control: var(--cascivo-radius-base);
+    --cascivo-radius-field: var(--cascivo-radius-base);
+    --cascivo-radius-item: calc(var(--cascivo-radius-base) * 0.66);
+    --cascivo-radius-overlay: calc(var(--cascivo-radius-base) * 2);
+    --cascivo-radius-surface: calc(var(--cascivo-radius-base) * 1.66);
+    --cascivo-radius-indicator: calc(var(--cascivo-radius-base) / 2);
+    --cascivo-radius-full: 9999px;
+    --cascivo-radius-component: var(--cascivo-radius-base);
+    --cascivo-radius-button: var(--cascivo-radius-base);
+    --cascivo-radius-input: var(--cascivo-radius-base);
+    --cascivo-radius-card: calc(var(--cascivo-radius-base) * 1.66);
+    --cascivo-radius-badge: var(--cascivo-radius-full);
+    --cascivo-radius-modal: calc(var(--cascivo-radius-base) * 2);
+
+    /* ── Shadows — violet-tinted soft glow ───────────── */
+    --cascivo-shadow-xs: none;
+    --cascivo-shadow-sm: 0 1px 4px oklch(0.05 0.01 35 / 0.6);
+    --cascivo-shadow-md: 0 4px 16px oklch(0.05 0.01 35 / 0.6);
+    --cascivo-shadow-overlay:
+      0 8px 40px oklch(0.05 0.01 35 / 0.8), 0 0 0 1px oklch(0.78 0.05 55 / 0.12);
+    --cascivo-shadow-lg: var(--cascivo-shadow-overlay);
+
+    /* ── Focus ring — wider violet halo ──────────────── */
+    --cascivo-ring-width: 3px;
+    --cascivo-ring-offset: 0px;
+    --cascivo-ring-color: color-mix(in oklch, var(--cascivo-color-accent) 70%, transparent);
+    --cascivo-color-focus-ring: oklch(0.78 0.12 70);
+    --cascivo-focus-ring: 0 0 0 var(--cascivo-ring-width) var(--cascivo-ring-color);
+
+    /* ── Chart overrides ─────────────────────────────── */
+    --cascivo-chart-1: oklch(0.8 0.12 75);
+    --cascivo-chart-2: oklch(0.56 0.15 25);
+    --cascivo-chart-3: oklch(0.78 0.1 140);
+    --cascivo-chart-4: oklch(0.55 0.09 200);
+    --cascivo-chart-5: oklch(0.8 0.08 50);
+    --cascivo-chart-6: oklch(0.56 0.12 320);
+    --cascivo-chart-7: oklch(0.78 0.09 100);
+    --cascivo-chart-8: oklch(0.58 0.05 60);
+    --cascivo-chart-grid: oklch(0.78 0.05 55 / 0.08);
+    --cascivo-chart-axis: oklch(0.66 0.045 50);
+    --cascivo-chart-fill-opacity: 0.4;
+    /* Overlapping (non-stacked) areas — lower so series stay distinguishable. */
+    --cascivo-chart-fill-opacity-overlap: 0.2;
+    --cascivo-chart-bar-radius: 2px;
+
+    /* ── -content tokens (foreground ≥4.5:1 on paired background) ── */
+    --cascivo-color-primary-content: var(--cascivo-color-primary-fg);
+    --cascivo-color-accent-content: var(--cascivo-color-text-on-accent);
+    --cascivo-color-destructive-content: var(--cascivo-color-text-on-destructive);
+    --cascivo-color-info-content: oklch(0.12 0.01 40);
+    --cascivo-color-success-content: oklch(0.12 0.01 40);
+    --cascivo-color-warning-content: oklch(0.12 0.01 40);
+    --cascivo-color-error-content: oklch(0.12 0.01 40);
+
+    /* ── Secondary color role ────────────────────────── */
+    --cascivo-color-secondary: oklch(0.22 0.02 35);
+    --cascivo-color-secondary-content: oklch(0.76 0.05 55);
+    --cascivo-color-secondary-hover: oklch(0.27 0.025 35);
+    --cascivo-color-secondary-subtle: oklch(0.17 0.015 35);
+  }
+}
+
+/* Dim steps. Plain custom property on any ancestor (usually <html>); inherited by
+   [data-theme='night'] whose surface/ink tokens read it. Floor 0.4 keeps AA. */
+@layer cascivo.theme {
+  [data-dim='100'] {
+    --cascivo-dim: 1;
+  }
+  [data-dim='85'] {
+    --cascivo-dim: 0.85;
+  }
+  [data-dim='70'] {
+    --cascivo-dim: 0.7;
+  }
+  [data-dim='55'] {
+    --cascivo-dim: 0.55;
+  }
+  [data-dim='40'] {
+    --cascivo-dim: 0.4;
+  }
+}

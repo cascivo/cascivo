@@ -7,6 +7,7 @@ import { PieChart } from './pie-chart/pie-chart'
 import { Radar } from './radar/radar'
 import { Gauge } from './gauge/gauge'
 import { RadialBar } from './radial-bar/radial-bar'
+import { CompassRose } from './compass-rose/compass-rose'
 
 /**
  * SSR-determinism guard for the trig chart family.
@@ -47,6 +48,19 @@ const trigCases: { name: string; el: ReactElement }[] = [
   { name: 'PieChart', el: <PieChart data={pieData} title="Pie" size={200} /> },
   { name: 'Radar', el: <Radar axes={radarAxes} series={radarSeries} title="Radar" /> },
   { name: 'Gauge', el: <Gauge title="G" value={57} min={0} max={100} width={240} height={240} /> },
+  {
+    name: 'CompassRose',
+    el: (
+      <CompassRose
+        title="C"
+        value={123.4}
+        setpoint={77}
+        recommended={[{ from: 350, to: 20 }]}
+        width={240}
+        height={240}
+      />
+    ),
+  },
   { name: 'RadialBar', el: <RadialBar data={radialData} title="Goals" width={300} height={300} /> },
 ]
 

@@ -19,6 +19,7 @@ export type ThemeName =
   | 'light'
   | 'midnight'
   | 'minimal'
+  | 'night'
   | 'pastel'
   | 'terminal'
   | 'warm'
@@ -31,6 +32,7 @@ export const THEME_ORDER: ThemeName[] = [
   'minimal',
   'flat',
   'midnight',
+  'night',
   'pastel',
   'terminal',
   'cyberpunk',
@@ -48,6 +50,7 @@ export const THEME_LABELS: Record<ThemeName, string> = {
   light: 'Light',
   midnight: 'Midnight',
   minimal: 'Minimal',
+  night: 'Night',
   pastel: 'Pastel',
   terminal: 'Terminal',
   warm: 'Warm',
@@ -65,6 +68,8 @@ export const THEME_TAGLINES: Record<ThemeName, string> = {
   light: 'Minimal/sharp, neutral grays, clean lines',
   midnight: 'Premium dark, deep indigo-black, violet accent, soft colored glow',
   minimal: 'Very subtle shadows, rounder radius, near-invisible borders, monochrome accent',
+  night:
+    'Night-vision control room: warm red-amber palette, no blue, capped ink, dimmable with data-dim',
   pastel: 'Playful/consumer, soft candy palette, pill controls, diffuse shadows',
   terminal: 'Developer/CLI, phosphor green on near-black, zero radius, green glow',
   warm: 'Organic/approachable, warm neutrals, rounded',

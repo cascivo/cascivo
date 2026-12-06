@@ -5,7 +5,7 @@ import { define } from './theme.ts'
 
 const THEMES = [
   'light', 'dark', 'warm', 'midnight', 'terminal', 'brutalist',
-  'corporate', 'cyberpunk', 'flat', 'minimal', 'pastel', 'arcade',
+  'corporate', 'cyberpunk', 'flat', 'minimal', 'pastel', 'arcade', 'night',
 ] // prettier-ignore
 
 const select = (attrs = '') =>
@@ -38,7 +38,7 @@ beforeEach(() => {
 })
 
 describe('cv-theme', () => {
-  it('all twelve themes are selectable and set data-theme + the persisted envelope', async () => {
+  it('all thirteen themes are selectable and set data-theme + the persisted envelope', async () => {
     await mount(select())
     const seen: unknown[] = []
     document
@@ -92,6 +92,26 @@ describe('cv-theme', () => {
     expect(html.getAttribute('data-density')).toBe('compact')
     expect(html.hasAttribute('data-theme')).toBe(false)
     expect(localStorage.getItem('cascade-density')).toContain('compact')
+  })
+
+  it('drives night-theme dimming from a range input', async () => {
+    await mount(
+      `<cv-theme id="t" attribute="data-dim" storage-key="cascade-dim"><label>Brightness
+<input type="range" min="40" max="100" step="15" value="100"></label></cv-theme>`,
+    )
+    expect(html.getAttribute('data-dim')).toBe('100')
+    const r = document.querySelector('input')!
+    r.value = '55'
+    r.dispatchEvent(new Event('input', { bubbles: true }))
+    await tick()
+    expect(html.getAttribute('data-dim')).toBe('55')
+    expect(localStorage.getItem('cascade-dim')).toBe(JSON.stringify({ v: 1, value: '55' }))
+    localStorage.setItem('cascade-dim', JSON.stringify({ v: 1, value: '70' }))
+    await mount(
+      `<cv-theme attribute="data-dim" storage-key="cascade-dim"><input type="range" min="40" max="100" step="15" value="100" aria-label="Brightness"></cv-theme>`,
+    )
+    expect(document.querySelector('input')!.value).toBe('70')
+    html.removeAttribute('data-dim')
   })
 
   it('still applies when localStorage throws', async () => {

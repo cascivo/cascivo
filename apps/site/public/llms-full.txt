@@ -14,7 +14,7 @@ so this file plus the linked resources are enough to build with cascivo.
 This is not a layout-only system: it includes 17 overlay/menu components
 (dropdown, menu, context menu, combobox, command palette, multi-select) with keyboard
 navigation, focus management, and outside-click dismissal already implemented — do not
-hand-roll that behavior or reach for a separate headless library. It also ships 25
+hand-roll that behavior or reach for a separate headless library. It also ships 26
 chart types (`@cascivo/charts` — line, area, bar, sparkline, KPI, heatmap, and more) and
 22 pre-built page blocks (dashboards, stats cards, app shells) so a request like
 "build a dashboard with usage sparklines and a project switcher" maps to existing parts —
@@ -302,7 +302,7 @@ statement, or it never re-renders. When you do own reactive state, use these:
 - Token names in TypeScript -> `import type { CascivoToken, CascivoColorToken } from '@cascivo/tokens/tokens'` (generated union of every `--cascivo-*` property — no CSS-file lookup).
 - Router links in config-driven navs (SideNav/ShellHeader/Breadcrumb/Dock/…) -> `setLinkComponent(YourLink)` once at startup. Import it (and the `LinkComponentProps` contract type) from `@cascivo/react` (re-exported there, so prebuilt-package users need NOT add `@cascivo/core`); copied source can import from `@cascivo/core`. Adapter: `setLinkComponent(({ href, ...rest }: LinkComponentProps) => <Link to={href} {...rest} />)` — spread the bag; the link stays a real `<a>` so middle-click/new-tab work.
 - Event-handler naming (predict the prop from what it receives): a **value** -> `onValueChange(value)` (Tabs, SegmentedControl, Combobox, MultiSelect, Toggle, Search, NumberInput, DatePicker, …); a raw DOM `ChangeEvent` -> `onChange(event)` (Checkbox, NativeSelect, PasswordInput, **Select**, **Slider** — these two wrap a real element and have NO `onValueChange`); activating an item -> `onSelect(value)` (Dropdown, OverflowMenu, chart points; on `Menu`/`ContextMenu` the `onSelect` lives on the *Item*, not the root). A few components keep a deprecated value-carrying `onChange` alias — prefer `onValueChange`.
-- Data/shape prop vocabulary (the other half of handler naming — nine wrong guesses in one 2026-08-08 dashboard, two more on 2026-08-22): a config-driven collection (nav, list, menu) -> **`items`** (20: Breadcrumb, ChainOfThought, DataList, Dock, Dropdown, MenuButton, NavigationMenu, OverflowMenu, PromptSuggestions, ShareMenu, SideNav, Sources, StructuredList, Switcher, Timeline, Toc, ToggleGroup, TreeView, VirtualList, FeatureGrid); the choices on a form control -> **`options`** (7: Combobox, Filter, MultiSelect, NativeSelect, SegmentedControl, Select, WheelPicker); a chart's data points -> **`data`** (11: CalendarHeatmap, Candlestick, Funnel, Heatmap, Histogram, PieChart, Polar, RadialBar, Sparkline, Sunburst, Treemap). Exceptions, named in full because they are where the guesses go wrong: `DataTable.rows` (it renders a real <table>, where "rows" is the domain word); `Textarea.rows` (the HTML `rows` attribute, not a collection); `CommandMenu.groups` (its items are nested inside labelled groups); `ProgressIndicator.steps` (the domain word for a stepper); `Steps.steps` (the domain word for a stepper; also accepts `items`). A visual style enum -> **`variant`**, never `shape`/`kind`/`type`; a discriminated-union tag -> **`kind`**, never `type` (e.g. annotations: [{ kind: 'line' }]); a rich replaceable slot -> **`actions`** as ReactNode (Notification, CardHeader, PageHeader — only `Alert.action` is the {label,onClick} shorthand); body text on a feedback component -> **`description`**, NOT children (Notification renders nothing for children).
+- Data/shape prop vocabulary (the other half of handler naming — nine wrong guesses in one 2026-08-08 dashboard, two more on 2026-08-22): a config-driven collection (nav, list, menu) -> **`items`** (22: AlertCounter, AlertList, Breadcrumb, ChainOfThought, DataList, Dock, Dropdown, MenuButton, NavigationMenu, OverflowMenu, PromptSuggestions, ShareMenu, SideNav, Sources, StructuredList, Switcher, Timeline, Toc, ToggleGroup, TreeView, VirtualList, FeatureGrid); the choices on a form control -> **`options`** (7: Combobox, Filter, MultiSelect, NativeSelect, SegmentedControl, Select, WheelPicker); a chart's data points -> **`data`** (11: CalendarHeatmap, Candlestick, Funnel, Heatmap, Histogram, PieChart, Polar, RadialBar, Sparkline, Sunburst, Treemap). Exceptions, named in full because they are where the guesses go wrong: `DataTable.rows` (it renders a real <table>, where "rows" is the domain word); `Textarea.rows` (the HTML `rows` attribute, not a collection); `CommandMenu.groups` (its items are nested inside labelled groups); `ProgressIndicator.steps` (the domain word for a stepper); `Steps.steps` (the domain word for a stepper; also accepts `items`). A visual style enum -> **`variant`**, never `shape`/`kind`/`type`; a discriminated-union tag -> **`kind`**, never `type` (e.g. annotations: [{ kind: 'line' }]); a rich replaceable slot -> **`actions`** as ReactNode (Notification, CardHeader, PageHeader — only `Alert.action` is the {label,onClick} shorthand); body text on a feedback component -> **`description`**, NOT children (Notification renders nothing for children).
 - Near-miss prop names (each one a real adopter's wrong guess): `<Text tone=…>` -> **`muted`** (a boolean; `tone` is the SEVERITY vocabulary on Status/Badge/Timeline/SideNav, not text emphasis); `gap="4"` -> **`gap={4}`** (numeric SpaceStep); `<Flex justify=…>` with no `direction` is already VERTICAL (the default, unlike CSS/Chakra/MUI/Radix); `const { theme } = useTheme()` -> a TUPLE `const [theme, setTheme]`; `DataList orientation="vertical"` moves the VALUE under its label, it does not stack the items (they stack either way); `<DataListItem>` is an INTERFACE, not a component (`DataList` takes `items`). Three former near-misses are now accepted both ways and cost nothing: `import { Switch }` (= `Toggle`), `<OverflowMenu label=…>` (= `ariaLabel`), `<Field hint=…>` (= `description`).
 - ⚠ `gap` takes a NUMBER: `gap={4}`, not `gap="4"`. Every other size-ish prop is a string union (`size="sm"`, `padding="md"`), but the space scale is a numeric `SpaceStep` (1|2|3|4|5|6|8|10|12) — this applies to Flex/Grid/AutoGrid `gap` and `AppShell.padding`. One adopter wrote `gap="4"` and got 20 type errors in a single run.
 - Items-prop-driven vs children-driven: `DataList`/`StructuredList`/`Timeline`/`Steps` take an `items` ARRAY; `ListItem`/`ContainedListItem`/`MenuItem`/`TabsTrigger` are composed as children. `DataListItem` is an INTERFACE, not a component — write <DataList items={[{ label, value }]} />, not <DataList><DataListItem/></DataList>. DataList items are { label, value } (NOT { term, description }, despite rendering a <dl>).
@@ -430,9 +430,9 @@ see how components behave without adding tracking, read these machine-readable C
 - Benchmark results (runtime, bundle, render counts vs Carbon/shadcn): https://github.com/cascivo/cascivo/blob/main/apps/bench/results/results.json
 - Accessibility conformance (axe sweep, AT matrix): https://github.com/cascivo/cascivo/tree/main/docs/specs
 
-## Component index (226 entries — 214 components + 12 page blocks)
+## Component index (230 entries — 218 components + 12 page blocks)
 
-Not all ship in `@cascivo/react`: 25 in @cascivo/charts, 10 in @cascivo/flow, 2 in @cascivo/editor — those are separate installs (see Quick Setup). Blocks are copy-paste only. Each entry below is tagged with its channel.
+Not all ship in `@cascivo/react`: 26 in @cascivo/charts, 10 in @cascivo/flow, 2 in @cascivo/editor — those are separate installs (see Quick Setup). Blocks are copy-paste only. Each entry below is tagged with its channel.
 
 Naming note: `Stack` overlaps children into a card-pile (z-axis), NOT vertical spacing — for a vertical/horizontal spacing layout use `Flex` (`layout/flex`; the aliases `vstack`/`hstack` resolve to it).
 
@@ -451,6 +451,7 @@ Naming note: `Stack` overlaps children into a card-pile (z-axis), NOT vertical s
 - [chart/calendar](https://cascivo.com/llms/chart/calendar.md) — Calendar heatmap — a week-column grid of day cells colored by value (GitHub-style). _(npm @cascivo/charts)_
 - [chart/candlestick](https://cascivo.com/llms/chart/candlestick.md) — OHLC financial chart — each period a high–low wick and an open↔close body, coloured up/down. _(npm @cascivo/charts)_
 - [chart/combo-chart](https://cascivo.com/llms/chart/combo-chart.md) — Combination bar + line chart on shared or dual y-axes. _(npm @cascivo/charts)_
+- [chart/compass-rose](https://cascivo.com/llms/chart/compass-rose.md) — A heading compass rose — a rotating card under a fixed lubber line (or a north-up card with a heading pointer), with degree ticks, an optional setpoint and recommended sectors. _(npm @cascivo/charts)_
 - [chart/funnel](https://cascivo.com/llms/chart/funnel.md) — Vertical conversion funnel — each stage is a trapezoid narrowing toward the next, with optional conversion labels. _(npm @cascivo/charts)_
 - [chart/gauge](https://cascivo.com/llms/chart/gauge.md) — A speedometer gauge — a value arc over a min–max sweep with threshold zones, ticks, and a needle. _(npm @cascivo/charts)_
 - [chart/heatmap](https://cascivo.com/llms/chart/heatmap.md) — Two-dimensional heatmap with band scales and color-mix cell interpolation. _(npm @cascivo/charts)_
@@ -478,6 +479,8 @@ Naming note: `Stack` overlaps children into a card-pile (z-axis), NOT vertical s
 
 - [ai-badge](https://cascivo.com/llms/ai-badge.md) — Small "AI" marker for AI-generated content; with children it opens a toggletip explaining how AI was involved _(npm @cascivo/react · or copy-paste)_
 - [alert](https://cascivo.com/llms/alert.md) — Highlights a short, important message inline _(npm @cascivo/react · or copy-paste)_
+- [alert-counter](https://cascivo.com/llms/alert-counter.md) — Compact per-severity alert tally with one accessible summary label _(npm @cascivo/react · or copy-paste)_
+- [alert-list](https://cascivo.com/llms/alert-list.md) — Priority-sorted list of operational alerts with severity, acknowledge action and severity-aware screen-reader announcements _(npm @cascivo/react · or copy-paste)_
 - [avatar](https://cascivo.com/llms/avatar.md) — Displays a user image with initials fallback _(npm @cascivo/react · or copy-paste)_
 - [avatar-group](https://cascivo.com/llms/avatar-group.md) — Overlapping stack of avatars with a max cap and an i18n-labelled +N overflow chip _(npm @cascivo/react · or copy-paste)_
 - [badge](https://cascivo.com/llms/badge.md) — Small status label or category indicator _(npm @cascivo/react · or copy-paste)_
@@ -564,6 +567,7 @@ Naming note: `Stack` overlaps children into a card-pile (z-axis), NOT vertical s
 
 ### inputs
 
+- [brightness-control](https://cascivo.com/llms/brightness-control.md) — Slider that dims the interface in steps for night-vision use, driving data-dim on the document root _(npm @cascivo/react · or copy-paste)_
 - [button](https://cascivo.com/llms/button.md) — Triggers an action or event _(npm @cascivo/react · or copy-paste)_
 - [button-group](https://cascivo.com/llms/button-group.md) — Visually joins a set of related buttons into a single segmented control _(npm @cascivo/react · or copy-paste)_
 - [calendar](https://cascivo.com/llms/calendar.md) — An accessible standalone month-grid date picker. _(npm @cascivo/react · or copy-paste)_
@@ -709,7 +713,9 @@ _Generated: 2026-12-03 from registry v1.12.1_
 - [AiDisclaimer](https://cascivo.com/context/ai-disclaimer.md) — Use when: Under an AI chat composer or answer, telling readers the output can be wrong
 - [AiStatus](https://cascivo.com/context/ai-status.md) — Use when: Telling the reader an AI request is in flight, and which phase it is in (thinking before output, generating while it streams)
 - [Alert](https://cascivo.com/context/alert.md) — Use when: Surfacing a persistent, contextual message inline within a view (warning, error, info, success)
+- [AlertCounter](https://cascivo.com/context/alert-counter.md) — Use when: A glanceable severity tally in a header, status bar or nav item
 - [AlertDialog](https://cascivo.com/context/alert-dialog.md) — Use when: Confirming a destructive or irreversible action (delete, overwrite, sign out) before it happens
+- [AlertList](https://cascivo.com/context/alert-list.md) — Use when: Operator consoles and monitoring dashboards with many concurrent alerts of differing priority
 - [AppShell](https://cascivo.com/context/app-shell.md) — Use when: Building an application screen with a persistent header and side navigation
 - [AspectRatio](https://cascivo.com/context/aspect-ratio.md) — Use when: Reserving a stable box for media that loads asynchronously, avoiding layout shift
 - [Avatar](https://cascivo.com/context/avatar.md) — Use when: Representing a person or entity with a thumbnail image and initials fallback
@@ -741,6 +747,7 @@ _Generated: 2026-12-03 from registry v1.12.1_
 - [BottomSheet](https://cascivo.com/context/bottom-sheet.md) — Use when: A mobile surface that rises from the bottom and can be resized between detents by dragging
 - [Logo](https://cascivo.com/context/brand/logo.md) — Use when: Placing the cascivo logo in a header, footer, auth screen or splash
 - [Breadcrumb](https://cascivo.com/context/breadcrumb.md) — Use when: Showing the user where the current page sits in a navigation hierarchy
+- [BrightnessControl](https://cascivo.com/context/brightness-control.md) — Use when: Dark control rooms or bridges where operators need to lower overall luminance
 - [Button](https://cascivo.com/context/button.md) — Use when: Triggering an action or navigation the user initiates by click/press
 - [ButtonGroup](https://cascivo.com/context/button-group.md) — Use when: Presenting several related, independent actions that read as one control (e.g. an editor toolbar)
 - [Calendar](https://cascivo.com/context/calendar.md) — Use when: Showing an always-visible month grid for picking a single date (inline, not a popover)
@@ -755,6 +762,7 @@ _Generated: 2026-12-03 from registry v1.12.1_
 - [CalendarHeatmap](https://cascivo.com/context/chart/calendar.md) — Use when: Showing a daily value over weeks/months (activity, contributions)
 - [Candlestick](https://cascivo.com/context/chart/candlestick.md) — Use when: Showing open/high/low/close price movement over time
 - [ComboChart](https://cascivo.com/context/chart/combo-chart.md) — Use when: Overlaying two related metrics with different scales (e.g. volume bars + rate line)
+- [CompassRose](https://cascivo.com/context/chart/compass-rose.md) — Use when: A heading or bearing that wraps at 360°
 - [Funnel](https://cascivo.com/context/chart/funnel.md) — Use when: Showing drop-off across the ordered stages of a process (signup, checkout)
 - [Gauge](https://cascivo.com/context/chart/gauge.md) — Use when: A single value against a range with a needle and threshold zones
 - [Heatmap](https://cascivo.com/context/chart/heatmap.md) — Use when: Showing magnitude across two categorical dimensions as a color-coded matrix
@@ -1480,6 +1488,92 @@ _Generated from registry v1.12.1 on 2026-12-03. Docs track `main`; compare with 
 
 ---
 
+# AlertCounter
+
+Compact per-severity alert tally with one accessible summary label
+
+## Install
+
+Copy-paste the source (you own and can edit it):
+
+```bash
+npx cascivo add alert-counter
+```
+
+Or use it from the prebuilt package without copying:
+
+```tsx
+import { AlertCounter } from '@cascivo/react'
+```
+
+## Category
+
+`display`
+
+## Props
+
+| Prop | Type | Required | Default | Description |
+|------|------|----------|---------|-------------|
+| `items` | `readonly AlertRecord[]` | yes | — | Alerts to count: `{ id, severity, raisedAt, acknowledged? }`. Each non-empty severity shows its count; unacknowledged critical/high dots flash on the shared clock. |
+
+## Object types
+
+### `AlertRecord`
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `id` | `string` | yes | Stable alert id. |
+| `severity` | `'critical' \| 'high' \| 'medium' \| 'low' \| 'diagnostic'` | yes | Priority tier; only critical and high need acknowledgement. |
+| `raisedAt` | `number` | yes | Epoch ms the alert was raised; newer sorts first within a tier. |
+| `acknowledged` | `boolean` | no | True once an operator acknowledged it. |
+
+## Examples
+
+### Header tally
+
+```tsx
+<AlertCounter items={[{ id: 'a1', severity: 'critical', raisedAt: 2 }, { id: 'a2', severity: 'low', raisedAt: 1 }]} />
+```
+
+## Client JavaScript
+
+None. Renders complete and correct with JavaScript disabled, and can be rendered directly from a React Server Component without hydrating.
+
+## Design tokens
+
+- `--cascivo-font-sans`
+- `--cascivo-text-sm`
+- `--cascivo-space-1`
+- `--cascivo-space-3`
+- `--cascivo-radius-full`
+- `--cascivo-color-text`
+- `--cascivo-alert-critical`
+- `--cascivo-alert-high`
+- `--cascivo-alert-medium`
+- `--cascivo-alert-low`
+- `--cascivo-alert-diagnostic`
+- `--cascivo-flash-phase`
+- `--cascivo-flash-phase-fast`
+
+## Accessibility
+
+- **WCAG level:** 2.2-AA
+- **ARIA role:** `img`
+
+## Dependencies
+
+- `@cascivo/core`
+
+## Tags
+
+alarm, alert, severity, count, operations, maritime, monitoring
+
+---
+
+_Generated from registry v1.12.1 on 2026-12-03. Docs track `main`; compare with https://cascivo.com/registry.json `.version`._
+
+---
+
 # AlertDialog
 
 Confirmation dialog requiring explicit user action; no light-dismiss
@@ -1581,6 +1675,116 @@ Required. The component's primary job needs client JavaScript, so do not render 
 ## Tags
 
 overlay, dialog, confirm, destructive
+
+---
+
+_Generated from registry v1.12.1 on 2026-12-03. Docs track `main`; compare with https://cascivo.com/registry.json `.version`._
+
+---
+
+# AlertList
+
+Priority-sorted list of operational alerts with severity, acknowledge action and severity-aware screen-reader announcements
+
+## Install
+
+Copy-paste the source (you own and can edit it):
+
+```bash
+npx cascivo add alert-list
+```
+
+Or use it from the prebuilt package without copying:
+
+```tsx
+import { AlertList } from '@cascivo/react'
+```
+
+## Category
+
+`display`
+
+## Props
+
+| Prop | Type | Required | Default | Description |
+|------|------|----------|---------|-------------|
+| `items` | `readonly AlertListItem[]` | yes | — | Alerts to show: `{ id, severity, raisedAt, title, description?, acknowledged? }`. Sorted by severity, then unacknowledged first, then newest first. Severity is `critical \| high \| medium \| low \| diagnostic`; only critical and high need acknowledgement. |
+| `onSelect` | `(id: string) => void` | no | — | Called with the alert id when its row is activated. |
+| `onAcknowledge` | `(id: string) => void` | no | — | Called with the alert id when Acknowledge is pressed. Omit to hide the button; unacknowledged rows still carry the non-colour cue. |
+| `unackedOnly` | `boolean` | no | `false` | Show only alerts that still need acknowledgement. |
+| `labels` | `AlertListLabels` | no | — | Override the built-in strings (list label, empty text, acknowledge). |
+
+## Object types
+
+### `AlertListItem`
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `id` | `string` | yes | Stable alert id. |
+| `severity` | `'critical' \| 'high' \| 'medium' \| 'low' \| 'diagnostic'` | yes | Priority tier; only critical and high need acknowledgement. |
+| `raisedAt` | `number` | yes | Epoch ms the alert was raised; newer sorts first within a tier. |
+| `acknowledged` | `boolean` | no | True once an operator acknowledged it. |
+| `title` | `string` | yes | Short alert text. |
+| `description` | `ReactNode` | no | Optional detail line. |
+
+## Examples
+
+### Acknowledge
+
+```tsx
+<AlertList items={[{ id: 'a1', severity: 'critical', raisedAt: 2, title: 'Engine fire' }, { id: 'a2', severity: 'low', raisedAt: 1, title: 'Door open' }]} onSelect={() => {}} onAcknowledge={() => {}} />
+```
+
+### Unacknowledged only
+
+```tsx
+<AlertList unackedOnly items={[{ id: 'a1', severity: 'critical', raisedAt: 2, title: 'Engine fire' }, { id: 'a2', severity: 'low', raisedAt: 1, title: 'Door open' }]} onAcknowledge={() => {}} />
+```
+
+## Client JavaScript
+
+Required. The component's primary job needs client JavaScript, so do not render it from a Server Component without hydrating — even if some or all of its markup appears in the server HTML.
+
+## Design tokens
+
+- `--cascivo-font-sans`
+- `--cascivo-font-medium`
+- `--cascivo-text-xs`
+- `--cascivo-text-sm`
+- `--cascivo-space-1`
+- `--cascivo-space-2`
+- `--cascivo-space-3`
+- `--cascivo-space-4`
+- `--cascivo-radius-surface`
+- `--cascivo-radius-full`
+- `--cascivo-color-text`
+- `--cascivo-color-text-muted`
+- `--cascivo-color-surface`
+- `--cascivo-color-border`
+- `--cascivo-color-bg-subtle`
+- `--cascivo-alert-critical`
+- `--cascivo-alert-high`
+- `--cascivo-alert-medium`
+- `--cascivo-alert-low`
+- `--cascivo-alert-diagnostic`
+- `--cascivo-flash-phase`
+- `--cascivo-flash-phase-fast`
+- `--cascivo-target-min-coarse`
+
+## Accessibility
+
+- **WCAG level:** 2.2-AA
+- **ARIA role:** `region`
+- **Keyboard:** Tab, Enter, Space
+
+## Dependencies
+
+- `@cascivo/core`
+- `@cascivo/i18n`
+
+## Tags
+
+alarm, alert, severity, acknowledge, operations, maritime, monitoring
 
 ---
 
@@ -3440,6 +3644,78 @@ _Generated from registry v1.12.1 on 2026-12-03. Docs track `main`; compare with 
 
 ---
 
+# BrightnessControl
+
+Slider that dims the interface in steps for night-vision use, driving data-dim on the document root
+
+## Install
+
+Copy-paste the source (you own and can edit it):
+
+```bash
+npx cascivo add brightness-control
+```
+
+Or use it from the prebuilt package without copying:
+
+```tsx
+import { BrightnessControl } from '@cascivo/react'
+```
+
+## Category
+
+`inputs`
+
+## Props
+
+| Prop | Type | Required | Default | Description |
+|------|------|----------|---------|-------------|
+| `value` | `number` | no | — | The controlled dim level in percent: 40, 55, 70, 85 or 100. |
+| `defaultValue` | `number` | no | `100` | The initial level when uncontrolled. |
+| `onValueChange` | `(value: number) => void` | no | — | Called with the new level in percent. |
+| `apply` | `boolean` | no | `true` | Writes the level to `data-dim` on `<html>`. Set false to drive the attribute yourself. |
+| `labels` | `BrightnessControlLabels` | no | — | Overrides the built-in strings (`label`, `valueText`). |
+| `disabled` | `boolean` | no | — | Disables the control. |
+
+## Examples
+
+### Basic
+
+```tsx
+<BrightnessControl />
+```
+
+### Persisted
+
+```tsx
+<BrightnessControl defaultValue={70} onValueChange={(v) => localStorage.setItem("dim", String(v))} />
+```
+
+## Client JavaScript
+
+Required. The component's primary job needs client JavaScript, so do not render it from a Server Component without hydrating — even if some or all of its markup appears in the server HTML.
+
+## Accessibility
+
+- **WCAG level:** 2.2-AA
+- **ARIA role:** `slider`
+- **Keyboard:** ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Home, End
+
+## Dependencies
+
+- `@cascivo/core`
+- `@cascivo/i18n`
+
+## Tags
+
+night, dim, brightness, theme
+
+---
+
+_Generated from registry v1.12.1 on 2026-12-03. Docs track `main`; compare with https://cascivo.com/registry.json `.version`._
+
+---
+
 # Button
 
 Triggers an action or event
@@ -4624,11 +4900,25 @@ import '@cascivo/charts/styles.css' // bundler: automatic. Needed only for no-bu
 | `target` | `number` | yes | — | Target marker value |
 | `ranges` | `number[]` | yes | — | Qualitative range breakpoints (sorted ascending) |
 | `label` | `string` | yes | — | Text label for the control. Rendered on screen. |
+| `recommended` | `{ from: number; to: number; color?: string }[]` | no | — | Recommended ranges (value units), drawn as a thin strip along the bottom edge. |
+| `trend` | `'up' \| 'down' \| 'steady'` | no | — | Direction the value is moving in, shown as an arrow beside the label. |
 | `min` | `number` | no | `0` | Minimum allowed value. |
 | `max` | `number` | no | — | Domain maximum (defaults to last range) |
 | `width` | `number` | no | `300` | SVG width in px. **This chart is fixed-width by default** — it is a compact, inline chart meant to sit in a table cell or beside a label, so omitting `width` gives you 300px rather than a container-filling chart. Pass a number to change it. The catalogue-wide "omit for a responsive chart" note does not apply to this chart. |
 | `height` | `number` | no | `40` | SVG height in px. Unlike `width`, height does NOT track the container — this is the knob you set to change the chart's aspect. |
 | `className` | `string` | no | — | Additional CSS class names merged onto the root element. |
+
+## Object types
+
+### `InstrumentRange`
+
+Shape of a `recommended` entry.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `from` | `number` | yes | Range start (value units). |
+| `to` | `number` | yes | Range end (value units). |
+| `color` | `string` | no | Range fill. |
 
 ## Examples
 
@@ -4650,6 +4940,7 @@ Enhancement only. The component still does its job with JavaScript disabled — 
 - `--cascivo-gray-200`
 - `--cascivo-gray-300`
 - `--cascivo-gray-400`
+- `--cascivo-color-success`
 
 ## Accessibility
 
@@ -4999,6 +5290,120 @@ _Generated from registry v1.12.1 on 2026-12-03. Docs track `main`; compare with 
 
 ---
 
+# CompassRose
+
+A heading compass rose — a rotating card under a fixed lubber line (or a north-up card with a heading pointer), with degree ticks, an optional setpoint and recommended sectors.
+
+## Install
+
+Ships in the `@cascivo/charts` package — install it (no copy-paste):
+
+```sh
+pnpm add @cascivo/charts
+```
+
+```tsx
+import { CompassRose } from '@cascivo/charts'
+import '@cascivo/charts/styles.css' // bundler: automatic. Needed only for no-bundler / SSR-externalised builds, where skipping it renders the screen-reader data-table fallback visibly
+```
+
+## Category
+
+`chart`
+
+## Props
+
+| Prop | Type | Required | Default | Description |
+|------|------|----------|---------|-------------|
+| `value` | `number` | yes | — | Heading in degrees (read modulo 360). |
+| `setpoint` | `number` | no | — | Target heading in degrees, drawn as a notch on the card. |
+| `recommended` | `{ from: number; to: number; color?: string }[]` | no | — | Recommended heading sectors in degrees; `to < from` wraps through north. |
+| `orientation` | `'heading-up' \| 'north-up'` | no | `heading-up` | `heading-up` turns the card under a fixed lubber line; `north-up` keeps north on top and turns a heading pointer. |
+| `majorStep` | `number` | no | `30` | Degrees between labelled ticks. |
+| `minorStep` | `number` | no | `10` | Degrees between minor ticks. |
+| `labels` | `Partial<CompassRoseLabels>` | no | — | Override the cardinal letters and table headings (for localisation). |
+| `title` | `string` | yes | — | Chart title (also aria-label). |
+| `description` | `string` | no | — | Supporting description text. |
+| `width` | `number` | no | — | Fixed SVG width in px. ⚠ **Omit for a responsive chart** — the chart fills and tracks its container via a ResizeObserver; there is no correct pixel number in a responsive grid. A fixed width is clamped to the container (max-inline-size: 100%) so it can never overflow its card, but it also stops the chart growing. `useChartSize` is NOT needed for this — charts call it internally. |
+| `height` | `number` | no | `240` | SVG height in px. Unlike `width`, height does NOT track the container — this is the knob you set to change the chart's aspect. |
+| `className` | `string` | no | — | Additional CSS class names merged onto the root element. |
+| `plain` | `boolean` | no | `false` | Marks only — no tick labels or readout. For micro/inline charts. |
+
+## Object types
+
+### `InstrumentRange`
+
+Shape of a `recommended` entry.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `from` | `number` | yes | Start heading (degrees). |
+| `to` | `number` | yes | End heading (degrees). |
+| `color` | `string` | no | Sector fill. |
+
+### `CompassRoseLabels`
+
+Text the compass renders.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `north` | `string` | yes | — |
+| `east` | `string` | yes | — |
+| `south` | `string` | yes | — |
+| `west` | `string` | yes | — |
+| `heading` | `string` | yes | — |
+| `setpoint` | `string` | yes | — |
+| `deviation` | `string` | yes | — |
+| `recommended` | `string` | yes | — |
+
+## Examples
+
+### Autopilot heading with setpoint
+
+```tsx
+import { CompassRose } from '@cascivo/charts'
+
+<CompassRose
+  title="Heading"
+  value={352}
+  setpoint={10}
+  recommended={[{ from: 340, to: 20 }]}
+/>
+```
+
+## Client JavaScript
+
+Enhancement only. The component still does its job with JavaScript disabled — the server-rendered HTML is correct and nothing is unreachable; client JS adds polish on top.
+
+## Design tokens
+
+- `--cascivo-color-accent`
+- `--cascivo-color-foreground`
+- `--cascivo-color-foreground-muted`
+- `--cascivo-color-success`
+- `--cascivo-color-surface`
+- `--cascivo-chart-grid`
+
+## Accessibility
+
+- **WCAG level:** 2.1-AA
+- **ARIA role:** `img`
+- **Keyboard:** Tab (focus chart)
+
+## Dependencies
+
+- `@cascivo/charts`
+
+## Tags
+
+chart, compass, heading, instrument, maritime, data-viz
+
+---
+
+_Generated from registry v1.12.1 on 2026-12-03. Docs track `main`; compare with https://cascivo.com/registry.json `.version`._
+
+---
+
 # Funnel
 
 Vertical conversion funnel — each stage is a trapezoid narrowing toward the next, with optional conversion labels.
@@ -5130,6 +5535,9 @@ import '@cascivo/charts/styles.css' // bundler: automatic. Needed only for no-bu
 | `min` | `number` | no | `0` | Minimum allowed value. |
 | `max` | `number` | no | `100` | Maximum allowed value. |
 | `thresholds` | `{ upTo: number; color: string }[]` | no | — | Coloured zones from min upward; the last should reach max. |
+| `setpoint` | `number` | no | — | Target value, drawn as a marker across the band. |
+| `recommended` | `{ from: number; to: number; color?: string }[]` | no | — | Recommended ranges (value units), drawn as a thin arc just outside the band. |
+| `trend` | `'up' \| 'down' \| 'steady'` | no | — | Direction the value is moving in, drawn as an arrow under the readout. |
 | `unit` | `string` | no | `''` | Suffix after the centre value. |
 | `sweep` | `number` | no | `270` | Total sweep angle in degrees (270 = a speedometer arc). |
 | `ticks` | `number` | no | `5` | Major tick count. |
@@ -5141,6 +5549,16 @@ import '@cascivo/charts/styles.css' // bundler: automatic. Needed only for no-bu
 | `plain` | `boolean` | no | `false` | Marks only — no ticks/labels. For micro/inline charts. |
 
 ## Object types
+
+### `InstrumentRange`
+
+Shape of a `recommended` entry.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `from` | `number` | yes | Range start (value units). |
+| `to` | `number` | yes | Range end (value units). |
+| `color` | `string` | no | Range fill. |
 
 ### `GaugeThreshold`
 
@@ -5170,6 +5588,23 @@ import { Gauge } from '@cascivo/charts'
 />
 ```
 
+### Engine RPM with setpoint and recommended range
+
+```tsx
+import { Gauge } from '@cascivo/charts'
+
+<Gauge
+  title="Engine"
+  value={1480}
+  min={0}
+  max={2000}
+  unit=" rpm"
+  setpoint={1500}
+  recommended={[{ from: 1200, to: 1700 }]}
+  trend="up"
+/>
+```
+
 ## Client JavaScript
 
 Enhancement only. The component still does its job with JavaScript disabled — the server-rendered HTML is correct and nothing is unreachable; client JS adds polish on top.
@@ -5178,6 +5613,7 @@ Enhancement only. The component still does its job with JavaScript disabled — 
 
 - `--cascivo-color-accent`
 - `--cascivo-color-foreground`
+- `--cascivo-color-success`
 - `--cascivo-chart-grid`
 
 ## Accessibility
@@ -5616,10 +6052,23 @@ import '@cascivo/charts/styles.css' // bundler: automatic. Needed only for no-bu
 | `max` | `number` | no | `100` | Maximum allowed value. |
 | `variant` | `'bar' \| 'gauge'` | no | `bar` | `bar` draws a straight horizontal track; `gauge` draws a half-donut dial. |
 | `thresholds` | `MeterThresholds` | no | — | Color breakpoints |
+| `setpoint` | `number` | no | — | Target value, drawn as a marker on the track. |
+| `recommended` | `{ from: number; to: number; color?: string }[]` | no | — | Recommended ranges (value units), drawn as a thin strip on the track. |
+| `trend` | `'up' \| 'down' \| 'steady'` | no | — | Direction the value is moving in, shown as an arrow beside the label. |
 | `width` | `number` | no | — | Fixed SVG width in px. ⚠ **Omit for a responsive chart** — the chart fills and tracks its container via a ResizeObserver; there is no correct pixel number in a responsive grid. A fixed width is clamped to the container (max-inline-size: 100%) so it can never overflow its card, but it also stops the chart growing. `useChartSize` is NOT needed for this — charts call it internally. |
 | `height` | `number` | no | — | SVG height in px. Unlike `width`, height does NOT track the container — this is the knob you set to change the chart's aspect. |
 
 ## Object types
+
+### `InstrumentRange`
+
+Shape of a `recommended` entry.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `from` | `number` | yes | Range start (value units). |
+| `to` | `number` | yes | Range end (value units). |
+| `color` | `string` | no | Range fill. |
 
 ### `MeterThresholds`
 
@@ -5647,6 +6096,8 @@ None. Renders complete and correct with JavaScript disabled, and can be rendered
 ## Design tokens
 
 - `--cascivo-chart-1`
+- `--cascivo-color-success`
+- `--cascivo-color-foreground`
 
 ## Accessibility
 

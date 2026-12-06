@@ -301,7 +301,15 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://cascivo.com/docs/components/alert-counter</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://cascivo.com/docs/components/alert-dialog</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://cascivo.com/docs/components/alert-list</loc>
     <priority>0.6</priority>
   </url>
   <url>
@@ -381,6 +389,10 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://cascivo.com/docs/components/brightness-control</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://cascivo.com/docs/components/button</loc>
     <priority>0.6</priority>
   </url>
@@ -434,6 +446,10 @@
   </url>
   <url>
     <loc>https://cascivo.com/docs/components/chart/combo-chart</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://cascivo.com/docs/components/chart/compass-rose</loc>
     <priority>0.6</priority>
   </url>
   <url>
@@ -1157,7 +1173,15 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://cascivo.com/accessibility/alert-counter</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://cascivo.com/accessibility/alert-dialog</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://cascivo.com/accessibility/alert-list</loc>
     <priority>0.6</priority>
   </url>
   <url>
@@ -1194,6 +1218,10 @@
   </url>
   <url>
     <loc>https://cascivo.com/accessibility/breadcrumb</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://cascivo.com/accessibility/brightness-control</loc>
     <priority>0.6</priority>
   </url>
   <url>
@@ -1746,6 +1774,10 @@
   </url>
   <url>
     <loc>https://cascivo.com/docs/themes/midnight</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://cascivo.com/docs/themes/night</loc>
     <priority>0.6</priority>
   </url>
   <url>

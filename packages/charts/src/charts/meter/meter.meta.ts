@@ -45,6 +45,24 @@ export const meta: ComponentMeta = {
       description: 'Color breakpoints',
     },
     {
+      name: 'setpoint',
+      type: 'number',
+      required: false,
+      description: 'Target value, drawn as a marker on the track.',
+    },
+    {
+      name: 'recommended',
+      type: '{ from: number; to: number; color?: string }[]',
+      required: false,
+      description: 'Recommended ranges (value units), drawn as a thin strip on the track.',
+    },
+    {
+      name: 'trend',
+      type: "'up' | 'down' | 'steady'",
+      required: false,
+      description: 'Direction the value is moving in, shown as an arrow beside the label.',
+    },
+    {
       name: 'width',
       description:
         'Fixed SVG width in px. ⚠ **Omit for a responsive chart** — the chart fills and tracks its container via a ResizeObserver; there is no correct pixel number in a responsive grid. A fixed width is clamped to the container (max-inline-size: 100%) so it can never overflow its card, but it also stops the chart growing. `useChartSize` is NOT needed for this — charts call it internally.',
@@ -60,6 +78,15 @@ export const meta: ComponentMeta = {
     },
   ],
   typeDefs: [
+    {
+      name: 'InstrumentRange',
+      description: 'Shape of a `recommended` entry.',
+      fields: [
+        { name: 'from', type: 'number', required: true, description: 'Range start (value units).' },
+        { name: 'to', type: 'number', required: true, description: 'Range end (value units).' },
+        { name: 'color', type: 'string', required: false, description: 'Range fill.' },
+      ],
+    },
     {
       name: 'MeterThresholds',
       description: 'Shape of the `thresholds` prop.',
@@ -77,7 +104,7 @@ export const meta: ComponentMeta = {
       ],
     },
   ],
-  tokens: ['--cascivo-chart-1'],
+  tokens: ['--cascivo-chart-1', '--cascivo-color-success', '--cascivo-color-foreground'],
   accessibility: { role: 'meter', wcag: '2.1-AA', keyboard: [] },
   examples: [
     {

@@ -121,6 +121,7 @@ const FIRST_PARTY_THEMES = [
   'flat',
   'minimal',
   'midnight',
+  'night',
   'pastel',
   'brutalist',
   'corporate',

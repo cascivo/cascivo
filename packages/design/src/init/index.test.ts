@@ -37,8 +37,8 @@ function group(md: string, key: string): string[] {
 }
 
 describe('renderDesignMd', () => {
-  it('knows the twelve themes', () => {
-    expect(THEME_NAMES).toHaveLength(12)
+  it('knows the thirteen themes', () => {
+    expect(THEME_NAMES).toHaveLength(13)
     expect(THEME_NAMES).toEqual(expect.arrayContaining(['light', 'dark', 'brutalist']))
   })
 

@@ -190,6 +190,12 @@ export const propSchemas: Record<string, PropSchema[]> = {
       required: false,
     },
   ],
+  AlertCounter: [
+    {
+      name: 'items',
+      required: true,
+    },
+  ],
   AlertDialog: [
     {
       name: 'open',
@@ -222,6 +228,29 @@ export const propSchemas: Record<string, PropSchema[]> = {
       name: 'variant',
       required: false,
       enum: ['destructive', 'default'],
+    },
+  ],
+  AlertList: [
+    {
+      name: 'items',
+      required: true,
+    },
+    {
+      name: 'onSelect',
+      required: false,
+    },
+    {
+      name: 'onAcknowledge',
+      required: false,
+    },
+    {
+      name: 'unackedOnly',
+      required: false,
+      primitives: ['boolean'],
+    },
+    {
+      name: 'labels',
+      required: false,
     },
   ],
   AppFrame: [
@@ -827,6 +856,36 @@ export const propSchemas: Record<string, PropSchema[]> = {
       primitives: ['string'],
     },
   ],
+  BrightnessControl: [
+    {
+      name: 'value',
+      required: false,
+      primitives: ['number'],
+    },
+    {
+      name: 'defaultValue',
+      required: false,
+      primitives: ['number'],
+    },
+    {
+      name: 'onValueChange',
+      required: false,
+    },
+    {
+      name: 'apply',
+      required: false,
+      primitives: ['boolean'],
+    },
+    {
+      name: 'labels',
+      required: false,
+    },
+    {
+      name: 'disabled',
+      required: false,
+      primitives: ['boolean'],
+    },
+  ],
   BubbleChart: [
     {
       name: 'series',
@@ -895,6 +954,15 @@ export const propSchemas: Record<string, PropSchema[]> = {
       name: 'label',
       required: true,
       primitives: ['string'],
+    },
+    {
+      name: 'recommended',
+      required: false,
+    },
+    {
+      name: 'trend',
+      required: false,
+      enum: ['up', 'down', 'steady'],
     },
     {
       name: 'min',
@@ -2022,6 +2090,71 @@ export const propSchemas: Record<string, PropSchema[]> = {
       name: 'label',
       required: false,
       primitives: ['string'],
+    },
+  ],
+  CompassRose: [
+    {
+      name: 'value',
+      required: true,
+      primitives: ['number'],
+    },
+    {
+      name: 'setpoint',
+      required: false,
+      primitives: ['number'],
+    },
+    {
+      name: 'recommended',
+      required: false,
+    },
+    {
+      name: 'orientation',
+      required: false,
+      enum: ['heading-up', 'north-up'],
+    },
+    {
+      name: 'majorStep',
+      required: false,
+      primitives: ['number'],
+    },
+    {
+      name: 'minorStep',
+      required: false,
+      primitives: ['number'],
+    },
+    {
+      name: 'labels',
+      required: false,
+    },
+    {
+      name: 'title',
+      required: true,
+      primitives: ['string'],
+    },
+    {
+      name: 'description',
+      required: false,
+      primitives: ['string'],
+    },
+    {
+      name: 'width',
+      required: false,
+      primitives: ['number'],
+    },
+    {
+      name: 'height',
+      required: false,
+      primitives: ['number'],
+    },
+    {
+      name: 'className',
+      required: false,
+      primitives: ['string'],
+    },
+    {
+      name: 'plain',
+      required: false,
+      primitives: ['boolean'],
     },
   ],
   ConsoleApp: [],
@@ -3845,6 +3978,20 @@ export const propSchemas: Record<string, PropSchema[]> = {
       required: false,
     },
     {
+      name: 'setpoint',
+      required: false,
+      primitives: ['number'],
+    },
+    {
+      name: 'recommended',
+      required: false,
+    },
+    {
+      name: 'trend',
+      required: false,
+      enum: ['up', 'down', 'steady'],
+    },
+    {
       name: 'unit',
       required: false,
       primitives: ['string'],
@@ -5087,6 +5234,20 @@ export const propSchemas: Record<string, PropSchema[]> = {
     {
       name: 'thresholds',
       required: false,
+    },
+    {
+      name: 'setpoint',
+      required: false,
+      primitives: ['number'],
+    },
+    {
+      name: 'recommended',
+      required: false,
+    },
+    {
+      name: 'trend',
+      required: false,
+      enum: ['up', 'down', 'steady'],
     },
     {
       name: 'width',

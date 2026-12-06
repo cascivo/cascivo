@@ -261,3 +261,35 @@
     background-color: transparent;
   }
 }
+
+/**
+ * Flash clock phases for alerts: one inherited number per tier (1 = lit, 0 = dim), stepped so
+ * it is a square wave, not a fade. Animated on :root only (see index.css) so every flashing
+ * element reads the same phase. Periods are tokens and stay at or under 2 Hz (WCAG 2.3.1).
+ */
+@keyframes cascivo-flash-phase {
+  0% {
+    --cascivo-flash-phase: 1;
+    animation-timing-function: steps(1, end);
+  }
+  50% {
+    --cascivo-flash-phase: 0;
+    animation-timing-function: steps(1, end);
+  }
+  100% {
+    --cascivo-flash-phase: 1;
+  }
+}
+@keyframes cascivo-flash-phase-fast {
+  0% {
+    --cascivo-flash-phase-fast: 1;
+    animation-timing-function: steps(1, end);
+  }
+  50% {
+    --cascivo-flash-phase-fast: 0;
+    animation-timing-function: steps(1, end);
+  }
+  100% {
+    --cascivo-flash-phase-fast: 1;
+  }
+}

@@ -642,7 +642,7 @@ body {
   opacity: 0.8;
 }
 
-/* Twelve theme chips do not fit one line at any realistic width, and a
+/* Thirteen theme chips do not fit one line at any realistic width, and a
    ToggleGroup does not wrap on its own — unwrapped, "Arcade" sat outside the
    viewport with no way to reach it. */
 .doc-email-chips {

@@ -12,6 +12,9 @@ const BUTTON = '[data-cv-theme-value]'
  * reload never flashes. A bare string written by older code is read too. On connect it
  * restores the stored value, else keeps what `<html>` already carries, else the control's own.
  * For density use `attribute="data-density" storage-key="cascade-density"`.
+ * A `<input type="range">` works too (its value is the choice), which is how night-theme
+ * dimming is driven: `attribute="data-dim" storage-key="cascade-dim"` around a range with
+ * `min="40" max="100" step="15"` (the `[data-dim]` steps in `@cascivo/themes/night`).
  * Fires `cv-theme-change` (`detail.value`) when the user picks.
  */
 export class CvTheme extends CvElement {
@@ -22,6 +25,11 @@ export class CvTheme extends CvElement {
     this.addEventListener('change', (e) => {
       const t = targetOf(e)
       if (t instanceof HTMLSelectElement) this.pick(t.value)
+    })
+    // `input`, not `change`: a dragged range should dim live, not on release.
+    this.addEventListener('input', (e) => {
+      const t = targetOf(e)
+      if (t instanceof HTMLInputElement && t.type === 'range') this.pick(t.value)
     })
     this.addEventListener('click', (e) => {
       const b = targetOf(e).closest<HTMLElement>(BUTTON)
@@ -71,6 +79,7 @@ export class CvTheme extends CvElement {
         stored ||
         document.documentElement.getAttribute(this.#attr) ||
         this.$<HTMLSelectElement>('select')?.value ||
+        this.$<HTMLInputElement>('input[type="range"]')?.value ||
         this.$(`${BUTTON}[aria-pressed="true"]`)?.getAttribute('data-cv-theme-value') ||
         undefined
     }
@@ -83,6 +92,8 @@ export class CvTheme extends CvElement {
     set(document.documentElement, this.#attr, v)
     const select = this.$<HTMLSelectElement>('select')
     if (select && select.value !== v) select.value = v
+    const range = this.$<HTMLInputElement>('input[type="range"]')
+    if (range && range.value !== v) range.value = v
     for (const b of this.$$(BUTTON))
       set(b, 'aria-pressed', String(b.getAttribute('data-cv-theme-value') === v))
   }

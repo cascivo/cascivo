@@ -563,10 +563,10 @@
 }
 
 /* The chips are a real ToggleGroup; the poster only takes away its radius and
-   spacing so the twelve read as one ruled strip.
+   spacing so the thirteen read as one ruled strip.
 
    A grid, not a wrapping flex row: `flex: 1 0 auto` stretched whatever landed on
-   the last line, so twelve themes wrapped 10 + 2 and the two orphans each took
+   the last line, so thirteen themes wrapped 10 + 2 and the two orphans each took
    half the strip. `auto-fit` tracks are equal on every row, and an all-empty
    track collapses — so the three-item template strip fills its row too, rather
    than sitting in three of six columns. */
@@ -997,7 +997,8 @@
 }
 
 /* Beyond: three columns, and the first tile takes two of them in acid. The last
-   tile also spans two at the two-column width, so no row ends in a hole. */
+   tile also spans two, so no row ends in a hole (ten tiles: 2 + 8 + 2 cells in both the
+   two- and three-column grids). */
 .pg-diff--lead .pg-display--tile {
   font-size: 2.25rem;
   line-height: 1;
@@ -1026,10 +1027,6 @@
 @media (min-width: 64rem) {
   .pg-tiles--lead {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .pg-tiles--lead > :last-child {
-    grid-column: auto;
   }
 }
 

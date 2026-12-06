@@ -17,7 +17,7 @@
 
 Render cascivo-themed HTML email — table-based, inline-styled, no client JS, and **no runtime
 dependencies** (only `react/jsx-runtime` and `react-dom/server`, both peers). Your product UI
-and the mail it sends share one design system: the same 12 themes and the same
+and the mail it sends share one design system: the same 13 themes and the same
 tokens, resolved to literal hex for clients that have never heard of `oklch()`.
 
 > **Docs offline?** The full cascivo reference ships as an npm package — `npx -y @cascivo/docs`, no website needed.
@@ -164,7 +164,7 @@ renderEmail(<Newsletter />, {
 })
 ```
 
-Pass a theme name for one of the 12 shipped themes, or a `Palette` object to
+Pass a theme name for one of the 13 shipped themes, or a `Palette` object to
 override any token.
 
 ### Fonts, and the biggest line in your byte budget

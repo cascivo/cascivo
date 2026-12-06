@@ -425,6 +425,63 @@
         }
       }
     },
+    "alert-counter": {
+      "name": "AlertCounter",
+      "tier": "static",
+      "alias": "cv-alert-counter",
+      "classes": {
+        "alertCounter": "cv-alert-counter-alertCounter",
+        "dot": "cv-alert-counter-dot",
+        "tier": "cv-alert-counter-tier"
+      },
+      "anatomy": {
+        "root": {
+          "element": "span",
+          "local": "alertCounter",
+          "aria": [
+            "aria-label"
+          ],
+          "children": [
+            "tier"
+          ],
+          "emit": "manual",
+          "class": "cv-alert-counter-alertCounter"
+        },
+        "parts": {
+          "tier": {
+            "element": "span",
+            "data": {
+              "data-severity": [
+                "critical",
+                "high",
+                "medium",
+                "low",
+                "diagnostic"
+              ],
+              "data-unacked": "boolean",
+              "data-flash": [
+                "fast",
+                "slow"
+              ]
+            },
+            "children": [
+              "dot",
+              "$text"
+            ],
+            "local": "tier",
+            "class": "cv-alert-counter-tier"
+          },
+          "dot": {
+            "element": "span",
+            "aria": [
+              "aria-hidden"
+            ],
+            "local": "dot",
+            "class": "cv-alert-counter-dot"
+          }
+        }
+      }
+    },
     "alert-dialog": {
       "name": "AlertDialog",
       "tier": "behaviour",
@@ -514,6 +571,166 @@
             ],
             "local": "confirm",
             "class": "cv-alert-dialog-confirm"
+          }
+        }
+      }
+    },
+    "alert-list": {
+      "name": "AlertList",
+      "tier": "static",
+      "alias": "cv-alert-list",
+      "classes": {
+        "ack": "cv-alert-list-ack",
+        "alertList": "cv-alert-list-alertList",
+        "description": "cv-alert-list-description",
+        "empty": "cv-alert-list-empty",
+        "item": "cv-alert-list-item",
+        "list": "cv-alert-list-list",
+        "marker": "cv-alert-list-marker",
+        "meta": "cv-alert-list-meta",
+        "select": "cv-alert-list-select",
+        "severity": "cv-alert-list-severity",
+        "state": "cv-alert-list-state",
+        "text": "cv-alert-list-text",
+        "title": "cv-alert-list-title"
+      },
+      "anatomy": {
+        "root": {
+          "element": "section",
+          "local": "alertList",
+          "aria": [
+            "aria-label"
+          ],
+          "children": [
+            "list",
+            "empty"
+          ],
+          "emit": "manual",
+          "class": "cv-alert-list-alertList"
+        },
+        "parts": {
+          "list": {
+            "element": "ul",
+            "children": [
+              "item"
+            ],
+            "when": "items",
+            "local": "list",
+            "class": "cv-alert-list-list"
+          },
+          "empty": {
+            "element": "p",
+            "children": [
+              "$text"
+            ],
+            "when": "items.length === 0",
+            "local": "empty",
+            "class": "cv-alert-list-empty"
+          },
+          "item": {
+            "element": "li",
+            "data": {
+              "data-severity": [
+                "critical",
+                "high",
+                "medium",
+                "low",
+                "diagnostic"
+              ],
+              "data-unacked": "boolean",
+              "data-flash": [
+                "fast",
+                "slow"
+              ]
+            },
+            "children": [
+              "select",
+              "ack"
+            ],
+            "local": "item",
+            "class": "cv-alert-list-item"
+          },
+          "select": {
+            "element": "button",
+            "children": [
+              "marker",
+              "text"
+            ],
+            "local": "select",
+            "class": "cv-alert-list-select"
+          },
+          "marker": {
+            "element": "span",
+            "aria": [
+              "aria-hidden"
+            ],
+            "local": "marker",
+            "class": "cv-alert-list-marker"
+          },
+          "text": {
+            "element": "span",
+            "children": [
+              "meta",
+              "title",
+              "description"
+            ],
+            "local": "text",
+            "class": "cv-alert-list-text"
+          },
+          "meta": {
+            "element": "span",
+            "children": [
+              "severity",
+              "state"
+            ],
+            "local": "meta",
+            "class": "cv-alert-list-meta"
+          },
+          "severity": {
+            "element": "span",
+            "children": [
+              "$text"
+            ],
+            "local": "severity",
+            "class": "cv-alert-list-severity"
+          },
+          "state": {
+            "element": "span",
+            "children": [
+              "$text"
+            ],
+            "when": "unacknowledged",
+            "local": "state",
+            "class": "cv-alert-list-state"
+          },
+          "title": {
+            "element": "span",
+            "children": [
+              "$text"
+            ],
+            "local": "title",
+            "class": "cv-alert-list-title"
+          },
+          "description": {
+            "element": "span",
+            "children": [
+              "$slot"
+            ],
+            "when": "description",
+            "local": "description",
+            "class": "cv-alert-list-description"
+          },
+          "ack": {
+            "element": "button",
+            "aria": [
+              "aria-label"
+            ],
+            "children": [
+              "$text"
+            ],
+            "when": "onAcknowledge",
+            "local": "ack",
+            "class": "cv-alert-list-ack"
           }
         }
       }
@@ -1046,6 +1263,22 @@
           "emit": "manual",
           "local": "breadcrumb",
           "class": "cv-breadcrumb-breadcrumb"
+        },
+        "parts": {}
+      }
+    },
+    "brightness-control": {
+      "name": "BrightnessControl",
+      "tier": "behaviour",
+      "alias": "cv-brightness-control",
+      "classes": {
+        "root": "cv-brightness-control-root"
+      },
+      "anatomy": {
+        "root": {
+          "element": "div",
+          "local": "root",
+          "class": "cv-brightness-control-root"
         },
         "parts": {}
       }

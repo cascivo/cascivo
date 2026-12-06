@@ -1,7 +1,7 @@
 # cascivo — Roadmap
 
 The project has shipped its v1 scope: the component registry (current counts are
-generated into the [README](../README.md)), 12 themes, the CLI copy-paste flow, the prebuilt `@cascivo/react` distribution,
+generated into the [README](../README.md)), 13 themes, the CLI copy-paste flow, the prebuilt `@cascivo/react` distribution,
 and the AI context layer (manifests, MCP server, `llms.txt`, `context.json`,
 token catalog, `audit --ai`).
 

@@ -4,6 +4,7 @@
     "@cascivo/react": {
       ".": {
         "values": [
+          "ALERT_SEVERITIES",
           "Accordion",
           "AccordionContent",
           "AccordionItem",
@@ -13,7 +14,9 @@
           "AiDisclaimer",
           "AiStatus",
           "Alert",
+          "AlertCounter",
           "AlertDialog",
+          "AlertList",
           "AppShell",
           "AspectRatio",
           "AuthLayout",
@@ -24,6 +27,7 @@
           "Blockquote",
           "BottomSheet",
           "Breadcrumb",
+          "BrightnessControl",
           "Button",
           "ButtonGroup",
           "Calendar",
@@ -202,6 +206,7 @@
           "VisuallyHidden",
           "VisuallyHiddenProps",
           "WheelPicker",
+          "alertSummary",
           "announce",
           "applyTheme",
           "batch",
@@ -209,23 +214,33 @@
           "composeRefs",
           "computePosition",
           "computed",
+          "countAlerts",
           "createForm",
           "createMachine",
           "createScope",
           "createStreamBuffer",
           "dismissAllToasts",
           "effect",
+          "filterUnacked",
+          "flashFor",
           "fuzzyMatch",
           "fuzzyScore",
           "getLinkComponent",
+          "isUnacked",
+          "liveFor",
           "mergeProps",
+          "needsAck",
           "setLinkComponent",
           "setTheme",
+          "severityLabel",
+          "severityRank",
           "shareIntentUrl",
           "signal",
+          "sortAlerts",
           "sourceHref",
           "themePreloadScript",
           "themeSignal",
+          "topSeverity",
           "treeViewMessages",
           "useAnchorPosition",
           "useClipboard",
@@ -262,9 +277,16 @@
           "AiSource",
           "AiStatusProps",
           "AiStatusValue",
+          "AlertCounterProps",
+          "AlertCounts",
           "AlertDialogLabels",
           "AlertDialogProps",
+          "AlertListItem",
+          "AlertListLabels",
+          "AlertListProps",
           "AlertProps",
+          "AlertRecord",
+          "AlertSeverity",
           "AnnounceOptions",
           "AnnouncePoliteness",
           "AppShellProps",
@@ -279,6 +301,8 @@
           "BottomSheetProps",
           "BreadcrumbItem",
           "BreadcrumbProps",
+          "BrightnessControlLabels",
+          "BrightnessControlProps",
           "ButtonGroupProps",
           "ButtonProps",
           "CalendarLabels",
@@ -643,6 +667,18 @@
           },
           "AiStatusValue": "type = 'thinking' | 'generating' | 'complete' | 'error' | 'stopped'",
           "Alert": "declare function Alert({ variant, title, icon, dismissible, onDismiss, action, className, children, ...props }: AlertProps): import(\"react\").JSX.Element | null",
+          "ALERT_SEVERITIES": "declare const ALERT_SEVERITIES: readonly [\"critical\", \"high\", \"medium\", \"low\", \"diagnostic\"]",
+          "AlertCounter": "declare function AlertCounter({ items, className, ...props }: AlertCounterProps): import(\"react\").JSX.Element",
+          "AlertCounterProps": {
+            "(extends)": "extends HTMLAttributes<HTMLSpanElement>",
+            "items": "readonly AlertRecord[]"
+          },
+          "AlertCounts": {
+            "total": "number",
+            "unacked": "number",
+            "bySeverity": "Record<AlertSeverity, number>",
+            "unackedBySeverity": "Record<AlertSeverity, number>"
+          },
           "AlertDialog": "declare function AlertDialog({ open, title, description, onConfirm, onCancel, labels, variant }: AlertDialogProps): import(\"react\").JSX.Element",
           "AlertDialogLabels": {
             "confirm?": "string",
@@ -657,6 +693,27 @@
             "labels?": "AlertDialogLabels",
             "variant?": "'destructive' | 'default'"
           },
+          "AlertList": "declare function AlertList({ items, onSelect, onAcknowledge, unackedOnly, labels, className, ...props }: AlertListProps): import(\"react\").JSX.Element",
+          "AlertListItem": {
+            "(extends)": "extends AlertRecord",
+            "title": "string",
+            "description?": "ReactNode"
+          },
+          "AlertListLabels": {
+            "listLabel?": "string",
+            "empty?": "string",
+            "acknowledge?": "string",
+            "unacknowledged?": "string",
+            "acknowledged?": "string"
+          },
+          "AlertListProps": {
+            "(extends)": "extends Omit<HTMLAttributes<HTMLElement>, 'onSelect'>",
+            "items": "readonly AlertListItem[]",
+            "onSelect?": "(id: string) => void",
+            "onAcknowledge?": "(id: string) => void",
+            "unackedOnly?": "boolean",
+            "labels?": "AlertListLabels"
+          },
           "AlertProps": {
             "(extends)": "extends Omit<HTMLAttributes<HTMLDivElement>, 'title'>",
             "variant?": "'default' | 'info' | 'success' | 'warning' | 'destructive'",
@@ -666,6 +723,14 @@
             "onDismiss?": "() => void",
             "action?": "{ label: string; onClick: () => void }"
           },
+          "AlertRecord": {
+            "id": "string",
+            "severity": "AlertSeverity",
+            "raisedAt": "number",
+            "acknowledged?": "boolean"
+          },
+          "AlertSeverity": "type = (typeof ALERT_SEVERITIES)[number]",
+          "alertSummary": "declare function alertSummary(counts: AlertCounts): string",
           "announce": "re-export announce from \"@cascivo/core\"",
           "AnnounceOptions": "re-export AnnounceOptions from \"@cascivo/core\"",
           "AnnouncePoliteness": "re-export AnnouncePoliteness from \"@cascivo/core\"",
@@ -764,6 +829,20 @@
             "className?": "string",
             "ariaLabel?": "string",
             "label?": "string"
+          },
+          "BrightnessControl": "declare function BrightnessControl({ value, defaultValue, onValueChange, apply, labels, disabled, className }: BrightnessControlProps): import(\"react\").JSX.Element",
+          "BrightnessControlLabels": {
+            "label?": "string",
+            "valueText?": "(value: number) => string"
+          },
+          "BrightnessControlProps": {
+            "value?": "number",
+            "defaultValue?": "number",
+            "onValueChange?": "(value: number) => void",
+            "apply?": "boolean",
+            "labels?": "BrightnessControlLabels",
+            "disabled?": "boolean",
+            "className?": "string"
           },
           "Button": "declare const Button: import(\"react\").ForwardRefExoticComponent<ButtonProps & import(\"react\").RefAttributes<HTMLButtonElement>>",
           "ButtonGroup": "declare const ButtonGroup: import(\"react\").ForwardRefExoticComponent<ButtonGroupProps & import(\"react\").RefAttributes<HTMLDivElement>>",
@@ -1145,6 +1224,7 @@
             "size?": "'sm' | 'md'",
             "labels?": "{ copy?: string; copied?: string }"
           },
+          "countAlerts": "declare function countAlerts(alerts: readonly AlertRecord[]): AlertCounts",
           "createForm": "declare function createForm<T extends Record<string, unknown>>(config: FormConfig<T>): FormStore<T>",
           "createMachine": "re-export createMachine from \"@cascivo/core\"",
           "createScope": "re-export createScope from \"@cascivo/core\"",
@@ -1471,7 +1551,9 @@
             "'aria-label'?": "string",
             "className?": "string"
           },
+          "filterUnacked": "declare function filterUnacked<T extends AlertRecord>(alerts: readonly T[]): T[]",
           "FilterVariant": "type = 'pill' | 'outline'",
+          "flashFor": "declare function flashFor(alert: Pick<AlertRecord, 'severity' | 'acknowledged'>): 'fast' | 'slow' | undefined",
           "Flex": "declare function Flex({ direction, gap, align, justify, wrap, className, style, ...props }: FlexProps): import(\"react\").JSX.Element",
           "FlexItem": "declare function FlexItem({ size, basis, truncate, className, style, ...props }: FlexItemProps): import(\"react\").JSX.Element",
           "FlexItemProps": {
@@ -1659,6 +1741,7 @@
             "size?": "'sm' | 'md' | 'lg'",
             "ai?": "boolean"
           },
+          "isUnacked": "declare function isUnacked(alert: Pick<AlertRecord, 'severity' | 'acknowledged'>): boolean",
           "Item": "declare function Item({ asChild, variant, size, className, children, ...props }: ItemProps): import(\"react\").JSX.Element",
           "ItemActions": "declare function ItemActions({ className, children, ...props }: ItemActionsProps): import(\"react\").JSX.Element",
           "ItemActionsProps": {
@@ -1735,6 +1818,7 @@
             "as?": "'ul' | 'ol'",
             "marker?": "'disc' | 'decimal' | 'none'"
           },
+          "liveFor": "declare function liveFor(alert: Pick<AlertRecord, 'severity' | 'acknowledged'>): 'assertive' | 'polite'",
           "LogLevel": "type = 'info' | 'warn' | 'error' | 'debug'",
           "LogLine": {
             "id": "string | number",
@@ -1931,6 +2015,7 @@
             "orientation?": "RovingOrientation",
             "className?": "string"
           },
+          "needsAck": "declare function needsAck(severity: AlertSeverity): boolean",
           "Notification": "declare function Notification({ title, description, variant: variantProp, dismissible, onDismiss, actions, icon, labels, className, ...props }: NotificationProps): import(\"react\").JSX.Element",
           "NotificationProps": {
             "(extends)": "extends Omit<HTMLAttributes<HTMLDivElement>, 'title'>",
@@ -2314,6 +2399,8 @@
             "children": "ReactNode",
             "className?": "string"
           },
+          "severityLabel": "declare function severityLabel(severity: AlertSeverity): string",
+          "severityRank": "declare function severityRank(severity: AlertSeverity): number",
           "ShareContent": {
             "url": "string",
             "text?": "string",
@@ -2483,6 +2570,7 @@
           },
           "Slot": "re-export Slot from \"@cascivo/core\"",
           "SlotProps": "re-export SlotProps from \"@cascivo/core\"",
+          "sortAlerts": "declare function sortAlerts<T extends AlertRecord>(alerts: readonly T[]): T[]",
           "SortDirection": "type = 'asc' | 'desc'",
           "SortKey": {
             "key": "string",
@@ -2835,6 +2923,7 @@
             "children": "ReactElement",
             "delay?": "number"
           },
+          "topSeverity": "declare function topSeverity(alerts: readonly Pick<AlertRecord, 'severity'>[]): AlertSeverity | undefined",
           "TreeNode": {
             "id": "string",
             "label": "ReactNode",
@@ -3656,6 +3745,7 @@
           "ChartFrame",
           "ChartText",
           "ComboChart",
+          "CompassRose",
           "DEFAULT_MARGINS",
           "DataLabel",
           "DataZoom",
@@ -3672,6 +3762,7 @@
           "PLAIN_MARGINS",
           "PieChart",
           "Polar",
+          "RECOMMENDED_COLOR",
           "Radar",
           "RadialBar",
           "Sankey",
@@ -3679,14 +3770,17 @@
           "Sparkline",
           "Stream",
           "Sunburst",
+          "TREND_TEXT",
           "Toolbox",
           "Treemap",
+          "TrendArrow",
           "VisualMap",
           "_syncGroupCount",
           "aggregate",
           "angleBand",
           "annotationSummary",
           "arcPath",
+          "arcStrokePath",
           "areaPath",
           "autoLabelStride",
           "bandScale",
@@ -3696,6 +3790,8 @@
           "boxStats",
           "cellPath",
           "decimate",
+          "dialPoint",
+          "dialTicks",
           "divergingRamp",
           "download",
           "encode",
@@ -3703,9 +3799,11 @@
           "extent",
           "fillFor",
           "filter",
+          "formatHeading",
           "getSyncGroup",
           "glyphPath",
           "gradientId",
+          "interpolateAngle",
           "isZoomed",
           "leftMarginForLabels",
           "linePath",
@@ -3718,6 +3816,7 @@
           "minmax",
           "nearestIndex",
           "niceTicks",
+          "normalizeDegrees",
           "panWindow",
           "partition",
           "patternId",
@@ -3738,6 +3837,7 @@
           "sankeyLayout",
           "sequentialRamp",
           "serializeSvg",
+          "shortestAngleDelta",
           "sort",
           "splitDefined",
           "sqrtScale",
@@ -3748,9 +3848,13 @@
           "sumValue",
           "svgToPngBlob",
           "timeScale",
+          "toDegrees",
+          "toRadians",
           "toStackedSeries",
+          "unwrapAngle",
           "useChartSize",
           "useStreamSeries",
+          "valueToAngle",
           "visualVisible",
           "voronoiCells",
           "voronoiFind",
@@ -3797,12 +3901,16 @@
           "ComboChartBar",
           "ComboChartPoint",
           "ComboChartProps",
+          "CompassRoseLabels",
+          "CompassRoseProps",
           "Curve",
           "DataLabelProps",
           "DataZoomProps",
           "DecimateMethod",
           "DecimateOptions",
           "DefSeries",
+          "DialTick",
+          "DialTickOptions",
           "EncodeMapping",
           "EncodedResult",
           "EncodedSeries",
@@ -3819,6 +3927,8 @@
           "HierNode",
           "HistogramBin",
           "HistogramProps",
+          "InstrumentRange",
+          "InstrumentTrend",
           "IntervalUnit",
           "KpiProps",
           "LabelOptions",
@@ -3876,6 +3986,7 @@
           "TreemapNode",
           "TreemapProps",
           "TreemapRect",
+          "TrendArrowProps",
           "Vec",
           "VisualChannel",
           "VisualMapOptions",
@@ -3913,6 +4024,7 @@
           },
           "annotationSummary": "declare function annotationSummary(a: Annotation): string",
           "arcPath": "declare function arcPath(cx: number, cy: number, outerRadius: number, innerRadius: number, startAngle: number, endAngle: number): string",
+          "arcStrokePath": "declare function arcStrokePath(cx: number, cy: number, radius: number, start: number, end: number): string",
           "AreaChart": "declare function AreaChart<Datum = { x: number; y: number }, XValue extends number | Date = number | Date>({ series: rawSeries, x: xProp, y, title, description, stacked, curve, fill: fillProp, patternKind, width: fixedWidth, height, xTicks, yTicks, legend, tooltip, className, plain, annotations, labels, onSelect, brush, dataZoom, zoom, syncId, tooltipMode, secondAxis, decimate, toolbox, format: xFormat }: AreaChartProps<Datum, XValue>): import(\"react\").JSX.Element",
           "AreaChartProps": {
             "(extends)": "<Datum =",
@@ -4038,12 +4150,14 @@
             "name": "string",
             "data": "BubbleDatum[]"
           },
-          "Bullet": "declare function Bullet({ value, target, ranges, label, min, max, width, height, className }: BulletProps): import(\"react\").JSX.Element",
+          "Bullet": "declare function Bullet({ value, target, ranges, label, recommended, trend, min, max, width, height, className }: BulletProps): import(\"react\").JSX.Element",
           "BulletProps": {
             "value": "number",
             "target": "number",
             "ranges": "number[]",
             "label": "string",
+            "recommended?": "readonly InstrumentRange[]",
+            "trend?": "InstrumentTrend",
             "min?": "number",
             "max?": "number",
             "width?": "number",
@@ -4192,6 +4306,32 @@
             "annotations?": "readonly Annotation[]",
             "format?": "(value: number | string | Date) => string"
           },
+          "CompassRose": "declare function CompassRose({ value, setpoint, recommended, orientation, majorStep, minorStep, labels: labelOverrides, title, description, width: fixedWidth, height, className, plain }: CompassRoseProps): import(\"react\").JSX.Element",
+          "CompassRoseLabels": {
+            "north": "string",
+            "east": "string",
+            "south": "string",
+            "west": "string",
+            "heading": "string",
+            "setpoint": "string",
+            "deviation": "string",
+            "recommended": "string"
+          },
+          "CompassRoseProps": {
+            "value": "number",
+            "setpoint?": "number",
+            "recommended?": "readonly InstrumentRange[]",
+            "orientation?": "'heading-up' | 'north-up'",
+            "majorStep?": "number",
+            "minorStep?": "number",
+            "labels?": "Partial<CompassRoseLabels>",
+            "title": "string",
+            "description?": "string",
+            "width?": "number",
+            "height?": "number",
+            "className?": "string",
+            "plain?": "boolean"
+          },
           "Curve": "type = 'linear' | 'monotone' | 'step' | 'stepBefore' | 'stepAfter' | 'natural' | 'basis' | 'cardinal' | 'catmullRom'",
           "DataLabel": "declare function DataLabel({ x, y, text, tone, anchor }: DataLabelProps): ReactNode",
           "DataLabelProps": {
@@ -4219,6 +4359,24 @@
             "id": "string",
             "color": "string"
           },
+          "dialPoint": "declare function dialPoint(cx: number, cy: number, radius: number, degrees: number): [number, number]",
+          "DialTick": {
+            "value": "number",
+            "angle": "number",
+            "major": "boolean",
+            "label": "boolean"
+          },
+          "DialTickOptions": {
+            "min": "number",
+            "max": "number",
+            "majorStep": "number",
+            "minorStep?": "number",
+            "start?": "number",
+            "sweep?": "number",
+            "radius?": "number",
+            "minLabelGap?": "number"
+          },
+          "dialTicks": "declare function dialTicks(options: DialTickOptions): DialTick[]",
           "divergingRamp": "declare function divergingRamp(t: number): string",
           "download": "declare function download(content: Blob | string, filename: string): void",
           "encode": "declare function encode(rows: readonly Row[], mapping: EncodeMapping): EncodedResult",
@@ -4243,6 +4401,7 @@
           "fillFor": "declare function fillFor(prefix: string, seriesId: string, fill: FillKind, color: string): string",
           "FillKind": "type = 'solid' | 'gradient' | 'pattern'",
           "filter": "declare function filter<T>(rows: readonly T[], pred: (row: T, index: number) => boolean): T[]",
+          "formatHeading": "declare function formatHeading(degrees: number): string",
           "Funnel": "declare function Funnel({ data, title, description, width: fixedWidth, height, showConversion, tooltip, className, plain }: FunnelProps): import(\"react\").JSX.Element",
           "FunnelProps": {
             "data": "readonly FunnelStage[]",
@@ -4261,12 +4420,15 @@
             "value": "number",
             "color?": "string"
           },
-          "Gauge": "declare function Gauge({ value, min, max, thresholds, unit, sweep, ticks, title, description, width: fixedWidth, height, className, plain }: GaugeProps): import(\"react\").JSX.Element",
+          "Gauge": "declare function Gauge({ value, min, max, thresholds, setpoint, recommended, trend, unit, sweep, ticks, title, description, width: fixedWidth, height, className, plain }: GaugeProps): import(\"react\").JSX.Element",
           "GaugeProps": {
             "value": "number",
             "min?": "number",
             "max?": "number",
             "thresholds?": "readonly GaugeThreshold[]",
+            "setpoint?": "number",
+            "recommended?": "readonly InstrumentRange[]",
+            "trend?": "InstrumentTrend",
             "unit?": "string",
             "sweep?": "number",
             "ticks?": "number",
@@ -4348,6 +4510,13 @@
             "plain?": "boolean",
             "format?": "(value: number | string | Date) => string"
           },
+          "InstrumentRange": {
+            "from": "number",
+            "to": "number",
+            "color?": "string"
+          },
+          "InstrumentTrend": "type = 'up' | 'down' | 'steady'",
+          "interpolateAngle": "declare function interpolateAngle(from: number, to: number, t: number): number",
           "IntervalUnit": "type = 'minute' | 'hour' | 'day' | 'week' | 'month' | 'quarter' | 'year'",
           "isZoomed": "declare function isZoomed(win: readonly [number, number], count: number): boolean",
           "Kpi": "declare function Kpi({ value, label, delta, deltaFormat, goodDirection, deltaLabel, icon, sparkline, className }: KpiProps): import(\"react\").JSX.Element",
@@ -4427,7 +4596,7 @@
           "lttb": "declare function lttb(points: readonly Pt[], threshold: number): Pt[]",
           "mapVisual": "declare function mapVisual(value: number, o: VisualMapOptions): VisualResult",
           "maxDepth": "declare function maxDepth(nodes: readonly PartitionedNode[]): number",
-          "Meter": "declare function Meter({ value, min, max, label, variant, thresholds, width: fixedWidth, height }: MeterProps): import(\"react\").JSX.Element",
+          "Meter": "declare function Meter({ value, min, max, label, variant, thresholds, setpoint, recommended, trend, width: fixedWidth, height }: MeterProps): import(\"react\").JSX.Element",
           "MeterProps": {
             "value": "number",
             "min?": "number",
@@ -4435,6 +4604,9 @@
             "label": "string",
             "variant?": "'bar' | 'gauge'",
             "thresholds?": "MeterThresholds",
+            "setpoint?": "number",
+            "recommended?": "readonly InstrumentRange[]",
+            "trend?": "InstrumentTrend",
             "width?": "number",
             "height?": "number"
           },
@@ -4445,6 +4617,7 @@
           "minmax": "declare function minmax(points: readonly Pt[], threshold: number): Pt[]",
           "nearestIndex": "declare function nearestIndex(values: readonly number[], target: number): number",
           "niceTicks": "declare function niceTicks(min: number, max: number, count?: number, allowDecimals?: boolean): number[]",
+          "normalizeDegrees": "declare function normalizeDegrees(degrees: number): number",
           "panWindow": "declare function panWindow(win: readonly [number, number], count: number, deltaIdx: number): [number, number]",
           "partition": "declare function partition(root: HierNode, fullAngle?: number): PartitionedNode[]",
           "PartitionedNode": {
@@ -4556,6 +4729,7 @@
           "rampLightness": "declare function rampLightness(color: string): number",
           "rampOf": "declare function rampOf(kind: RampKind): (t: number) => string",
           "rampStops": "declare function rampStops(n: number, kind?: RampKind): string[]",
+          "RECOMMENDED_COLOR": "declare const RECOMMENDED_COLOR = \"var(--cascivo-color-success)\"",
           "Rect": {
             "x0": "number",
             "y0": "number",
@@ -4649,6 +4823,7 @@
           },
           "sequentialRamp": "declare function sequentialRamp(t: number): string",
           "serializeSvg": "declare function serializeSvg(svg: SVGSVGElement): string",
+          "shortestAngleDelta": "declare function shortestAngleDelta(from: number, to: number): number",
           "sort": "declare function sort<T>(rows: readonly T[], key: SortKey<T>, dir?: 'asc' | 'desc'): T[]",
           "Sparkline": "declare function Sparkline({ data, width, height, label, ariaLabel, color, endDot }: SparklineProps): import(\"react\").JSX.Element",
           "SparklineProps": "type = SparklineBaseProps & ({ label: string; ariaLabel?: never } | { ariaLabel: string; label?: never })",
@@ -4731,6 +4906,7 @@
             "tickInterval": "(count?: number): IntervalUnit",
             "tickFormat": "(count?: number): Intl.DateTimeFormatOptions"
           },
+          "toDegrees": "declare function toDegrees(radians: number): number",
           "Toolbox": "declare function Toolbox({ options, onPng, onSvg, onToggleData, onRestore, showData }: ToolboxProps): import(\"react\").JSX.Element",
           "ToolboxOptions": {
             "png?": "boolean",
@@ -4746,6 +4922,7 @@
             "onRestore": "() => void",
             "showData": "boolean"
           },
+          "toRadians": "declare function toRadians(degrees: number): number",
           "toStackedSeries": "declare function toStackedSeries(rows: readonly StackedRow[]): { series: BarChartSeries<StackedDatum>[]; x: (d: StackedDatum) => string; y: (d: StackedDatum) => number }",
           "Treemap": "declare function Treemap({ data, title, description, width: fixedWidth, height, className, plain }: TreemapProps): import(\"react\").JSX.Element",
           "TreemapDatum": {
@@ -4773,8 +4950,19 @@
             "w": "number",
             "h": "number"
           },
+          "TREND_TEXT": "declare const TREND_TEXT: Record<InstrumentTrend, string>",
+          "TrendArrow": "declare function TrendArrow({ trend, x, y, size, fill }: TrendArrowProps): import(\"react\").JSX.Element",
+          "TrendArrowProps": {
+            "trend": "InstrumentTrend",
+            "x": "number",
+            "y": "number",
+            "size?": "number",
+            "fill?": "string"
+          },
+          "unwrapAngle": "declare function unwrapAngle(previous: number, next: number): number",
           "useChartSize": "declare function useChartSize(defaultWidth?: number, defaultHeight?: number): { ref: React.RefObject<HTMLDivElement | null>; width: import('@preact/signals-react').Signal<number>; height: import('@preact/signals-react').Signal<number> }",
           "useStreamSeries": "declare function useStreamSeries<P>(options: StreamSeriesOptions<P>): ReadonlySignal<readonly P[]>",
+          "valueToAngle": "declare function valueToAngle(value: number, min: number, max: number, start: number, sweep: number): number",
           "Vec": "type = readonly [x: number, y: number]",
           "VisualChannel": "type = 'color' | 'size' | 'both'",
           "VisualMap": "declare function VisualMap({ options, range, hidden, label, format }: VisualMapProps): import(\"react\").JSX.Element",
@@ -5483,7 +5671,7 @@
         ],
         "types": ["FormatBytesOptions", "LocaleStore", "Message", "MessageValue", "PluralForms"],
         "declarations": {
-          "builtin": "declare const builtin: { pagination: { readonly itemsPerPage: Message<\"Items per page\">; readonly pageOf: Message<\"Page {page} of {total}\">; readonly range: Message<\"{start}–{end} of {total} items\">; readonly previous: Message<\"Previous page\">; readonly next: Message<\"Next page\">; readonly nav: Message<\"Pagination\"> }; toast: { readonly dismiss: Message<\"Dismiss notification\">; readonly region: Message<\"Notifications\"> }; modal: { readonly close: Message<\"Close modal\"> }; alert: { readonly dismiss: Message<\"Dismiss\"> }; header: { readonly nav: Message<\"Main\"> }; search: { readonly label: Message<\"Search\">; readonly placeholder: Message<\"Search\">; readonly clear: Message<\"Clear search\"> }; commandMenu: { readonly label: Message<\"Command menu\">; readonly placeholder: Message<\"Type a command or search…\">; readonly empty: Message<\"No results found\">; readonly back: Message<\"Back\">; readonly loading: Message<\"Loading…\">; readonly matches: Message<\"{count} matches\">; readonly scopeLabel: Message<\"Scope\">; readonly clearScope: Message<\"Clear scope\"> }; breadcrumb: { readonly nav: Message<\"Breadcrumb\"> }; toc: { readonly nav: Message<\"On this page\"> }; datePicker: { readonly placeholder: Message<\"Select a date\">; readonly previousMonth: Message<\"Previous month\">; readonly nextMonth: Message<\"Next month\">; readonly clear: Message<\"Clear date\">; readonly open: Message<\"Open calendar\"> }; combobox: { readonly placeholder: Message<\"Select an option\">; readonly empty: Message<\"No options found\">; readonly clear: Message<\"Clear selection\">; readonly loading: Message<\"Loading options…\">; readonly create: Message<\"Add “{label}”\">; readonly resultCount: Message<\"{count} options available\"> }; dataTable: { readonly search: Message<\"Search\">; readonly empty: Message<\"No data\">; readonly selectAll: Message<\"Select all rows\">; readonly selectRow: Message<\"Select row\">; readonly itemsSelected: Message<\"{count} selected\">; readonly expandRow: Message<\"Expand row\">; readonly previousPage: Message<\"Previous page\">; readonly nextPage: Message<\"Next page\">; readonly columns: Message<\"Columns\">; readonly actions: Message<\"Actions\">; readonly noResults: Message<\"No matching rows\">; readonly clearFilters: Message<\"Clear filters\">; readonly filterColumn: Message<\"Filter {column}\">; readonly min: Message<\"Min\">; readonly max: Message<\"Max\">; readonly all: Message<\"All\">; readonly columnMenu: Message<\"Options for {column}\">; readonly sortAscending: Message<\"Sort ascending\">; readonly sortDescending: Message<\"Sort descending\">; readonly clearSort: Message<\"Clear sort\">; readonly moveLeft: Message<\"Move left\">; readonly moveRight: Message<\"Move right\">; readonly pinStart: Message<\"Pin to start\">; readonly pinEnd: Message<\"Pin to end\">; readonly unpin: Message<\"Unpin\">; readonly hideColumn: Message<\"Hide column\">; readonly resizeColumn: Message<\"Resize {column}\">; readonly editCell: Message<\"Edit {column}\">; readonly totals: Message<\"Total\">; readonly exportCsv: Message<\"Export CSV\"> }; dock: { readonly nav: Message<\"Main navigation\"> }; steps: { readonly label: Message<\"Steps\"> }; overflowMenu: { readonly trigger: Message<\"More actions\"> }; sideNav: { readonly nav: Message<\"Side navigation\">; readonly collapse: Message<\"Collapse navigation\">; readonly expand: Message<\"Expand navigation\"> }; spinner: { readonly label: Message<\"Loading\"> }; numberInput: { readonly increment: Message<\"Increment\">; readonly decrement: Message<\"Decrement\"> }; tag: { readonly dismiss: Message<\"Remove\"> }; appShell: { readonly collapse: Message<\"Collapse navigation\">; readonly expand: Message<\"Expand navigation\">; readonly dismissError: Message<\"Dismiss error\"> }; charts: { readonly legendToggle: Message<\"Toggle series {name}\">; readonly noData: Message<\"No data\">; readonly resetZoom: Message<\"Reset zoom\">; readonly exportPng: Message<\"Export PNG\">; readonly exportSvg: Message<\"Export SVG\">; readonly dataView: Message<\"Data view\">; readonly restore: Message<\"Restore\"> }; alertDialog: { readonly confirm: Message<\"Confirm\">; readonly cancel: Message<\"Cancel\"> }; sheet: { readonly close: Message<\"Close panel\"> }; bottomSheet: { readonly close: Message<\"Close\">; readonly handle: Message<\"Drag to resize\"> }; actionSheet: { readonly label: Message<\"Actions\">; readonly cancel: Message<\"Cancel\"> }; reorderList: { readonly handle: Message<\"Reorder {name}\">; readonly grabbed: Message<\"Picked up {name}. Position {position} of {total}.\">; readonly moved: Message<\"Moved {name} to position {position} of {total}.\">; readonly dropped: Message<\"Dropped {name} at position {position} of {total}.\">; readonly cancelled: Message<\"Reordering cancelled. {name} returned to its original position.\"> }; infiniteScroll: { readonly loadMore: Message<\"Load more\">; readonly loading: Message<\"Loading more\"> }; pullToRefresh: { readonly pull: Message<\"Pull to refresh\">; readonly release: Message<\"Release to refresh\">; readonly refreshing: Message<\"Refreshing\"> }; fileUploader: { readonly label: Message<\"Upload files\">; readonly drop: Message<\"Drag and drop files here or click to upload\">; readonly remove: Message<\"Remove {name}\">; readonly uploading: Message<\"Uploading\">; readonly complete: Message<\"Upload complete\">; readonly error: Message<\"Upload failed\">; readonly status: Message<{ readonly one: \"{count} file: {state}\"; readonly other: \"{count} files: {state}\" }> }; passwordInput: { readonly reveal: Message<\"Show password\">; readonly hide: Message<\"Hide password\">; readonly strengthWeak: Message<\"weak\">; readonly strengthFair: Message<\"fair\">; readonly strengthGood: Message<\"good\">; readonly strengthStrong: Message<\"strong\">; readonly strengthLabel: Message<\"Password strength: {level}\"> }; multiSelect: { readonly label: Message<\"Options\">; readonly placeholder: Message<\"Select options\">; readonly selected: Message<\"{count} selected\">; readonly search: Message<\"Search options\">; readonly noResults: Message<\"No options found\">; readonly loading: Message<\"Loading options…\">; readonly clear: Message<\"Clear selection\">; readonly remove: Message<\"Remove {label}\">; readonly selectAll: Message<\"Select all\">; readonly clearAll: Message<\"Clear all\">; readonly create: Message<\"Add “{label}”\">; readonly selectionChanged: Message<\"{count} of {total} selected\">; readonly maxReached: Message<\"Maximum of {max} selected\"> }; tagsInput: { readonly label: Message<\"Tags\">; readonly remove: Message<\"Remove {tag}\">; readonly placeholder: Message<\"Add tag…\"> }; otpInput: { readonly label: Message<\"One-time code\">; readonly digit: Message<\"Digit {n}\"> }; ai: { readonly generating: Message<\"Generating…\">; readonly done: Message<\"Done\">; readonly error: Message<\"Error\">; readonly send: Message<\"Send\">; readonly placeholder: Message<\"Type a message…\">; readonly you: Message<\"You\">; readonly assistant: Message<\"Assistant\"> }; typingIndicator: { readonly label: Message<\"Assistant is typing\"> }; aiStatus: { readonly thinking: Message<\"Thinking…\">; readonly generating: Message<\"Generating a response…\">; readonly complete: Message<\"Done\">; readonly error: Message<\"Something went wrong\">; readonly stopped: Message<\"Stopped\">; readonly stop: Message<\"Stop\"> }; reasoning: { readonly thinking: Message<\"Thinking…\">; readonly thoughtFor: Message<{ readonly one: \"Thought for {count} second\"; readonly other: \"Thought for {count} seconds\" }>; readonly label: Message<\"Reasoning\"> }; aiBadge: { readonly text: Message<\"AI\">; readonly explain: Message<\"Show information\">; readonly description: Message<\"AI-generated\">; readonly revert: Message<\"Revert to AI suggestion\"> }; chainOfThought: { readonly pending: Message<\"Pending\">; readonly active: Message<\"In progress\">; readonly complete: Message<\"Done\">; readonly error: Message<\"Failed\"> }; toolCall: { readonly pending: Message<\"Pending\">; readonly running: Message<\"Running\">; readonly awaitingApproval: Message<\"Awaiting approval\">; readonly complete: Message<\"Completed\">; readonly error: Message<\"Error\">; readonly denied: Message<\"Denied\">; readonly input: Message<\"Input\">; readonly output: Message<\"Output\">; readonly errorHeading: Message<\"Error\"> }; sources: { readonly summary: Message<{ readonly one: \"Used {count} source\"; readonly other: \"Used {count} sources\" }> }; inlineCitation: { readonly source: Message<\"Source {index}\"> }; aiDisclaimer: { readonly text: Message<\"AI-generated content may be incorrect.\"> }; messageActions: { readonly group: Message<\"Message actions\">; readonly good: Message<\"Good response\">; readonly bad: Message<\"Bad response\">; readonly regenerate: Message<\"Regenerate\">; readonly recorded: Message<\"Thanks for your feedback\"> }; promptSuggestions: { readonly group: Message<\"Suggested prompts\"> }; contextMeter: { readonly label: Message<\"Context\">; readonly usage: Message<\"{used} of {max} tokens used ({percent})\"> }; terminal: { readonly label: Message<\"Terminal\"> }; shellHeader: { readonly skipToContent: Message<\"Skip to main content\">; readonly nav: Message<\"Main\">; readonly openMenu: Message<\"Open navigation\">; readonly closeMenu: Message<\"Close navigation\"> }; headerPanel: { readonly close: Message<\"Close panel\"> }; switcher: { readonly label: Message<\"Switch application\"> }; copyButton: { readonly copy: Message<\"Copy\">; readonly copied: Message<\"Copied\"> }; shareMenu: { readonly share: Message<\"Share\">; readonly copyLink: Message<\"Copy link\">; readonly copied: Message<\"Link copied\">; readonly more: Message<\"More options…\">; readonly server: Message<\"Your Mastodon server\">; readonly shareOn: Message<\"Share on {network}\"> }; skipNav: { readonly label: Message<\"Skip to content\"> }; form: { readonly required: Message<\"Required\">; readonly invalid: Message<\"Invalid value\"> }; label: { readonly required: Message<\"Required\"> }; inlineLoading: { readonly active: Message<\"Loading\">; readonly finished: Message<\"Loaded\">; readonly error: Message<\"Error\"> }; notification: { readonly dismiss: Message<\"Dismiss\"> }; treeView: { readonly loading: Message<\"Loading…\">; readonly expand: Message<\"Expand\">; readonly collapse: Message<\"Collapse\"> }; carousel: { readonly region: Message<\"Carousel\">; readonly previous: Message<\"Previous slide\">; readonly next: Message<\"Next slide\">; readonly slide: Message<\"{n} of {total}\">; readonly goTo: Message<\"Go to slide {n}\">; readonly choose: Message<\"Choose slide to display\">; readonly play: Message<\"Start automatic slide show\">; readonly pause: Message<\"Stop automatic slide show\"> }; calendar: { readonly previousMonth: Message<\"Previous month\">; readonly nextMonth: Message<\"Next month\">; readonly today: Message<\"Today\">; readonly weekNumber: Message<\"Week\"> }; colorPicker: { readonly hue: Message<\"Hue\">; readonly alpha: Message<\"Alpha\">; readonly colorArea: Message<\"Saturation and brightness\">; readonly saturation: Message<\"Saturation\">; readonly brightness: Message<\"Brightness\">; readonly eyedropper: Message<\"Pick a color from the screen\">; readonly presets: Message<\"Preset colors\">; readonly hex: Message<\"Color value\">; readonly value: Message<\"Selected color {color}\"> }; drawer: { readonly close: Message<\"Close\"> }; menuButton: { readonly open: Message<\"Open menu\"> }; resizable: { readonly handle: Message<\"Resize panels\"> }; codeSnippet: { readonly copy: Message<\"Copy code\">; readonly copied: Message<\"Copied\"> }; dateRangePicker: { readonly label: Message<\"Date range\">; readonly placeholder: Message<\"Select a date range\">; readonly start: Message<\"Start date\">; readonly end: Message<\"End date\">; readonly apply: Message<\"Apply\">; readonly clear: Message<\"Clear\"> }; toggletip: { readonly label: Message<\"More information\"> }; avatarGroup: { readonly more: Message<\"{count} more\"> }; comparison: { readonly label: Message<\"Comparison slider\"> }; qrCode: { readonly label: Message<\"QR code\"> }; flow: { readonly zoomIn: Message<\"Zoom in\">; readonly zoomOut: Message<\"Zoom out\">; readonly fitView: Message<\"Fit view\">; readonly minimap: Message<\"Minimap\">; readonly play: Message<\"Play\">; readonly pause: Message<\"Pause\">; readonly next: Message<\"Next step\">; readonly previous: Message<\"Previous step\">; readonly restart: Message<\"Restart\">; readonly step: Message<\"Step {current} of {total}\"> }; logViewer: { readonly label: Message<\"Log output\">; readonly search: Message<\"Search log\">; readonly follow: Message<\"Following\">; readonly paused: Message<\"Jump to latest\">; readonly copy: Message<\"Copy\">; readonly copied: Message<\"Copied\">; readonly empty: Message<\"No log output\">; readonly matches: Message<\"{count} matches\">; readonly lines: Message<\"{count} lines\"> }; editor: { readonly label: Message<\"Code editor\">; readonly code: Message<\"Code\">; readonly find: Message<\"Find\">; readonly replace: Message<\"Replace\">; readonly findPlaceholder: Message<\"Find\">; readonly replacePlaceholder: Message<\"Replace with\">; readonly next: Message<\"Next match\">; readonly previous: Message<\"Previous match\">; readonly replaceOne: Message<\"Replace\">; readonly replaceAll: Message<\"Replace all\">; readonly close: Message<\"Close\">; readonly matchCase: Message<\"Match case\">; readonly toggleReplace: Message<\"Toggle replace\">; readonly noMatches: Message<\"No results\">; readonly findCount: Message<\"{current} of {total}\">; readonly commandMenu: Message<\"Command menu\">; readonly commandMenuEmpty: Message<\"No commands\"> }; a2ui: { readonly openMedia: Message<\"Open media\">; readonly invalid: Message<\"Invalid value\">; readonly dialog: Message<\"Dialog\">; readonly choose: Message<\"Choose…\">; readonly time: Message<\"Time\"> } }",
+          "builtin": "declare const builtin: { pagination: { readonly itemsPerPage: Message<\"Items per page\">; readonly pageOf: Message<\"Page {page} of {total}\">; readonly range: Message<\"{start}–{end} of {total} items\">; readonly previous: Message<\"Previous page\">; readonly next: Message<\"Next page\">; readonly nav: Message<\"Pagination\"> }; brightnessControl: { readonly label: Message<\"Brightness\">; readonly valueText: Message<\"{value} percent\"> }; toast: { readonly dismiss: Message<\"Dismiss notification\">; readonly region: Message<\"Notifications\"> }; modal: { readonly close: Message<\"Close modal\"> }; alert: { readonly dismiss: Message<\"Dismiss\"> }; header: { readonly nav: Message<\"Main\"> }; search: { readonly label: Message<\"Search\">; readonly placeholder: Message<\"Search\">; readonly clear: Message<\"Clear search\"> }; commandMenu: { readonly label: Message<\"Command menu\">; readonly placeholder: Message<\"Type a command or search…\">; readonly empty: Message<\"No results found\">; readonly back: Message<\"Back\">; readonly loading: Message<\"Loading…\">; readonly matches: Message<\"{count} matches\">; readonly scopeLabel: Message<\"Scope\">; readonly clearScope: Message<\"Clear scope\"> }; breadcrumb: { readonly nav: Message<\"Breadcrumb\"> }; toc: { readonly nav: Message<\"On this page\"> }; datePicker: { readonly placeholder: Message<\"Select a date\">; readonly previousMonth: Message<\"Previous month\">; readonly nextMonth: Message<\"Next month\">; readonly clear: Message<\"Clear date\">; readonly open: Message<\"Open calendar\"> }; combobox: { readonly placeholder: Message<\"Select an option\">; readonly empty: Message<\"No options found\">; readonly clear: Message<\"Clear selection\">; readonly loading: Message<\"Loading options…\">; readonly create: Message<\"Add “{label}”\">; readonly resultCount: Message<\"{count} options available\"> }; dataTable: { readonly search: Message<\"Search\">; readonly empty: Message<\"No data\">; readonly selectAll: Message<\"Select all rows\">; readonly selectRow: Message<\"Select row\">; readonly itemsSelected: Message<\"{count} selected\">; readonly expandRow: Message<\"Expand row\">; readonly previousPage: Message<\"Previous page\">; readonly nextPage: Message<\"Next page\">; readonly columns: Message<\"Columns\">; readonly actions: Message<\"Actions\">; readonly noResults: Message<\"No matching rows\">; readonly clearFilters: Message<\"Clear filters\">; readonly filterColumn: Message<\"Filter {column}\">; readonly min: Message<\"Min\">; readonly max: Message<\"Max\">; readonly all: Message<\"All\">; readonly columnMenu: Message<\"Options for {column}\">; readonly sortAscending: Message<\"Sort ascending\">; readonly sortDescending: Message<\"Sort descending\">; readonly clearSort: Message<\"Clear sort\">; readonly moveLeft: Message<\"Move left\">; readonly moveRight: Message<\"Move right\">; readonly pinStart: Message<\"Pin to start\">; readonly pinEnd: Message<\"Pin to end\">; readonly unpin: Message<\"Unpin\">; readonly hideColumn: Message<\"Hide column\">; readonly resizeColumn: Message<\"Resize {column}\">; readonly editCell: Message<\"Edit {column}\">; readonly totals: Message<\"Total\">; readonly exportCsv: Message<\"Export CSV\"> }; dock: { readonly nav: Message<\"Main navigation\"> }; steps: { readonly label: Message<\"Steps\"> }; overflowMenu: { readonly trigger: Message<\"More actions\"> }; sideNav: { readonly nav: Message<\"Side navigation\">; readonly collapse: Message<\"Collapse navigation\">; readonly expand: Message<\"Expand navigation\"> }; spinner: { readonly label: Message<\"Loading\"> }; numberInput: { readonly increment: Message<\"Increment\">; readonly decrement: Message<\"Decrement\"> }; tag: { readonly dismiss: Message<\"Remove\"> }; appShell: { readonly collapse: Message<\"Collapse navigation\">; readonly expand: Message<\"Expand navigation\">; readonly dismissError: Message<\"Dismiss error\"> }; charts: { readonly legendToggle: Message<\"Toggle series {name}\">; readonly noData: Message<\"No data\">; readonly resetZoom: Message<\"Reset zoom\">; readonly exportPng: Message<\"Export PNG\">; readonly exportSvg: Message<\"Export SVG\">; readonly dataView: Message<\"Data view\">; readonly restore: Message<\"Restore\"> }; alertDialog: { readonly confirm: Message<\"Confirm\">; readonly cancel: Message<\"Cancel\"> }; sheet: { readonly close: Message<\"Close panel\"> }; bottomSheet: { readonly close: Message<\"Close\">; readonly handle: Message<\"Drag to resize\"> }; actionSheet: { readonly label: Message<\"Actions\">; readonly cancel: Message<\"Cancel\"> }; reorderList: { readonly handle: Message<\"Reorder {name}\">; readonly grabbed: Message<\"Picked up {name}. Position {position} of {total}.\">; readonly moved: Message<\"Moved {name} to position {position} of {total}.\">; readonly dropped: Message<\"Dropped {name} at position {position} of {total}.\">; readonly cancelled: Message<\"Reordering cancelled. {name} returned to its original position.\"> }; infiniteScroll: { readonly loadMore: Message<\"Load more\">; readonly loading: Message<\"Loading more\"> }; pullToRefresh: { readonly pull: Message<\"Pull to refresh\">; readonly release: Message<\"Release to refresh\">; readonly refreshing: Message<\"Refreshing\"> }; fileUploader: { readonly label: Message<\"Upload files\">; readonly drop: Message<\"Drag and drop files here or click to upload\">; readonly remove: Message<\"Remove {name}\">; readonly uploading: Message<\"Uploading\">; readonly complete: Message<\"Upload complete\">; readonly error: Message<\"Upload failed\">; readonly status: Message<{ readonly one: \"{count} file: {state}\"; readonly other: \"{count} files: {state}\" }> }; passwordInput: { readonly reveal: Message<\"Show password\">; readonly hide: Message<\"Hide password\">; readonly strengthWeak: Message<\"weak\">; readonly strengthFair: Message<\"fair\">; readonly strengthGood: Message<\"good\">; readonly strengthStrong: Message<\"strong\">; readonly strengthLabel: Message<\"Password strength: {level}\"> }; multiSelect: { readonly label: Message<\"Options\">; readonly placeholder: Message<\"Select options\">; readonly selected: Message<\"{count} selected\">; readonly search: Message<\"Search options\">; readonly noResults: Message<\"No options found\">; readonly loading: Message<\"Loading options…\">; readonly clear: Message<\"Clear selection\">; readonly remove: Message<\"Remove {label}\">; readonly selectAll: Message<\"Select all\">; readonly clearAll: Message<\"Clear all\">; readonly create: Message<\"Add “{label}”\">; readonly selectionChanged: Message<\"{count} of {total} selected\">; readonly maxReached: Message<\"Maximum of {max} selected\"> }; tagsInput: { readonly label: Message<\"Tags\">; readonly remove: Message<\"Remove {tag}\">; readonly placeholder: Message<\"Add tag…\"> }; otpInput: { readonly label: Message<\"One-time code\">; readonly digit: Message<\"Digit {n}\"> }; ai: { readonly generating: Message<\"Generating…\">; readonly done: Message<\"Done\">; readonly error: Message<\"Error\">; readonly send: Message<\"Send\">; readonly placeholder: Message<\"Type a message…\">; readonly you: Message<\"You\">; readonly assistant: Message<\"Assistant\"> }; typingIndicator: { readonly label: Message<\"Assistant is typing\"> }; aiStatus: { readonly thinking: Message<\"Thinking…\">; readonly generating: Message<\"Generating a response…\">; readonly complete: Message<\"Done\">; readonly error: Message<\"Something went wrong\">; readonly stopped: Message<\"Stopped\">; readonly stop: Message<\"Stop\"> }; reasoning: { readonly thinking: Message<\"Thinking…\">; readonly thoughtFor: Message<{ readonly one: \"Thought for {count} second\"; readonly other: \"Thought for {count} seconds\" }>; readonly label: Message<\"Reasoning\"> }; aiBadge: { readonly text: Message<\"AI\">; readonly explain: Message<\"Show information\">; readonly description: Message<\"AI-generated\">; readonly revert: Message<\"Revert to AI suggestion\"> }; chainOfThought: { readonly pending: Message<\"Pending\">; readonly active: Message<\"In progress\">; readonly complete: Message<\"Done\">; readonly error: Message<\"Failed\"> }; toolCall: { readonly pending: Message<\"Pending\">; readonly running: Message<\"Running\">; readonly awaitingApproval: Message<\"Awaiting approval\">; readonly complete: Message<\"Completed\">; readonly error: Message<\"Error\">; readonly denied: Message<\"Denied\">; readonly input: Message<\"Input\">; readonly output: Message<\"Output\">; readonly errorHeading: Message<\"Error\"> }; sources: { readonly summary: Message<{ readonly one: \"Used {count} source\"; readonly other: \"Used {count} sources\" }> }; inlineCitation: { readonly source: Message<\"Source {index}\"> }; aiDisclaimer: { readonly text: Message<\"AI-generated content may be incorrect.\"> }; messageActions: { readonly group: Message<\"Message actions\">; readonly good: Message<\"Good response\">; readonly bad: Message<\"Bad response\">; readonly regenerate: Message<\"Regenerate\">; readonly recorded: Message<\"Thanks for your feedback\"> }; promptSuggestions: { readonly group: Message<\"Suggested prompts\"> }; contextMeter: { readonly label: Message<\"Context\">; readonly usage: Message<\"{used} of {max} tokens used ({percent})\"> }; terminal: { readonly label: Message<\"Terminal\"> }; shellHeader: { readonly skipToContent: Message<\"Skip to main content\">; readonly nav: Message<\"Main\">; readonly openMenu: Message<\"Open navigation\">; readonly closeMenu: Message<\"Close navigation\"> }; headerPanel: { readonly close: Message<\"Close panel\"> }; switcher: { readonly label: Message<\"Switch application\"> }; copyButton: { readonly copy: Message<\"Copy\">; readonly copied: Message<\"Copied\"> }; shareMenu: { readonly share: Message<\"Share\">; readonly copyLink: Message<\"Copy link\">; readonly copied: Message<\"Link copied\">; readonly more: Message<\"More options…\">; readonly server: Message<\"Your Mastodon server\">; readonly shareOn: Message<\"Share on {network}\"> }; skipNav: { readonly label: Message<\"Skip to content\"> }; form: { readonly required: Message<\"Required\">; readonly invalid: Message<\"Invalid value\"> }; label: { readonly required: Message<\"Required\"> }; inlineLoading: { readonly active: Message<\"Loading\">; readonly finished: Message<\"Loaded\">; readonly error: Message<\"Error\"> }; notification: { readonly dismiss: Message<\"Dismiss\"> }; treeView: { readonly loading: Message<\"Loading…\">; readonly expand: Message<\"Expand\">; readonly collapse: Message<\"Collapse\"> }; carousel: { readonly region: Message<\"Carousel\">; readonly previous: Message<\"Previous slide\">; readonly next: Message<\"Next slide\">; readonly slide: Message<\"{n} of {total}\">; readonly goTo: Message<\"Go to slide {n}\">; readonly choose: Message<\"Choose slide to display\">; readonly play: Message<\"Start automatic slide show\">; readonly pause: Message<\"Stop automatic slide show\"> }; calendar: { readonly previousMonth: Message<\"Previous month\">; readonly nextMonth: Message<\"Next month\">; readonly today: Message<\"Today\">; readonly weekNumber: Message<\"Week\"> }; colorPicker: { readonly hue: Message<\"Hue\">; readonly alpha: Message<\"Alpha\">; readonly colorArea: Message<\"Saturation and brightness\">; readonly saturation: Message<\"Saturation\">; readonly brightness: Message<\"Brightness\">; readonly eyedropper: Message<\"Pick a color from the screen\">; readonly presets: Message<\"Preset colors\">; readonly hex: Message<\"Color value\">; readonly value: Message<\"Selected color {color}\"> }; drawer: { readonly close: Message<\"Close\"> }; menuButton: { readonly open: Message<\"Open menu\"> }; resizable: { readonly handle: Message<\"Resize panels\"> }; codeSnippet: { readonly copy: Message<\"Copy code\">; readonly copied: Message<\"Copied\"> }; dateRangePicker: { readonly label: Message<\"Date range\">; readonly placeholder: Message<\"Select a date range\">; readonly start: Message<\"Start date\">; readonly end: Message<\"End date\">; readonly apply: Message<\"Apply\">; readonly clear: Message<\"Clear\"> }; toggletip: { readonly label: Message<\"More information\"> }; avatarGroup: { readonly more: Message<\"{count} more\"> }; comparison: { readonly label: Message<\"Comparison slider\"> }; qrCode: { readonly label: Message<\"QR code\"> }; flow: { readonly zoomIn: Message<\"Zoom in\">; readonly zoomOut: Message<\"Zoom out\">; readonly fitView: Message<\"Fit view\">; readonly minimap: Message<\"Minimap\">; readonly play: Message<\"Play\">; readonly pause: Message<\"Pause\">; readonly next: Message<\"Next step\">; readonly previous: Message<\"Previous step\">; readonly restart: Message<\"Restart\">; readonly step: Message<\"Step {current} of {total}\"> }; logViewer: { readonly label: Message<\"Log output\">; readonly search: Message<\"Search log\">; readonly follow: Message<\"Following\">; readonly paused: Message<\"Jump to latest\">; readonly copy: Message<\"Copy\">; readonly copied: Message<\"Copied\">; readonly empty: Message<\"No log output\">; readonly matches: Message<\"{count} matches\">; readonly lines: Message<\"{count} lines\"> }; editor: { readonly label: Message<\"Code editor\">; readonly code: Message<\"Code\">; readonly find: Message<\"Find\">; readonly replace: Message<\"Replace\">; readonly findPlaceholder: Message<\"Find\">; readonly replacePlaceholder: Message<\"Replace with\">; readonly next: Message<\"Next match\">; readonly previous: Message<\"Previous match\">; readonly replaceOne: Message<\"Replace\">; readonly replaceAll: Message<\"Replace all\">; readonly close: Message<\"Close\">; readonly matchCase: Message<\"Match case\">; readonly toggleReplace: Message<\"Toggle replace\">; readonly noMatches: Message<\"No results\">; readonly findCount: Message<\"{current} of {total}\">; readonly commandMenu: Message<\"Command menu\">; readonly commandMenuEmpty: Message<\"No commands\"> }; alerts: { readonly listLabel: Message<\"Alerts\">; readonly empty: Message<\"No active alerts\">; readonly acknowledge: Message<\"Acknowledge\">; readonly acknowledgeNamed: Message<\"Acknowledge {title}\">; readonly unacknowledged: Message<\"Unacknowledged\">; readonly acknowledged: Message<\"Acknowledged\">; readonly critical: Message<\"Critical\">; readonly high: Message<\"High\">; readonly medium: Message<\"Medium\">; readonly low: Message<\"Low\">; readonly diagnostic: Message<\"Diagnostic\">; readonly summary: Message<{ readonly one: \"{count} alert, {unacked} unacknowledged\"; readonly other: \"{count} alerts, {unacked} unacknowledged\" }>; readonly summaryNone: Message<\"No alerts\">; readonly severityCount: Message<\"{count} {severity}\"> }; a2ui: { readonly openMedia: Message<\"Open media\">; readonly invalid: Message<\"Invalid value\">; readonly dialog: Message<\"Dialog\">; readonly choose: Message<\"Choose…\">; readonly time: Message<\"Time\"> } }",
           "createLocale": "declare function createLocale<const L extends string>(options: { default: L; supported: readonly L[] }): LocaleStore<L>",
           "currentLocale": "declare function currentLocale(): string",
           "defineCatalog": "declare function defineCatalog<T extends Record<string, Message>>(messages: T, locale: string, dict: { [K in keyof T]: T[K]['value'] extends PluralForms ? PluralForms : string }): void",

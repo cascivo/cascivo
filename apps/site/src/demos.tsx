@@ -9,6 +9,9 @@ import { Modal } from '@cascivo/components/modal'
 import { Spinner } from '@cascivo/components/spinner'
 import { Separator } from '@cascivo/components/separator'
 import { Alert } from '@cascivo/components/alert'
+import { AlertList } from '@cascivo/components/alert-list'
+import { AlertCounter } from '@cascivo/components/alert-counter'
+import { BrightnessControl } from '@cascivo/components/brightness-control'
 import { Avatar } from '@cascivo/components/avatar'
 import { Textarea } from '@cascivo/components/textarea'
 import { Select } from '@cascivo/components/select'
@@ -790,6 +793,14 @@ function TreeViewDemo() {
   )
 }
 
+// Fixed timestamps keep the render deterministic (no Date.now at module load).
+const SAMPLE_ALERTS = [
+  { id: 'a1', severity: 'critical', title: 'Engine overheat', raisedAt: 3000 },
+  { id: 'a2', severity: 'high', title: 'Fuel pressure low', raisedAt: 2000 },
+  { id: 'a3', severity: 'medium', title: 'GPS drift', raisedAt: 1000, acknowledged: true },
+  { id: 'a4', severity: 'low', title: 'Bilge pump cycled', raisedAt: 500 },
+] as const
+
 export const demos: Record<string, () => JSX.Element> = {
   'brand/logo': () => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
@@ -1049,6 +1060,9 @@ export const demos: Record<string, () => JSX.Element> = {
       </Alert>
     </Col>
   ),
+  'alert-list': () => <AlertList items={SAMPLE_ALERTS} onAcknowledge={() => {}} />,
+  'alert-counter': () => <AlertCounter items={SAMPLE_ALERTS} />,
+  'brightness-control': () => <BrightnessControl apply={false} />,
   avatar: () => (
     <Row>
       <Avatar fallback="JD" status="online" />

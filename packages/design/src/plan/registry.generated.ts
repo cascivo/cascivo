@@ -49,6 +49,12 @@ export const COMPONENTS: readonly IndexedComponent[] = [
     props: ["variant?: 'default' | 'info' | 'success' | 'warning' | 'd…", 'title?: string'],
   },
   {
+    name: 'alert-counter',
+    kind: 'component',
+    text: 'Compact per-severity alert tally with one accessible summary label alarm alert severity count operations maritime monitoring A glanceable severity tally in a header, status bar or nav item',
+    props: ['items: readonly AlertRecord[]'],
+  },
+  {
     name: 'alert-dialog',
     kind: 'component',
     text: 'Confirmation dialog requiring explicit user action; no light-dismiss overlay dialog confirm destructive Confirming a destructive or irreversible action (delete, overwrite, sign out) before it happens',
@@ -59,6 +65,12 @@ export const COMPONENTS: readonly IndexedComponent[] = [
       'onConfirm: () => void',
       'onCancel: () => void',
     ],
+  },
+  {
+    name: 'alert-list',
+    kind: 'component',
+    text: 'Priority-sorted list of operational alerts with severity, acknowledge action and severity-aware screen-reader announcements alarm alert severity acknowledge operations maritime monitoring Operator co…',
+    props: ['items: readonly AlertListItem[]'],
   },
   {
     name: 'app-shell',
@@ -175,6 +187,12 @@ export const COMPONENTS: readonly IndexedComponent[] = [
     props: ['items: { label: string; href?: string }[]', 'label?: string'],
   },
   {
+    name: 'brightness-control',
+    kind: 'component',
+    text: 'Slider that dims the interface in steps for night-vision use, driving data-dim on the document root night dim brightness theme Dark control rooms or bridges where operators need to lower overall lumi…',
+    props: [],
+  },
+  {
     name: 'button',
     kind: 'component',
     text: 'Triggers an action or event action form interactive Triggering an action or navigation the user initiates by click/press',
@@ -282,6 +300,12 @@ export const COMPONENTS: readonly IndexedComponent[] = [
       'title: string',
       'description?: string',
     ],
+  },
+  {
+    name: 'chart/compass-rose',
+    kind: 'chart',
+    text: 'A heading compass rose — a rotating card under a fixed lubber line (or a north-up card with a heading pointer), with degree ticks, an optional setpoint and recommended sectors. chart compass heading…',
+    props: ['value: number', 'title: string', 'description?: string'],
   },
   {
     name: 'chart/funnel',

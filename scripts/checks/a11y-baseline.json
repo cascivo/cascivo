@@ -1,0 +1,4 @@
+{
+  "_doc": "Known axe violations, one key per entry: '<suite>::<ruleId>::<css target>'. New violations fail; fixed ones must be deleted. Empty is the goal.",
+  "known": []
+}
