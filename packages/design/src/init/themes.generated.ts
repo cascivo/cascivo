@@ -778,7 +778,7 @@ export const THEMES: Readonly<Record<string, ThemeTokens>> = {
       background: 'oklch(0.99 0.01 330)',
       surface: 'oklch(0.975 0.013 330)',
       text: 'oklch(0.32 0.03 320)',
-      'text-muted': 'oklch(0.535 0.02 325)',
+      'text-muted': 'oklch(0.52 0.02 325)',
       border: 'oklch(0.92 0.02 330)',
       destructive: 'oklch(0.55 0.18 22)',
       success: 'oklch(0.62 0.14 165)',
