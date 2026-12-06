@@ -1,10 +1,18 @@
 # Cascivo Mono changelog
 
+## Round 13 (OpenType features)
+
+- `cv01` slashed zero, `cv02` single-storey a, `cv03` tailed f, `cv04` tailed l: off by default, named in the UI; accented a and l
+  follow.
+- `calt`, on by default, reposition-only: `== === != !== <= >= => -> <- <-> <=> :: // && || |> <|` close up inside their own cells
+  (every glyph keeps the 600 advance; longer runs untouched). Turn off with `font-feature-settings: "calt" 0`.
+- WOFF2 73 568 -> 75 944 B, Latin slice 28 324 -> 29 620 B. Sheet: `specimens/features.png` (`src/specimen_features.py`).
+
 ## Round 12 (QA)
 
 - Static TTFs: Thin, Light, Regular, Medium, Bold, Black (opsz 14, hinted).
 - Marked monospaced (`post.isFixedPitch`, PANOSE proportion 9): Windows and terminal font pickers now list it as fixed-pitch.
-- `coverage.json` (1,125 characters, 1,281 glyphs); gates for the shipped OpenType features, statics, FreeType cells; Font Bakery in CI.
+- `coverage.json` (1,125 characters, 1,329 glyphs); gates for the shipped OpenType features, statics, FreeType cells; Font Bakery in CI.
 
 ## Round 11 (display)
 
