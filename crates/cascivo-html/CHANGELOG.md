@@ -1,5 +1,13 @@
 # cascivo-html
 
+## 0.4.1
+
+### Patch Changes
+
+- Pastel theme: muted text is a touch darker (oklch L 0.535 → 0.52) so it clears WCAG AA on tinted alert rows.
+
+- On the Blitz target, a `.cv` page with no `@title` takes its first heading as `<title>`. Browser output is unchanged.
+
 ## 0.4.0
 
 ### Minor Changes
