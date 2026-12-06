@@ -3,7 +3,7 @@
   "name": "block/login-page",
   "type": "block",
   "description": "Authentication login page with email and password form.",
-  "version": "1.12.1",
+  "version": "1.13.0",
   "files": [
     {
       "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/layouts/src/blocks/login-page/login-page.tsx"

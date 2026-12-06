@@ -1,5 +1,13 @@
 # @cascivo/email-preview
 
+## 5.0.0
+
+### Patch Changes
+
+- Updated dependencies [ecd08b1]
+- Updated dependencies [bf7693e]
+  - @cascivo/email@0.7.0
+
 ## 4.0.0
 
 ### Minor Changes

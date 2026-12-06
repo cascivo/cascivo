@@ -1,7 +1,7 @@
 <!--
   Generated from docs/ — do not edit here; run `pnpm regen`.
   Canonical: https://cascivo.com/docs/compare-react-vs-htmx-solid.md
-  registry v1.12.1 · generated 2026-12-03
+  registry v1.13.0 · generated 2026-12-06
 -->
 
 # React vs htmx + Solid: one app, two stacks

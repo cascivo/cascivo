@@ -1,7 +1,7 @@
 <!--
   Generated from docs/ — do not edit here; run `pnpm regen`.
   Canonical: https://cascivo.com/docs/upgrading.md
-  registry v1.12.1 · generated 2026-12-03
+  registry v1.13.0 · generated 2026-12-06
 -->
 
 # Upgrading cascivo
