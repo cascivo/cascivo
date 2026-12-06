@@ -6,6 +6,7 @@ Deterministic: same source, same bytes.
 """
 
 import io
+import json
 import math
 import os
 import sys
@@ -17,6 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 from fontTools import subset  # noqa: E402
+from fontTools.misc.roundTools import otRound  # noqa: E402
 from fontTools.cu2qu import curves_to_quadratic  # noqa: E402
 from fontTools.designspaceLib import AxisDescriptor, DesignSpaceDocument, SourceDescriptor  # noqa: E402
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString  # noqa: E402
@@ -1444,14 +1446,30 @@ def _flatten_transformed(font):
 def _save_static(vf, style, wght):
     under = (vf['post'].underlinePosition, vf['post'].underlineThickness)  # one underline for the family
     font = instancer.instantiateVariableFont(vf, {'wght': wght, 'opsz': 14})
+    # off a master (a sibling's Medium, Light) the instancer leaves fractional points, which glyf cannot store
+    glyf = font['glyf']
+    for gn in font.getGlyphOrder():
+        g = glyf[gn]
+        if g.isComposite():
+            for c in g.components:
+                c.x, c.y = otRound(c.x), otRound(c.y)
+        elif g.numberOfContours > 0:
+            g.coordinates.toInt()
     font['post'].underlinePosition, font['post'].underlineThickness = under
     bold, italic = 'Bold' in style, 'Italic' in style
     ps = f'{PS}-{style.replace(" ", "")}'
     name = font['name']
     for nid in (16, 17, 25):
         name.removeNames(nameID=nid)
-    for nid, value in ((1, FAMILY), (2, style), (3, f'{VERSION};CSCV;{ps}'), (4, f'{FAMILY} {style}' if style != 'Regular' else f'{FAMILY} Regular'), (6, ps)):
+    # RIBBI styles share the legacy family; any other weight (Thin, Medium...) is its own legacy family
+    # with a Regular/Italic subfamily, grouped back by the typographic family (16/17)
+    ribbi = style in ('Regular', 'Bold', 'Italic', 'Bold Italic')
+    legacy = (FAMILY, style) if ribbi else (f'{FAMILY} {style.replace(" Italic", "")}', 'Italic' if italic else 'Regular')
+    for nid, value in ((1, legacy[0]), (2, legacy[1]), (3, f'{VERSION};CSCV;{ps}'), (4, f'{FAMILY} {style}' if style != 'Regular' else f'{FAMILY} Regular'), (6, ps)):
         name.setName(value, nid, 3, 1, 0x409)
+    if not ribbi:
+        name.setName(FAMILY, 16, 3, 1, 0x409)
+        name.setName(style, 17, 3, 1, 0x409)
     font['OS/2'].usWeightClass = wght
     font['OS/2'].fsSelection = (font['OS/2'].fsSelection & ~0b1100001) | (0x20 if bold else 0) | (0x01 if italic else 0) | (0x40 if not (bold or italic) else 0)
     font['head'].macStyle = (1 if bold else 0) | (2 if italic else 0)
@@ -1507,20 +1525,38 @@ def save_all(upright, italic):
         print(f'{os.path.getsize(os.path.join(DIST, fn)):>8}  {fn}')
 
 
+def _coverage(font):
+    """Counts the docs quote, from the cmap (fonts/COMPARISON-openmono.md C4: hand-counted numbers drift)."""
+    from fontTools import unicodedata
+
+    blocks = {}
+    for cp in sorted(font.getBestCmap()):
+        b = unicodedata.block(chr(cp))
+        blocks[b] = blocks.get(b, 0) + 1
+    return {'characters': len(font.getBestCmap()), 'glyphs': len(font.getGlyphOrder()), 'blocks': blocks}
+
+
 def save_family(upright, italic=None):
-    """A sibling family's v1 outputs: the variable TTF, its WOFF2 and the Latin WOFF2 (no statics yet)."""
+    """A sibling family's outputs: the variable TTF, its WOFF2, the Latin WOFF2, the family's STATICS and coverage.json."""
     for fn in os.listdir(DIST):
         if fn.endswith(('.ttf', '.woff2')):
             os.remove(os.path.join(DIST, fn))
     for vf, stem in ((upright, PS), (italic, f'{PS}-Italic')):
         if vf is None:
             continue
+        family.vf(vf)
         vf['OS/2'].usWinAscent, vf['OS/2'].usWinDescent = _win_extent(vf)
         path = os.path.join(DIST, f'{stem}[opsz,wght].ttf')
         vf.flavor = None
         vf.save(path)
         _save_woff2(TTFont(path), f'{stem}[opsz,wght].woff2')
         _save_woff2(_subset_latin(TTFont(path)), f'{stem}-Latin[opsz,wght].woff2')
+    for style, wght in family.get('STATICS', ()):
+        src = f'{PS}-Italic' if 'Italic' in style else PS
+        _save_static(TTFont(os.path.join(DIST, f'{src}[opsz,wght].ttf')), style, wght)
+    with open(os.path.join(family.ROOT, 'coverage.json'), 'w') as f:
+        json.dump(_coverage(TTFont(os.path.join(DIST, f'{PS}[opsz,wght].ttf'))), f, indent=2, ensure_ascii=False)
+        f.write('\n')
     for fn in sorted(os.listdir(DIST)):
         print(f'{os.path.getsize(os.path.join(DIST, fn)):>8}  {fn}')
 

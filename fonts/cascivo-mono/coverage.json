@@ -1,0 +1,26 @@
+{
+  "characters": 1125,
+  "glyphs": 1281,
+  "blocks": {
+    "Basic Latin": 95,
+    "Latin-1 Supplement": 95,
+    "Latin Extended-A": 128,
+    "Latin Extended-B": 19,
+    "IPA Extensions": 1,
+    "Spacing Modifier Letters": 8,
+    "Combining Diacritical Marks": 21,
+    "Greek and Coptic": 73,
+    "Cyrillic": 166,
+    "Latin Extended Additional": 97,
+    "Greek Extended": 233,
+    "General Punctuation": 13,
+    "Currency Symbols": 1,
+    "Letterlike Symbols": 1,
+    "Arrows": 4,
+    "Mathematical Operators": 4,
+    "Box Drawing": 128,
+    "Block Elements": 32,
+    "Dingbats": 2,
+    "Private Use Area": 4
+  }
+}
