@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03",
+  "generatedAt": "2026-12-06",
   "tagline": "The CSS-native, signal-driven, AI-first React design system",
   "authoringRules": [
     "Signals only: useSignal, useComputed, useSignalEffect from @cascivo/core",
@@ -119,7 +119,7 @@
     }
   ],
   "boundaries": {
-    "generatedAt": "2026-12-03",
+    "generatedAt": "2026-12-06",
     "global": {
       "strict": [
         {
@@ -2118,7 +2118,7 @@
     }
   },
   "exceptions": {
-    "generatedAt": "2026-12-03",
+    "generatedAt": "2026-12-06",
     "exceptions": [
       {
         "id": "EXC-001",

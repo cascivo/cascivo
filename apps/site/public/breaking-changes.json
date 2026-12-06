@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-03",
+  "generatedAt": "2026-12-06",
   "description": "Major and minor releases per published package, parsed from changesets CHANGELOGs. Compare against your installed versions to detect API drift; patch releases are excluded.",
   "packages": [
     {
       "name": "@cascivo/ai",
-      "version": "1.12.1",
+      "version": "1.13.0",
       "releases": [
         {
           "version": "1.7.0",
@@ -32,7 +32,7 @@
     },
     {
       "name": "@cascivo/app",
-      "version": "1.12.1",
+      "version": "1.13.0",
       "releases": [
         {
           "version": "1.8.0",
@@ -97,7 +97,7 @@
     },
     {
       "name": "@cascivo/astro",
-      "version": "1.12.1",
+      "version": "1.13.0",
       "releases": [
         {
           "version": "1.10.0",
@@ -110,8 +110,15 @@
     },
     {
       "name": "@cascivo/charts",
-      "version": "1.12.1",
+      "version": "1.13.0",
       "releases": [
+        {
+          "version": "1.13.0",
+          "level": "minor",
+          "notes": [
+            "Instrument charts. New `CompassRose`: a heading rose with a rotating card under a lubber line (or north-up with a heading pointer), degree ticks, an optional setpoint and recommended sectors, and an accessible data table. It turns 359° → 1° the short way through north. `Gauge`, `Meter` and `Bullet` take optional `recommended` ranges and a `trend` arrow; `Gauge` and `Meter` also take a `setpoint` marker. Existing props are unchanged. New pure dial helpers: `dialTicks` (thins labels that would collide), `dialPoint`, `arcStrokePath`, `shortestAngleDelta`, `unwrapAngle`, `interpolateAngle`, `normalizeDegrees`, `valueToAngle`, `toRadians`, `toDegrees`. Also new: `TrendArrow` and `formatHeading`."
+          ]
+        },
         {
           "version": "1.0.0",
           "level": "major",
@@ -198,7 +205,7 @@
     },
     {
       "name": "cascivo",
-      "version": "1.9.0",
+      "version": "1.9.1",
       "releases": [
         {
           "version": "1.9.0",
@@ -375,7 +382,7 @@
     },
     {
       "name": "@cascivo/core",
-      "version": "1.12.1",
+      "version": "1.13.0",
       "releases": [
         {
           "version": "1.12.0",
@@ -512,8 +519,15 @@
     },
     {
       "name": "@cascivo/css",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "releases": [
+        {
+          "version": "0.2.0",
+          "level": "minor",
+          "notes": [
+            "Night theme and alerts. New `night` theme (`data-theme=\"night\"`, `data-dim` 100 to 40) for dark-adapted control rooms, with a `BrightnessControl` and `<cv-theme>` range support, plus the alert components (`AlertList`, `AlertCounter`). Tokens, the `cv-*` contract, the token catalog used by the ESLint plugin, email theme output and the MCP context pick up the new theme and components."
+          ]
+        },
         {
           "version": "0.1.0",
           "level": "minor",
@@ -538,7 +552,7 @@
     },
     {
       "name": "@cascivo/design",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "releases": [
         {
           "version": "0.1.0",
@@ -555,7 +569,7 @@
     },
     {
       "name": "@cascivo/docs",
-      "version": "0.2.22",
+      "version": "0.2.23",
       "releases": [
         {
           "version": "0.2.0",
@@ -568,7 +582,7 @@
     },
     {
       "name": "@cascivo/docspack",
-      "version": "0.3.8",
+      "version": "0.3.9",
       "releases": [
         {
           "version": "0.3.0",
@@ -588,7 +602,7 @@
     },
     {
       "name": "@cascivo/editor",
-      "version": "1.12.1",
+      "version": "1.13.0",
       "releases": [
         {
           "version": "1.3.0",
@@ -634,8 +648,15 @@
     },
     {
       "name": "@cascivo/elements",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "releases": [
+        {
+          "version": "0.2.0",
+          "level": "minor",
+          "notes": [
+            "Night theme and alerts. New `night` theme (`data-theme=\"night\"`, `data-dim` 100 to 40) for dark-adapted control rooms, with a `BrightnessControl` and `<cv-theme>` range support, plus the alert components (`AlertList`, `AlertCounter`). Tokens, the `cv-*` contract, the token catalog used by the ESLint plugin, email theme output and the MCP context pick up the new theme and components."
+          ]
+        },
         {
           "version": "0.1.0",
           "level": "minor",
@@ -647,8 +668,15 @@
     },
     {
       "name": "@cascivo/email",
-      "version": "0.6.1",
+      "version": "0.7.0",
       "releases": [
+        {
+          "version": "0.7.0",
+          "level": "minor",
+          "notes": [
+            "Night theme and alerts. New `night` theme (`data-theme=\"night\"`, `data-dim` 100 to 40) for dark-adapted control rooms, with a `BrightnessControl` and `<cv-theme>` range support, plus the alert components (`AlertList`, `AlertCounter`). Tokens, the `cv-*` contract, the token catalog used by the ESLint plugin, email theme output and the MCP context pick up the new theme and components."
+          ]
+        },
         {
           "version": "0.6.0",
           "level": "minor",
@@ -685,7 +713,7 @@
     },
     {
       "name": "@cascivo/email-preview",
-      "version": "4.0.0",
+      "version": "5.0.0",
       "releases": [
         {
           "version": "4.0.0",
@@ -712,7 +740,7 @@
     },
     {
       "name": "@cascivo/eslint-config",
-      "version": "0.4.2",
+      "version": "0.4.3",
       "releases": [
         {
           "version": "0.4.0",
@@ -740,8 +768,15 @@
     },
     {
       "name": "@cascivo/eslint-plugin",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "releases": [
+        {
+          "version": "0.4.0",
+          "level": "minor",
+          "notes": [
+            "Night theme and alerts. New `night` theme (`data-theme=\"night\"`, `data-dim` 100 to 40) for dark-adapted control rooms, with a `BrightnessControl` and `<cv-theme>` range support, plus the alert components (`AlertList`, `AlertCounter`). Tokens, the `cv-*` contract, the token catalog used by the ESLint plugin, email theme output and the MCP context pick up the new theme and components."
+          ]
+        },
         {
           "version": "0.3.0",
           "level": "minor",
@@ -763,7 +798,7 @@
     },
     {
       "name": "@cascivo/flow",
-      "version": "1.12.1",
+      "version": "1.13.0",
       "releases": [
         {
           "version": "1.0.0",
@@ -795,8 +830,15 @@
     },
     {
       "name": "@cascivo/i18n",
-      "version": "1.12.1",
+      "version": "1.13.0",
       "releases": [
+        {
+          "version": "1.13.0",
+          "level": "minor",
+          "notes": [
+            "Night theme and alerts. New `night` theme (`data-theme=\"night\"`, `data-dim` 100 to 40) for dark-adapted control rooms, with a `BrightnessControl` and `<cv-theme>` range support, plus the alert components (`AlertList`, `AlertCounter`). Tokens, the `cv-*` contract, the token catalog used by the ESLint plugin, email theme output and the MCP context pick up the new theme and components."
+          ]
+        },
         {
           "version": "1.10.0",
           "level": "minor",
@@ -889,8 +931,15 @@
     },
     {
       "name": "@cascivo/mcp",
-      "version": "0.11.0",
+      "version": "0.12.0",
       "releases": [
+        {
+          "version": "0.12.0",
+          "level": "minor",
+          "notes": [
+            "Night theme and alerts. New `night` theme (`data-theme=\"night\"`, `data-dim` 100 to 40) for dark-adapted control rooms, with a `BrightnessControl` and `<cv-theme>` range support, plus the alert components (`AlertList`, `AlertCounter`). Tokens, the `cv-*` contract, the token catalog used by the ESLint plugin, email theme output and the MCP context pick up the new theme and components."
+          ]
+        },
         {
           "version": "0.11.0",
           "level": "minor",
@@ -996,8 +1045,15 @@
     },
     {
       "name": "@cascivo/react",
-      "version": "1.12.1",
+      "version": "1.13.0",
       "releases": [
+        {
+          "version": "1.13.0",
+          "level": "minor",
+          "notes": [
+            "Night theme and alerts. New `night` theme (`data-theme=\"night\"`, `data-dim` 100 to 40) for dark-adapted control rooms, with a `BrightnessControl` and `<cv-theme>` range support, plus the alert components (`AlertList`, `AlertCounter`). Tokens, the `cv-*` contract, the token catalog used by the ESLint plugin, email theme output and the MCP context pick up the new theme and components."
+          ]
+        },
         {
           "version": "1.12.0",
           "level": "minor",
@@ -1222,7 +1278,7 @@
     },
     {
       "name": "@cascivo/render",
-      "version": "1.12.1",
+      "version": "1.13.0",
       "releases": [
         {
           "version": "1.10.0",
@@ -1252,8 +1308,15 @@
     },
     {
       "name": "@cascivo/solid",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "releases": [
+        {
+          "version": "0.2.0",
+          "level": "minor",
+          "notes": [
+            "Night theme and alerts. New `night` theme (`data-theme=\"night\"`, `data-dim` 100 to 40) for dark-adapted control rooms, with a `BrightnessControl` and `<cv-theme>` range support, plus the alert components (`AlertList`, `AlertCounter`). Tokens, the `cv-*` contract, the token catalog used by the ESLint plugin, email theme output and the MCP context pick up the new theme and components."
+          ]
+        },
         {
           "version": "0.1.0",
           "level": "minor",
@@ -1265,7 +1328,7 @@
     },
     {
       "name": "@cascivo/storage",
-      "version": "1.12.1",
+      "version": "1.13.0",
       "releases": [
         {
           "version": "1.0.0",
@@ -1288,7 +1351,7 @@
     },
     {
       "name": "@cascivo/text",
-      "version": "1.12.1",
+      "version": "1.13.0",
       "releases": [
         {
           "version": "1.4.0",
@@ -1299,8 +1362,15 @@
     },
     {
       "name": "@cascivo/themes",
-      "version": "1.0.3",
+      "version": "1.1.0",
       "releases": [
+        {
+          "version": "1.1.0",
+          "level": "minor",
+          "notes": [
+            "Night theme and alerts. New `night` theme (`data-theme=\"night\"`, `data-dim` 100 to 40) for dark-adapted control rooms, with a `BrightnessControl` and `<cv-theme>` range support, plus the alert components (`AlertList`, `AlertCounter`). Tokens, the `cv-*` contract, the token catalog used by the ESLint plugin, email theme output and the MCP context pick up the new theme and components."
+          ]
+        },
         {
           "version": "1.0.0",
           "level": "major",
@@ -1330,8 +1400,15 @@
     },
     {
       "name": "@cascivo/tokens",
-      "version": "1.3.1",
+      "version": "1.4.0",
       "releases": [
+        {
+          "version": "1.4.0",
+          "level": "minor",
+          "notes": [
+            "Night theme and alerts. New `night` theme (`data-theme=\"night\"`, `data-dim` 100 to 40) for dark-adapted control rooms, with a `BrightnessControl` and `<cv-theme>` range support, plus the alert components (`AlertList`, `AlertCounter`). Tokens, the `cv-*` contract, the token catalog used by the ESLint plugin, email theme output and the MCP context pick up the new theme and components."
+          ]
+        },
         {
           "version": "1.3.0",
           "level": "minor",

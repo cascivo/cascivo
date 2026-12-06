@@ -1,5 +1,16 @@
 # @cascivo/design
 
+## 0.1.1
+
+### Patch Changes
+
+- c893cab: `check` reads its rule catalogue, limits, weights, penalties and thresholds from one `spec.json`,
+  shared with cascivo-blitz's native audit so the two cannot drift. No behaviour change.
+- bf7693e: Pastel theme: muted text is a touch darker (oklch L 0.535 → 0.52) so it clears WCAG AA on tinted alert rows. `cascivo create --example agent` scaffolds `agents ^0.35.0` and `@cloudflare/ai-chat ^0.12.4` (ai-chat 0.12.4 needs agents ≥0.35).
+- Updated dependencies [ecd08b1]
+- Updated dependencies [bf7693e]
+  - @cascivo/tokens@1.4.0
+
 ## 0.1.0
 
 ### Minor Changes
