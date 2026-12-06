@@ -57,7 +57,7 @@ const TILES: Tile[] = [
     title: 'Operational dashboards',
     body: 'Alerts with a five-step severity model that flash on one shared clock, plus gauges, compass roses and bullets with setpoints and recommended ranges.',
     tag: 'alert-list · compass-rose',
-    href: '/docs/alert-list',
+    href: '/docs/components/alert-list',
   },
   {
     title: 'Night theme and dimming',
