@@ -46,6 +46,7 @@ import { loadVariantMatrix } from './variants.js'
 import { validateComponentSource } from './validate-component.js'
 import { loadContext, loadComponentMarkdown } from './context.js'
 import { listGuides, loadGuide } from './guides.js'
+import { htmlContract, loadContract } from './html-contract.js'
 import { selectComponent, withRegistryHints } from './select.js'
 import { loadCatalog, listTemplates, getTemplate } from './templates.js'
 import { deployPreview } from './deploy-preview.js'
@@ -207,6 +208,10 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'Get the manifest (props, states, tokens, a11y, examples) for one component. `compact: true` returns only what writing a usage needs — props, the first example and a11y — at a fraction of the size.',
       inputSchema: {
         name: z.string().describe('Component name, e.g. "button"'),
+        target: z
+          .enum(['react', 'html'])
+          .optional()
+          .describe('"html": cv-* classes, anatomy and custom element (attributes, events)'),
         compact: z
           .boolean()
           .optional()
@@ -217,8 +222,19 @@ export function createServer(options: ServerOptions = {}): McpServer {
           .describe('Namespace of an external registry, e.g. "@myns". Omit for the default.'),
       },
     },
-    async ({ name, registry: ns, compact }) => {
+    async ({ name, registry: ns, compact, target }) => {
       const shape = (meta: ComponentManifest) => json(compact ? compactManifest(meta) : meta)
+      if (target === 'html') {
+        if (ns) return error('target "html" covers the cascivo registry only; omit `registry`.')
+        const entry = resolveName(registry, name)
+        if (!entry) return error(notFoundMessage(registry, name))
+        const html = htmlContract(entry.meta.name, loadContract())
+        return html
+          ? json(html)
+          : error(
+              `${entry.meta.name} has no cv-* contract or custom element. Valid targets for it: target "react" (the default).`,
+            )
+      }
       if (ns) {
         const env = getEnvRegistries()
         const directory = await fetchDirectory(fetchFn)

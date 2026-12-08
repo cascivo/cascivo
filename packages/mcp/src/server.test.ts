@@ -45,7 +45,9 @@ describe('createServer', () => {
 //   26,456 B. readOnlyHint/destructiveHint/openWorldHint are what a client reads to decide whether
 //   a call needs the user's go-ahead; without them the spec defaults make every tool look
 //   destructive. Budget 26,500.
-const TOOL_LIST_BUDGET = 26_500
+// - 2026-12-08 (M8): get_component `target` (26,595 B). One enum replaces reading the contract
+//   guide and guessing a unit's cv-* classes and element events. Budget 26,600.
+const TOOL_LIST_BUDGET = 26_600
 
 // M12: clients decide whether to ask before a call from these hints, so every tool states them.
 describe('tool annotations', () => {
@@ -158,6 +160,32 @@ describe('validate_view props (M3)', () => {
     const result = await validate({ variant: 'primary', bogusProp: 1 })
     expect(result.valid).toBe(true)
     expect(result.warnings?.[0]?.message).toContain('Unknown prop "bogusProp"')
+  })
+})
+
+// M8: a page written as plain HTML (htmx, elements, Solid) needs the cv-* classes and the custom
+// element's attributes and events, not the React props.
+describe('get_component target html', () => {
+  const call = async (name: string) =>
+    (await connect()).callTool({ name: 'get_component', arguments: { name, target: 'html' } })
+
+  it('returns the cv-* contract and the custom element for a loose name', async () => {
+    const result = await call('date-picker')
+    expect(result.isError).toBeFalsy()
+    const out = JSON.parse(textOf(result)) as {
+      alias: string
+      classes: Record<string, string>
+      element?: { tag: string; events: { name: string }[] }
+    }
+    expect(out.alias).toBe('cv-date-picker')
+    expect(Object.values(out.classes).every((c) => c.startsWith('cv-date-picker-'))).toBe(true)
+    expect(out.element?.tag).toBe('cv-date-picker')
+  })
+
+  it('errors with the valid target when a unit has no HTML contract', async () => {
+    const result = await call('line-chart')
+    expect(result.isError).toBe(true)
+    expect(textOf(result)).toMatch(/LineChart.*target "react"/)
   })
 })
 
