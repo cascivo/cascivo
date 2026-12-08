@@ -523,6 +523,13 @@
     padding-inline: var(--cascivo-space-2);
   }
 
+  /* One transition per row checkbox made select-all on a large table twice as slow (10k
+     rows: 2.0–2.8s vs 0.9–1.2s). Body rows change in bulk, so they switch instantly; the
+     header checkbox keeps its feedback. Beats checkbox's `.control` by specificity. */
+  .table tbody .controlCell input[type='checkbox'] + span {
+    transition: none;
+  }
+
   /* Sort button */
   .sortButton {
     display: inline-flex;

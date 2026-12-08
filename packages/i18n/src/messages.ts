@@ -9,6 +9,21 @@ const catalogVersion = signal(0)
 // module-global defaults for key-based lookup (used by translateKey)
 const defaults = new Map<string, MessageValue>()
 
+// Module-scoped so this browser-facing package needs no `@types/node`. Same guard as
+// `@cascivo/core`'s `isDev()` (not imported: i18n must not depend on core), spelled
+// `process.env.NODE_ENV` so webpack/esbuild/Vite fold it and drop the warning text.
+declare const process: { env: { NODE_ENV?: string | undefined } }
+
+const warnedMissing = new Set<string>()
+
+/** Dev-only, once per key: a lookup that resolves nowhere renders the raw key or ''. */
+function warnMissing(key: string, detail: string): void {
+  if (!(typeof process !== 'undefined' && process.env.NODE_ENV !== 'production')) return
+  if (warnedMissing.has(key)) return
+  warnedMissing.add(key)
+  console.warn(`cascivo i18n: ${detail}`)
+}
+
 export function defineMessages<const T extends Record<string, MessageValue>>(
   namespace: string,
   messages: T,
@@ -74,7 +89,14 @@ export function translateKey(key: string, params?: Record<string, string | numbe
   void catalogVersion.value // subscribe signal-tracked callers to catalog updates
   const locale = currentLocale()
   const value = catalogs.get(locale)?.get(key) ?? defaults.get(key)
-  if (value === undefined) return key
+  if (value === undefined) {
+    warnMissing(
+      key,
+      `no message is defined for the key "${key}", so it renders as the raw key. ` +
+        'Check the spelling, or that the module calling defineMessages() is imported.',
+    )
+    return key
+  }
   return resolve(locale, value, params)
 }
 
@@ -107,7 +129,14 @@ export function t<V extends MessageValue>(message: Message<V>, ...args: TArgs<V>
   // A version-skewed @cascivo/i18n install can lack a builtin key a newer
   // component references (message is undefined at runtime despite the type).
   // Degrade to '' rather than crash the render.
-  if (message == null || typeof message.key !== 'string') return ''
+  if (message == null || typeof message.key !== 'string') {
+    warnMissing(
+      '\0undefined-message',
+      't() received an undefined message, so it renders "". A component probably references ' +
+        'a builtin key this @cascivo/i18n version lacks: align the @cascivo/* versions.',
+    )
+    return ''
+  }
   const locale = currentLocale()
   const value = catalogs.get(locale)?.get(message.key) ?? message.value
   return resolve(locale, value, args[0])

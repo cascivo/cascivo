@@ -1,5 +1,7 @@
 /** Squarified treemap layout algorithm. */
 
+import { extent } from './stats'
+
 export interface TreemapNode {
   id: string
   value: number
@@ -14,8 +16,7 @@ export interface TreemapRect {
 }
 
 function worst(row: number[], w: number, s: number): number {
-  const rMax = Math.max(...row)
-  const rMin = Math.min(...row)
+  const [rMin, rMax] = extent(row)
   return Math.max((w * w * rMax) / (s * s), (s * s) / (w * w * rMin))
 }
 

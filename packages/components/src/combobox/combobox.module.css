@@ -161,8 +161,12 @@
     inset-inline-start: 0;
     inline-size: 100%;
     z-index: var(--cascivo-z-dropdown);
+    /* A column, so the listbox below takes the scroll and the status row stays put. The
+       scroll lives on the listbox, not here: axe flags a scrollable non-widget container
+       with no focusable content (scrollable-region-focusable). */
+    display: flex;
+    flex-direction: column;
     max-block-size: 16rem;
-    overflow-y: auto;
     background-color: var(--cascivo-color-surface-overlay);
     border: 1px solid var(--cascivo-color-border);
     border-radius: var(--cascivo-radius-overlay);
@@ -191,6 +195,9 @@
 
   .listbox {
     display: block;
+    flex: 1 1 auto;
+    min-block-size: 0;
+    overflow-y: auto;
   }
 
   .group {

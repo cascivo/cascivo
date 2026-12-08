@@ -5,6 +5,7 @@ import { DEFAULT_MARGINS, PLAIN_MARGINS } from '../../core/use-chart'
 import { DataLabel } from '../../chrome/data-label'
 import { linearScale } from '../../engine/scale'
 import type { ChartPoint, TooltipModel } from '../../core/data-point'
+import { extentBy } from '../../engine/stats'
 
 export interface FunnelStage {
   id: string
@@ -78,7 +79,7 @@ export function Funnel({
   const resolvedHeight = height ?? (plain ? 48 : 320)
   const hasData = data.length > 0
   const first = data[0]?.value ?? 0
-  const domainMax = Math.max(1, ...data.map((d) => d.value))
+  const domainMax = Math.max(1, extentBy(data, (d) => d.value)[1])
 
   const fallback = (
     <table>

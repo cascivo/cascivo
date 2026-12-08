@@ -177,7 +177,7 @@ export const meta: ComponentMeta = {
       type: "boolean | { method?: 'lttb' | 'minmax'; threshold?: number }",
       required: false,
       description:
-        'Downsample dense series before drawing (LTTB or min-max). Visual only — the fallback table keeps the full data.',
+        'Downsample dense series before drawing (LTTB or min-max). The fallback table lists the same kept points, captioned "N of M points".',
     },
     {
       name: 'toolbox',

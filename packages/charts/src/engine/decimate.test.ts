@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { decimate, lttb, minmax, type Pt } from './decimate'
+import { decimate, decimateIndices, lttb, minmax, type Pt } from './decimate'
 
 const ramp = (n: number): Pt[] => Array.from({ length: n }, (_, i) => [i, i] as Pt)
 
@@ -47,5 +47,24 @@ describe('decimate', () => {
     const pts = ramp(200)
     expect(decimate(pts, 20, 'lttb')).toEqual(lttb(pts, 20))
     expect(decimate(pts, 20, 'minmax')).toEqual(minmax(pts, 20))
+  })
+})
+
+describe('decimateIndices', () => {
+  it('returns the ascending, unique indices of the points decimate keeps', () => {
+    const pts: Pt[] = ramp(500)
+    pts[123] = [123, 9999]
+    for (const method of ['lttb', 'minmax'] as const) {
+      const idx = decimateIndices(pts, 40, method)
+      expect(idx.map((i) => pts[i])).toEqual(
+        [...new Set(decimate(pts, 40, method))].sort((a, b) => a[0] - b[0]),
+      )
+      expect(idx).toEqual([...new Set(idx)].sort((a, b) => a - b))
+      expect(idx).toContain(123)
+    }
+  })
+
+  it('keeps every index below the threshold', () => {
+    expect(decimateIndices(ramp(5), 50)).toEqual([0, 1, 2, 3, 4])
   })
 })

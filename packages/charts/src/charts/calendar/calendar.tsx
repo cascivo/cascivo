@@ -3,6 +3,7 @@ import { useSignal, useSignals } from '@cascivo/core'
 import { ChartFrame } from '../../core/chart-frame'
 import { VisualMap, mapVisual, visualVisible, type VisualMapOptions } from '../../chrome/visual-map'
 import type { ChartPoint, TooltipModel } from '../../core/data-point'
+import { extentBy } from '../../engine/stats'
 
 export interface CalendarHeatmapDatum {
   day: string | Date
@@ -125,7 +126,7 @@ export function CalendarHeatmap({
   )
   const end = to ? toDate(to) : days.reduce((a, b) => (b > a ? b : a), days[0] ?? new Date())
   const weeks = hasData ? Math.max(1, Math.ceil((end.getTime() - start.getTime()) / MS_DAY / 7)) : 1
-  const maxValue = Math.max(1, ...data.map((d) => d.value))
+  const maxValue = Math.max(1, extentBy(data, (d) => d.value)[1])
 
   const resolvedHeight = height ?? (plain ? 48 : 160)
 

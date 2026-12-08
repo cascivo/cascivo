@@ -1449,7 +1449,7 @@
           },
           "virtualized": {
             "type": "boolean",
-            "description": "Render only the visible row window for large datasets.",
+            "description": "Render only the visible row window for large datasets. Above 1000 rows pass this or `pagination`: a plain table renders every row (10k rows: about 2s per sort), and it dev-warns there.",
             "default": false
           },
           "windowSize": {
@@ -1514,7 +1514,7 @@
           "reason": "function"
         },
         "labels": {
-          "type": "DataTableLabels",
+          "type": "DataTableLabels<Row>",
           "reason": "unresolved-type"
         },
         "renderExpandedRow": {

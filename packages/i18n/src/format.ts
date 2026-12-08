@@ -1,9 +1,11 @@
 import { currentLocale } from './locale'
 
-function memo<O, F>(create: (locale: string, options?: O) => F): (options?: O) => F {
+function memo<O, F>(
+  create: (locale: string, options?: O) => F,
+): (options?: O, explicitLocale?: string) => F {
   const cache = new Map<string, F>()
-  return (options?: O) => {
-    const locale = currentLocale()
+  return (options?: O, explicitLocale?: string) => {
+    const locale = explicitLocale ?? currentLocale()
     const key = `${locale}|${JSON.stringify(options ?? {})}`
     let formatter = cache.get(key)
     if (!formatter) {
@@ -32,8 +34,16 @@ export function formatNumber(value: number, options?: Intl.NumberFormatOptions):
   return numberFormat(options).format(value)
 }
 
-export function formatDate(value: Date | number, options?: Intl.DateTimeFormatOptions): string {
-  return dateFormat(options).format(value)
+/**
+ * Format a date in the active locale, or in `locale` when given (a component's own `locale`
+ * prop). Either way the `Intl.DateTimeFormat` is built once per locale and options.
+ */
+export function formatDate(
+  value: Date | number,
+  options?: Intl.DateTimeFormatOptions,
+  locale?: string,
+): string {
+  return dateFormat(options, locale).format(value)
 }
 
 export function formatRelativeTime(

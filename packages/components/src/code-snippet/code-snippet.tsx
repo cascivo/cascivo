@@ -1,19 +1,11 @@
 'use client'
-import { cn, useClipboard, useSignals } from '@cascivo/core'
+import { cn, isDev, useClipboard, useSignals } from '@cascivo/core'
 import { builtin, t } from '@cascivo/i18n'
 import { tokenize } from './highlight'
 import type { CodeLang } from './highlight'
 import styles from './code-snippet.module.css'
 
 export type { CodeLang }
-
-/** True unless the build's NODE_ENV is 'production'. Read via `globalThis` so this
- * browser-facing source needs no `@types/node`, and it's safe where `process` is absent
- * (bundlers replace `process.env.NODE_ENV` in app builds). Matches `field.tsx`. */
-function isDev(): boolean {
-  const env = (globalThis as { process?: { env?: { NODE_ENV?: string } } }).process?.env
-  return env?.NODE_ENV !== 'production'
-}
 
 export interface CodeSnippetProps {
   /**

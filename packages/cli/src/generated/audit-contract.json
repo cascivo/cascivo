@@ -1130,7 +1130,7 @@
         { "name": "ariaLabel", "type": "string", "required": false },
         { "name": "title", "type": "string", "required": false },
         { "name": "description", "type": "string", "required": false },
-        { "name": "labels", "type": "DataTableLabels", "required": false },
+        { "name": "labels", "type": "DataTableLabels<Row>", "required": false },
         { "name": "className", "type": "string", "required": false }
       ]
     },

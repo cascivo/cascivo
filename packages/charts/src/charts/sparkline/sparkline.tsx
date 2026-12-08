@@ -3,6 +3,7 @@ import { linearScale } from '../../engine/scale'
 import { linePath } from '../../engine/shape'
 import type { Point } from '../../engine/shape'
 import type { ChartPoint, TooltipModel } from '../../core/data-point'
+import { extent } from '../../engine/stats'
 
 interface SparklineBaseProps {
   data: readonly number[]
@@ -50,8 +51,7 @@ export function Sparkline({
   const buildTooltip = (): TooltipModel | undefined => {
     if (data.length === 0) return undefined
     const xScale = linearScale([0, data.length - 1], [pad, width - pad])
-    const yMin = Math.min(...data)
-    const yMax = Math.max(...data)
+    const [yMin, yMax] = extent(data)
     const yScale = linearScale([yMin === yMax ? yMin - 1 : yMin, yMax], [height - pad, pad])
     const points: ChartPoint[] = data.map((v, i) => ({
       id: String(i),
@@ -75,8 +75,7 @@ export function Sparkline({
         if (data.length === 0) return null
 
         const xScale = linearScale([0, data.length - 1], [pad, width - pad])
-        const yMin = Math.min(...data)
-        const yMax = Math.max(...data)
+        const [yMin, yMax] = extent(data)
         const yScale = linearScale([yMin === yMax ? yMin - 1 : yMin, yMax], [height - pad, pad])
 
         const points: Point[] = data.map((v, i) => [xScale.map(i), yScale.map(v)])

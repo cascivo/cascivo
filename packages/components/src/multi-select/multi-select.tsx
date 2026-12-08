@@ -600,25 +600,28 @@ export function MultiSelect({
           className={styles['options']}
           onKeyDown={searchable ? undefined : handleKeyDown}
         >
-          {groups.map((group) =>
-            group.label === undefined ? (
-              group.entries.map(({ option, index }) => renderOption(option, index))
-            ) : (
-              <div
-                key={group.label}
-                role="group"
-                aria-label={group.label}
-                className={styles['group']}
-              >
-                <span className={styles['group-label']} aria-hidden="true">
-                  {group.label}
-                </span>
-                {group.entries.map(({ option, index }) => renderOption(option, index))}
-              </div>
-            ),
-          )}
+          {/* Options render only while open; the closed panel would otherwise hold every one.
+              The listbox itself stays, as the search input's aria-controls target. */}
+          {isOpen &&
+            groups.map((group) =>
+              group.label === undefined ? (
+                group.entries.map(({ option, index }) => renderOption(option, index))
+              ) : (
+                <div
+                  key={group.label}
+                  role="group"
+                  aria-label={group.label}
+                  className={styles['group']}
+                >
+                  <span className={styles['group-label']} aria-hidden="true">
+                    {group.label}
+                  </span>
+                  {group.entries.map(({ option, index }) => renderOption(option, index))}
+                </div>
+              ),
+            )}
 
-          {showCreate && (
+          {isOpen && showCreate && (
             <div
               id={optionId(createIndex)}
               role="option"
