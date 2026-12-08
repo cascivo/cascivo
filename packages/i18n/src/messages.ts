@@ -30,7 +30,8 @@ type CatalogDict<T extends Record<string, Message>> = {
 export function defineCatalog<T extends Record<string, Message>>(
   messages: T,
   locale: string,
-  dict: CatalogDict<T>,
+  // Spelled out rather than `CatalogDict<T>`: the published declaration is the API snapshot.
+  dict: { [K in keyof T]: T[K]['value'] extends PluralForms ? PluralForms : string },
 ): void {
   let catalog = catalogs.get(locale)
   if (!catalog) {
