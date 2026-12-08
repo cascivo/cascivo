@@ -54,9 +54,7 @@ function MenuPanelInner({ ctx, children }: { ctx: UsePopoverReturn; children: Re
       const { newState } = e as ToggleEvent
       const active = panel.ownerDocument.activeElement
       if (newState === 'open') {
-        panel
-          .querySelector<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])')
-          ?.focus()
+        panel.querySelector<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])')?.focus()
       } else if (active === null || active === panel.ownerDocument.body || panel.contains(active)) {
         // Escape, a selection or a light dismiss: hand focus back to the trigger rather than
         // dropping it on <body>; a click elsewhere has already moved it and is left alone.

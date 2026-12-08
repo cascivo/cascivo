@@ -116,7 +116,9 @@ async function axe(selector = 'main'): Promise<string[]> {
     ).axe.run(document.querySelector(sel) ?? document, {
       rules: { region: { enabled: false }, 'page-has-heading-one': { enabled: false } },
     })
-    return res.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)
+    return res.violations.map(
+      (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
+    )
   }, selector)
 }
 
@@ -271,7 +273,9 @@ describe('keyboard and a11y in a real browser (WS7)', () => {
           undefined,
           { timeout: 2000 },
         )
-        const today = await page.evaluate(() => document.activeElement?.getAttribute('aria-current'))
+        const today = await page.evaluate(() =>
+          document.activeElement?.getAttribute('aria-current'),
+        )
         assert.equal(today, 'date')
       })
     }
@@ -304,7 +308,11 @@ describe('keyboard and a11y in a real browser (WS7)', () => {
     }
 
     it('fits a coarse-pointer phone with 44px targets (320px, touch)', async () => {
-      const touch = await browser.newContext({ hasTouch: true, isMobile: true, reducedMotion: 'reduce' })
+      const touch = await browser.newContext({
+        hasTouch: true,
+        isMobile: true,
+        reducedMotion: 'reduce',
+      })
       const prev = page
       page = await touch.newPage()
       try {
@@ -335,7 +343,9 @@ describe('keyboard and a11y in a real browser (WS7)', () => {
       await mount('date-range-picker', 360)
       const gap = await page.evaluate(() => {
         const trigger = document.querySelector('[role="combobox"]')!.getBoundingClientRect()
-        const p = [...document.querySelectorAll('p')].find((x) => x.textContent === 'After the picker')
+        const p = [...document.querySelectorAll('p')].find(
+          (x) => x.textContent === 'After the picker',
+        )
         return p!.getBoundingClientRect().top - trigger.bottom
       })
       assert.ok(gap < 40, `the closed panel still takes ${gap}px of layout`)
