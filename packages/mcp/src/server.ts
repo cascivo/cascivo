@@ -1142,7 +1142,7 @@ export function Diagram() {
       title: 'List guides',
       annotations: READ,
       description:
-        'List the cascivo concept guides available to get_guide (getting-started, theming, tokens, i18n, forms, data-table-server, troubleshooting, …).',
+        'List the cascivo concept guides available to get_guide (getting-started, theming, tokens, troubleshooting, …).',
       inputSchema: {},
     },
     () => json({ guides: listGuides() }),
@@ -1154,7 +1154,7 @@ export function Diagram() {
       title: 'Get guide',
       annotations: READ_REMOTE,
       description:
-        'Get one cascivo concept guide by slug (list_guides has them; e.g. i18n, forms, data-table-server). A long guide returns its heading index; pass `section` for one part.',
+        'Get one cascivo concept guide by slug (list_guides has them). A long guide returns its heading index; pass `section` for one part.',
       inputSchema: {
         slug: z.string().describe('Guide slug, e.g. "theming"'),
         section: z.string().optional().describe('Heading text or anchor slug'),

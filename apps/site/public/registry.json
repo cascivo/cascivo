@@ -15168,7 +15168,7 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/menu/menu.meta.ts"
       ],
       "fileHashes": {
-        "menu.tsx": "sha256-b424aabc02a91bfa40dd3eb32a5134d7f7042c185b75ad1f95a68ac2b167e58d",
+        "menu.tsx": "sha256-9ebc71205e83faee5cb0acb6a379bf431044749704815f1f637b58b9ef6c3714",
         "index.ts": "sha256-c1760e704b695ff34a74d9bb0198b595da6d0bfb518e434739be16ea79854c4b",
         "menu.module.css": "sha256-fef5ddaa2cd7527be8b0e8d0f71abc95baa9f18ab1ad382543ff6067695405f4",
         "menu.meta.ts": "sha256-fa7405d350ee5ec3c063a45823d383abf5cb42da70add0f07b3dafa75060b171"
