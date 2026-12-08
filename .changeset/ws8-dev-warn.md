@@ -9,3 +9,8 @@ reads `process.env.NODE_ENV` literally, so webpack 5 and esbuild fold it like Vi
 production bundles no longer ship the dev warnings of `Field`, `DataTable`, `CodeSnippet` and
 `ThemeProvider`. `@cascivo/i18n` warns once per unknown key in `translateKey()` and once when
 `t()` receives an undefined message (a version-skewed install), in development only.
+
+`DataTable` dev-warns above 1000 rows with neither `pagination` nor `virtualized`; its
+virtualized `aria-rowindex`/`aria-rowcount` now count the header rows; `labels.selectRow`
+also takes `(row) => string` to name each row checkbox. Body-row checkboxes no longer
+animate, which halves select-all on large tables.

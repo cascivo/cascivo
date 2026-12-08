@@ -181,11 +181,16 @@ export interface ColumnSettings {
   pinnable?: boolean
 }
 
-export interface DataTableLabels {
+// `Row` defaults to `never` so a bare `DataTableLabels` still accepts any row-typed callback.
+export interface DataTableLabels<Row = never> {
   search?: string
   empty?: string
   selectAll?: string
-  selectRow?: string
+  /**
+   * The row checkbox's accessible name. A function names each row ("Select Ada Lovelace"),
+   * so a screen-reader user hears which row they are on; a string is the same for all.
+   */
+  selectRow?: string | ((row: Row) => string)
   itemsSelected?: (n: number) => string
   expandRow?: string
   previousPage?: string
@@ -389,7 +394,7 @@ export interface DataTableProps<Row> {
    */
   ariaLabel?: string
   description?: string
-  labels?: DataTableLabels
+  labels?: DataTableLabels<Row>
   className?: string
   /**
    * Render only the visible row window for large datasets.
@@ -518,6 +523,27 @@ function warnIfUnnamed(title: string | undefined, ariaLabel: string | undefined,
   )
 }
 
+/** Above this many rows a table that renders all of them gets slow to sort and select. */
+const LARGE_TABLE_ROWS = 1000
+
+const warnedLargeTable = new Set<string>()
+
+/**
+ * Dev-only, deduped warning: a plain table (no `pagination`, no `virtualized`) renders every
+ * row, so at 10k rows a sort takes about 2s and toggling one row about 0.4s. Memoising rows
+ * saves little — the DOM work is the cost — so the fix is to render fewer rows.
+ */
+function warnIfLarge(count: number, key: string): void {
+  if (!isDev()) return
+  if (count <= LARGE_TABLE_ROWS || warnedLargeTable.has(key)) return
+  warnedLargeTable.add(key)
+  devWarn(
+    `cascivo DataTable: ${count} rows with neither \`pagination\` nor \`virtualized\` renders ` +
+      `every row, so sorting and selecting get slow (10k rows: ~2s per sort). Above ` +
+      `${LARGE_TABLE_ROWS} rows pass \`pagination\` or \`virtualized\`.`,
+  )
+}
+
 function cellValue<Row>(row: Row, key: string): unknown {
   return (row as Record<string, unknown>)[key]
 }
@@ -576,7 +602,8 @@ export function DataTable<Row>({
     search: labels?.search ?? t(builtin.dataTable.search),
     empty: labels?.empty ?? t(builtin.dataTable.empty),
     selectAll: labels?.selectAll ?? t(builtin.dataTable.selectAll),
-    selectRow: labels?.selectRow ?? t(builtin.dataTable.selectRow),
+    selectRow:
+      typeof labels?.selectRow === 'string' ? labels.selectRow : t(builtin.dataTable.selectRow),
     itemsSelected: (n: number) =>
       labels?.itemsSelected?.(n) ?? t(builtin.dataTable.itemsSelected, { count: n }),
     expandRow: labels?.expandRow ?? t(builtin.dataTable.expandRow),
@@ -1407,6 +1434,10 @@ export function DataTable<Row>({
   }
   const activeFilterCount = countActiveFilters(filtersSignal.value)
   const hasFilterRow = cols.some((col) => col.filter !== undefined)
+  // ARIA counts header rows in aria-rowcount/aria-rowindex, so the first body row of a
+  // virtualized table is row 2 (3 with a column-group band, +1 more with a filter row).
+  const headerRowCount = 1 + (columnGroups ? 1 : 0) + (hasFilterRow ? 1 : 0)
+  const headerRowIndex = (row: number) => (virtualized ? row : undefined)
   const colCount =
     cols.length + (selection ? 1 : 0) + (renderExpandedRow ? 1 : 0) + (rowActions ? 1 : 0)
   // "No matching rows" is a different message from "no data": there are rows, the query
@@ -1423,6 +1454,9 @@ export function DataTable<Row>({
       ? Math.max(0, pageSizeSignal.value - renderedEntries.length)
       : 0
   warnIfUnnamed(title, ariaLabel, columns.map((c) => c.key).join(','))
+  if (!pagination && !virtualized && !server) {
+    warnIfLarge(rows.length, columns.map((c) => c.key).join(','))
+  }
   const titleId = `${baseId}-title`
   const descriptionId = `${baseId}-description`
   const rangeStart = totalRows === 0 ? 0 : (currentPage - 1) * pageSizeSignal.value + 1
@@ -1543,7 +1577,9 @@ export function DataTable<Row>({
           className={styles['row']}
           data-parity={absoluteIndex % 2 === 0 ? 'even' : 'odd'}
           data-state={isSelected ? 'selected' : undefined}
-          aria-rowindex={virtualized && !pinnedSide ? absoluteIndex + 1 : undefined}
+          aria-rowindex={
+            virtualized && !pinnedSide ? headerRowCount + absoluteIndex + 1 : undefined
+          }
           data-pinned-row={pinnedSide}
           style={
             pinnedSide === 'top' ? ({ '--_pin-index': absoluteIndex } as CSSProperties) : undefined
@@ -1571,7 +1607,11 @@ export function DataTable<Row>({
               {...gridAttrs(gridRow, renderExpandedRow ? 1 : 0)}
             >
               <Checkbox
-                aria-label={l.selectRow}
+                aria-label={
+                  typeof labels?.selectRow === 'function'
+                    ? labels.selectRow(entry.row)
+                    : l.selectRow
+                }
                 checked={isSelected}
                 onChange={() => toggleRow(entry.id)}
                 {...widgetTab}
@@ -1675,7 +1715,7 @@ export function DataTable<Row>({
         className={styles['groupRow']}
         data-depth={group.depth}
         data-state={group.collapsed ? 'closed' : 'open'}
-        aria-rowindex={virtualized ? absoluteIndex + 1 : undefined}
+        aria-rowindex={virtualized ? headerRowCount + absoluteIndex + 1 : undefined}
       >
         {renderExpandedRow && <td className={styles['controlCell']} {...pinAttrs(0)} />}
         {selection && (
@@ -1837,7 +1877,9 @@ export function DataTable<Row>({
           aria-describedby={description !== undefined ? descriptionId : undefined}
           aria-busy={loading || undefined}
           role={grid ? 'grid' : undefined}
-          aria-rowcount={virtualized ? pageEntries.length : undefined}
+          aria-rowcount={
+            virtualized ? headerRowCount + pageEntries.length + (totals ? 1 : 0) : undefined
+          }
           onKeyDown={grid ? onGridKeyDown : onTableKeyDown}
         >
           <colgroup>
@@ -1864,7 +1906,7 @@ export function DataTable<Row>({
           </colgroup>
           <thead>
             {columnGroups && (
-              <tr data-group-header>
+              <tr data-group-header aria-rowindex={headerRowIndex(1)}>
                 {leadingCells > 0 && (
                   <th colSpan={leadingCells} className={styles['controlCell']} />
                 )}
@@ -1884,7 +1926,7 @@ export function DataTable<Row>({
                 {rowActions && <th className={styles['controlCell']} />}
               </tr>
             )}
-            <tr>
+            <tr aria-rowindex={headerRowIndex(columnGroups ? 2 : 1)}>
               {renderExpandedRow && (
                 <th
                   scope="col"
@@ -2001,7 +2043,7 @@ export function DataTable<Row>({
               )}
             </tr>
             {hasFilterRow && (
-              <tr className={styles['filterRow']}>
+              <tr className={styles['filterRow']} aria-rowindex={headerRowIndex(headerRowCount)}>
                 {renderExpandedRow && <th {...pinAttrs(0)} />}
                 {selection && <th {...pinAttrs(renderExpandedRow ? 1 : 0)} />}
                 {cols.map((col, index) => (
@@ -2062,7 +2104,10 @@ export function DataTable<Row>({
           </tbody>
           {totals && (
             <tfoot className={styles['totals']}>
-              <tr data-totals-row>
+              <tr
+                data-totals-row
+                aria-rowindex={virtualized ? headerRowCount + pageEntries.length + 1 : undefined}
+              >
                 {renderExpandedRow && <td className={styles['controlCell']} {...pinAttrs(0)} />}
                 {selection && (
                   <td className={styles['controlCell']} {...pinAttrs(renderExpandedRow ? 1 : 0)} />
