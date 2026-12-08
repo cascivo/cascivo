@@ -77,24 +77,146 @@ export function applyEnvOverrides(
   }
 }
 
+/** A cascivo.config that exists but cannot be used. The CLI prints the message and exits 1. */
+export class ConfigError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'ConfigError'
+  }
+}
+
+const CONFIG_KEYS = ['registry', 'outputDir', 'theme', 'registries', 'tests'] as const
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/** A `Record<string, string>` field (`headers`, `params`), or a ConfigError naming the bad entry. */
+function stringRecord(value: unknown, at: string, file: string): Record<string, string> {
+  if (!isRecord(value)) throw new ConfigError(`${file}: "${at}" must be an object of strings.`)
+  const out: Record<string, string> = {}
+  for (const [key, entry] of Object.entries(value)) {
+    if (typeof entry !== 'string') {
+      throw new ConfigError(`${file}: "${at}.${key}" must be a string.`)
+    }
+    out[key] = entry
+  }
+  return out
+}
+
+function namespaceConfig(value: unknown, at: string, file: string): RegistryNamespaceConfig {
+  if (typeof value === 'string') return value
+  if (!isRecord(value) || typeof value.url !== 'string') {
+    throw new ConfigError(
+      `${file}: "${at}" must be a URL template string or { url, headers?, params? }.`,
+    )
+  }
+  return {
+    url: value.url,
+    ...(value.headers === undefined
+      ? {}
+      : { headers: stringRecord(value.headers, `${at}.headers`, file) }),
+    ...(value.params === undefined
+      ? {}
+      : { params: stringRecord(value.params, `${at}.params`, file) }),
+  }
+}
+
 /**
- * Locate and load `cascivo.config.{ts,js,mjs}` from `cwd`. Falls back to the
- * default config when no file is found or the file cannot be loaded. Env vars
- * (`CASCIVO_REGISTRY`, `CASCIVO_OUTPUT_DIR`) take precedence.
+ * Validate a loaded config value. The module is the adopter's code, so its export is bound as
+ * `unknown` and checked field by field; a field of the wrong type throws (a config that says
+ * `outputDir: 42` must not quietly write to the default directory). Unknown keys only warn, so
+ * a config written for a newer CLI still loads.
  */
-export async function loadConfig(cwd: string = process.cwd()): Promise<CascadeConfig> {
+export function parseConfig(
+  raw: unknown,
+  file: string,
+): { config: Partial<CascadeConfig>; warnings: string[] } {
+  if (!isRecord(raw)) {
+    throw new ConfigError(`${file} must export an object (export default { … }).`)
+  }
+  const config: Partial<CascadeConfig> = {}
+  const warnings: string[] = []
+  for (const [key, value] of Object.entries(raw)) {
+    if (value === undefined) continue
+    switch (key) {
+      case 'registry':
+      case 'outputDir':
+        if (typeof value !== 'string') throw new ConfigError(`${file}: "${key}" must be a string.`)
+        config[key] = value
+        break
+      case 'theme': {
+        const theme = THEMES.find((t) => t === value)
+        if (theme === undefined) {
+          throw new ConfigError(`${file}: "theme" must be one of ${THEMES.join(', ')}.`)
+        }
+        config.theme = theme
+        break
+      }
+      case 'tests':
+        if (typeof value !== 'boolean') throw new ConfigError(`${file}: "tests" must be a boolean.`)
+        config.tests = value
+        break
+      case 'registries': {
+        if (!isRecord(value)) throw new ConfigError(`${file}: "registries" must be an object.`)
+        const registries: Record<string, RegistryNamespaceConfig> = {}
+        for (const [ns, entry] of Object.entries(value)) {
+          registries[ns] = namespaceConfig(entry, `registries.${ns}`, file)
+        }
+        config.registries = registries
+        break
+      }
+      default:
+        warnings.push(
+          `[warn] Unknown key "${key}" in ${file} (ignored). Known keys: ${CONFIG_KEYS.join(', ')}.`,
+        )
+    }
+  }
+  return { config, warnings }
+}
+
+/** Node without type stripping (< 22.18) cannot import a .ts file at all. */
+function isTypeScriptUnsupported(error: unknown, file: string): boolean {
+  return (
+    file.endsWith('.ts') &&
+    isRecord(error) &&
+    (error.code === 'ERR_UNKNOWN_FILE_EXTENSION' ||
+      error.code === 'ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING')
+  )
+}
+
+/**
+ * Locate and load `cascivo.config.{ts,js,mjs}` from `cwd`. Falls back to the default config
+ * only when no file is found. A file that fails to load or validate throws a ConfigError: the
+ * old silent fallback wrote components to the default directory under a broken config. The one
+ * exception is a Node that cannot import TypeScript at all, which warns and uses the defaults.
+ * Env vars (`CASCIVO_REGISTRY`, `CASCIVO_OUTPUT_DIR`) take precedence.
+ */
+export async function loadConfig(
+  cwd: string = process.cwd(),
+  importModule: (url: string) => Promise<unknown> = (url) => import(url),
+): Promise<CascadeConfig> {
   for (const file of CONFIG_FILES) {
     const path = join(cwd, file)
     if (!existsSync(path)) continue
+    let mod: unknown
     try {
-      const mod = (await import(pathToFileURL(path).href)) as {
-        default?: Partial<CascadeConfig>
+      mod = await importModule(pathToFileURL(path).href)
+    } catch (e) {
+      if (isTypeScriptUnsupported(e, file)) {
+        console.warn(
+          `[warn] Node ${process.version} cannot load ${file} (no TypeScript support); using the ` +
+            'default config. Use Node 22.18 or newer, or rename it to cascivo.config.mjs.',
+        )
+        return applyEnvOverrides(resolveConfig(null))
       }
-      return applyEnvOverrides(resolveConfig(mod.default ?? (mod as Partial<CascadeConfig>)))
-    } catch {
-      // Unloadable config (e.g. unsupported TS syntax) — fall back to defaults.
-      return applyEnvOverrides(resolveConfig(null))
+      throw new ConfigError(`Could not load ${path}: ${e instanceof Error ? e.message : String(e)}`)
     }
+    // `export default {…}`, or (no default export) the module's named exports.
+    const raw = isRecord(mod) && 'default' in mod ? mod.default : mod
+    const { config, warnings } = parseConfig(raw, file)
+    for (const warning of warnings) console.warn(warning)
+    return applyEnvOverrides(resolveConfig(config))
   }
   return applyEnvOverrides(resolveConfig(null))
 }
