@@ -22,10 +22,15 @@ export function defineMessages<const T extends Record<string, MessageValue>>(
   ) as { [K in keyof T]: Message<T[K]> }
 }
 
+/** One locale's translation of every message in a `defineMessages` result. */
+type CatalogDict<T extends Record<string, Message>> = {
+  [K in keyof T]: T[K]['value'] extends PluralForms ? PluralForms : string
+}
+
 export function defineCatalog<T extends Record<string, Message>>(
   messages: T,
   locale: string,
-  dict: { [K in keyof T]: T[K]['value'] extends PluralForms ? PluralForms : string },
+  dict: CatalogDict<T>,
 ): void {
   let catalog = catalogs.get(locale)
   if (!catalog) {
@@ -36,6 +41,22 @@ export function defineCatalog<T extends Record<string, Message>>(
     catalog.set(message.key, dict[name as keyof T] as MessageValue)
   }
   catalogVersion.value++
+}
+
+/**
+ * `defineMessages` plus its first-party translations, in one call. Internal to the built-in
+ * catalogue (`builtin.ts`): registering a namespace's translations inside the call that
+ * defines it means a bundler that drops an unused namespace drops its translations with it,
+ * where a separate module-scope `defineCatalog` would keep every namespace alive.
+ */
+export function defineBuiltin<const T extends Record<string, MessageValue>>(
+  namespace: string,
+  messages: T,
+  translations: Record<string, CatalogDict<{ [K in keyof T]: Message<T[K]> }>>,
+): { [K in keyof T]: Message<T[K]> } {
+  const defined = defineMessages(namespace, messages)
+  for (const [locale, dict] of Object.entries(translations)) defineCatalog(defined, locale, dict)
+  return defined
 }
 
 const pluralRules = new Map<string, Intl.PluralRules>()

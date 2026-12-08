@@ -120,10 +120,15 @@ function extractTopLevelKeys(body: string): string[] {
   return keys
 }
 
-/** Parses `builtin.ts` into a namespace → key-set map, e.g. dataTable → {search, previousPage, ...}. */
+/**
+ * Parses `builtin.ts` into a namespace → key-set map, e.g. dataTable → {search, previousPage, ...}.
+ * Each namespace is `export const <ns> = /* @__PURE__ *\/ defineBuiltin('cascade.<ns>', { en }, { de })`;
+ * the first object literal holds the keys.
+ */
 function parseBuiltinCatalog(source: string): Map<string, Set<string>> {
   const result = new Map<string, Set<string>>()
-  const defRe = /(\w+):\s*defineMessages\(\s*(['"`])(?:(?!\2).)*\2\s*,\s*\{/g
+  const defRe =
+    /export const (\w+) = (?:\/\*[^*]*\*\/\s*)?defineBuiltin\(\s*(['"`])(?:(?!\2).)*\2\s*,\s*\{/g
   let m: RegExpExecArray | null
   while ((m = defRe.exec(source)) !== null) {
     const propName = m[1]!

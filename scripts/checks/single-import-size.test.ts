@@ -42,23 +42,24 @@ interface Fixture {
  * Budgets, each set from a measured figure with headroom. Measured by this test on
  * 2026-12-08, before the bundle-efficiency sprint: Button 8171 B, Spinner 7924 B, LineChart
  * 21518 B (about 6.8 KB of each was the i18n catalogue), Check from the icons barrel 37220 B,
- * Check from its subpath 3134 B. The icon budgets are the targets, not the measurements.
+ * Check from its subpath 3134 B. After it (icons pure-annotated, i18n catalogue split per
+ * namespace): Button 1497 B, Spinner 1272 B, LineChart 14862 B, Check 423 B / 445 B.
  */
 const FIXTURES: Fixture[] = [
   {
     name: 'Button from @cascivo/react',
     source: "import { Button } from '@cascivo/react'\nexport { Button }\n",
-    budget: 9 * 1024,
+    budget: 2 * 1024,
   },
   {
     name: 'Spinner from @cascivo/react',
     source: "import { Spinner } from '@cascivo/react'\nexport { Spinner }\n",
-    budget: 8704,
+    budget: 2 * 1024,
   },
   {
     name: 'LineChart from @cascivo/charts',
     source: "import { LineChart } from '@cascivo/charts'\nexport { LineChart }\n",
-    budget: 23 * 1024,
+    budget: 16 * 1024,
   },
   {
     name: 'Check from the @cascivo/icons barrel',
