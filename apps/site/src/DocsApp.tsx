@@ -1,4 +1,6 @@
 import type { ComponentType } from 'preact'
+import { Suspense } from 'react'
+import { lazyReload } from './lazy-reload'
 import { useSignalEffect, useSignals } from '@cascivo/core'
 import { AppFrame } from '@cascivo/layouts/app-shell'
 import { createShellState } from '@cascivo/layouts/shell-state'
@@ -22,46 +24,109 @@ import { buildNav } from './nav'
 import { applyDocsSeo } from './docs-seo'
 import { currentPath } from './router'
 import { Header } from './marketing/sections/Header'
-import { Home } from './pages/Home'
-import { InstallationPage } from './pages/InstallationPage'
 import { DocsNotFound } from './pages/DocsNotFound'
-import { AiPage } from './pages/AiPage'
-import { ChartsPage } from './pages/ChartsPage'
-import { EditorPage } from './pages/EditorPage'
-import { EmailPage } from './pages/EmailPage'
-import { EmailComponentsPage } from './pages/EmailComponentsPage'
-import { FlowPage } from './pages/FlowPage'
-import { ComponentPage } from './pages/ComponentPage'
-import { ComponentsIndexPage } from './pages/ComponentsIndexPage'
-import { CategoryPage } from './pages/CategoryPage'
-import { ThemePage } from './pages/ThemePage'
-import { ApiReferencePage } from './pages/ApiReferencePage'
-import { KeyboardReferencePage } from './pages/KeyboardReferencePage'
-import { PlatformPage } from './pages/PlatformPage'
-import { FaqPage } from './pages/FaqPage'
-import { ChangelogPage } from './pages/ChangelogPage'
-import { PerfDataTable } from './pages/PerfDataTable'
-import { PlaygroundPage } from './pages/PlaygroundPage'
-import { Benchmarks } from './pages/Benchmarks'
-import { LayoutsPage } from './pages/LayoutsPage'
-import { DirectoryPage } from './pages/DirectoryPage'
-import { MarketplacePage } from './pages/MarketplacePage'
-import { ContextExplorerPage } from './pages/ContextExplorerPage'
-import { TokensPage } from './pages/TokensPage'
-import { IconsPage } from './pages/IconsPage'
-import { WhyCascadePage } from './pages/WhyCascadePage'
-import { ParityPage } from './pages/ParityPage'
-import { MigratingPage } from './pages/MigratingPage'
-import { BrandPage } from './pages/BrandPage'
-import { CliPage } from './pages/CliPage'
-import {
-  GettingStartedGuide,
-  GuidePage,
-  GuideRedirect,
-  GuidesIndexPage,
-  UpgradingGuide,
-} from './pages/GuidePage'
 import { routes as guideRoutes } from 'virtual:cascivo-guides'
+
+// Every docs page is its own lazy chunk: a route downloads the page it shows, not all thirty
+// of them (with their demos, charts and editors). Pages from one module share its chunk.
+const Home = lazyReload(() => import('./pages/Home').then((m) => ({ default: m.Home })))
+const InstallationPage = lazyReload(() =>
+  import('./pages/InstallationPage').then((m) => ({ default: m.InstallationPage })),
+)
+const AiPage = lazyReload(() => import('./pages/AiPage').then((m) => ({ default: m.AiPage })))
+const ChartsPage = lazyReload(() =>
+  import('./pages/ChartsPage').then((m) => ({ default: m.ChartsPage })),
+)
+const EditorPage = lazyReload(() =>
+  import('./pages/EditorPage').then((m) => ({ default: m.EditorPage })),
+)
+const EmailPage = lazyReload(() =>
+  import('./pages/EmailPage').then((m) => ({ default: m.EmailPage })),
+)
+const EmailComponentsPage = lazyReload(() =>
+  import('./pages/EmailComponentsPage').then((m) => ({ default: m.EmailComponentsPage })),
+)
+const FlowPage = lazyReload(() => import('./pages/FlowPage').then((m) => ({ default: m.FlowPage })))
+const ComponentPage = lazyReload(() =>
+  import('./pages/ComponentPage').then((m) => ({ default: m.ComponentPage })),
+)
+const ComponentsIndexPage = lazyReload(() =>
+  import('./pages/ComponentsIndexPage').then((m) => ({ default: m.ComponentsIndexPage })),
+)
+const CategoryPage = lazyReload(() =>
+  import('./pages/CategoryPage').then((m) => ({ default: m.CategoryPage })),
+)
+const ThemePage = lazyReload(() =>
+  import('./pages/ThemePage').then((m) => ({ default: m.ThemePage })),
+)
+const ApiReferencePage = lazyReload(() =>
+  import('./pages/ApiReferencePage').then((m) => ({ default: m.ApiReferencePage })),
+)
+const KeyboardReferencePage = lazyReload(() =>
+  import('./pages/KeyboardReferencePage').then((m) => ({ default: m.KeyboardReferencePage })),
+)
+const PlatformPage = lazyReload(() =>
+  import('./pages/PlatformPage').then((m) => ({ default: m.PlatformPage })),
+)
+const FaqPage = lazyReload(() => import('./pages/FaqPage').then((m) => ({ default: m.FaqPage })))
+const ChangelogPage = lazyReload(() =>
+  import('./pages/ChangelogPage').then((m) => ({ default: m.ChangelogPage })),
+)
+const PerfDataTable = lazyReload(() =>
+  import('./pages/PerfDataTable').then((m) => ({ default: m.PerfDataTable })),
+)
+const PlaygroundPage = lazyReload(() =>
+  import('./pages/PlaygroundPage').then((m) => ({ default: m.PlaygroundPage })),
+)
+const Benchmarks = lazyReload(() =>
+  import('./pages/Benchmarks').then((m) => ({ default: m.Benchmarks })),
+)
+const LayoutsPage = lazyReload(() =>
+  import('./pages/LayoutsPage').then((m) => ({ default: m.LayoutsPage })),
+)
+const DirectoryPage = lazyReload(() =>
+  import('./pages/DirectoryPage').then((m) => ({ default: m.DirectoryPage })),
+)
+const MarketplacePage = lazyReload(() =>
+  import('./pages/MarketplacePage').then((m) => ({ default: m.MarketplacePage })),
+)
+const ContextExplorerPage = lazyReload(() =>
+  import('./pages/ContextExplorerPage').then((m) => ({ default: m.ContextExplorerPage })),
+)
+const TokensPage = lazyReload(() =>
+  import('./pages/TokensPage').then((m) => ({ default: m.TokensPage })),
+)
+const IconsPage = lazyReload(() =>
+  import('./pages/IconsPage').then((m) => ({ default: m.IconsPage })),
+)
+const WhyCascadePage = lazyReload(() =>
+  import('./pages/WhyCascadePage').then((m) => ({ default: m.WhyCascadePage })),
+)
+const ParityPage = lazyReload(() =>
+  import('./pages/ParityPage').then((m) => ({ default: m.ParityPage })),
+)
+const MigratingPage = lazyReload(() =>
+  import('./pages/MigratingPage').then((m) => ({ default: m.MigratingPage })),
+)
+const BrandPage = lazyReload(() =>
+  import('./pages/BrandPage').then((m) => ({ default: m.BrandPage })),
+)
+const CliPage = lazyReload(() => import('./pages/CliPage').then((m) => ({ default: m.CliPage })))
+const GettingStartedGuide = lazyReload(() =>
+  import('./pages/GuidePage').then((m) => ({ default: m.GettingStartedGuide })),
+)
+const GuidePage = lazyReload(() =>
+  import('./pages/GuidePage').then((m) => ({ default: m.GuidePage })),
+)
+const GuideRedirect = lazyReload(() =>
+  import('./pages/GuidePage').then((m) => ({ default: m.GuideRedirect })),
+)
+const GuidesIndexPage = lazyReload(() =>
+  import('./pages/GuidePage').then((m) => ({ default: m.GuidesIndexPage })),
+)
+const UpgradingGuide = lazyReload(() =>
+  import('./pages/GuidePage').then((m) => ({ default: m.UpgradingGuide })),
+)
 
 // Singleton shell state — persisted across navigations.
 const shell = createShellState({ persistKey: 'cascivo.docs.shell' })
@@ -161,7 +226,8 @@ function pageFor(path: string) {
     // `layout/flex`, `block/login-page`), so the full remainder after the
     // prefix IS the name — do not split on `/` or slashed entries 404.
     const name = decodeURIComponent(path.slice('/docs/components/'.length).replace(/\/+$/, ''))
-    return <ComponentPage name={name} />
+    // Keyed: component → component navigation mounts a fresh page that loads its own entry.
+    return <ComponentPage key={name} name={name} />
   }
   if (path.startsWith('/docs/guides/')) {
     const slug = decodeURIComponent(path.slice('/docs/guides/'.length).replace(/\/+$/, ''))
@@ -241,7 +307,9 @@ export function DocsApp() {
       >
         <MenuIcon size={16} /> Browse components
       </button>
-      <div class="page">{pageFor(path)}</div>
+      <div class="page">
+        <Suspense fallback={<div class="doc-page" aria-busy="true" />}>{pageFor(path)}</Suspense>
+      </div>
     </AppFrame>
   )
 }
