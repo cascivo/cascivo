@@ -12,10 +12,8 @@ import {
   Bell,
   Grid,
   Layers,
-  Mail,
   Menu as MenuIcon,
   Server,
-  Terminal,
   Zap,
   BarChart,
   Check,
@@ -166,45 +164,76 @@ const DOCS_ROUTES: Record<string, ComponentType> = {
   '/docs/perf/data-table': PerfDataTable,
 }
 
-const exploreItems = [
-  { label: 'Installation', href: '/docs/installation', icon: <Zap size={16} /> },
-  { label: 'Getting Started', href: '/docs/getting-started', icon: <Zap size={16} /> },
-  // Troubleshooting is the single most useful page for a stuck adopter. It belongs directly
-  // under Getting Started, where someone whose first build misbehaves will look.
-  { label: 'Troubleshooting', href: '/docs/guides/troubleshooting', icon: <Check size={16} /> },
-  { label: 'Guides', href: '/docs/guides', icon: <Grid size={16} /> },
-  { label: 'All components', href: '/docs/components', icon: <Grid size={16} /> },
-  { label: 'FAQ', href: '/docs/faq', icon: <Check size={16} /> },
-  { label: 'API reference', href: '/docs/api', icon: <Grid size={16} /> },
-  { label: 'Keyboard reference', href: '/docs/keyboard', icon: <Grid size={16} /> },
-  { label: 'CLI reference', href: '/docs/cli', icon: <Terminal size={16} /> },
-  { label: 'AI / MCP', href: '/docs/ai', icon: <Server size={16} /> },
-  { label: 'Design tool', href: '/docs/guides/using-cascivo-design', icon: <Eye size={16} /> },
-  { label: 'Context Explorer', href: '/docs/context', icon: <Eye size={16} /> },
-  { label: 'Design Tokens', href: '/docs/tokens', icon: <Layers size={16} /> },
-  { label: 'Icons', href: '/docs/icons', icon: <Grid size={16} /> },
-  { label: 'Why cascivo', href: '/docs/why', icon: <Check size={16} /> },
-  { label: 'Built on the platform', href: '/docs/platform', icon: <Check size={16} /> },
-  { label: 'Parity', href: '/docs/parity', icon: <Grid size={16} /> },
-  { label: 'Migrating from shadcn', href: '/docs/migrating', icon: <Grid size={16} /> },
+// Grouped so the sidebar scans as a handful of topics rather than one 30-item list.
+const exploreGroups = [
   {
-    label: 'Compared to StyleX',
-    href: '/docs/guides/compared-to-stylex',
-    icon: <Layers size={16} />,
+    label: 'Get started',
+    icon: <Zap size={16} />,
+    items: [
+      { label: 'Installation', href: '/docs/installation' },
+      { label: 'Getting Started', href: '/docs/getting-started' },
+      // The single most useful page for a stuck adopter: right under Getting Started.
+      { label: 'Troubleshooting', href: '/docs/guides/troubleshooting' },
+      { label: 'Guides', href: '/docs/guides' },
+      { label: 'Playground', href: '/docs/playground' },
+      { label: 'FAQ', href: '/docs/faq' },
+    ],
   },
-  { label: 'Changelog', href: '/docs/changelog', icon: <Grid size={16} /> },
-  { label: 'Upgrading', href: '/docs/upgrading', icon: <Check size={16} /> },
-  { label: 'Brand', href: '/docs/brand', icon: <Eye size={16} /> },
-  { label: 'Benchmarks', href: '/docs/benchmarks', icon: <BarChart size={16} /> },
-  { label: 'Charts', href: '/docs/charts', icon: <BarChart size={16} /> },
-  { label: 'Editor', href: '/docs/editor', icon: <Edit size={16} /> },
-  { label: 'Email', href: '/docs/email', icon: <Mail size={16} /> },
-  { label: 'Email components', href: '/docs/email/components', icon: <Mail size={16} /> },
-  { label: 'Flow', href: '/docs/flow', icon: <Grid size={16} /> },
-  { label: 'Directory', href: '/docs/directory', icon: <Grid size={16} /> },
-  { label: 'Marketplace', href: '/docs/marketplace', icon: <Grid size={16} /> },
-  { label: 'Layouts', href: '/docs/layouts', icon: <Grid size={16} /> },
-  { label: 'Playground', href: '/docs/playground', icon: <Terminal size={16} /> },
+  {
+    label: 'Reference',
+    icon: <Grid size={16} />,
+    items: [
+      { label: 'All components', href: '/docs/components' },
+      { label: 'API reference', href: '/docs/api' },
+      { label: 'Keyboard reference', href: '/docs/keyboard' },
+      { label: 'CLI reference', href: '/docs/cli' },
+      { label: 'Design Tokens', href: '/docs/tokens' },
+      { label: 'Icons', href: '/docs/icons' },
+      { label: 'Layouts', href: '/docs/layouts' },
+      { label: 'Charts', href: '/docs/charts' },
+      { label: 'Editor', href: '/docs/editor' },
+      { label: 'Flow', href: '/docs/flow' },
+      { label: 'Email', href: '/docs/email' },
+      { label: 'Email components', href: '/docs/email/components' },
+    ],
+  },
+  {
+    label: 'AI & tooling',
+    icon: <Server size={16} />,
+    items: [
+      { label: 'AI / MCP', href: '/docs/ai' },
+      { label: 'Context Explorer', href: '/docs/context' },
+      { label: 'Design tool', href: '/docs/guides/using-cascivo-design' },
+      { label: 'cascivo-html', href: '/docs/guides/using-cascivo-html' },
+      { label: 'cascivo-web', href: '/docs/guides/using-cascivo-web' },
+      { label: 'cascivo-server', href: '/docs/guides/using-cascivo-server' },
+      { label: 'cascivo-tui', href: '/docs/guides/using-cascivo-tui' },
+      { label: 'cascivo-blitz', href: '/docs/guides/using-cascivo-blitz' },
+    ],
+  },
+  {
+    label: 'Ecosystem',
+    icon: <Layers size={16} />,
+    items: [
+      { label: 'Directory', href: '/docs/directory' },
+      { label: 'Marketplace', href: '/docs/marketplace' },
+      { label: 'Migrating from shadcn', href: '/docs/migrating' },
+      { label: 'Compared to StyleX', href: '/docs/guides/compared-to-stylex' },
+      { label: 'Parity', href: '/docs/parity' },
+    ],
+  },
+  {
+    label: 'About',
+    icon: <Check size={16} />,
+    items: [
+      { label: 'Why cascivo', href: '/docs/why' },
+      { label: 'Built on the platform', href: '/docs/platform' },
+      { label: 'Benchmarks', href: '/docs/benchmarks' },
+      { label: 'Changelog', href: '/docs/changelog' },
+      { label: 'Upgrading', href: '/docs/upgrading' },
+      { label: 'Brand', href: '/docs/brand' },
+    ],
+  },
 ]
 
 const CATEGORY_ICONS = {
@@ -261,15 +290,15 @@ export function DocsApp() {
   })
 
   const sideNavItems = [
-    {
-      label: 'Explore',
-      icon: <Grid size={16} />,
-      items: exploreItems.map((item) => ({
+    ...exploreGroups.map((group) => ({
+      label: group.label,
+      icon: group.icon,
+      items: group.items.map((item) => ({
         label: item.label,
         href: item.href,
         active: path === item.href,
       })),
-    },
+    })),
     ...nav.map((group) => ({
       label: group.label,
       icon: CATEGORY_ICONS[group.label as keyof typeof CATEGORY_ICONS],
