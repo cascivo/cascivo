@@ -147,3 +147,17 @@ describe('NumberInput', () => {
     expect(screen.getByRole('button', { name: 'Decrement' })).toBeDisabled()
   })
 })
+
+describe('NumberInput formatter caching', () => {
+  it('does not construct new Intl.NumberFormat on rerender', () => {
+    const opts = { style: 'currency', currency: 'EUR' } as const
+    const { rerender } = render(<NumberInput label="Price" defaultValue={5} formatOptions={opts} />)
+    const spy = vi.spyOn(Intl, 'NumberFormat')
+    try {
+      rerender(<NumberInput label="Price" defaultValue={5} formatOptions={{ ...opts }} />)
+      expect(spy).not.toHaveBeenCalled()
+    } finally {
+      spy.mockRestore()
+    }
+  })
+})
