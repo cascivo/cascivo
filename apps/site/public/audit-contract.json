@@ -1697,7 +1697,7 @@
         { "name": "description", "type": "ReactNode", "required": false },
         {
           "name": "variant",
-          "type": "'info' | 'success' | 'warning' | 'error'",
+          "type": "'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'destructive' | 'error' | 'default'",
           "required": false
         },
         { "name": "dismissible", "type": "boolean", "required": false },
@@ -2224,7 +2224,7 @@
       "props": [
         {
           "name": "status",
-          "type": "'success' | 'warning' | 'error' | 'info' | 'neutral'",
+          "type": "'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'destructive' | 'error' | 'default'",
           "required": false
         },
         { "name": "pulse", "type": "boolean", "required": false },
@@ -2316,7 +2316,7 @@
       "props": [
         {
           "name": "variant",
-          "type": "'default' | 'info' | 'success' | 'warning' | 'error'",
+          "type": "'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'destructive' | 'error' | 'default'",
           "required": false
         },
         { "name": "size", "type": "'sm' | 'md'", "required": false },

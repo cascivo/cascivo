@@ -951,7 +951,7 @@ export const COMPONENTS: readonly IndexedComponent[] = [
     props: [
       'title: ReactNode',
       'description?: ReactNode',
-      "variant?: 'info' | 'success' | 'warning' | 'error'",
+      "variant?: 'neutral' | 'info' | 'success' | 'warning' | 'd…",
     ],
   },
   {
@@ -1285,7 +1285,7 @@ export const COMPONENTS: readonly IndexedComponent[] = [
     name: 'tag',
     kind: 'component',
     text: 'Compact chip for labeling, categorizing, or filtering content chip label filter category Labeling, categorizing, or filtering content with a compact chip',
-    props: ["variant?: 'default' | 'info' | 'success' | 'warning' | 'e…"],
+    props: ["variant?: 'neutral' | 'info' | 'success' | 'warning' | 'd…"],
   },
   {
     name: 'tags-input',

@@ -7647,7 +7647,16 @@
                     "anyOf": [
                       {
                         "type": "string",
-                        "enum": ["info", "success", "warning", "error"]
+                        "enum": [
+                          "neutral",
+                          "info",
+                          "success",
+                          "warning",
+                          "danger",
+                          "destructive",
+                          "error",
+                          "default"
+                        ]
                       },
                       {
                         "$ref": "#/$defs/TranslationRef"
@@ -11581,7 +11590,16 @@
                     "anyOf": [
                       {
                         "type": "string",
-                        "enum": ["success", "warning", "error", "info", "neutral"]
+                        "enum": [
+                          "neutral",
+                          "info",
+                          "success",
+                          "warning",
+                          "danger",
+                          "destructive",
+                          "error",
+                          "default"
+                        ]
                       },
                       {
                         "$ref": "#/$defs/TranslationRef"
@@ -12214,7 +12232,16 @@
                     "anyOf": [
                       {
                         "type": "string",
-                        "enum": ["default", "info", "success", "warning", "error"]
+                        "enum": [
+                          "neutral",
+                          "info",
+                          "success",
+                          "warning",
+                          "danger",
+                          "destructive",
+                          "error",
+                          "default"
+                        ]
                       },
                       {
                         "$ref": "#/$defs/TranslationRef"

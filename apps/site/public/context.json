@@ -19889,12 +19889,21 @@
         {
           "name": "variant",
           "description": "Severity tone. Accepts the catalog-wide `Tone` vocabulary (`neutral | info | success | warning | danger`) plus Notification's historical spellings (`error`, `destructive` → danger).",
-          "type": "'info' | 'success' | 'warning' | 'error'",
+          "type": "'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'destructive' | 'error' | 'default'",
           "required": false,
           "default": "info",
           "schema": {
             "kind": "enum",
-            "values": ["info", "success", "warning", "error"]
+            "values": [
+              "neutral",
+              "info",
+              "success",
+              "warning",
+              "danger",
+              "destructive",
+              "error",
+              "default"
+            ]
           }
         },
         {
@@ -25031,12 +25040,21 @@
         {
           "name": "status",
           "description": "Status state.",
-          "type": "'success' | 'warning' | 'error' | 'info' | 'neutral'",
+          "type": "'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'destructive' | 'error' | 'default'",
           "required": false,
           "default": "neutral",
           "schema": {
             "kind": "enum",
-            "values": ["success", "warning", "error", "info", "neutral"]
+            "values": [
+              "neutral",
+              "info",
+              "success",
+              "warning",
+              "danger",
+              "destructive",
+              "error",
+              "default"
+            ]
           }
         },
         {
@@ -25866,12 +25884,21 @@
         {
           "name": "variant",
           "description": "Severity tone. Accepts the catalog-wide `Tone` vocabulary (`neutral | info | success | warning | danger`) plus Tag's historical spellings (`default` → neutral, `error`/`destructive` → danger).",
-          "type": "'default' | 'info' | 'success' | 'warning' | 'error'",
+          "type": "'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'destructive' | 'error' | 'default'",
           "required": false,
           "default": "default",
           "schema": {
             "kind": "enum",
-            "values": ["default", "info", "success", "warning", "error"]
+            "values": [
+              "neutral",
+              "info",
+              "success",
+              "warning",
+              "danger",
+              "destructive",
+              "error",
+              "default"
+            ]
           }
         },
         {

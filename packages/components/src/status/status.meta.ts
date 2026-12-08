@@ -28,7 +28,7 @@ export const meta: ComponentMeta = {
     {
       name: 'status',
       description: 'Status state.',
-      type: "'success' | 'warning' | 'error' | 'info' | 'neutral'",
+      type: "'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'destructive' | 'error' | 'default'",
       required: false,
       default: 'neutral',
     },

@@ -1041,7 +1041,7 @@ pub static CATALOG: &[CompSpec] = &[
         ],
         props: &[
             PropSpec { name: "description", kind: PropKind::Str, default: None, summary: "Supporting description text" },
-            PropSpec { name: "variant", kind: PropKind::Enum(&["info", "success", "warning", "error"]), default: Some("info"), summary: "Severity tone" },
+            PropSpec { name: "variant", kind: PropKind::Enum(&["neutral", "info", "success", "warning", "danger", "destructive", "error", "default"]), default: Some("info"), summary: "Severity tone" },
             PropSpec { name: "dismissible", kind: PropKind::Bool, default: Some("false"), summary: "When true, shows a control to dismiss the component" },
             PropSpec { name: "actions", kind: PropKind::Str, default: None, summary: "Action elements shown in the notification" },
             PropSpec { name: "icon", kind: PropKind::Str, default: None, summary: "Icon element rendered in the component" },
@@ -1662,7 +1662,7 @@ pub static CATALOG: &[CompSpec] = &[
         aliases: &[],
         args: &[],
         props: &[
-            PropSpec { name: "status", kind: PropKind::Enum(&["success", "warning", "error", "info", "neutral"]), default: Some("neutral"), summary: "Status state" },
+            PropSpec { name: "status", kind: PropKind::Enum(&["neutral", "info", "success", "warning", "danger", "destructive", "error", "default"]), default: Some("neutral"), summary: "Status state" },
             PropSpec { name: "pulse", kind: PropKind::Bool, default: Some("false"), summary: "Pulses the dot — gated behind prefers-reduced-motion: no-preference" },
         ],
         children: Children::Text,
@@ -1798,7 +1798,7 @@ pub static CATALOG: &[CompSpec] = &[
         aliases: &[],
         args: &[],
         props: &[
-            PropSpec { name: "variant", kind: PropKind::Enum(&["default", "info", "success", "warning", "error"]), default: Some("default"), summary: "Severity tone" },
+            PropSpec { name: "variant", kind: PropKind::Enum(&["neutral", "info", "success", "warning", "danger", "destructive", "error", "default"]), default: Some("default"), summary: "Severity tone" },
             PropSpec { name: "size", kind: PropKind::Enum(&["sm", "md"]), default: Some("md"), summary: "Visual size of the component (e.g 'sm', 'md', 'lg')" },
             PropSpec { name: "dismissLabel", kind: PropKind::Str, default: Some("Remove"), summary: "Accessible label for the dismiss button" },
         ],

@@ -30,11 +30,11 @@ import { Status } from '@cascivo/react'
 
 ## Props
 
-| Prop       | Type                                                       | Required | Default   | Description                                                         |
-| ---------- | ---------------------------------------------------------- | -------- | --------- | ------------------------------------------------------------------- |
-| `status`   | `'success' \| 'warning' \| 'error' \| 'info' \| 'neutral'` | no       | `neutral` | Status state.                                                       |
-| `pulse`    | `boolean`                                                  | no       | `false`   | Pulses the dot — gated behind prefers-reduced-motion: no-preference |
-| `children` | `ReactNode`                                                | no       | —         | Status label                                                        |
+| Prop       | Type                                                                                                 | Required | Default   | Description                                                         |
+| ---------- | ---------------------------------------------------------------------------------------------------- | -------- | --------- | ------------------------------------------------------------------- |
+| `status`   | `'neutral' \| 'info' \| 'success' \| 'warning' \| 'danger' \| 'destructive' \| 'error' \| 'default'` | no       | `neutral` | Status state.                                                       |
+| `pulse`    | `boolean`                                                                                            | no       | `false`   | Pulses the dot — gated behind prefers-reduced-motion: no-preference |
+| `children` | `ReactNode`                                                                                          | no       | —         | Status label                                                        |
 
 ## Examples
 
