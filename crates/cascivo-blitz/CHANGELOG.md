@@ -1,6 +1,6 @@
 # cascivo-blitz
 
-## Unreleased
+## Before 0.1.0 (unpublished)
 
 - `cascivo-blitz` binary (feature `cli`): `design check` (text or `--json`, exit 1 on errors) and
   `design see` (PNG plus a text digest). `Report::to_text` / `Report::errors` expose the same text.

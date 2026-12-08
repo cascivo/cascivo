@@ -11,6 +11,9 @@ parses, styles, lays out and paints it.
 cascivo-blitz = "0.1"
 ```
 
+Add it from crates.io, not git. If your app also uses Blitz directly, pin the Blitz crates to the
+version in the table below (`blitz-dom = "=0.3.0-beta.6"`); see [Blitz version](#blitz-version).
+
 ```rust
 let src = r#"
 center
@@ -110,6 +113,8 @@ checkbox or radio send one. Turn a behaviour off with `.behaviors(Behaviors { se
 | `window` | yes     | winit shell and Vello GPU renderer for `launch_cv`.        |
 | `cli`    | no      | the `cascivo-blitz` binary (`design check`, `design see`). |
 
+Install the binary with `cargo install cascivo-blitz --features cli`.
+
 Without it (`--no-default-features`) the crate builds and tests with no GPU or window stack.
 Use that for CI and for computed-style tests.
 
@@ -121,9 +126,34 @@ process-wide.
 
 ## Blitz version
 
-Pinned to `=0.3.0-beta.4`, a beta. The stable 0.2.x line cannot do this: its Stylo (0.8) hard-codes
-`:has()` off, and it has no pref to change that. The 0.3 beta MSRV is Rust 1.91. Expect API breaks
-on each beta bump.
+Each release targets one exact Blitz beta and the Stylo it brings:
+
+| cascivo-blitz | blitz-dom, -html, -traits, -shell, -paint | Stylo (`stylo`) | anyrender / vello | MSRV |
+| ------------- | ----------------------------------------- | --------------- | ----------------- | ---- |
+| 0.1           | `=0.3.0-beta.6`                           | 0.24            | 0.15 / 0.16 (GPU) | 1.91 |
+
+(Before 0.1.0 the crate was unpublished and tracked `0.3.0-beta.4` with Stylo 0.22.) Add a row per
+release; `Cargo.toml` is the source of truth.
+
+**The Blitz crates are pinned with `=`, on purpose.** Blitz 0.3 is a beta and breaks its API between
+betas: beta.4 to beta.6 changed `DomEvent::new` and Stylo's `Device::new`. cascivo-blitz also reads
+Stylo's computed values directly (`audit`), so a Blitz it was not built against may not compile,
+and a second Blitz in the graph means a second Stylo and two copies of every type. A range would
+let cargo pick a Blitz we have not tested. Cargo allows only one version of a `=`-pinned crate, so
+depend on the matching cascivo-blitz and Blitz version together:
+
+```toml
+[dependencies]
+cascivo-blitz = "0.1"
+blitz-dom = { version = "=0.3.0-beta.6", default-features = false }
+```
+
+`cargo tree -d | grep -E 'blitz|stylo'` must print nothing. If your app is on a newer Blitz beta,
+use the cascivo-blitz release that targets it, or open an issue: a new beta is a new release. Once
+Blitz 0.3.0 is stable and its API settles, the pin becomes a caret range (`^0.3`).
+
+The stable 0.2.x line cannot do this: its Stylo (0.8) hard-codes `:has()` off, and it has no pref to
+change that.
 
 ## Known gaps
 

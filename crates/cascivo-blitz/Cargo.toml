@@ -1,11 +1,10 @@
 [package]
 name = "cascivo-blitz"
-version = "0.1.0"
+version = "0.0.0" # unreleased placeholder: its first changeset (minor) makes 0.1.0
 edition.workspace = true
 # Blitz 0.3 beta needs 1.91.
 rust-version = "1.91"
 description = "Render cascivo .cv text in a native Blitz window, with no browser and no Dioxus"
-publish = false
 license = "MIT"
 repository = "https://github.com/cascivo/cascivo"
 homepage = "https://github.com/cascivo/cascivo/tree/main/crates/cascivo-blitz"
@@ -13,6 +12,11 @@ readme = "README.md"
 keywords = ["blitz", "native", "gui", "design-system", "cascivo"]
 categories = ["gui", "rendering"]
 exclude = ["tests/"]
+
+# docs.rs has no GPU or window stack: document the headless API (`Options`, `App`, `audit_cv`).
+[package.metadata.docs.rs]
+no-default-features = true
+features = ["screenshot"]
 
 [features]
 default = ["window", "screenshot"]
@@ -25,28 +29,28 @@ cli = ["screenshot"]
 
 [dependencies]
 cascivo-html = { path = "../cascivo-html", version = "0.4.0" }
-blitz-dom = { version = "=0.3.0-beta.4", default-features = false, features = [
+blitz-dom = { version = "=0.3.0-beta.6", default-features = false, features = [
   "svg",
   "woff",
   "system-fonts",
 ] }
-blitz-html = { version = "=0.3.0-beta.4", default-features = false }
-blitz-traits = { version = "=0.3.0-beta.4", default-features = false }
+blitz-html = { version = "=0.3.0-beta.6", default-features = false }
+blitz-traits = { version = "=0.3.0-beta.6", default-features = false }
 keyboard-types = { version = "0.8", default-features = false }
-style_config = { version = "0.22", package = "stylo_static_prefs" }
+style_config = { version = "0.24", package = "stylo_static_prefs" }
 # `audit`: computed values (colours, custom properties) Blitz does not serialise as rgb.
-style = { version = "0.22", package = "stylo" }
-style_traits = { version = "0.22", package = "stylo_traits" }
+style = { version = "0.24", package = "stylo" }
+style_traits = { version = "0.24", package = "stylo_traits" }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 euclid = "0.22"
-blitz-shell = { version = "=0.3.0-beta.4", default-features = false, optional = true }
-anyrender_vello = { version = "0.15", optional = true }
-blitz-paint = { version = "=0.3.0-beta.4", default-features = false, features = [
+blitz-shell = { version = "=0.3.0-beta.6", default-features = false, optional = true }
+anyrender_vello = { version = "0.16", optional = true }
+blitz-paint = { version = "=0.3.0-beta.6", default-features = false, features = [
   "svg",
 ], optional = true }
-anyrender = { version = "0.14", optional = true }
-anyrender_vello_cpu = { version = "0.18", optional = true }
+anyrender = { version = "0.15", optional = true }
+anyrender_vello_cpu = { version = "0.19", optional = true }
 png = { version = "0.18", optional = true }
 
 [[bin]]
