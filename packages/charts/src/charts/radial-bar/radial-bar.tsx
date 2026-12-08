@@ -5,6 +5,7 @@ import { ChartFrame } from '../../core/chart-frame'
 import { Legend } from '../../chrome/legend'
 import { arcPath, quantize } from '../../engine/shape'
 import type { ChartPoint, TooltipModel } from '../../core/data-point'
+import { extentBy } from '../../engine/stats'
 
 export interface RadialBarDatum {
   id: string
@@ -96,7 +97,7 @@ export function RadialBar({
   const showLegend = plain ? false : (legend ?? data.length > 1)
   const hasData = data.length > 0
 
-  const domainMax = max ?? Math.max(1, ...data.map((d) => d.value))
+  const domainMax = max ?? Math.max(1, extentBy(data, (d) => d.value)[1])
   const sweepRad = (Math.min(360, Math.max(0, sweep)) * Math.PI) / 180
   // Center the sweep on the top (12 o'clock); 0 rad = top in arcPath.
   const startAngle = -sweepRad / 2

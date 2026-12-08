@@ -18,6 +18,7 @@ import { useId } from 'react'
 import { linearScale, bandScale } from '../../engine/scale'
 import { stackSeries } from '../../engine/shape'
 import type { ChartPoint, TooltipModel } from '../../core/data-point'
+import { extent } from '../../engine/stats'
 
 /**
  * Resolve a series' `color` for one datum. One helper for every call site so the palette
@@ -268,9 +269,10 @@ export function BarChart<Datum = { x: string; y: number }>({
     )
   }
 
-  const yMin = isStackLike ? 0 : Math.min(0, ...allY)
-  const yMaxStacked = hasData ? Math.max(...categoryTotals) : 1
-  const yMax = mode === 'percent' ? 1 : mode === 'stacked' ? yMaxStacked : Math.max(1, ...allY)
+  const [allYMin, allYMax] = allY.length > 0 ? extent(allY) : [0, 1]
+  const yMin = isStackLike ? 0 : Math.min(0, allYMin)
+  const yMaxStacked = hasData ? extent(categoryTotals)[1] : 1
+  const yMax = mode === 'percent' ? 1 : mode === 'stacked' ? yMaxStacked : Math.max(1, allYMax)
 
   /** Value-axis tick format — percent mode shows 0–100%. */
   const valFormat =

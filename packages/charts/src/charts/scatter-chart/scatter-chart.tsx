@@ -12,6 +12,7 @@ import type { ToolboxOptions } from '../../chrome/toolbox'
 import { resolveColor, type CanvasPaint } from '../../core/canvas-layer'
 import { linearScale } from '../../engine/scale'
 import type { ChartPoint, TooltipModel } from '../../core/data-point'
+import { extent } from '../../engine/stats'
 
 export interface ScatterDatum {
   x: number
@@ -184,10 +185,9 @@ export function ScatterChart({
   const allY = series.flatMap((s) => s.data.map((d) => d.y))
   const hasData = allX.length > 0
 
-  const xMin = hasData ? Math.min(...allX) : 0
-  const xMax = hasData ? Math.max(...allX) : 1
-  const yMin = hasData ? Math.min(0, ...allY) : 0
-  const yMax = hasData ? Math.max(...allY) : 1
+  const [xMin, xMax] = hasData ? extent(allX) : [0, 1]
+  const [yLo, yMax] = hasData ? extent(allY) : [0, 1]
+  const yMin = Math.min(0, yLo)
 
   const fallback = (
     <table>

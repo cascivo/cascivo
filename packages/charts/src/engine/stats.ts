@@ -115,14 +115,29 @@ export function boxStats(values: readonly number[]): BoxStats {
   }
 }
 
-/** [min, max] extent of an array of numbers. */
+/**
+ * [min, max] of an array of numbers in one pass. Non-finite values (NaN, ±Infinity) are
+ * skipped, and `[0, 1]` comes back when nothing finite is left, so the result is always a
+ * usable scale domain. Use this instead of `Math.min(...values)`: a spread puts every
+ * element on the call stack and throws `RangeError` past roughly 125k values.
+ */
 export function extent(values: readonly number[]): [number, number] {
-  if (values.length === 0) return [0, 1]
-  let min = values[0] ?? 0
-  let max = values[0] ?? 0
-  for (const v of values) {
+  return extentBy(values, (v) => v)
+}
+
+/** {@link extent} over `items` read through `value`, without building an intermediate array. */
+export function extentBy<T>(
+  items: Iterable<T>,
+  value: (item: T, index: number) => number,
+): [number, number] {
+  let min = Number.POSITIVE_INFINITY
+  let max = Number.NEGATIVE_INFINITY
+  let i = 0
+  for (const item of items) {
+    const v = value(item, i++)
+    if (!Number.isFinite(v)) continue
     if (v < min) min = v
     if (v > max) max = v
   }
-  return [min, max]
+  return min <= max ? [min, max] : [0, 1]
 }

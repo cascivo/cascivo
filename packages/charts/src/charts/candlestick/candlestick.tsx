@@ -11,6 +11,7 @@ import { DataZoom } from '../../chrome/data-zoom'
 import { renderAnnotations, type Annotation } from '../../chrome/reference'
 import { bandScale, linearScale } from '../../engine/scale'
 import type { ChartPoint, TooltipModel } from '../../core/data-point'
+import { extentBy } from '../../engine/stats'
 
 export interface CandlestickDatum {
   /** Period label (date string or index). */
@@ -161,9 +162,9 @@ export function Candlestick({
   const data = windowed ? rawData.slice(win.value[0], win.value[1] + 1) : rawData
   const hasData = data.length > 0
 
-  const lo = hasData ? Math.min(...data.map((d) => d.low)) : 0
-  const hi = hasData ? Math.max(...data.map((d) => d.high)) : 1
-  const maxVol = hasData ? Math.max(1, ...data.map((d) => d.volume ?? 0)) : 1
+  const lo = hasData ? extentBy(data, (d) => d.low)[0] : 0
+  const hi = hasData ? extentBy(data, (d) => d.high)[1] : 1
+  const maxVol = hasData ? Math.max(1, extentBy(data, (d) => d.volume ?? 0)[1]) : 1
   const labels = data.map((d) => d.t)
 
   const fallback = (

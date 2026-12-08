@@ -26,6 +26,7 @@ import { decimate as decimatePoints, type DecimateMethod, type Pt } from '../../
 import type { Point, Curve } from '../../engine/shape'
 import type { ChartPoint, TooltipModel } from '../../core/data-point'
 import type { ReactNode } from 'react'
+import { extent, extentBy } from '../../engine/stats'
 
 export interface DecimateOptions {
   method?: DecimateMethod
@@ -208,7 +209,13 @@ const COLORS = Array.from({ length: 8 }, (_, i) => `var(--cascivo-chart-${i + 1}
 
 /** y-domain anchored at 0, like the single-axis default. */
 function yDomain(ys: readonly number[]): [number, number] {
-  return [Math.min(0, ...ys), Math.max(...ys)]
+  const [lo, hi] = extent(ys)
+  return [Math.min(0, lo), hi]
+}
+
+/** x-domain in epoch ms (dates) or raw numbers, in one pass over the values. */
+function xExtent(xs: readonly (number | Date)[]): [number, number] {
+  return extentBy(xs, (v) => (v instanceof Date ? v.getTime() : v))
 }
 
 export function LineChart<
@@ -329,21 +336,15 @@ export function LineChart<
         .ticks(yTicks)
         .map((v) => (secondAxis?.format ? secondAxis.format(v) : v.toLocaleString()))
     : []
-  const numericX = allX.filter((v): v is number => typeof v === 'number')
-  const dateX = allX.filter((v): v is Date => v instanceof Date)
+  // One pass over x serves the axis labels, the tooltip and the plot (epoch ms for dates).
+  const [xMin, xMax] = xExtent(allX)
   const bottomAxisLabels = !hasData
     ? []
     : usesDate
-      ? timeScale(
-          [
-            new Date(Math.min(...dateX.map((d) => d.getTime()))),
-            new Date(Math.max(...dateX.map((d) => d.getTime()))),
-          ],
-          [0, 1],
-        )
+      ? timeScale([new Date(xMin), new Date(xMax)], [0, 1])
           .ticks(xTicks)
           .map((d) => d.toLocaleDateString())
-      : linearScale([Math.min(...numericX), Math.max(...numericX)], [0, 1])
+      : linearScale([xMin, xMax], [0, 1])
           .ticks(xTicks)
           .map((v) => v.toLocaleString())
   const margins = plain
@@ -396,12 +397,6 @@ export function LineChart<
     const innerW = w - margins.left - margins.right
     const innerH = h - margins.top - margins.bottom
 
-    const xMin = usesDate
-      ? Math.min(...(allX as Date[]).map((d) => d.getTime()))
-      : Math.min(...(allX as number[]))
-    const xMax = usesDate
-      ? Math.max(...(allX as Date[]).map((d) => d.getTime()))
-      : Math.max(...(allX as number[]))
     const xScale = usesDate
       ? timeScale([new Date(xMin), new Date(xMax)], [0, innerW])
       : linearScale([xMin, xMax], [0, innerW])
@@ -523,12 +518,6 @@ export function LineChart<
           const innerW = w - margins.left - margins.right
           const innerH = h - margins.top - margins.bottom
 
-          const xMin = usesDate
-            ? Math.min(...(allX as Date[]).map((d) => d.getTime()))
-            : Math.min(...(allX as number[]))
-          const xMax = usesDate
-            ? Math.max(...(allX as Date[]).map((d) => d.getTime()))
-            : Math.max(...(allX as number[]))
           const xScale = usesDate
             ? timeScale([new Date(xMin), new Date(xMax)], [0, innerW])
             : linearScale([xMin, xMax], [0, innerW])
