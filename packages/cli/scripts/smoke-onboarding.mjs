@@ -29,6 +29,9 @@ const registry = `http://127.0.0.1:${port}/registry.json`
 
 const dir = mkdtempSync(join(tmpdir(), 'cascivo-smoke-'))
 const env = { ...process.env, CASCIVO_REGISTRY: registry, CASCIVO_CACHE_DIR: join(dir, '.cache') }
+// Run as `pnpm onboarding:smoke`, the CLI inherits pnpm's user agent and installs with pnpm
+// into the npm app this test scaffolds. An adopter's shell has no such variable.
+for (const key of Object.keys(env)) if (key.startsWith('npm_')) delete env[key]
 
 /** Async, so the in-process registry server keeps answering while the CLI runs. */
 function step(label, args, cwd, bin = [process.execPath, cli]) {
