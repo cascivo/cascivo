@@ -126,12 +126,7 @@ jobs:
         run: rustup show active-toolchain || rustup toolchain install
       - name: System libraries
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libfontconfig1-dev
-      - uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            target
-          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+      - uses: Swatinem/rust-cache@v2
       - run: cargo fmt --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
@@ -246,12 +241,9 @@ jobs:
         run: |
           rustup show active-toolchain || rustup toolchain install
           rustup target add "$TARGET"
-      - uses: actions/cache@v4
+      - uses: Swatinem/rust-cache@v2
         with:
-          path: |
-            ~/.cargo/registry
-            target
-          key: cargo-bin-${{ matrix.target }}-${{ hashFiles('Cargo.lock') }}
+          key: bin-${{ matrix.target }}
       - name: Build, package and upload
         shell: bash
         run: |

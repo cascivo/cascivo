@@ -1,3 +1,5 @@
+//! Chart emitters: SVG output and edge-case data.
+
 use cascivo_html::emit::chart::emit_chart;
 use cascivo_html::render::Cx;
 use cascivo_html::{Doc, Node, Value, lookup, parse};

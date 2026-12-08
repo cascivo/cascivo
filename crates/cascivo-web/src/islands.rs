@@ -5,6 +5,7 @@ use cascivo_html::html::esc;
 
 use crate::web::{Args, WebState};
 
+/// Parameter names of the template function `island()`, in positional order.
 pub const PARAMS: &[&str] = &["name", "client", "props"];
 
 /// `data-island … data-src … data-css … [data-props='…']`, ready to drop into a start tag.
@@ -59,6 +60,7 @@ pub fn attrs(state: &WebState, a: &Args) -> Result<String, String> {
 /// has no box and so never intersects.
 pub(crate) const LOADER: &str = "document.querySelectorAll('[data-island]').forEach(e=>{const d=e.dataset;new Promise(r=>{const c=d.client;if(c=='load'||(c=='visible'&&!window.IntersectionObserver))r();else if(c=='idle')window.requestIdleCallback?requestIdleCallback(r):setTimeout(r,200);else{const o=new IntersectionObserver(a=>a.some(x=>x.isIntersecting)&&(o.disconnect(),r()),{rootMargin:'200px'});o.observe(e.firstElementChild||e)}}).then(()=>Promise.all((d.css||'').split(' ').filter(Boolean).map(h=>[...document.querySelectorAll('link[rel=stylesheet]')].some(l=>l.getAttribute('href')==h)?0:new Promise(r=>{const l=document.createElement('link');l.rel='stylesheet';l.href=h;l.onload=l.onerror=r;document.head.append(l)})))).then(()=>import(d.src)).then(m=>m.default(e,JSON.parse(d.props||'{}'))).catch(x=>console.error('island',d.island,x))})";
 
+/// The `<script type="module">` that hydrates every `[data-island]` once its `client` condition is met.
 pub fn script() -> String {
     format!("<script type=\"module\">{LOADER}</script>")
 }

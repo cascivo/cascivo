@@ -19,16 +19,22 @@ use crate::content::Collection;
 use crate::error::{Error, Errors, Result};
 use crate::routes::{Kind, Route};
 
+/// `[[feeds]]`: one RSS feed built from a collection.
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Feed {
+    /// Name of the collection whose entries become items.
     pub collection: String,
+    /// Output path of the feed file.
     #[serde(default = "path")]
     pub path: String,
+    /// Channel title; defaults to the site title.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
+    /// Channel description.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
+    /// Maximum number of items, newest first.
     #[serde(default = "limit")]
     pub limit: usize,
 }

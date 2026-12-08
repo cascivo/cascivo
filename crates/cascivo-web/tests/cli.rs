@@ -1,3 +1,4 @@
+//! Integration tests for the `cascivo-web` binary.
 #![cfg(feature = "cli")]
 
 use std::path::PathBuf;

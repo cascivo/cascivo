@@ -47,6 +47,7 @@ impl FormState {
         Self::with_rules(T::RULES)
     }
 
+    /// An empty form validated by `rules` (field name to [`Rule`]) instead of a type's [`Validate::RULES`](crate::Validate::RULES).
     pub fn with_rules(rules: &'static [(&'static str, Rule)]) -> Self {
         Self {
             values: Values::new(),
@@ -88,14 +89,17 @@ impl FormState {
         self
     }
 
+    /// The raw values the visitor submitted, to refill the form.
     pub fn submitted(&self) -> &Values {
         &self.values
     }
 
+    /// The validation errors, empty before validation or when valid.
     pub fn error_list(&self) -> &FormErrors {
         &self.errors
     }
 
+    /// Whether there are no errors.
     pub fn is_valid(&self) -> bool {
         self.errors.is_empty()
     }

@@ -5,6 +5,7 @@ use std::path::Path;
 
 use minijinja::Value;
 
+/// Reads every `name = "path"` file of `[data]` relative to `root` and parses it with `toml_value` for TOML or as JSON by extension; returns the object bound to the template global `data`.
 pub fn load(
     root: &Path,
     entries: &BTreeMap<String, String>,

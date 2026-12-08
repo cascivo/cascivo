@@ -3,61 +3,99 @@
 use crate::catalog_gen::CATALOG;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+/// Catalog entry for one component: how to parse it and what it needs at render time.
 pub struct CompSpec {
+    /// Name used in `.cv` source.
     pub name: &'static str,
+    /// React component this maps to.
     pub component: &'static str,
+    /// Alternative spellings accepted by `lookup`.
     pub aliases: &'static [&'static str],
+    /// Positional arguments in order.
     pub args: &'static [ArgSpec],
+    /// Named props accepted as `key=value`.
     pub props: &'static [PropSpec],
+    /// What the node may contain.
     pub children: Children,
+    /// Whether the output needs client-side JavaScript.
     pub client_js: ClientJs,
+    /// CSS units (stylesheet fragments) this component pulls in.
     pub css: &'static [&'static str],
+    /// One-line description for the guide and diagnostics.
     pub summary: &'static str,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+/// One positional argument of a component.
 pub struct ArgSpec {
+    /// Argument name, used in diagnostics.
     pub name: &'static str,
+    /// Expected value shape.
     pub kind: ArgKind,
+    /// Whether omitting it is an error.
     pub required: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+/// Value shape of a positional argument.
 pub enum ArgKind {
+    /// Text.
     Str,
+    /// Number.
     Num,
+    /// `label=number` pairs.
     Pairs,
+    /// List of numbers.
     Nums,
+    /// Table rows.
     Rows,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+/// One named prop of a component.
 pub struct PropSpec {
+    /// Prop name as written in `.cv`.
     pub name: &'static str,
+    /// Accepted value type.
     pub kind: PropKind,
+    /// Catalog default, as written in source, applied when the author omits the prop.
     pub default: Option<&'static str>,
+    /// One-line description for the guide.
     pub summary: &'static str,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+/// Accepted value type of a prop.
 pub enum PropKind {
+    /// Text.
     Str,
+    /// Number.
     Num,
+    /// Boolean flag.
     Bool,
+    /// One of the listed strings.
     Enum(&'static [&'static str]),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+/// What a component may contain.
 pub enum Children {
+    /// Nothing.
     None,
+    /// A single text child.
     Text,
+    /// Nested component nodes.
     Nodes,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+/// How much a component depends on client-side JavaScript.
 pub enum ClientJs {
+    /// Works without any script.
     None,
+    /// Script improves it but the markup is usable without.
     Enhancement,
+    /// Does not work without the script.
     Required,
 }
 

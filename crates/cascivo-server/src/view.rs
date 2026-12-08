@@ -28,13 +28,18 @@ pub struct View {
 /// A toast's `kind` (the `Flash::kind` string).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ToastKind {
+    /// Informational.
     Info,
+    /// The action succeeded.
     Success,
+    /// Something needs attention.
     Warning,
+    /// The action failed.
     Danger,
 }
 
 impl ToastKind {
+    /// The kind name templates and the toaster use.
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Info => "info",
@@ -46,6 +51,7 @@ impl ToastKind {
 }
 
 impl View {
+    /// A response rendering template `tpl`; add context and options with the builder methods.
     pub fn page(tpl: &'static str) -> Self {
         Self {
             tpl,
@@ -101,6 +107,7 @@ impl View {
         self
     }
 
+    /// Sets the HTTP status of the response (200 by default).
     pub fn status(mut self, s: StatusCode) -> Self {
         self.status = s;
         self

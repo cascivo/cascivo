@@ -1,3 +1,4 @@
+//! Integration tests for the axum router that serves a built site.
 #![cfg(all(feature = "fs", feature = "axum"))]
 
 use std::path::Path;

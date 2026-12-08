@@ -36,6 +36,7 @@ pub enum IslandError {
     BadMac,
     /// Signed for another island.
     WrongIsland,
+    /// The token's expiry time has passed.
     Expired,
     /// The props do not deserialize into the handler's type.
     Props(String),

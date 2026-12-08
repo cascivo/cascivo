@@ -15,6 +15,7 @@ use crate::Hx;
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct LocalPath(String);
 
+/// The string is not a safe same-origin path.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LocalPathError;
 
@@ -27,6 +28,7 @@ impl fmt::Display for LocalPathError {
 impl std::error::Error for LocalPathError {}
 
 impl LocalPath {
+    /// Accepts `s` only if it satisfies every rule of [`LocalPath`].
     pub fn parse(s: &str) -> Result<Self, LocalPathError> {
         let b = s.as_bytes();
         let ok = b.first() == Some(&b'/')
@@ -49,6 +51,7 @@ impl LocalPath {
             .unwrap_or_else(|| Self("/".into()))
     }
 
+    /// The validated path text.
     pub fn as_str(&self) -> &str {
         &self.0
     }

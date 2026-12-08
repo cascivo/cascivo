@@ -9,9 +9,11 @@ use cascivo_html::path::is_safe_relative;
 /// `about/index.html` → bytes. Keys are always safe relative paths (checked on insert).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Output {
+    /// Output path relative to the output directory, `/`-separated, mapped to file bytes; ordered so builds are reproducible.
     pub files: BTreeMap<String, Vec<u8>>,
 }
 
+/// Content type for a path by file extension, used by the dev and axum servers; unknown extensions are `application/octet-stream`.
 pub fn mime(path: &str) -> &'static str {
     match path.rsplit('.').next().unwrap_or("") {
         "html" => "text/html; charset=utf-8",

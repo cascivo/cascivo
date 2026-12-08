@@ -27,13 +27,19 @@ use crate::{Diagnostic, Error, Options, enable_prefs, html_from_cv};
 /// A DOM event a handler can listen for.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum Event {
+    /// A primary-button click.
     Click,
+    /// A double click.
     DoubleClick,
     /// Text input or a checkbox or radio change.
     Input,
+    /// A key press (fires before the matching `KeyUp`).
     KeyDown,
+    /// A key release.
     KeyUp,
+    /// The element gained focus.
     Focus,
+    /// The element lost focus.
     Blur,
 }
 
@@ -114,24 +120,28 @@ impl<'a> Ctx<'a> {
         self.dom.query(selector).map(|n| self.dom.text(n))
     }
 
+    /// Sets attribute `name` on every element matching `selector`.
     pub fn set_attr(&mut self, selector: &str, name: &str, value: &str) {
         for n in self.dom.query_all(selector) {
             self.dom.set_attr(n, name, value);
         }
     }
 
+    /// Removes attribute `name` from every element matching `selector`.
     pub fn remove_attr(&mut self, selector: &str, name: &str) {
         for n in self.dom.query_all(selector) {
             self.dom.remove_attr(n, name);
         }
     }
 
+    /// Attribute `name` of the first element matching `selector`.
     pub fn attr(&self, selector: &str, name: &str) -> Option<String> {
         self.dom
             .query(selector)
             .and_then(|n| self.dom.attr(n, name))
     }
 
+    /// Adds or removes `class` on every element matching `selector`.
     pub fn set_class(&mut self, selector: &str, class: &str, on: bool) {
         for n in self.dom.query_all(selector) {
             self.dom.set_class(n, class, on);
@@ -153,12 +163,14 @@ impl<'a> Ctx<'a> {
         behaviors::select_value(&self.dom, self.dom.query(selector)?)
     }
 
+    /// Opens the `<dialog>` matching `selector`, like `showModal()`.
     pub fn open_dialog(&mut self, selector: &str) {
         if let Some(n) = self.dom.query(selector) {
             behaviors::open_dialog(&mut self.dom, n);
         }
     }
 
+    /// Closes the `<dialog>` matching `selector`.
     pub fn close_dialog(&mut self, selector: &str) {
         if let Some(n) = self.dom.query(selector) {
             behaviors::close_dialog(&mut self.dom, n);
@@ -608,6 +620,7 @@ impl InteractiveDocument {
         self.press_with(key, Modifiers::empty());
     }
 
+    /// Press and release `key` on the focused node with `modifiers` held.
     pub fn press_with(&mut self, key: Key, modifiers: Modifiers) {
         for state in [KeyState::Pressed, KeyState::Released] {
             let ev = BlitzKeyEvent {

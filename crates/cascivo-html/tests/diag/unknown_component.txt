@@ -1,2 +1,2 @@
 1:1: unknown component 'crad'; did you mean 'card'?
-2:1: unknown component 'zzzzzz'
+2:1: unknown component 'zzzzzz'; run `cascivo-html guide` to list the components

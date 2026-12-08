@@ -31,9 +31,13 @@ type Wrap = Box<dyn FnOnce(Router) -> Router>;
 /// default locale (the session's `locale` key sets it).
 #[derive(Debug, Clone, Default)]
 pub struct Facts {
+    /// Request locale, empty for the default locale.
     pub locale: String,
+    /// The session's CSRF token, for forms to embed.
     pub csrf: Option<String>,
+    /// The authenticated user as serialized by the [`Authenticator`], if any.
     pub user: Option<Value>,
+    /// Flash messages consumed by this request, shown once.
     pub flash: Vec<Flash>,
 }
 
@@ -54,6 +58,7 @@ pub struct App<S = ()> {
 }
 
 impl App<()> {
+    /// An app over `engine` with no state and no routes; add them with the builder methods.
     pub fn new(engine: Engine) -> Self {
         Self {
             engine,
@@ -89,6 +94,7 @@ impl<S: Clone + Send + Sync + 'static> App<S> {
         }
     }
 
+    /// Merges `r` into the app's router; its handlers run inside the session, CSRF and header layers.
     pub fn routes(mut self, r: Router<S>) -> Self {
         self.router = self.router.merge(r);
         self

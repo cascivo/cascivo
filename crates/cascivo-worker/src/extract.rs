@@ -5,7 +5,9 @@ use cascivo_server::AppError;
 /// Binding names the [`D1`] and [`R2`] extractors read (`wrangler.jsonc` `binding`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Bindings {
+    /// D1 binding name; defaults to `DB`.
     pub d1: &'static str,
+    /// R2 bucket binding name; defaults to `BUCKET`.
     pub r2: &'static str,
 }
 

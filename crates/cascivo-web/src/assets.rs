@@ -56,6 +56,7 @@ pub fn out_name(build: &crate::config::BuildConfig, file: &str, bytes: &[u8]) ->
     }
 }
 
+/// Template `asset(path)`: copies `[assets] dir`/`path` into the output under a content-hashed `_cw/` name and returns its URL; rejects unsafe (absolute or `..`) paths and unreadable files.
 pub fn asset(state: &WebState, path: &str) -> Result<String, String> {
     let rel = path.trim_start_matches('/');
     if !is_safe_relative(rel) {

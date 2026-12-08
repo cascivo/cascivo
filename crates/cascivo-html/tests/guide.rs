@@ -1,3 +1,5 @@
+//! The embedded guide: every `cv` example must parse and render.
+
 use cascivo_html::{GUIDE, Options, check, guide_for, render};
 
 /// Every fenced `cv` block in GUIDE.

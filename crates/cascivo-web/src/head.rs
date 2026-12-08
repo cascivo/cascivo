@@ -5,6 +5,7 @@ use cascivo_html::html::esc;
 use crate::config::Config;
 use crate::web::Args;
 
+/// Parameter names of the template function `head()`, in positional order.
 pub const PARAMS: &[&str] = &[
     "title",
     "description",
@@ -46,6 +47,7 @@ pub fn script_json(json: &str) -> String {
     json.replace("</", "<\\/")
 }
 
+/// Renders the `head()` tags (title, description, canonical, robots, Open Graph) from the arguments and `[head]` defaults; `title` and `description` are required.
 pub fn render(cfg: &Config, page_url: &str, a: &Args) -> Result<String, String> {
     let e = |m: minijinja::Error| m.to_string();
     let title = a.req("title").map_err(e)?;

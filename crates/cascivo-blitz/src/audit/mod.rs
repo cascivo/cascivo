@@ -43,7 +43,9 @@ use spec::spec;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Level {
+    /// Must be fixed; fails the check.
     Error,
+    /// Worth fixing but does not fail the check.
     Warn,
 }
 
@@ -51,18 +53,26 @@ pub enum Level {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Category {
+    /// Touch targets and layout at phone widths.
     Mobile,
+    /// Accessible names, roles and structure.
     A11y,
+    /// Text and UI colour contrast.
     Contrast,
+    /// Spacing, type, radius and colour values off the token scale.
     Tokens,
+    /// Heading order, body text and typographic hierarchy.
     Hierarchy,
 }
 
 /// One off-scale value of a token rule, with how many elements carry it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct FindingValue {
+    /// The off-scale value as authored.
     pub value: String,
+    /// The nearest on-scale replacement.
     pub fix: String,
+    /// How many elements carry the value.
     pub count: usize,
 }
 
@@ -71,14 +81,20 @@ pub struct FindingValue {
 pub struct Finding {
     /// Stable rule id, e.g. `contrast`, `token/spacing`, `a11y/button-name`.
     pub rule: String,
+    /// Rule category.
     pub category: Category,
+    /// How serious the finding is.
     pub level: Level,
+    /// What is wrong, in one sentence.
     pub message: String,
+    /// How to fix it.
     pub fix: String,
     /// Selector of the first offending element, when there is one.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub selector: Option<String>,
+    /// How many elements the finding covers.
     pub count: usize,
+    /// Selectors of the offending elements, capped for display.
     pub selectors: Vec<String>,
     /// Token rules: every distinct off-scale value, most frequent first.
     #[serde(skip_serializing_if = "Option::is_none", default)]
@@ -91,10 +107,15 @@ pub struct Finding {
 /// 0-100 per category.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Categories {
+    /// Mobile score.
     pub mobile: u32,
+    /// Accessibility score.
     pub a11y: u32,
+    /// Contrast score.
     pub contrast: u32,
+    /// Token score.
     pub tokens: u32,
+    /// Hierarchy score.
     pub hierarchy: u32,
 }
 
@@ -111,6 +132,7 @@ impl Default for Categories {
 }
 
 impl Categories {
+    /// The score of category `c`.
     pub fn get(&self, c: Category) -> u32 {
         match c {
             Category::Mobile => self.mobile,
@@ -137,6 +159,7 @@ impl Categories {
 pub struct Score {
     /// Weighted mean of the categories.
     pub total: u32,
+    /// Score of each category.
     pub categories: Categories,
 }
 
@@ -146,6 +169,7 @@ pub struct Score {
 pub struct Report {
     /// True when the page resolves cascivo tokens, so values are matched against them.
     pub cascivo: bool,
+    /// The overall and per-category scores.
     pub score: Score,
     /// Most serious first; like findings merged with a count.
     pub findings: Vec<Finding>,

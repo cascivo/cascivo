@@ -70,3 +70,6 @@ sqlite = ["native", "dep:sqlx"]
 axum = { version = "0.8.9", default-features = false, features = ["query"] }
 tokio = { version = "1.54.1", features = ["macros", "rt"] }
 tower = { version = "0.5.3", features = ["util"] }
+
+[lints]
+workspace = true

@@ -40,13 +40,17 @@ pub const BUNDLE_FORMAT: u32 = 1;
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Bundle {
+    /// Bundle format version; `from_bytes` rejects any other value.
     pub format: u32,
+    /// The parsed `site.toml`.
     pub config: Config,
     /// Template name → source.
     pub templates: BTreeMap<String, String>,
+    /// UI strings per locale for `t()`.
     pub messages: Messages,
     /// Contents of `[vite] manifest` and `[vite] css_modules`.
     pub vite_manifest: Option<String>,
+    /// Contents of the Vite CSS-modules file, if configured.
     pub css_modules: Option<String>,
     /// The `data` global (`[data]` files, already parsed).
     pub data: serde_json::Value,
@@ -111,11 +115,13 @@ impl Bundle {
         })
     }
 
+    /// Serializes the bundle to JSON bytes, the form stored on a server without a file system.
     pub fn to_bytes(&self) -> Vec<u8> {
         // A derived `Serialize` of maps, strings and JSON values cannot fail.
         serde_json::to_vec(self).unwrap_or_default()
     }
 
+    /// Parses bytes from `to_bytes`; errors on malformed JSON or a different `format` version.
     pub fn from_bytes(bytes: &[u8]) -> Result<Self> {
         let bad = |m: String| Errors::one("bundle", None, m);
         let b: Self = serde_json::from_slice(bytes).map_err(|e| bad(e.to_string()))?;
@@ -134,17 +140,24 @@ impl Bundle {
 pub struct Flash {
     /// `info`, `success`, `warning` or `danger` by convention.
     pub kind: String,
+    /// Text shown to the user.
     pub message: String,
 }
 
 /// Request facts every template sees. `locale` empty means the default locale.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct ReqCtx<'a> {
+    /// Request path, without locale prefix handling applied.
     pub path: &'a str,
+    /// Active locale; empty for the default locale.
     pub locale: &'a str,
+    /// CSRF token for forms, if the request has a session.
     pub csrf: Option<&'a str>,
+    /// CSP nonce to put on inline scripts and styles; empty when none is used.
     pub nonce: &'a str,
+    /// The signed-in user, exposed as the template global `user`.
     pub user: Option<&'a Value>,
+    /// One-shot messages to show on this response.
     pub flash: &'a [Flash],
 }
 
@@ -287,6 +300,7 @@ struct Shared {
 pub struct Engine(Arc<Shared>);
 
 impl Engine {
+    /// Compiles every template and message set in `bundle` into a ready engine; the first template error fails the whole build.
     pub fn new(bundle: &Bundle) -> Result<Self> {
         Ok(Self(Arc::new(Shared {
             inner: RwLock::new(Arc::new(Inner::new(bundle)?)),

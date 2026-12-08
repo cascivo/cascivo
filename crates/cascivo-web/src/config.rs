@@ -4,13 +4,16 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::{Errors, Result};
 
+/// The parsed `site.toml`; unknown keys are rejected so typos surface as errors.
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
+    /// Site title, the default for `head()`'s title and the feed titles.
     pub title: String,
     /// Absolute origin, e.g. `https://example.com`; the sitemap is skipped without it.
     #[serde(default)]
     pub base_url: String,
+    /// BCP 47 tag written to `<html lang>`; for a localized view it is the view's locale.
     #[serde(default = "lang")]
     pub lang: String,
     /// A cascivo theme name (`light`, `dark`, `midnight`, …); picks the theme CSS shipped.
@@ -29,16 +32,22 @@ pub struct Config {
     /// `[[feeds]]`: one RSS file per entry.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub feeds: Vec<crate::rss::Feed>,
+    /// `[build]` output switches.
     #[serde(default)]
     pub build: BuildConfig,
+    /// `[assets]` source folder for `asset()`.
     #[serde(default)]
     pub assets: AssetsConfig,
+    /// `[images]` source folder for `img()`.
     #[serde(default)]
     pub images: ImagesConfig,
+    /// `[vite]` manifest and CSS-module files for built islands and `css_bundle()`.
     #[serde(default)]
     pub vite: ViteConfig,
+    /// `[head]` defaults for `head()`.
     #[serde(default)]
     pub head: HeadConfig,
+    /// `[deploy]` target for `cascivo-web deploy`.
     #[serde(default)]
     pub deploy: DeployConfig,
     /// `name = "path"` (JSON or TOML by extension) → template global `data.<name>`.
@@ -46,6 +55,7 @@ pub struct Config {
     pub data: std::collections::BTreeMap<String, String>,
 }
 
+/// `[build]`: how the static output is written.
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct BuildConfig {
@@ -101,8 +111,10 @@ pub struct BrandConfig {
     /// `compact`, `normal` or `comfy`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub density: Option<String>,
+    /// Body font family, a CSS `font-family` value.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub font: Option<String>,
+    /// Monospace font family, a CSS `font-family` value.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mono: Option<String>,
 }
@@ -154,6 +166,7 @@ impl BrandConfig {
     }
 }
 
+/// `[head]`: defaults for the `head()` template function.
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct HeadConfig {
@@ -168,6 +181,7 @@ impl Default for HeadConfig {
     }
 }
 
+/// Where `cascivo-web deploy` publishes the built site.
 #[derive(Debug, Clone, Copy, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum DeployTarget {
@@ -178,9 +192,11 @@ pub enum DeployTarget {
     Pages,
 }
 
+/// `[deploy]`: settings for `cascivo-web deploy`.
 #[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct DeployConfig {
+    /// Which Cloudflare product to deploy to; defaults to Workers.
     #[serde(default)]
     pub target: DeployTarget,
     /// Cloudflare Pages project (`--project-name`).
@@ -188,6 +204,7 @@ pub struct DeployConfig {
     pub project: Option<String>,
 }
 
+/// `[assets]`: where `asset()` reads files from.
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct AssetsConfig {
@@ -202,6 +219,7 @@ impl Default for AssetsConfig {
     }
 }
 
+/// `[images]`: where `img()` reads source images from.
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct ImagesConfig {
@@ -216,6 +234,7 @@ impl Default for ImagesConfig {
     }
 }
 
+/// `[vite]`: build outputs of a Vite project the site embeds islands from.
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct ViteConfig {
@@ -265,6 +284,7 @@ fn theme() -> String {
 }
 
 impl Config {
+    /// Parses `site.toml` source; a syntax or unknown-key error carries its 1-based line.
     pub fn parse(src: &str) -> Result<Self> {
         let c: Self = toml::from_str(src).map_err(|e| {
             let line = e.span().map(|s| line_of(src, s.start));

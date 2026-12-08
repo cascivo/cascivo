@@ -60,7 +60,9 @@ fn main() -> ExitCode {
 
 fn run(args: &[String]) -> Result<(), Fail> {
     let Some((cmd, rest)) = args.split_first() else {
-        return Err(usage_err("missing command: render, check or guide"));
+        return Err(usage_err(
+            "missing command: render, check, guide, script or tokens",
+        ));
     };
     match cmd.as_str() {
         "-h" | "--help" | "help" => {
@@ -285,8 +287,8 @@ fn read_brand(dir: &Path, rel: &str) -> Result<String, String> {
     std::fs::read_to_string(&path).map_err(|e| format!("{rel}: {e}"))
 }
 
-fn print_diags(name: &str, diags: &[Diagnostic]) -> Fail {
-    let lines: Vec<String> = diags.iter().map(|d| format!("{name}:{d}")).collect();
+fn print_diags(name: &str, src: &str, diags: &[Diagnostic]) -> Fail {
+    let lines: Vec<String> = diags.iter().map(|d| d.render(name, src)).collect();
     (lines.join("\n"), 1)
 }
 
@@ -348,10 +350,10 @@ fn build(args: &[String], render: bool) -> Result<(), Fail> {
     };
     if let Some(b) = &a.brand {
         let text = read_brand(&dir, b).map_err(|e| (format!("--brand {e}"), 2))?;
-        opts.brand = Some(parse_brand_file(&text).map_err(|d| print_diags(b, &d))?);
+        opts.brand = Some(parse_brand_file(&text).map_err(|d| print_diags(b, &text, &d))?);
     }
 
-    let html = cascivo_html::render(&src, &opts).map_err(|d| print_diags(&name, &d))?;
+    let html = cascivo_html::render(&src, &opts).map_err(|d| print_diags(&name, &src, &d))?;
     if !render {
         for w in cascivo_html::lint(&src, a.target).unwrap_or_default() {
             eprintln!("{name}:{}:{}: warning: {}", w.line, w.col, w.msg);

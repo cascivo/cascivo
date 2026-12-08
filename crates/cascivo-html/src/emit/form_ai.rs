@@ -1,4 +1,4 @@
-//! AI disclosure components: ai-badge, ai-status, chain-of-thought, reasoning, sources, tool-call, prompt-suggestions. One emitter per component, matching the React markup (packages/components/src/<unit>);
+//! AI disclosure components: ai-badge, ai-status, chain-of-thought, reasoning, sources, tool-call, prompt-suggestions. One emitter per component, matching the React markup (packages/components/src/&lt;unit&gt;);
 //! parity cases in packages/components/test/html-conformance prove it. Handlers (revert, stop,
 //! select) and the toggletip need JS, so only the static, server-rendered state is emitted.
 

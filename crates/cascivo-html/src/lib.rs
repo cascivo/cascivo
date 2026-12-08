@@ -23,12 +23,14 @@ mod catalog_gen;
 /// Markup contract consts (`cv-<unit>-<local>` classes, `data-*` values), generated from
 /// `packages/css/contract.json`.
 #[path = "contract_gen.rs"]
+#[allow(missing_docs)] // generated one const per class; the module doc says what they are
 #[rustfmt::skip]
 pub mod contract;
 mod css_gen;
 pub mod diag;
 pub mod emit;
 pub mod guide;
+#[allow(missing_docs)]
 mod guide_gen;
 mod highlight;
 pub mod html;

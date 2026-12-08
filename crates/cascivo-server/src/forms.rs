@@ -20,11 +20,14 @@ pub use crate::form_view::FormState;
 /// One message: an i18n key and its `{name}` arguments.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Msg {
+    /// i18n key of the message, `builtin.*` for the browser-style ones.
     pub key: Cow<'static, str>,
+    /// Named values interpolated into the message (`min`, `max`, ...).
     pub args: Vec<(&'static str, String)>,
 }
 
 impl Msg {
+    /// A message for i18n `key` without arguments.
     pub fn new(key: impl Into<Cow<'static, str>>) -> Self {
         Self {
             key: key.into(),
@@ -32,6 +35,7 @@ impl Msg {
         }
     }
 
+    /// Adds the interpolation argument `name`.
     pub fn arg(mut self, name: &'static str, value: impl ToString) -> Self {
         self.args.push((name, value.to_string()));
         self
@@ -76,18 +80,22 @@ impl FormErrors {
         self.form.push(msg);
     }
 
+    /// Messages for field `name`; empty if it has none.
     pub fn field(&self, name: &str) -> &[Msg] {
         self.fields.get(name).map_or(&[], Vec::as_slice)
     }
 
+    /// Messages about the form as a whole rather than one field.
     pub fn form(&self) -> &[Msg] {
         &self.form
     }
 
+    /// Every field that has messages, with them, ordered by field name.
     pub fn fields(&self) -> impl Iterator<Item = (&str, &[Msg])> {
         self.fields.iter().map(|(k, v)| (k.as_str(), v.as_slice()))
     }
 
+    /// `true` when there are neither form-level nor field messages.
     pub fn is_empty(&self) -> bool {
         self.form.is_empty() && self.fields.values().all(Vec::is_empty)
     }
@@ -97,21 +105,32 @@ impl FormErrors {
 /// `minlength`/`maxlength` (UTF-16 units, as the browser counts) and `min`/`max` constraints.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Rule {
+    /// How the value is parsed and type-checked.
     pub kind: Kind,
+    /// An empty value is an error.
     pub required: bool,
+    /// Minimum length in UTF-16 code units, like the browser's `minlength`.
     pub min_len: Option<usize>,
+    /// Maximum length in UTF-16 code units, like `maxlength`.
     pub max_len: Option<usize>,
+    /// Smallest allowed value of a [`Kind::Number`] field, inclusive.
     pub min: Option<f64>,
+    /// Largest allowed value of a [`Kind::Number`] field, inclusive.
     pub max: Option<f64>,
 }
 
 /// The value type a [`Rule`] checks; it sets the control (`input type`, or a checkbox).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
+    /// Any string.
     Text,
+    /// An email address, checked as `type="email"` is.
     Email,
+    /// An absolute URL.
     Url,
+    /// A decimal number, checked against `min` and `max`.
     Number,
+    /// A checkbox: present (`on`) or absent.
     Checkbox,
 }
 
@@ -138,37 +157,47 @@ impl Rule {
             max: None,
         }
     }
+    /// A free-text rule with no constraints yet.
     pub const fn text() -> Self {
         Self::of(Kind::Text)
     }
+    /// An email rule.
     pub const fn email() -> Self {
         Self::of(Kind::Email)
     }
+    /// A URL rule.
     pub const fn url() -> Self {
         Self::of(Kind::Url)
     }
+    /// A number rule.
     pub const fn number() -> Self {
         Self::of(Kind::Number)
     }
+    /// A checkbox rule.
     pub const fn checkbox() -> Self {
         Self::of(Kind::Checkbox)
     }
+    /// Marks the field required.
     pub const fn required(mut self) -> Self {
         self.required = true;
         self
     }
+    /// Sets the minimum length.
     pub const fn min_len(mut self, n: usize) -> Self {
         self.min_len = Some(n);
         self
     }
+    /// Sets the maximum length.
     pub const fn max_len(mut self, n: usize) -> Self {
         self.max_len = Some(n);
         self
     }
+    /// Sets the minimum value.
     pub const fn min(mut self, n: f64) -> Self {
         self.min = Some(n);
         self
     }
+    /// Sets the maximum value.
     pub const fn max(mut self, n: f64) -> Self {
         self.max = Some(n);
         self
@@ -266,6 +295,7 @@ fn is_url(v: &str) -> bool {
 /// A form's rules and server-only checks. `RULES` render as constraint attributes too
 /// (`form.field`), so the browser and `<cv-form>` check the same thing first.
 pub trait Validate {
+    /// The per-field rules, as (field name, [`Rule`]) pairs; checked before [`validate`](Validate::validate).
     const RULES: &'static [(&'static str, Rule)] = &[];
     /// Checks beyond [`Rule`] (uniqueness, cross-field); runs only when the rules pass.
     fn validate(&self, _errors: &mut FormErrors) {}
@@ -277,7 +307,9 @@ pub type Values = BTreeMap<String, Vec<String>>;
 /// The outcome of a [`Form`]: the parsed value, or the state to re-render (with 422).
 #[derive(Debug, Clone)]
 pub enum Submission<T> {
+    /// The input passed the rules and `validate`.
     Valid(T),
+    /// The input failed; the state holds the submitted values and errors, ready to re-render.
     Invalid(FormState),
 }
 
