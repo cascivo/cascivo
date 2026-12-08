@@ -23,11 +23,14 @@ function matchesQuery(item: RegistryItem, query: string): boolean {
 export async function search(args: string[], config: CascadeConfig): Promise<void> {
   const nsFlag = args.indexOf('--registry')
   const registryFilter = nsFlag !== -1 ? args[nsFlag + 1] : undefined
-  const queryParts = args.filter((a, i) => a !== '--registry' && args[i - 1] !== '--registry')
+  const json = args.includes('--json')
+  const queryParts = args.filter(
+    (a, i) => a !== '--registry' && a !== '--json' && args[i - 1] !== '--registry',
+  )
   const query = queryParts.join(' ').trim()
 
   if (!query) {
-    console.error('Usage: cascivo search <query> [--registry @ns]')
+    console.error('Usage: cascivo search <query> [--registry @ns] [--json]')
     return
   }
 
@@ -35,7 +38,7 @@ export async function search(args: string[], config: CascadeConfig): Promise<voi
 
   if (!registryFilter) {
     // Search default registry
-    const registry = await fetchRegistry(config.registry)
+    const registry = await fetchRegistry(config.registry, { cache: true })
     for (const c of registry.components) {
       const item = c as unknown as RegistryItem
       if (matchesQuery(item, query)) {
@@ -73,6 +76,11 @@ export async function search(args: string[], config: CascadeConfig): Promise<voi
     } catch {
       console.warn(`  [warn] Could not search ${ns} registry`)
     }
+  }
+
+  if (json) {
+    console.log(JSON.stringify(results, null, 2))
+    return
   }
 
   if (results.length === 0) {

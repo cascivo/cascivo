@@ -1,4 +1,4 @@
-import { fetchJsonFresh } from './http.js'
+import { fetchCached, fetchJsonFresh } from './http.js'
 
 export interface RegistryComponent {
   name: string
@@ -185,9 +185,17 @@ export function parseRegistry(raw: unknown): Registry {
 /**
  * Fetch and parse the registry from a URL. Retries transient failures and
  * falls back to the last cached copy when offline (via fetchJsonFresh).
+ *
+ * `cache: true` is for read-only commands (`list`, `search`): a copy younger
+ * than the TTL is served from disk, an older one is revalidated by ETag. Every
+ * command that writes files leaves it off and reads the network first.
  */
-export async function fetchRegistry(url: string): Promise<Registry> {
+export async function fetchRegistry(
+  url: string,
+  opts: { cache?: boolean } = {},
+): Promise<Registry> {
   try {
+    if (opts.cache) return await fetchCached(url, parseRegistry)
     return parseRegistry(await fetchJsonFresh(url))
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e)

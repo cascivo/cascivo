@@ -1,6 +1,6 @@
 import type { CascadeConfig } from '../utils/config.js'
 import { parseAddress, resolveItemUrl } from '../utils/resolve.js'
-import { fetchJson } from '../utils/http.js'
+import { fetchCached } from '../utils/http.js'
 import { asTemplateMeta, isTemplateItem, parseItem, type RegistryItem } from '@cascivo/registry'
 
 /** Render an item's details as text. Pure, so it can be unit-tested. */
@@ -64,10 +64,10 @@ export async function view(args: string[], config: CascadeConfig): Promise<void>
 
   const addr = parseAddress(spec)
   const { url, headers, params } = await resolveItemUrl(addr, config)
-  const fetchOpts: Parameters<typeof fetchJson>[1] = {}
+  const fetchOpts: Parameters<typeof fetchCached>[2] = {}
   if (headers) fetchOpts.headers = headers
   if (params) fetchOpts.params = params
-  const item = parseItem(await fetchJson(url, fetchOpts), url)
+  const item = await fetchCached(url, (raw) => parseItem(raw, url), fetchOpts)
 
   console.log(formatItem(item))
 }
