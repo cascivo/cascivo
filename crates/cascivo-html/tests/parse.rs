@@ -312,3 +312,29 @@ fn fuzz_never_panics() {
         .collect();
     let _ = parse(&wide);
 }
+
+#[test]
+fn render_shows_source_line_and_caret() {
+    let src = "card \"A\"\n  crad \"B\"\n";
+    let d = cascivo_html::check(src);
+    assert_eq!(
+        d[0].render("page.cv", src),
+        "page.cv:2:3: unknown component 'crad'; did you mean 'card'?\n  |\n2 |   crad \"B\"\n  |   ^"
+    );
+}
+
+#[test]
+fn render_keeps_tabs_so_the_caret_lines_up() {
+    let src = "card \"A\"\n\ttext \"x\"\n";
+    let d = cascivo_html::check(src);
+    assert_eq!(
+        d[0].render("p.cv", src),
+        "p.cv:2:1: indentation must use spaces, not tabs (tab at this column); indent with multiples of 2 spaces\n  |\n2 | \ttext \"x\"\n  | ^"
+    );
+}
+
+#[test]
+fn render_without_a_source_line_is_the_header_alone() {
+    let d = cascivo_html::check("table\n");
+    assert_eq!(d[0].render("p.cv", ""), format!("p.cv:{}", d[0]));
+}

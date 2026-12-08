@@ -1,1 +1,1 @@
-2:1: indentation must be multiples of 2 spaces
+2:1: indentation must use spaces, not tabs (tab at this column); indent with multiples of 2 spaces

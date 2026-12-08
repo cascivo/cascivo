@@ -441,3 +441,20 @@ fn tokens_errors() {
     assert_eq!(run(&["tokens", "--theme"], "", None).code, 2);
     assert_eq!(run(&["tokens", "--bogus"], "", None).code, 2);
 }
+
+#[test]
+fn check_prints_the_offending_line_with_a_caret() {
+    let o = run(&["check"], "card \"A\"\n  crad \"B\"\n", None);
+    assert_eq!(o.code, 1);
+    assert!(
+        o.stderr.contains("2 |   crad \"B\"\n  |   ^"),
+        "{}",
+        o.stderr
+    );
+}
+
+#[test]
+fn missing_command_lists_every_subcommand() {
+    let o = run(&[], "", None);
+    assert!(o.stderr.contains("render, check, guide, script or tokens"));
+}
