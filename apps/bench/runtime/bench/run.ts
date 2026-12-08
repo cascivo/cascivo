@@ -127,6 +127,13 @@ function build() {
 }
 
 async function servePreview(): Promise<() => void> {
+  // A server already on the port (another checkout's bench) answers the readiness probe below
+  // before strictPort has stopped ours, and its stale build gets measured. Refuse up front.
+  const stranger = await fetch(`http://localhost:${PORT}/`).then(
+    () => true,
+    () => false,
+  )
+  if (stranger) throw new Error(`port ${PORT} is already serving: stop that server first`)
   // detached: pnpm wraps the server, so only a process-group signal stops the whole tree.
   const child: ChildProcess = spawn(
     'pnpm',
