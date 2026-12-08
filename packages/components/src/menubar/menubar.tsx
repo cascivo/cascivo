@@ -8,6 +8,7 @@ import {
   useAnchorPosition,
   useRovingFocus,
   useSignal,
+  useSignalEffect,
   useSignals,
 } from '@cascivo/core'
 import { useId, useRef } from 'react'
@@ -46,6 +47,17 @@ export function Menubar({ menus, ariaLabel, 'aria-label': ariaLabelDom, classNam
   const baseId = useId()
   const openId = useSignal<string | null>(null)
   const roving = useRovingFocus({ orientation: 'horizontal', loop: true })
+  // Which menu's panel should take focus once it has rendered. A `requestAnimationFrame` after
+  // setting `openId` raced the panel's mount and usually found nothing to focus.
+  const focusRequest = useSignal<string | null>(null)
+
+  const openMenu = (index: number, focus: boolean): void => {
+    const menu = menus[index]
+    if (!menu) return
+    roving.setActiveIndex(index)
+    if (focus) focusRequest.value = menu.id
+    openId.value = menu.id
+  }
 
   return (
     <div
@@ -60,6 +72,15 @@ export function Menubar({ menus, ariaLabel, 'aria-label': ariaLabelDom, classNam
           index={index}
           baseId={baseId}
           openId={openId}
+          focusRequest={focusRequest}
+          onOpen={(focus) => openMenu(index, focus)}
+          // APG menubar: ArrowLeft/ArrowRight inside an open menu close it and open the
+          // previous/next one (wrapping), with focus on its first item.
+          onMove={(delta) => {
+            const next = (index + delta + menus.length) % menus.length
+            document.getElementById(`${baseId}-trigger-${menus[next]?.id ?? ''}`)?.focus()
+            openMenu(next, true)
+          }}
           itemProps={roving.getItemProps(index)}
         />
       ))}
@@ -72,10 +93,21 @@ interface MenubarTriggerProps {
   index: number
   baseId: string
   openId: ReturnType<typeof useSignal<string | null>>
+  focusRequest: ReturnType<typeof useSignal<string | null>>
+  onOpen: (focus: boolean) => void
+  onMove: (delta: 1 | -1) => void
   itemProps: ReturnType<ReturnType<typeof useRovingFocus>['getItemProps']>
 }
 
-function MenubarTrigger({ menu, baseId, openId, itemProps }: MenubarTriggerProps) {
+function MenubarTrigger({
+  menu,
+  baseId,
+  openId,
+  focusRequest,
+  onOpen,
+  onMove,
+  itemProps,
+}: MenubarTriggerProps) {
   useSignals()
   const triggerRef = useRef<HTMLButtonElement>(null)
   const floatingRef = useRef<HTMLDivElement>(null)
@@ -89,20 +121,12 @@ function MenubarTrigger({ menu, baseId, openId, itemProps }: MenubarTriggerProps
     enabled: isOpen,
   })
 
-  const focusFirstItem = (): void => {
-    const first = floatingRef.current?.querySelector<HTMLElement>(
-      '[role="menuitem"]:not([aria-disabled="true"])',
-    )
-    first?.focus()
-  }
-
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>): void => {
     itemProps.onKeyDown(event)
     if (event.defaultPrevented) return
     if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
-      openId.value = menu.id
-      requestAnimationFrame(focusFirstItem)
+      onOpen(true)
     } else if (event.key === 'Escape') {
       openId.value = null
     }
@@ -117,6 +141,7 @@ function MenubarTrigger({ menu, baseId, openId, itemProps }: MenubarTriggerProps
           triggerRef.current = el
           rovingRef(el)
         }}
+        id={`${baseId}-trigger-${menu.id}`}
         type="button"
         role="menuitem"
         aria-haspopup="menu"
@@ -139,6 +164,8 @@ function MenubarTrigger({ menu, baseId, openId, itemProps }: MenubarTriggerProps
           menuId={menuId}
           floatingRef={floatingRef}
           floatingStyle={floatingStyle}
+          focusRequest={focusRequest}
+          onMove={onMove}
           onClose={() => {
             openId.value = null
             focusElement(triggerRef.current)
@@ -154,10 +181,32 @@ interface MenubarPanelProps {
   menuId: string
   floatingRef: React.RefObject<HTMLDivElement | null>
   floatingStyle: CSSProperties
+  focusRequest: ReturnType<typeof useSignal<string | null>>
+  onMove: (delta: 1 | -1) => void
   onClose: () => void
 }
 
-function MenubarPanel({ menu, menuId, floatingRef, floatingStyle, onClose }: MenubarPanelProps) {
+function MenubarPanel({
+  menu,
+  menuId,
+  floatingRef,
+  floatingStyle,
+  focusRequest,
+  onMove,
+  onClose,
+}: MenubarPanelProps) {
+  // Runs once the panel is in the DOM (and again for a repeat request), so the first item
+  // exists when it is focused. The request is consumed so a later click-open does not steal it.
+  useSignalEffect(() => {
+    if (focusRequest.value !== menu.id) return
+    const first = floatingRef.current?.querySelector<HTMLElement>(
+      '[role="menuitem"]:not([aria-disabled="true"])',
+    )
+    if (!first) return
+    first.focus()
+    focusRequest.value = null
+  })
+
   const handleItemKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     const items = Array.from(
       floatingRef.current?.querySelectorAll<HTMLElement>(
@@ -178,6 +227,12 @@ function MenubarPanel({ menu, menuId, floatingRef, floatingStyle, onClose }: Men
     } else if (event.key === 'End') {
       event.preventDefault()
       items[items.length - 1]?.focus()
+    } else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+      event.preventDefault()
+      const forward = event.key === 'ArrowRight'
+      // Inline direction follows the writing direction.
+      const rtl = getComputedStyle(event.currentTarget).direction === 'rtl'
+      onMove(forward !== rtl ? 1 : -1)
     }
   }
 

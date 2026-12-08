@@ -1,7 +1,19 @@
-import { render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { AlertDialog } from './alert-dialog'
+
+// jsdom has no top layer and no `showModal()`. A modal `<dialog>` is the whole point of this
+// component (focus trap, inert page, focus return), so stand in for it the way the platform
+// behaves: `showModal()` sets `open`, `close()` clears it and fires `close`.
+const showModal = vi.fn(function (this: HTMLDialogElement) {
+  this.setAttribute('open', '')
+})
+HTMLDialogElement.prototype.showModal = showModal
+HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+  this.removeAttribute('open')
+  this.dispatchEvent(new Event('close'))
+}
 
 describe('AlertDialog', () => {
   it('shows on open=true', () => {
@@ -14,7 +26,6 @@ describe('AlertDialog', () => {
         onCancel={() => {}}
       />,
     )
-    // jsdom hides popover elements from accessibility tree; query by attribute
     const el = container.querySelector('[role="alertdialog"]')
     expect(el).not.toBeNull()
     expect(el?.getAttribute('data-state')).toBe('open')
@@ -191,5 +202,76 @@ describe('AlertDialog onOpenChange', () => {
     await userEvent.click(screen.getByText('Confirm'))
     expect(onCancel).toHaveBeenCalledOnce()
     expect(onConfirm).toHaveBeenCalledOnce()
+  })
+})
+
+describe('AlertDialog modality', () => {
+  const props = {
+    title: 'Delete item',
+    description: 'This cannot be undone.',
+    onConfirm: () => {},
+  }
+
+  it('is a modal <dialog>, not a popover', async () => {
+    showModal.mockClear()
+    const { container } = render(<AlertDialog open {...props} />)
+    await act(async () => {})
+    const el = container.querySelector('[role="alertdialog"]')
+    // A `popover="manual"` div had aria-modal but no focus trap and a clickable page behind it.
+    expect(el?.tagName).toBe('DIALOG')
+    expect(el?.hasAttribute('popover')).toBe(false)
+    expect(showModal).toHaveBeenCalledOnce()
+    expect(el).toHaveAttribute('open')
+  })
+
+  it('focuses Cancel on open (the safe default)', async () => {
+    render(<AlertDialog open {...props} />)
+    await act(async () => {})
+    expect(document.activeElement).toBe(screen.getByText('Cancel'))
+  })
+
+  it('blocks Escape: the cancel event is prevented and no callback fires', async () => {
+    const onCancel = vi.fn()
+    const onOpenChange = vi.fn()
+    const { container } = render(
+      <AlertDialog open {...props} onCancel={onCancel} onOpenChange={onOpenChange} />,
+    )
+    await act(async () => {})
+    const el = container.querySelector('dialog') as HTMLDialogElement
+    const cancel = new Event('cancel', { cancelable: true })
+    el.dispatchEvent(cancel)
+    expect(cancel.defaultPrevented).toBe(true)
+    fireEvent.keyDown(el, { key: 'Escape' })
+    expect(el).toHaveAttribute('open')
+    expect(onCancel).not.toHaveBeenCalled()
+    expect(onOpenChange).not.toHaveBeenCalled()
+  })
+
+  it('returns focus to the opener when it closes', async () => {
+    const opener = document.createElement('button')
+    document.body.append(opener)
+    opener.focus()
+    const { rerender, container } = render(<AlertDialog open={false} {...props} />)
+    rerender(<AlertDialog open {...props} />)
+    await act(async () => {})
+    expect(document.activeElement).toBe(screen.getByText('Cancel'))
+    rerender(<AlertDialog open={false} {...props} />)
+    await act(async () => {})
+    expect(container.querySelector('dialog')).not.toHaveAttribute('open')
+    expect(document.activeElement).toBe(opener)
+    opener.remove()
+  })
+
+  it('still opens where showModal is missing (adopter jsdom tests)', async () => {
+    const original = HTMLDialogElement.prototype.showModal
+    // @ts-expect-error simulating an engine without the method
+    delete HTMLDialogElement.prototype.showModal
+    try {
+      const { container } = render(<AlertDialog open {...props} />)
+      await act(async () => {})
+      expect(container.querySelector('dialog')).toHaveAttribute('open')
+    } finally {
+      HTMLDialogElement.prototype.showModal = original
+    }
   })
 })

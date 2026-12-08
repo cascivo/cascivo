@@ -147,6 +147,12 @@
       opacity: 1;
       visibility: visible;
       translate: 0 0;
+      /* No `visibility` in this list: it flips to visible the moment the popup opens, so focus
+         can move into the grid in the same task (a transitioning `visibility` is still
+         `hidden` at its start). The base rule keeps it, so closing still fades before hiding. */
+      transition:
+        opacity var(--cascivo-motion-enter),
+        translate var(--cascivo-motion-enter);
     }
 
     @starting-style {

@@ -1256,10 +1256,10 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/alert-dialog/alert-dialog.meta.ts"
       ],
       "fileHashes": {
-        "alert-dialog.tsx": "sha256-7de09fa329b34c8bbb5a7d0a9a7206618aec18e697b4eab4c7b5ab223dd3d156",
+        "alert-dialog.tsx": "sha256-5830c79620348d2e757c2a8e74f3977be38159fe9524ba9394ae3ec3c71fa6f3",
         "index.ts": "sha256-16e70fe8a254ae23756f3bd5f19ca303f0e6bf543c6a95c36112a6fc9f11c2de",
         "alert-dialog.module.css": "sha256-ebb638f616939ac2cb7ca8743cbe215eec281c3db3fbacde490e61320b5a2935",
-        "alert-dialog.meta.ts": "sha256-be5b36a898e5be7a69c55899e614cddca6e81044d2391f994687795c9990370e"
+        "alert-dialog.meta.ts": "sha256-b665e701d2142d182af897976d7b420eece7a15e9ae059e5c631201d53472ae4"
       },
       "dependencies": ["@cascivo/core", "@cascivo/i18n"],
       "peerVersions": {
@@ -1276,7 +1276,7 @@
         "contractTier": "behaviour",
         "anatomy": {
           "root": {
-            "element": "div",
+            "element": "dialog",
             "local": "dialog",
             "role": "alertdialog",
             "data": {
@@ -1411,7 +1411,7 @@
             },
             {
               "bad": "Adding a backdrop/Escape close to dismiss the dialog without choosing",
-              "why": "It uses popover=\"manual\" so it cannot be light-dismissed by design — closing must go through onConfirm/onCancel so the decision is always explicit"
+              "why": "It is a modal <dialog> whose Escape/cancel request is prevented on purpose, so it cannot be dismissed without choosing — closing must go through onConfirm/onCancel so the decision is always explicit"
             }
           ],
           "related": [
@@ -1431,7 +1431,7 @@
               "reason": "A Button typically triggers the action that opens the AlertDialog"
             }
           ],
-          "a11yRationale": "Uses role=\"alertdialog\" with aria-modal and labelled/described-by wiring so assistive tech announces it as an interruptive decision; focus moves to the cancel button on open so the safe default is selected, and popover=\"manual\" prevents accidental dismissal that would skip the decision",
+          "a11yRationale": "A native <dialog> opened with showModal() and role=\"alertdialog\", with labelled/described-by wiring so assistive tech announces it as an interruptive decision; the browser traps Tab inside it and makes the page behind it inert, focus moves to the cancel button on open so the safe default is selected, Escape is prevented so the decision cannot be skipped, and focus returns to the opener on close",
           "content": {
             "tone": "Direct and specific — name the exact consequence",
             "notes": "Title states the action (\"Delete project?\"); description states what is lost and whether it is reversible; confirm label is the verb (\"Delete\"), not \"OK\""
@@ -8917,10 +8917,10 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/date-picker/date-picker.meta.ts"
       ],
       "fileHashes": {
-        "date-picker.tsx": "sha256-d276af49da3323191400c55d817ec691bfe485a01ef420c8734323550ee4f493",
+        "date-picker.tsx": "sha256-c62eb427b4ab3617b98060886cd802bd53f0123d23a39b9fd5c245961c289e06",
         "index.ts": "sha256-c2a3bcd044d58eb42f4673851759a1f3e1af3036d8f2a7268979c81d2c640bb4",
         "parse-date.ts": "sha256-36f5bac66c71d46302212155b4d9652aa67be7fad1020f4760dd5d5b6be32a50",
-        "date-picker.module.css": "sha256-46b47faa0eb1787d897ae8a7aa922a7c3c6288d7a5feb8f58671da71e4b55e45",
+        "date-picker.module.css": "sha256-87fa5c6da20369133d89cba379bfd9eb3e3aa02b05931e98f227871793a2a56e",
         "date-picker.meta.ts": "sha256-d92d407ef48230377e09c33c3f9c0a4c12b0ee5678bf1736a55598b656c1607b"
       },
       "dependencies": ["@cascivo/core", "@cascivo/i18n"],
@@ -9301,10 +9301,10 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/date-range-picker/date-range-picker.meta.ts"
       ],
       "fileHashes": {
-        "date-range-picker.tsx": "sha256-ea1acd721575f6d4043d36bcf45c648ac805646db772d7321ddaec722014fc80",
+        "date-range-picker.tsx": "sha256-e4fb5ad5571942f87a7cba2e612764a3245acfed48c351e9a2c0996672fd7f38",
         "index.ts": "sha256-5f0a79eae12955487883b9421c8747709ecce575c6083992aadbecfd87c37266",
-        "date-range-picker.module.css": "sha256-c9fa6b5cf1ba86f23eb53b47bdf871c8ae3c86e730df0469df914bd9c11d3942",
-        "date-range-picker.meta.ts": "sha256-f812d776bcd4e912245dfa19d82e379c3137633ab25922008c971a85ac543687"
+        "date-range-picker.module.css": "sha256-d17a3ca998ef5907dc7b20c3e295c26f4fd8cda1f2d62c8a35060c07d3da43fa",
+        "date-range-picker.meta.ts": "sha256-76398fdd6a03e25670bfa9a908029699b3048cf944ebca5cc665e5474ecae502"
       },
       "dependencies": ["@cascivo/core", "@cascivo/i18n"],
       "peerVersions": {
@@ -9331,7 +9331,7 @@
             "trigger": {
               "element": "button",
               "role": "combobox",
-              "aria": ["aria-expanded", "aria-haspopup", "aria-label"],
+              "aria": ["aria-expanded", "aria-haspopup", "aria-controls", "aria-label"],
               "children": ["value", "icon"]
             },
             "value": {
@@ -9349,6 +9349,7 @@
             "panel": {
               "element": "div",
               "role": "dialog",
+              "aria": ["aria-label"],
               "data": {
                 "data-state": ["open", "closed"]
               },
@@ -9533,7 +9534,7 @@
               "reason": "Use the single-date picker when only one date is needed"
             }
           ],
-          "a11yRationale": "The trigger is role=\"combobox\" with aria-haspopup=\"dialog\"/aria-expanded; the popover is a role=\"dialog\" containing two Calendar grids, each an APG role=\"grid\" with roving tabindex; selection is two clicks (first sets the pending start, second emits the sorted range; clicking the same day twice clears), and the hover/keyboard preview marks in-between cells with data-in-range; Escape and outside-click close the panel",
+          "a11yRationale": "The trigger is role=\"combobox\" with aria-haspopup=\"dialog\"/aria-expanded; the popover is a role=\"dialog\" containing two Calendar grids, each an APG role=\"grid\" with roving tabindex; selection is two clicks (first sets the pending start, second emits the sorted range; clicking the same day twice clears), and the hover/keyboard preview marks in-between cells with data-in-range; Escape and outside-click close the panel. The closed panel leaves layout (display: none), below 40rem viewport it is a full-width bottom sheet, and its months stack when the panel is narrower than 40rem (container query)",
           "flexibility": [
             {
               "area": "range type",
@@ -12183,7 +12184,7 @@
       "fileHashes": {
         "hover-card.tsx": "sha256-746aef33ee69da6c3d3db23236138fa20b7e1f7ab3f1003676df3ffc7b3af2af",
         "index.ts": "sha256-e6f4f44c50f2ad4cd14a6d157e47b8d0263624e6e965d71174c135f81815fbb5",
-        "hover-card.module.css": "sha256-9c800d627a4d03eb0f38667a2dd9fd8396b5c6482389ddaf80ea844c0439eb61",
+        "hover-card.module.css": "sha256-395b70f9050180fcf951f7d6da57449c59d5a66bb1444044c854a6f18823746e",
         "hover-card.meta.ts": "sha256-8d1fcb31fb69a44f141f121522c63b135a5079dc034d2a3dcf0eb4bd1f6d6963"
       },
       "dependencies": ["@cascivo/core"],
@@ -15167,7 +15168,7 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/menu/menu.meta.ts"
       ],
       "fileHashes": {
-        "menu.tsx": "sha256-138ff773a680d61c85f50bc4de1d9f56b52916158b53e6f35ecf55613771c510",
+        "menu.tsx": "sha256-b424aabc02a91bfa40dd3eb32a5134d7f7042c185b75ad1f95a68ac2b167e58d",
         "index.ts": "sha256-c1760e704b695ff34a74d9bb0198b595da6d0bfb518e434739be16ea79854c4b",
         "menu.module.css": "sha256-fef5ddaa2cd7527be8b0e8d0f71abc95baa9f18ab1ad382543ff6067695405f4",
         "menu.meta.ts": "sha256-fa7405d350ee5ec3c063a45823d383abf5cb42da70add0f07b3dafa75060b171"
@@ -15541,7 +15542,7 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/menubar/menubar.meta.ts"
       ],
       "fileHashes": {
-        "menubar.tsx": "sha256-cadbbee2d8efcf45499871df41a431ccec14a79cf1cb2eff1fa910ecbe9deaa6",
+        "menubar.tsx": "sha256-5f1369795a7157c1c5bfc1a95b52faf52c57826784720521e063cb39febe7461",
         "index.ts": "sha256-00b329f5802840883f66a29e567ea17400dbe66fe88b55371ee6b50ff9e40723",
         "menubar.module.css": "sha256-6118e39206465f67c045b4ccb1276728ccd05963aa043ca2d2cb48aed74bc2d4",
         "menubar.meta.ts": "sha256-6ff8601bc0bb158fc21b57095c43ca5373a555a1ab05c897efba0c4b8d557b97"
@@ -28790,7 +28791,7 @@
       "fileHashes": {
         "tooltip.tsx": "sha256-989e3c7608d70ef63dca33b6f20375c10947785cb7a3a57b49ae9df519fedcf3",
         "index.ts": "sha256-7a22da0b386ca62ce49c66c79a2c13d3ca95e0f922482d8d4805533c7ab1adad",
-        "tooltip.module.css": "sha256-faefd5d1ef9ccc0a2325835a7d8450c654e69c979e4c7299070f7548b25690b6",
+        "tooltip.module.css": "sha256-883cb7d2e5da4f7555983350e80b5cb1a68128242ba244db557591e7c13641df",
         "tooltip.meta.ts": "sha256-ef4ca803338cfd732af042786cb7b28ed1f502f1267f05695af37c5f3b6fd824"
       },
       "dependencies": ["@cascivo/core"],
@@ -28945,7 +28946,7 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/tree-view/tree-view.meta.ts"
       ],
       "fileHashes": {
-        "tree-view.tsx": "sha256-45eb53de933d7348cd4b98ee6d9760eff5d6ff571e26255e7e97d5ab09683e73",
+        "tree-view.tsx": "sha256-821fbbf807f51b58d3c7eff867657caa13dd7e43bd73ec8138af25ecb42b37c4",
         "index.ts": "sha256-a8f9ad6089ec199ec174465a1867f5731056f5ce6ba4dda2e41e2c75370b3951",
         "tree-view.module.css": "sha256-2f64952ac258cb23ed44f61c74cb94818ec6fc2e3ead845c8d6a911941df2ef0",
         "tree-view.meta.ts": "sha256-8ba685bb95d71a8bc3a003901b6ab7aa597e4fcea52e564321438524ebb69a14"

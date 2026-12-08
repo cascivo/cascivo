@@ -158,17 +158,20 @@
   "scripts": {
     "build": "echo 'components: copy-paste only, no build'",
     "check": "tsc --noEmit",
-    "test": "vp test"
+    "test": "vp test",
+    "test:browser": "node --experimental-strip-types --test test/browser/keyboard.browser.test.ts"
   },
   "devDependencies": {
     "@cascivo/core": "workspace:*",
     "@cascivo/i18n": "workspace:*",
+    "@playwright/test": "catalog:",
     "@preact/signals": "^2",
     "@testing-library/jest-dom": "^6",
     "@testing-library/react": "catalog:",
     "@testing-library/user-event": "^14",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "axe-core": "catalog:",
     "jsdom": "catalog:",
     "preact": "catalog:",
     "react": "catalog:",

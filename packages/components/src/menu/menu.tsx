@@ -15,7 +15,7 @@ export interface MenuProps {
 
 function MenuPanelInner({ ctx, children }: { ctx: UsePopoverReturn; children: ReactNode }) {
   useSignals()
-  const { popoverRef, anchorName, isOpen } = ctx
+  const { popoverRef, triggerRef, anchorName, isOpen } = ctx
 
   // Resolve enabled items from the DOM: skips disabled items AND separators
   // (role="separator"), which the old nextElementSibling walk did not.
@@ -44,12 +44,25 @@ function MenuPanelInner({ ctx, children }: { ctx: UsePopoverReturn; children: Re
     },
   })
 
+  // Focus follows the popover's real state, from its `toggle` event. Focusing on `isOpen` ran
+  // before `showPopover()` (a child's effect runs before its provider's), so `focus()` hit a
+  // hidden node, did nothing, and arrows, Home/End and typeahead never reached the menu.
   useSignalEffect(() => {
-    if (!isOpen.value) return
     const panel = popoverRef.current
     if (!panel) return
-    const first = panel.querySelector<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])')
-    first?.focus()
+    const onToggle = (e: Event) => {
+      const { newState } = e as ToggleEvent
+      const active = panel.ownerDocument.activeElement
+      if (newState === 'open') {
+        panel.querySelector<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])')?.focus()
+      } else if (active === null || active === panel.ownerDocument.body || panel.contains(active)) {
+        // Escape, a selection or a light dismiss: hand focus back to the trigger rather than
+        // dropping it on <body>; a click elsewhere has already moved it and is left alone.
+        triggerRef.current?.focus()
+      }
+    }
+    panel.addEventListener('toggle', onToggle)
+    return () => panel.removeEventListener('toggle', onToggle)
   })
 
   const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>): void => {
@@ -158,7 +171,15 @@ function MenuTriggerInner({
   'aria-label'?: string
 }) {
   useSignals()
-  const { triggerRef, toggle, anchorName, isOpen } = ctx
+  const { triggerRef, toggle, open, anchorName, isOpen } = ctx
+  // APG menu button: ArrowDown (and ArrowUp) on the closed trigger opens the menu; Enter and
+  // Space arrive as a native click. Focus moves in from the panel's `toggle` handler.
+  const handleKeyDown = (e: KeyboardEvent<HTMLButtonElement>): void => {
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !isOpen.peek()) {
+      e.preventDefault()
+      open()
+    }
+  }
   return (
     <button
       ref={triggerRef as React.RefObject<HTMLButtonElement>}
@@ -168,6 +189,7 @@ function MenuTriggerInner({
       aria-label={ariaLabel ?? ariaLabelDom}
       style={{ anchorName } as React.CSSProperties}
       onClick={toggle}
+      onKeyDown={handleKeyDown}
       className={styles.trigger}
     >
       {children}

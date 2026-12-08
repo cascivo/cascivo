@@ -426,7 +426,12 @@ function TreeItem({
       onFocus={(e) => {
         if (e.target === e.currentTarget) onFocusNode()
       }}
-      onKeyDown={onKeyDown}
+      onKeyDown={(e) => {
+        // Child treeitems are DOM descendants of this `li`, so their keydown bubbles here;
+        // without the guard every ancestor re-handled it (ArrowDown jumped to the outermost
+        // ancestor's sibling, Enter on a leaf collapsed the root).
+        if (e.target === e.currentTarget) onKeyDown(e)
+      }}
       onClick={(e) => {
         e.stopPropagation()
         onActivate()
