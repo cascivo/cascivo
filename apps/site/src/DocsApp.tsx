@@ -19,7 +19,7 @@ import {
   Check,
 } from '@cascivo/icons'
 import { buildNav } from './nav'
-import { applyDocsSeo } from './seo'
+import { applyDocsSeo } from './docs-seo'
 import { currentPath } from './router'
 import { Header } from './marketing/sections/Header'
 import { Home } from './pages/Home'

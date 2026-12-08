@@ -24,6 +24,7 @@ import {
 } from './src/accessibility-guide-head'
 import { componentOgImage, componentTitle } from './src/component-head'
 import { POSTS } from './src/blog'
+import { DOCS_STATIC_ROUTES } from './src/seo'
 import { GUIDES_BASE, guideRoute, guidesData, renderGuides } from './guides'
 import type { BlogBlock, BlogPost } from './src/blog/types'
 import {
@@ -641,6 +642,31 @@ function renderCliBody(): string {
   )
 }
 
+// Related links in every generic static docs body: a crawler or agent without JS still gets
+// somewhere useful from a page whose real content is rendered client-side.
+const DOCS_RELATED_LINKS: readonly { href: string; label: string }[] = [
+  { href: '/docs/installation', label: 'Installation' },
+  { href: '/docs/getting-started', label: 'Getting started' },
+  { href: '/docs/components', label: 'All components' },
+  { href: '/docs/guides', label: 'Guides' },
+  { href: '/docs/api', label: 'API reference' },
+  { href: '/docs/faq', label: 'FAQ' },
+]
+
+/** Static body for a docs route whose content is client-rendered: its head copy plus related links. */
+function renderDocsRouteBody(path: string, head: { title: string; description: string }): string {
+  const e = escapeHtml
+  const links = DOCS_RELATED_LINKS.filter((l) => l.href !== path)
+    .map((l) => `<li><a href="${e(l.href)}">${e(l.label)}</a></li>`)
+    .join('')
+  return (
+    `<main><h1>${e(head.title.replace(/ — cascivo docs$/, ''))}</h1>` +
+    `<p>${e(head.description)}</p>` +
+    `<nav aria-label="Related docs"><ul>${links}</ul></nav>` +
+    `<p><a href="/docs">← Back to docs</a></p></main>`
+  )
+}
+
 function prerenderPages(): Plugin {
   return {
     name: 'cascade:prerender-pages',
@@ -675,6 +701,27 @@ function prerenderPages(): Plugin {
         writeFileSync(
           resolve(dist, route, 'index.html'),
           injectBody(html, renderMarketingBody(head)),
+        )
+      }
+
+      // Every static docs route (seo.ts ROUTE_HEAD, which a unit test keeps in step with
+      // DocsApp's DOCS_ROUTES) gets a file, or the static host 404s it. Written first so the
+      // richer bodies below (/docs, /docs/installation, /docs/components, guides, /docs/cli)
+      // overwrite these generic ones.
+      for (const { path, head } of DOCS_STATIC_ROUTES) {
+        const html = rewriteHead(shell, {
+          title: head.title,
+          description: head.description,
+          canonical: canonicalFor(path),
+          ogTitle: head.title,
+          robots: 'index, follow',
+          ...(head.ogImage ? { ogImage: head.ogImage } : {}),
+        })
+        const outDir = resolve(dist, path.replace(/^\//, ''))
+        mkdirSync(outDir, { recursive: true })
+        writeFileSync(
+          resolve(outDir, 'index.html'),
+          injectBody(html, renderDocsRouteBody(path, head)),
         )
       }
 
