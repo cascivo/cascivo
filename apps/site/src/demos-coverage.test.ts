@@ -36,8 +36,6 @@ const DEMO_EXEMPT: Record<string, string> = {
   'flow/*': 'node-graph canvas parts need a composed flow, shown on the flow docs',
   // Heavy third-party editor surfaces, not worth loading in every preview chunk.
   'editor/*': 'code editor surfaces',
-  // Needs a Sankey dataset-specific layout; follow-up.
-  'chart/sankey': 'no chart-demos entry yet',
 }
 
 function exempt(name: string): boolean {

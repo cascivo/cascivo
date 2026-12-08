@@ -22,6 +22,7 @@ import { Candlestick } from '@cascivo/charts'
 import { Gauge } from '@cascivo/charts'
 import { Polar } from '@cascivo/charts'
 import { Stream } from '@cascivo/charts'
+import { Sankey } from '@cascivo/charts'
 import { Sunburst } from '@cascivo/charts'
 import { CompassRose } from '@cascivo/charts'
 
@@ -337,6 +338,25 @@ export const chartDemos: Record<string, () => JSX.Element> = {
       title="Channels over time"
       height={260}
       legend
+    />
+  ),
+  sankey: () => (
+    <Sankey
+      nodes={[
+        { id: 'visits', label: 'Visits' },
+        { id: 'signup', label: 'Sign-ups' },
+        { id: 'trial', label: 'Trials' },
+        { id: 'paid', label: 'Paid' },
+        { id: 'churn', label: 'Churned' },
+      ]}
+      links={[
+        { source: 'visits', target: 'signup', value: 400 },
+        { source: 'signup', target: 'trial', value: 240 },
+        { source: 'trial', target: 'paid', value: 120 },
+        { source: 'trial', target: 'churn', value: 90 },
+      ]}
+      title="Visit to paid flow"
+      height={260}
     />
   ),
   sunburst: () => <Sunburst data={sunburstData} title="Traffic breakdown" height={260} />,

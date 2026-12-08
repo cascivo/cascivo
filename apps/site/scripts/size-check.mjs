@@ -7,7 +7,8 @@
 //      those chunks' own static closures, plus the route HTML and button's /docs-data JSON.
 //      That is the page's critical path: what it needs before its content renders.
 // The chunks the page imports after rendering (the live preview with every demo, the Shiki
-// highlighter) are reported as "deferred" but not budgeted. Critical + deferred is calibrated
+// highlighter) are "deferred": off the critical path, but they load on every component page, so
+// they have their own, looser budget (DEFERRED_BUDGET_KB) that stops them growing unnoticed. Critical + deferred is calibrated
 // against a Playwright load of the gzip-served dist (scripts/serve-gz.mjs, which also counts
 // response headers, ~0.3 KB a request).
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
@@ -17,6 +18,9 @@ import { gzipSync } from 'node:zlib'
 import { htmlAssets, lazyImport, registryChunks, staticClosure } from './size-check-lib.mjs'
 
 const BUDGET_KB = 300
+// Measured 281.3 KB on 2026-12-08 (ComponentPreview with every demo + the Shiki highlighter). The cap
+// sits just above it: a new demo dependency has to be argued for, not absorbed.
+const DEFERRED_BUDGET_KB = 290
 const ROUTE = 'docs/components/button'
 const HOPS = ['DocsApp', 'ComponentPage']
 const DEFERRED = ['ComponentPreview', 'highlighter']
@@ -111,12 +115,15 @@ for (const name of DEFERRED) {
 }
 const deferredTotal = [...deferred.values()].reduce((s, n) => s + n, 0)
 console.log(
-  `deferred (after first render, not budgeted): ${kb(deferredTotal)} in ${deferred.size} files ` +
+  `deferred (after first render; budget ${DEFERRED_BUDGET_KB} KB): ${kb(deferredTotal)} in ${deferred.size} files ` +
     `(${DEFERRED.join(', ')}); critical + deferred ${kb(total + deferredTotal)} in ` +
     `${rows.length + deferred.size} files`,
 )
 
 if (total > BUDGET_KB * 1024) failures.push(`/${ROUTE} is ${kb(total)} gz (budget ${BUDGET_KB} KB)`)
+if (deferredTotal > DEFERRED_BUDGET_KB * 1024) {
+  failures.push(`deferred chunks are ${kb(deferredTotal)} gz (budget ${DEFERRED_BUDGET_KB} KB)`)
+}
 
 if (failures.length > 0) {
   for (const f of failures) console.error(`size:check: ${f}`)
