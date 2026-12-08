@@ -58,7 +58,9 @@ pub const MIGRATION: &str = "CREATE TABLE IF NOT EXISTS livo_records (
 /// What a room needs: its D1 binding and the schema of each resource it may serve.
 #[derive(Clone, Copy)]
 pub struct RoomConfig {
+    /// Name of the D1 binding the room persists to.
     pub db: &'static str,
+    /// Looks up a resource's schema by name; `None` for an unknown resource.
     pub schema: fn(resource: &str) -> Option<Schema>,
 }
 
@@ -117,6 +119,7 @@ fn json_response(status: u16, body: &Value) -> Result<Response> {
 }
 
 impl ResourceRoom {
+    /// Builds a room around the Durable Object `state`, with an empty (lazily loaded) cache.
     pub fn new(state: State, env: Env, config: RoomConfig) -> Self {
         Self {
             state,
@@ -183,6 +186,7 @@ impl ResourceRoom {
             .unwrap_or_default()
     }
 
+    /// Handles an HTTP or WebSocket-upgrade request forwarded by [`route`].
     pub async fn fetch(&self, mut req: Request) -> Result<Response> {
         let path = req.path();
         let Some(addr) = self.address(&path) else {
@@ -368,6 +372,7 @@ impl ResourceRoom {
         Ok(())
     }
 
+    /// Closes the socket, mapping close codes that may not be sent to 1000.
     pub async fn websocket_close(&self, ws: WebSocket, code: usize, reason: String) -> Result<()> {
         // Only these codes may be sent; reserved ones (1004-1006, 1015, ..) become 1000.
         let code = u16::try_from(code)

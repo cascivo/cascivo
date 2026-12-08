@@ -18,9 +18,13 @@ pub const UPLOAD_LIMIT: usize = 8 * 1024 * 1024;
 /// still untrusted, never use it as a storage path.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct File {
+    /// Name of the form field.
     pub field: String,
+    /// Client-supplied file name; untrusted, never use it as a path.
     pub filename: String,
+    /// Client-declared media type; untrusted.
     pub content_type: String,
+    /// File contents.
     pub bytes: Vec<u8>,
 }
 
@@ -35,7 +39,9 @@ pub struct Parts {
 /// fields, `files` the non-empty file parts (an unchosen file input sends none).
 #[derive(Debug, Clone)]
 pub struct MultipartForm<T> {
+    /// The text fields, validated like a urlencoded form.
     pub submission: Submission<T>,
+    /// The uploaded files, in submission order.
     pub files: Vec<File>,
 }
 

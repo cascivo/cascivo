@@ -13,11 +13,14 @@ use futures_util::{Stream, StreamExt};
 /// One SSE event: `event: <event>` and the HTML as `data:` lines.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Fragment {
+    /// SSE event name; the client listens for it with `sse-swap`.
     pub event: Cow<'static, str>,
+    /// HTML sent as the event data.
     pub html: String,
 }
 
 impl Fragment {
+    /// An event named `event` carrying `html`.
     pub fn new(event: impl Into<Cow<'static, str>>, html: impl Into<String>) -> Self {
         Self {
             event: event.into(),
@@ -53,19 +56,28 @@ where
 #[cfg(feature = "datastar")]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum PatchMode {
+    /// Replace the target element itself (the default).
     #[default]
     Outer,
+    /// Replace the target's children.
     Inner,
+    /// Replace the target by morphing, keeping focus and state.
     Replace,
+    /// Insert as the target's first child.
     Prepend,
+    /// Insert as the target's last child.
     Append,
+    /// Insert before the target.
     Before,
+    /// Insert after the target.
     After,
+    /// Remove the target.
     Remove,
 }
 
 #[cfg(feature = "datastar")]
 impl PatchMode {
+    /// The mode name Datastar expects on the wire.
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Outer => "outer",
@@ -210,18 +222,21 @@ mod hub {
             }
         }
 
+        /// Sets the number of events buffered per stream (at least 1).
         #[must_use]
         pub fn capacity(mut self, n: usize) -> Self {
             self.capacity = n.max(1);
             self
         }
 
+        /// Sets how many concurrent streams one key (such as a session) may hold.
         #[must_use]
         pub fn max_per_key(mut self, n: usize) -> Self {
             self.max_per_key = n;
             self
         }
 
+        /// Whether `topic` matches an allowed name or a `prefix*` pattern.
         pub fn allows(&self, topic: &str) -> bool {
             self.allow.iter().any(|a| match a.strip_suffix('*') {
                 Some(prefix) => topic.strip_prefix(prefix).is_some_and(suffix_ok),

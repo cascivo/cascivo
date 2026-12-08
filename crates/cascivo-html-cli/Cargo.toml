@@ -23,3 +23,6 @@ ureq = { version = "3", default-features = false, features = ["rustls"], optiona
 default = ["fetch"]
 # `--fetch`: embed http(s) images over the network. Off: URLs stay plain references.
 fetch = ["dep:ureq"]
+
+[lints]
+workspace = true

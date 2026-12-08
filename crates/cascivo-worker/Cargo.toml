@@ -2,7 +2,7 @@
 name = "cascivo-worker"
 version = "0.1.0"
 edition.workspace = true
-rust-version.workspace = true
+rust-version = "1.91"
 description = "Cloudflare Workers adapter for cascivo-server: serve(), KV sessions, D1/R2/Env extractors"
 license = "MIT"
 repository = "https://github.com/cascivo/cascivo"
@@ -41,3 +41,6 @@ tower = { version = "0.5.3", features = ["util"] }
 [[test]]
 name = "sessions"
 required-features = ["kv"]
+
+[lints]
+workspace = true

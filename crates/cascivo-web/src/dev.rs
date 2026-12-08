@@ -44,6 +44,7 @@ pub fn fingerprint(root: &Path) -> u64 {
     h.finish()
 }
 
+/// Loads the site at `root` and renders it in full; errors are flattened to text for the dev overlay.
 pub fn rebuild(root: &Path) -> Result<Output, String> {
     Site::load(root)
         .and_then(|s| s.render())

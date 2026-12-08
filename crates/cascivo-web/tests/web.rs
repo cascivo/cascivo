@@ -1,3 +1,4 @@
+//! Integration tests for the template functions (`head`, `asset`, `img`, `island`, ...).
 #![cfg(feature = "fs")]
 
 use std::path::{Path, PathBuf};

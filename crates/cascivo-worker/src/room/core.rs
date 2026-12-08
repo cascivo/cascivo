@@ -11,8 +11,11 @@ use serde_json::{Map, Value, json};
 /// One record of a resource: its id, whole-record version (1 on create, +1 per write) and data.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Record {
+    /// Record id, unique within one tenant's resource.
     pub id: String,
+    /// Whole-record version; the writer must echo it back to update or delete.
     pub version: u64,
+    /// Field values, already validated against the [`Schema`].
     pub data: Map<String, Value>,
 }
 
@@ -21,27 +24,47 @@ pub struct Record {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "lowercase")]
 pub enum Patch {
-    Upsert { record: Record },
-    Delete { id: String, version: u64 },
+    /// Insert or replace one record.
+    Upsert {
+        /// The record as committed.
+        record: Record,
+    },
+    /// Remove one record.
+    Delete {
+        /// Id of the removed record.
+        id: String,
+        /// Version the record had when it was removed.
+        version: u64,
+    },
 }
 
 /// A write request. `version` is the version the writer last saw: `None` creates the record.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct PutBody {
     #[serde(default)]
+    /// Version the writer last saw; `None` asks to create the record.
     pub version: Option<u64>,
+    /// Candidate field values; checked against the schema before commit.
     pub data: Value,
 }
 
 #[derive(Debug, Clone, PartialEq)]
+/// A write to one record, before validation.
 pub enum Write {
+    /// Create (`version: None`) or update the record at `id`.
     Put {
+        /// Target record id.
         id: String,
+        /// Version the writer last saw, `None` when creating.
         version: Option<u64>,
+        /// Candidate field values.
         data: Value,
     },
+    /// Remove the record at `id`.
     Delete {
+        /// Target record id.
         id: String,
+        /// Version the writer last saw; a mismatch is [`Rejected::Stale`].
         version: u64,
     },
 }
@@ -52,12 +75,16 @@ pub enum Rejected {
     /// 422: the data fails the schema (the `cascivo-server` form error shape).
     Invalid(FormErrors),
     /// 409: the writer's version is stale; `current` is the record now (`None`: it is gone).
-    Stale { current: Option<Record> },
+    Stale {
+        /// The record as it is now, `None` when it is gone.
+        current: Option<Record>,
+    },
     /// 400: the record id is not a safe identifier.
     BadId,
 }
 
 impl Rejected {
+    /// The HTTP status this refusal is answered with.
     pub fn status(&self) -> u16 {
         match self {
             Self::Invalid(_) => 422,
@@ -66,6 +93,7 @@ impl Rejected {
         }
     }
 
+    /// The JSON error body sent to the writer.
     pub fn body(&self) -> Value {
         match self {
             Self::Invalid(errors) => json!({ "error": "invalid", "errors": errors_json(errors) }),
@@ -79,7 +107,9 @@ impl Rejected {
 /// hold for it to apply (`None`: the record must not exist).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Commit {
+    /// The change to persist and broadcast.
     pub patch: Patch,
+    /// Version the stored record must still have (`None`: it must not exist).
     pub expected: Option<u64>,
 }
 
@@ -87,11 +117,13 @@ pub struct Commit {
 /// htmx server and the room fail a value with the same `cascade.form.*` key.
 #[derive(Debug, Clone, Copy)]
 pub struct Schema {
+    /// Field names with their validation rules.
     pub fields: &'static [(&'static str, Rule)],
 }
 
 /// Error keys the form rules have no flag for.
 pub const UNKNOWN_FIELD: &str = "livo.room.unknownField";
+/// Error key for a write whose data is not a JSON object.
 pub const NOT_OBJECT: &str = "livo.room.notObject";
 
 impl Schema {
@@ -192,20 +224,24 @@ pub struct RoomState {
 }
 
 impl RoomState {
+    /// Builds the state from records already persisted, e.g. loaded from D1.
     pub fn from_records(records: impl IntoIterator<Item = Record>) -> Self {
         Self {
             records: records.into_iter().map(|r| (r.id.clone(), r)).collect(),
         }
     }
 
+    /// The record with `id`, if present.
     pub fn get(&self, id: &str) -> Option<&Record> {
         self.records.get(id)
     }
 
+    /// Number of records held.
     pub fn len(&self) -> usize {
         self.records.len()
     }
 
+    /// Whether no records are held.
     pub fn is_empty(&self) -> bool {
         self.records.is_empty()
     }
@@ -251,6 +287,7 @@ impl RoomState {
         }
     }
 
+    /// Applies a persisted patch to the in-memory records.
     pub fn apply(&mut self, patch: &Patch) {
         match patch {
             Patch::Upsert { record } => {

@@ -13,3 +13,6 @@ categories = ["template-engine"]
 exclude = ["tests/", "examples/*.html"]
 
 [dependencies]
+
+[lints]
+workspace = true

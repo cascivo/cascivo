@@ -575,15 +575,15 @@ fn image(node: &Node, cx: &mut Cx<'_>, out: &mut String) {
     };
     let alt = node.arg_str(1).unwrap_or_default();
     let mut style = Vec::new();
-    if let Some(w) = node.prop_str("w").or_else(|| node.prop_str("width")) {
-        if let Some(l) = length(&w) {
-            style.push(format!("inline-size:{l}"));
-        }
+    if let Some(w) = node.prop_str("w").or_else(|| node.prop_str("width"))
+        && let Some(l) = length(&w)
+    {
+        style.push(format!("inline-size:{l}"));
     }
-    if let Some(h) = node.prop_str("h").or_else(|| node.prop_str("height")) {
-        if let Some(l) = length(&h) {
-            style.push(format!("block-size:{l}"));
-        }
+    if let Some(h) = node.prop_str("h").or_else(|| node.prop_str("height"))
+        && let Some(l) = length(&h)
+    {
+        style.push(format!("block-size:{l}"));
     }
     let style = style.join(";");
     let img_style = match node.prop_str("fit").as_deref() {
@@ -989,14 +989,14 @@ fn blockquote(node: &Node, out: &mut String) {
     out.push('>');
     esc(out, raw_text(node));
     // The catalog default for `cite` is the literal "undefined"; only an explicit value counts.
-    if let Some(c) = node.prop_str("cite").filter(|_| node.prop_set("cite")) {
-        if !c.is_empty() {
-            out.push_str("<footer");
-            attr(out, "class", blockquote::FOOTER);
-            out.push_str("><cite>");
-            esc(out, &c);
-            out.push_str("</cite></footer>");
-        }
+    if let Some(c) = node.prop_str("cite").filter(|_| node.prop_set("cite"))
+        && !c.is_empty()
+    {
+        out.push_str("<footer");
+        attr(out, "class", blockquote::FOOTER);
+        out.push_str("><cite>");
+        esc(out, &c);
+        out.push_str("</cite></footer>");
     }
     out.push_str("</blockquote>");
 }

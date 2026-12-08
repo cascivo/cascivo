@@ -21,10 +21,15 @@ use crate::dom::Dom;
 /// Which native behaviours are on. All default to on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Behaviors {
+    /// Click-to-sort `<table>` headers.
     pub table_sort: bool,
+    /// Tab lists switching their panels (arrow keys, click).
     pub tabs: bool,
+    /// `<details>` toggling open and closed.
     pub details: bool,
+    /// `<dialog>` opening, closing and focus trapping.
     pub dialog: bool,
+    /// `<select>` choosing an option.
     pub select: bool,
 }
 
@@ -35,6 +40,7 @@ impl Default for Behaviors {
 }
 
 impl Behaviors {
+    /// Every behaviour on, the default.
     pub const fn all() -> Self {
         Self {
             table_sort: true,
@@ -45,6 +51,7 @@ impl Behaviors {
         }
     }
 
+    /// Every behaviour off, for hosts that drive the DOM themselves.
     pub const fn none() -> Self {
         Self {
             table_sort: false,

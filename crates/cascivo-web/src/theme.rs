@@ -11,6 +11,7 @@ use crate::config::Config;
 use crate::head::script_json;
 use crate::web::Args;
 
+/// Parameter names of the template function `theme_script()`, in positional order.
 pub const PARAMS: &[&str] = &[
     "storage_key",
     "attribute",
@@ -54,6 +55,7 @@ document.documentElement.setAttribute({attr},{blocking}.indexOf(v)>=0?v:f)}}catc
     ))
 }
 
+/// Renders `theme_script()`: the inline `<script>` that applies the stored or system theme before first paint.
 pub fn script(cfg: &Config, a: &Args) -> Result<String, String> {
     Ok(format!("<script>{}</script>", script_json(&body(cfg, a)?)))
 }

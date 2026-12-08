@@ -1,3 +1,4 @@
+//! Integration tests for locales: routing, fallback, translations and hreflang.
 #![cfg(feature = "fs")]
 
 use std::path::{Path, PathBuf};

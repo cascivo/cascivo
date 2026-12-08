@@ -1,4 +1,4 @@
-//! Text-like inputs and lists: number-input, password-input, search, contained-list. One emitter per component, matching the React markup (packages/components/src/<unit>);
+//! Text-like inputs and lists: number-input, password-input, search, contained-list. One emitter per component, matching the React markup (packages/components/src/&lt;unit&gt;);
 //! parity cases in packages/components/test/html-conformance prove it.
 
 use super::NodeExt;

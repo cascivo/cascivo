@@ -19,11 +19,16 @@ use crate::markdown::{self, Rendered};
 use crate::out::Output;
 use crate::routes::{self, Kind, Route};
 
+/// Everything read from a site directory, before rendering.
 #[derive(Debug, Clone)]
 pub struct Site {
+    /// Site root directory.
     pub root: PathBuf,
+    /// The parsed `site.toml`.
     pub config: Config,
+    /// Content collections by name.
     pub collections: BTreeMap<String, Collection>,
+    /// Routes discovered under `pages/`.
     pub routes: Vec<Route>,
     /// `pages/`-relative file → source.
     pub pages: BTreeMap<String, String>,
@@ -61,6 +66,7 @@ fn utf8(dir: &str, m: BTreeMap<String, Vec<u8>>) -> Result<BTreeMap<String, Stri
 }
 
 impl Site {
+    /// Reads and validates `site.toml`, `pages/`, `layouts/`, `content/` and the rest of a site at `root`; reports every error found, not just the first.
     #[cfg(feature = "fs")]
     pub fn load(root: &Path) -> Result<Self> {
         let cfg_src = std::fs::read_to_string(root.join("site.toml"))

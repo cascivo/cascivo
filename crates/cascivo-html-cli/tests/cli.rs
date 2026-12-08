@@ -1,3 +1,5 @@
+//! End-to-end tests of the `cascivo-html` binary.
+
 use std::io::Write;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};

@@ -9,13 +9,16 @@ pub const MIN_TTL: u64 = 60;
 
 /// The three KV calls [`KvStore`] makes. `worker::KvStore` is the real one; tests use a map.
 pub trait KvBackend: Send + Sync + 'static {
+    /// Reads the value at `key`; `Ok(None)` when it is absent or expired.
     fn get(&self, key: &str) -> impl Future<Output = Result<Option<String>, String>> + Send;
+    /// Writes `value` at `key`, expiring after `ttl_secs` (callers pass at least [`MIN_TTL`]).
     fn put(
         &self,
         key: &str,
         value: String,
         ttl_secs: u64,
     ) -> impl Future<Output = Result<(), String>> + Send;
+    /// Removes `key`; deleting a missing key is not an error.
     fn delete(&self, key: &str) -> impl Future<Output = Result<(), String>> + Send;
 }
 
@@ -81,6 +84,7 @@ impl KvStore {
 }
 
 impl<B: KvBackend> KvStore<B> {
+    /// Builds a store over any [`KvBackend`], e.g. an in-memory map in tests.
     pub fn with_backend(kv: B) -> Self {
         Self { kv }
     }

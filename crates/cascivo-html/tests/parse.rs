@@ -1,3 +1,5 @@
+//! Parser behaviour and diagnostics.
+
 use cascivo_html::{BrandItem, Directive, Doc, Node, Value, parse};
 use std::fs;
 use std::path::Path;

@@ -1,3 +1,4 @@
+//! Integration tests for the template engine over on-disk fixture sites.
 #![cfg(feature = "fs")]
 
 use std::path::{Path, PathBuf};

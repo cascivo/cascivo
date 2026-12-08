@@ -187,11 +187,11 @@ impl Parser {
         if let Some(msg) = refused {
             // `table a b` rows under a no-children parent used to yield one error per row plus
             // one per cell; the first is the real mistake.
-            if let Some(f) = self.stack.last_mut() {
-                if !f.reported {
-                    f.reported = true;
-                    self.err(ln, col(indent), msg);
-                }
+            if let Some(f) = self.stack.last_mut()
+                && !f.reported
+            {
+                f.reported = true;
+                self.err(ln, col(indent), msg);
             }
             self.placeholder(depth, true);
             return;
@@ -375,21 +375,20 @@ fn parse_node(
         col: c,
         ..
     }) = toks.first()
+        && let Some(n) = repeat_prefix(w)
     {
-        if let Some(n) = repeat_prefix(w) {
-            if (1..=MAX_REPEAT).contains(&n) {
-                repeat = n;
-            } else {
-                let msg = format!("repeat count must be between 1 and {MAX_REPEAT}");
-                diags.push(Diagnostic::new(ln, *c, msg));
-            }
-            if toks.len() == 1 {
-                let msg = format!("missing component name after '{w}'");
-                diags.push(Diagnostic::new(ln, *c, msg));
-                return (None, None);
-            }
-            toks = &toks[1..];
+        if (1..=MAX_REPEAT).contains(&n) {
+            repeat = n;
+        } else {
+            let msg = format!("repeat count must be between 1 and {MAX_REPEAT}");
+            diags.push(Diagnostic::new(ln, *c, msg));
         }
+        if toks.len() == 1 {
+            let msg = format!("missing component name after '{w}'");
+            diags.push(Diagnostic::new(ln, *c, msg));
+            return (None, None);
+        }
+        toks = &toks[1..];
     }
     let Some((head, rest)) = toks.split_first() else {
         return (None, None);
@@ -731,10 +730,10 @@ impl Build<'_> {
             if alias != written || self.props.iter().any(|(n, _)| *n == prop) {
                 continue;
             }
-            if let Some(p) = spec.props.iter().find(|p| p.name == prop) {
-                if let Ok(v) = typed(p.kind, value) {
-                    self.props.push((p.name, v));
-                }
+            if let Some(p) = spec.props.iter().find(|p| p.name == prop)
+                && let Ok(v) = typed(p.kind, value)
+            {
+                self.props.push((p.name, v));
             }
         }
         let order = |n: &str| spec.props.iter().position(|p| p.name == n);

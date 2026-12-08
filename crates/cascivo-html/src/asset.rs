@@ -306,10 +306,13 @@ fn push_attr(out: &mut String, name: &str, raw: &str) {
 
 /// What `sanitize_svg` should do to the root element.
 pub struct SvgOpts<'a> {
+    /// Alt text; becomes `role="img"` + `aria-label` on the root when set.
     pub alt: Option<&'a str>,
+    /// Declarations for the root `style` (or `data-cv-style` hook); empty means none.
     pub style: &'a str,
     /// CSP-safe sizing: written as `data-cv-style` on the root instead of `style`.
     pub style_key: Option<&'a str>,
+    /// CSS `object-fit` keyword (e.g. `cover`) applied to the root, if any.
     pub fit: Option<&'a str>,
     /// Prefix for `id`s and `#id` references so two inlined files cannot collide.
     pub id_prefix: &'a str,

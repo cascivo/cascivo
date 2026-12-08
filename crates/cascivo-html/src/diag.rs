@@ -5,8 +5,11 @@ use std::fmt;
 /// One problem in `.cv` source. Columns count chars, 1-based.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Diagnostic {
+    /// 1-based source line.
     pub line: u32,
+    /// 1-based column, counted in chars.
     pub col: u32,
+    /// Human-readable problem description.
     pub msg: String,
 }
 

@@ -12,13 +12,16 @@ use crate::R2;
 /// file cannot render as a page on your origin.
 #[derive(Debug, Clone, Copy)]
 pub struct Upload {
+    /// Largest body accepted, in bytes.
     pub max_bytes: usize,
+    /// Allowlisted content types, matched case-insensitively and ignoring parameters.
     pub types: &'static [&'static str],
     /// Key prefix (server-chosen, e.g. `"avatars/"`).
     pub prefix: &'static str,
 }
 
 impl Upload {
+    /// An upload policy with the default `uploads/` key prefix.
     pub const fn new(max_bytes: usize, types: &'static [&'static str]) -> Self {
         Self {
             max_bytes,
@@ -28,6 +31,7 @@ impl Upload {
     }
 
     #[must_use]
+    /// Replaces the key prefix; it is server-chosen and never derived from client input.
     pub const fn prefix(mut self, prefix: &'static str) -> Self {
         self.prefix = prefix;
         self
@@ -73,16 +77,27 @@ impl Upload {
 /// A stored upload.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Stored {
+    /// Generated object key (prefix plus random hex).
     pub key: String,
+    /// The allowlisted content type the object was stored with.
     pub content_type: &'static str,
+    /// Size of the stored body in bytes.
     pub size: usize,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+/// Why an upload was refused or failed.
 pub enum UploadError {
+    /// The body was zero bytes long.
     Empty,
-    TooLarge { max: usize },
+    /// The body exceeds the policy limit.
+    TooLarge {
+        /// The policy's `max_bytes`.
+        max: usize,
+    },
+    /// The content type is not in the allowlist.
     Type,
+    /// R2 (or the randomness source) failed; carries the platform message.
     Store(String),
 }
 

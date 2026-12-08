@@ -1,5 +1,5 @@
 //! Pickers: checkbox-card, radio, radio-card, rating-group, slider, native-select. One emitter
-//! per component, matching the React markup (packages/components/src/<unit>); parity cases in
+//! per component, matching the React markup (packages/components/src/&lt;unit&gt;); parity cases in
 //! packages/components/test/html-conformance prove it. A static page renders the first-render
 //! state, so nothing here is interactive.
 

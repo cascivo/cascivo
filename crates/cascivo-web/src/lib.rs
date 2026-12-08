@@ -13,7 +13,7 @@
 //!
 //! [`Site::load`] reads everything into memory; [`Site::render`] returns an [`Output`] file map
 //! that `build` writes to `dist/`, `dev` serves with live reload, and (feature `axum`)
-//! [`router`] serves from an `axum::Router`.
+//! `router` serves from an `axum::Router`.
 
 pub mod assets;
 #[cfg(feature = "axum")]
