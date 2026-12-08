@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 import {
   getComponent,
   listComponents,
+  loadRegistry,
+  notFoundMessage,
   rankComponents,
+  resolveName,
   searchComponents,
   suggestComponentNames,
   summarizeComponent,
@@ -160,6 +163,51 @@ describe('rankComponents', () => {
   it('returns nothing for a blank query', () => {
     expect(rankComponents(registry, '  ')).toEqual([])
   })
+
+  it('scores each token when the whole phrase matches nothing', () => {
+    expect(rankComponents(registry, 'the feedback for an action').map((c) => c.meta.name)).toEqual([
+      'Alert',
+      'Button',
+    ])
+  })
+
+  it('ignores a query made only of stopwords', () => {
+    expect(rankComponents(registry, 'the and for with')).toEqual([])
+  })
+})
+
+// M1 + L3 goldens against the real registry: multi-word intents used to return [].
+describe('rankComponents golden queries (real registry)', () => {
+  const real = loadRegistry()
+  const top = (query: string, n = 3) =>
+    rankComponents(real, query)
+      .slice(0, n)
+      .map((c) => c.meta.name)
+
+  it.each([
+    ['form validation', ['Form', 'Field']],
+    ['table pagination', ['DataTable', 'Pagination']],
+    ['dark mode', ['Toggle', 'BrightnessControl']],
+  ])('"%s" is non-empty with one of %j in the top 3', (query, expected) => {
+    const names = top(query)
+    expect(
+      names.some((n) => expected.includes(n)),
+      names.join(', '),
+    ).toBe(true)
+  })
+
+  it.each([
+    ['autocomplete search input', ['Combobox']],
+    ['choose one option from a list', ['Select', 'Radio']],
+    ['tooltip on hover', ['Tooltip']],
+  ])('"%s" → %j first', (query, expected) => {
+    expect(expected).toContain(top(query, 1)[0])
+  })
+
+  it('keeps a whole-phrase match above token matches', () => {
+    expect(top('date picker', 1)).toEqual(['DatePicker'])
+    expect(top('button', 1)).toEqual(['Button'])
+  })
 })
 
 describe('suggestComponentNames', () => {
@@ -181,5 +229,51 @@ describe('summarizeComponent', () => {
       'name',
       'type',
     ])
+  })
+})
+
+describe('resolveName', () => {
+  const charts: Registry = {
+    ...aliased,
+    components: [
+      ...aliased.components,
+      {
+        ...registry.components[0]!,
+        name: 'chart/line-chart',
+        type: 'chart',
+        meta: { ...registry.components[0]!.meta, name: 'LineChart' },
+      },
+    ],
+  }
+
+  it.each([
+    ['button', 'Button'],
+    ['Button', 'Button'],
+    ['  BUTTON ', 'Button'],
+    ['line-chart', 'LineChart'],
+    ['LineChart', 'LineChart'],
+    ['chart/line-chart', 'LineChart'],
+    ['charts/line-chart', 'LineChart'],
+    ['line_chart', 'LineChart'],
+    ['Switch', 'Toggle'],
+  ])('%j → %s', (input, expected) => {
+    expect(resolveName(charts, input)?.meta.name).toBe(expected)
+  })
+
+  it('returns undefined for an unknown or empty name', () => {
+    expect(resolveName(charts, 'nope')).toBeUndefined()
+    expect(resolveName(charts, '')).toBeUndefined()
+    expect(resolveName(charts, '/')).toBeUndefined()
+  })
+})
+
+describe('notFoundMessage', () => {
+  it('names close matches, not the whole registry', () => {
+    const message = notFoundMessage(registry, 'buton')
+    expect(message).toBe('Component "buton" not found. Did you mean: Button?')
+  })
+
+  it('points at search when nothing is close', () => {
+    expect(notFoundMessage(registry, 'zzzzzzzz')).toMatch(/search_components/)
   })
 })

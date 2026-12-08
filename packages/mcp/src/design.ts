@@ -7,6 +7,7 @@
  * `@cascivo/design` from the project, so `cwd` has to be one that has it.
  */
 import { spawnSync } from 'node:child_process'
+import { cliPackage } from './run-cli.js'
 
 export interface DesignPlanInput {
   brief: string
@@ -55,7 +56,7 @@ export function designPlan(
   { brief, format, cwd }: DesignPlanInput,
   spawn: Spawn = spawnSync as unknown as Spawn,
 ): string {
-  const args = ['-y', 'cascivo', 'design', 'plan', positional(brief, 'brief')]
+  const args = ['-y', cliPackage(), 'design', 'plan', positional(brief, 'brief')]
   if (format) args.push('--format', format)
   const result = spawn('npx', args, { encoding: 'utf8', ...(cwd ? { cwd } : {}) })
   const out = (result.stdout ?? '').trim()
@@ -74,7 +75,7 @@ export function designCheck(
   { target, max, storageState, cwd }: DesignCheckInput,
   spawn: Spawn = spawnSync as unknown as Spawn,
 ): DesignCheckResult {
-  const args = ['-y', 'cascivo', 'design', 'check', positional(target, 'target')]
+  const args = ['-y', cliPackage(), 'design', 'check', positional(target, 'target')]
   if (max !== undefined) args.push('--max', String(max))
   if (storageState !== undefined)
     args.push('--storage-state', positional(storageState, 'storageState'))

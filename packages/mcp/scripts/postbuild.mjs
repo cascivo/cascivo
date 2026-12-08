@@ -31,6 +31,8 @@ const DATA_FILES = [
   ['tokens.variants.json', join(REPO_ROOT, 'apps', 'site', 'public', 'tokens.variants.json')],
   ['context.json', join(REPO_ROOT, 'apps', 'site', 'public', 'context.json')],
   ['marketplace.json', join(REPO_ROOT, 'apps', 'site', 'public', 'marketplace.json')],
+  // get_component {target: "html"}: the cv-* classes and anatomy of every unit.
+  ['contract.json', join(REPO_ROOT, 'packages', 'css', 'contract.json')],
 ]
 
 for (const [name, src] of DATA_FILES) {
@@ -56,5 +58,10 @@ if (!existsSync(guidesDir)) {
   process.exit(1)
 }
 cpSync(guidesDir, join(DIST, 'guides'), { recursive: true })
+
+// The CLI version the tools that run `npx cascivo@<version>` pin to (src/run-cli.ts): the one
+// built from the same commit, so a published server always writes the files it was tested with.
+const cliPkg = JSON.parse(readFileSync(join(REPO_ROOT, 'packages', 'cli', 'package.json'), 'utf8'))
+writeFileSync(join(DIST, 'cli-version.json'), `${JSON.stringify({ version: cliPkg.version })}\n`)
 
 console.log(`Bundled ${DATA_FILES.length} data files + context/ + guides/ into dist/`)

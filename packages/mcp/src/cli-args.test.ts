@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { cliPackage } from './run-cli.js'
 import { THEMES, addArgs, createAppArgs } from './cli-args.js'
 
 describe('THEMES', () => {
@@ -28,7 +29,7 @@ describe('createAppArgs', () => {
       }),
     ).toEqual([
       '-y',
-      'cascivo',
+      cliPackage(),
       'create',
       'acme',
       '--yes',
@@ -58,7 +59,7 @@ describe('addArgs', () => {
   it('adds several components in one CLI call', () => {
     expect(addArgs(['card', 'stat', 'data-table'])).toEqual([
       '-y',
-      'cascivo',
+      cliPackage(),
       'add',
       'card',
       'stat',

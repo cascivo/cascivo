@@ -7,6 +7,7 @@
  * The CLI loads `@cascivo/email` from the project, so `cwd` has to be one that has it.
  */
 import { spawnSync } from 'node:child_process'
+import { cliPackage } from './run-cli.js'
 
 export interface LintEmailInput {
   html: string
@@ -39,7 +40,7 @@ export function lintEmail(
   { html, checkLinks = false, cwd }: LintEmailInput,
   spawn: Spawn = spawnSync as unknown as Spawn,
 ): LintEmailResult {
-  const args = ['-y', 'cascivo', 'email', 'lint', '-', ...(checkLinks ? ['--check-links'] : [])]
+  const args = ['-y', cliPackage(), 'email', 'lint', '-', ...(checkLinks ? ['--check-links'] : [])]
   const result = spawn('npx', args, { encoding: 'utf8', input: html, ...(cwd ? { cwd } : {}) })
   const report = (result.stdout ?? '').trim()
   if (!SUMMARY.test(report)) {

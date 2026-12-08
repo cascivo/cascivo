@@ -17027,7 +17027,7 @@
         "notification.tsx": "sha256-96d50c30208d15362532218d153b262964d7c08c21fac82575ae9bac97027e7a",
         "index.ts": "sha256-745a045b5c161dd4f4d53eccc0685b4d7aea58f12317abbed47dee0486e62f74",
         "notification.module.css": "sha256-5c7995e8eb4ea44832527a3850890609daffeaf2b50776e6fb56511a0c49fb13",
-        "notification.meta.ts": "sha256-1e70f551d14fe8593be967cd74516cef5b3958615d3e68c9d65e271756b00563"
+        "notification.meta.ts": "sha256-3abd67a97afed59e70cf4a1d0a20e61d12d8796510a7eb8c32f4d875e36188e3"
       },
       "dependencies": ["@cascivo/core", "@cascivo/i18n"],
       "peerVersions": {
@@ -17101,7 +17101,7 @@
           {
             "name": "variant",
             "description": "Severity tone. Accepts the catalog-wide `Tone` vocabulary (`neutral | info | success | warning | danger`) plus Notification's historical spellings (`error`, `destructive` → danger).",
-            "type": "'info' | 'success' | 'warning' | 'error'",
+            "type": "'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'destructive' | 'error' | 'default'",
             "required": false,
             "default": "info"
           },
@@ -24668,7 +24668,7 @@
         "status.tsx": "sha256-989cb60e66eb3f639d5c6bc6fe89ac268b574f23b1047d775020b9453c44daac",
         "index.ts": "sha256-4a631f54851ecd0f6a6ad2a844e14127cd568d53945c871e40f070c16029c05e",
         "status.module.css": "sha256-d8657ec17a1e9cb339d8b86ebda034bae0de7cd591a15a859fc5853d2665c54a",
-        "status.meta.ts": "sha256-9f1ec8aac809f76b024d52fa35fb667553aee108d2b8f35ce091accc238ef3ee"
+        "status.meta.ts": "sha256-2ebdc9732ff354908ab76a6e14d98ea3e76b710392bf23717f58b70917a571fd"
       },
       "dependencies": ["@cascivo/core"],
       "peerVersions": {
@@ -24705,7 +24705,7 @@
           {
             "name": "status",
             "description": "Status state.",
-            "type": "'success' | 'warning' | 'error' | 'info' | 'neutral'",
+            "type": "'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'destructive' | 'error' | 'default'",
             "required": false,
             "default": "neutral"
           },
@@ -26070,7 +26070,7 @@
         "tag.tsx": "sha256-d5181e4992515c8db248ac404fe4d52c0d1e6a9db8571955e302f0e62bc157bb",
         "index.ts": "sha256-ea279eb14cb03c2a5e50f0ce5ece93f82b2f0a64ec522aebdfd908b10aabfcfe",
         "tag.module.css": "sha256-b675515cee8562e789a8943932f256280fe06abb235bf9cdfa68e0bf3447cb4b",
-        "tag.meta.ts": "sha256-016dd27cab96d7d3ab38977bba41666f4994ff79bcce7ccf25be9d700d5f1412"
+        "tag.meta.ts": "sha256-d040b4f79822d2451ac1b250b3dcbc7997f99eee3865a8be5dd321dc7fff749c"
       },
       "dependencies": ["@cascivo/core", "@cascivo/i18n"],
       "peerVersions": {
@@ -26111,7 +26111,7 @@
           {
             "name": "variant",
             "description": "Severity tone. Accepts the catalog-wide `Tone` vocabulary (`neutral | info | success | warning | danger`) plus Tag's historical spellings (`default` → neutral, `error`/`destructive` → danger).",
-            "type": "'default' | 'info' | 'success' | 'warning' | 'error'",
+            "type": "'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'destructive' | 'error' | 'default'",
             "required": false,
             "default": "default"
           },

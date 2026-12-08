@@ -15452,7 +15452,7 @@ import { Notification } from '@cascivo/react'
 |------|------|----------|---------|-------------|
 | `title` | `ReactNode` | yes | — | Title text for the component. |
 | `description` | `ReactNode` | no | — | Supporting description text. |
-| `variant` | `'info' \| 'success' \| 'warning' \| 'error'` | no | `info` | Severity tone. Accepts the catalog-wide `Tone` vocabulary (`neutral \| info \| success \| warning \| danger`) plus Notification's historical spellings (`error`, `destructive` → danger). |
+| `variant` | `'neutral' \| 'info' \| 'success' \| 'warning' \| 'danger' \| 'destructive' \| 'error' \| 'default'` | no | `info` | Severity tone. Accepts the catalog-wide `Tone` vocabulary (`neutral \| info \| success \| warning \| danger`) plus Notification's historical spellings (`error`, `destructive` → danger). |
 | `dismissible` | `boolean` | no | `false` | When true, shows a control to dismiss the component. |
 | `onDismiss` | `() => void` | no | — | Called when the component is dismissed. |
 | `actions` | `ReactNode` | no | — | Action elements shown in the notification. |
@@ -19649,7 +19649,7 @@ import { Status } from '@cascivo/react'
 
 | Prop | Type | Required | Default | Description |
 |------|------|----------|---------|-------------|
-| `status` | `'success' \| 'warning' \| 'error' \| 'info' \| 'neutral'` | no | `neutral` | Status state. |
+| `status` | `'neutral' \| 'info' \| 'success' \| 'warning' \| 'danger' \| 'destructive' \| 'error' \| 'default'` | no | `neutral` | Status state. |
 | `pulse` | `boolean` | no | `false` | Pulses the dot — gated behind prefers-reduced-motion: no-preference |
 | `children` | `ReactNode` | no | — | Status label |
 
@@ -20407,7 +20407,7 @@ import { Tag } from '@cascivo/react'
 
 | Prop | Type | Required | Default | Description |
 |------|------|----------|---------|-------------|
-| `variant` | `'default' \| 'info' \| 'success' \| 'warning' \| 'error'` | no | `default` | Severity tone. Accepts the catalog-wide `Tone` vocabulary (`neutral \| info \| success \| warning \| danger`) plus Tag's historical spellings (`default` → neutral, `error`/`destructive` → danger). |
+| `variant` | `'neutral' \| 'info' \| 'success' \| 'warning' \| 'danger' \| 'destructive' \| 'error' \| 'default'` | no | `default` | Severity tone. Accepts the catalog-wide `Tone` vocabulary (`neutral \| info \| success \| warning \| danger`) plus Tag's historical spellings (`default` → neutral, `error`/`destructive` → danger). |
 | `size` | `'sm' \| 'md'` | no | `md` | Visual size of the component (e.g. 'sm', 'md', 'lg'). |
 | `onDismiss` | `() => void` | no | — | When provided, renders a trailing remove button inside the chip |
 | `dismissLabel` | `string` | no | `Remove` | Accessible label for the dismiss button. |

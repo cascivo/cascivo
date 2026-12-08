@@ -4073,7 +4073,16 @@
             },
             "status": {
               "type": "string",
-              "enum": ["success", "warning", "error", "info", "neutral"],
+              "enum": [
+                "neutral",
+                "info",
+                "success",
+                "warning",
+                "danger",
+                "destructive",
+                "error",
+                "default"
+              ],
               "description": "Status state.",
               "default": "neutral"
             },
@@ -4288,7 +4297,16 @@
             },
             "variant": {
               "type": "string",
-              "enum": ["default", "info", "success", "warning", "error"],
+              "enum": [
+                "neutral",
+                "info",
+                "success",
+                "warning",
+                "danger",
+                "destructive",
+                "error",
+                "default"
+              ],
               "description": "Severity tone. Accepts the catalog-wide `Tone` vocabulary (`neutral | info | success | warning | danger`) plus Tag's historical spellings (`default` → neutral, `error`/`destructive` → danger).",
               "default": "default"
             },

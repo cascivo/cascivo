@@ -64,6 +64,34 @@ describe('severity vocabulary is shared', () => {
   }
 })
 
+describe('severity manifests list the canonical tone enum', () => {
+  // The manifest is what MCP, llms.txt and the registry tell an agent; a stale enum there
+  // (`'default' | ... | 'error'` without `neutral`/`danger`) contradicts the TSX `ToneInput`.
+  const CANONICAL = ['neutral', 'info', 'success', 'warning', 'danger']
+  const ALIASES = ['destructive', 'error', 'default']
+  const TONE_PROP: Record<string, string> = {
+    tag: 'variant',
+    status: 'status',
+    notification: 'variant',
+    alert: 'variant',
+  }
+  for (const [name, prop] of Object.entries(TONE_PROP)) {
+    it(`${name} manifest types \`${prop}\` as the full tone vocabulary`, () => {
+      const meta = readFileSync(join(COMPONENTS, name, `${name}.meta.ts`), 'utf8')
+      const m = new RegExp(`name: '${prop}',[\\s\\S]*?type: ("[^"]*"|'[^']*')`).exec(meta)
+      assert.ok(m, `${name}.meta.ts has no \`${prop}\` prop with a type`)
+      const values = [...(m[1] ?? '').matchAll(/'([a-z-]+)'/g)].map((v) => v[1] as string)
+      for (const tone of CANONICAL) {
+        assert.ok(values.includes(tone), `${name}.meta.ts \`${prop}\` type is missing \`${tone}\``)
+      }
+      const allowed = new Set([...CANONICAL, ...ALIASES, 'secondary', 'outline'])
+      for (const v of values) {
+        assert.ok(allowed.has(v), `${name}.meta.ts \`${prop}\` lists non-canonical tone \`${v}\``)
+      }
+    })
+  }
+})
+
 describe('progress vocabulary is shared', () => {
   for (const name of PROGRESS_COMPONENTS) {
     it(`${name} accepts the canonical Progress union plus aliases`, () => {

@@ -1,4 +1,3 @@
-import { spawnSync } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -13,6 +12,7 @@ import {
   getEnvRegistries,
   notFoundMessage,
   rankComponents,
+  resolveName,
   registryCategories,
   summarizeComponent,
   listComponents,
@@ -44,12 +44,21 @@ import { loadIconCatalog, searchIcons } from './icons.js'
 import { loadVariantMatrix } from './variants.js'
 import { validateComponentSource } from './validate-component.js'
 import { loadContext, loadComponentMarkdown } from './context.js'
-import { listGuides, loadGuide } from './guides.js'
+import {
+  WHOLE_GUIDE_MAX,
+  guideHeadings,
+  guideIndex,
+  guideSection,
+  listGuides,
+  loadGuide,
+} from './guides.js'
+import { htmlContract, loadContract } from './html-contract.js'
 import { selectComponent, withRegistryHints } from './select.js'
 import { loadCatalog, listTemplates, getTemplate } from './templates.js'
 import { deployPreview } from './deploy-preview.js'
 import { designCheck, designPlan } from './design.js'
 import { lintEmail } from './email-lint.js'
+import { checkCwd, cliPackage, runCli, type SpawnFn } from './run-cli.js'
 
 type FetchFn = (url: string, init?: RequestInit) => Promise<Response>
 
@@ -58,6 +67,10 @@ export interface ServerOptions {
   version?: string
   /** Injectable fetch function — used for testing multi-registry features. */
   fetchFn?: FetchFn
+  /** Injectable process spawner for the tools that run the CLI (tests script it, never npm). */
+  spawn?: SpawnFn
+  /** Kill a CLI run after this long (default: 5 minutes for add, 10 for create). */
+  cliTimeoutMs?: number
 }
 
 const json = (value: unknown) => ({
@@ -93,6 +106,25 @@ const LAYER_CONTRACT = `CSS layer contract (follow when generating or editing CS
 5. Style with --cascivo-* tokens, not raw values.
 Canonical order (low→high): @layer vendor, cascivo.reset, cascivo.base, cascivo.tokens, cascivo.component, cascivo.platform, cascivo.theme, cascivo.blocks, cascivo.override;`
 
+// Tool annotations (MCP ToolAnnotations): a client reads them to decide whether a call needs the
+// user's go-ahead. The spec defaults are the cautious ones (not read-only, destructive, open
+// world), so every tool states all of them rather than leaving a read-only tool looking risky.
+/** Reads bundled data and returns it; touches nothing outside this process. */
+const READ = { readOnlyHint: true, destructiveHint: false, openWorldHint: false }
+/** Read-only, but may fetch from cascivo.com, a remote registry, or the page it was given. */
+const READ_REMOTE = { readOnlyHint: true, destructiveHint: false, openWorldHint: true }
+/** Runs the CLI (from npm) to write into the project; `cascivo add` overwrites existing files. */
+const OVERWRITES = { readOnlyHint: false, destructiveHint: true, openWorldHint: true }
+/** Runs the CLI (from npm) to write a new project directory. */
+const CREATES = { readOnlyHint: false, destructiveHint: false, openWorldHint: true }
+/** Publishes a build to the public internet: not destructive, not idempotent (a new URL each run). */
+const PUBLISHES = {
+  readOnlyHint: false,
+  destructiveHint: false,
+  idempotentHint: false,
+  openWorldHint: true,
+}
+
 /** Build a configured McpServer exposing the cascivo component registry. */
 export function createServer(options: ServerOptions = {}): McpServer {
   const registry: Registry = loadRegistry(options.registryPath)
@@ -108,6 +140,28 @@ export function createServer(options: ServerOptions = {}): McpServer {
     ...RENDERABLE,
   ])
   const fetchFn = options.fetchFn
+  // `cascivo create` installs dependencies, so it gets twice as long as `cascivo add`.
+  const cli = (args: string[], cwd: string | undefined, env?: NodeJS.ProcessEnv, long = false) =>
+    runCli(args, {
+      cwd,
+      env,
+      spawn: options.spawn,
+      timeoutMs: options.cliTimeoutMs ?? (long ? 10 * 60_000 : 5 * 60_000),
+    })
+  /** An error result when `cwd` is given but unusable, before anything runs. */
+  const badCwd = (cwd: string | undefined) => {
+    const problem = cwd === undefined ? undefined : checkCwd(cwd)
+    return problem === undefined ? undefined : error(problem)
+  }
+  // Every renderable component's props and enum values: what validate_view checks props against.
+  const viewGrammar = buildGrammar(registry)
+  // scaffold_view ranks with select_component's candidates; without the context bundle it falls
+  // back to registry names, tags and descriptions rather than failing.
+  const scaffoldCandidates = () =>
+    loadContext(fetchFn).then(
+      (ctx) => withRegistryHints(ctx.components, registry),
+      () => undefined,
+    )
 
   const server = new McpServer(
     {
@@ -121,6 +175,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'list_registries',
     {
       title: 'List registries',
+      annotations: READ_REMOTE,
       description:
         'List available component registries: the cascivo directory plus any configured via the CASCIVO_REGISTRIES env var.',
       inputSchema: {},
@@ -145,6 +200,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'list_components',
     {
       title: 'List components',
+      annotations: READ,
       description: 'List cascivo components as one-line rows; get_component has the manifest.',
       inputSchema: {
         category: z
@@ -171,10 +227,15 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'get_component',
     {
       title: 'Get component',
+      annotations: READ_REMOTE,
       description:
         'Get the manifest (props, states, tokens, a11y, examples) for one component. `compact: true` returns only what writing a usage needs — props, the first example and a11y — at a fraction of the size.',
       inputSchema: {
         name: z.string().describe('Component name, e.g. "button"'),
+        target: z
+          .enum(['react', 'html'])
+          .optional()
+          .describe('"html": cv-* classes, anatomy and custom element (attributes, events)'),
         compact: z
           .boolean()
           .optional()
@@ -185,8 +246,19 @@ export function createServer(options: ServerOptions = {}): McpServer {
           .describe('Namespace of an external registry, e.g. "@myns". Omit for the default.'),
       },
     },
-    async ({ name, registry: ns, compact }) => {
+    async ({ name, registry: ns, compact, target }) => {
       const shape = (meta: ComponentManifest) => json(compact ? compactManifest(meta) : meta)
+      if (target === 'html') {
+        if (ns) return error('target "html" covers the cascivo registry only; omit `registry`.')
+        const entry = resolveName(registry, name)
+        if (!entry) return error(notFoundMessage(registry, name))
+        const html = htmlContract(entry.meta.name, loadContract())
+        return html
+          ? json(html)
+          : error(
+              `${entry.meta.name} has no cv-* contract or custom element. Valid targets for it: target "react" (the default).`,
+            )
+      }
       if (ns) {
         const env = getEnvRegistries()
         const directory = await fetchDirectory(fetchFn)
@@ -209,6 +281,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'search_components',
     {
       title: 'Search components',
+      annotations: READ_REMOTE,
       description: 'Search components (name > alias > tag > description), one-line rows.',
       inputSchema: {
         query: z.string().describe('Search query'),
@@ -242,6 +315,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'add_to_project',
     {
       title: 'Add to project',
+      annotations: OVERWRITES,
       description:
         'Add components, blocks or layouts to the current project by running the cascivo CLI. Pass every name in one call.',
       inputSchema: {
@@ -251,9 +325,12 @@ export function createServer(options: ServerOptions = {}): McpServer {
           .describe('Names to add, e.g. ["card", "stat", "data-table"]'),
         name: z.string().optional().describe('One name to add (same as names: [name])'),
         outputDir: z.string().optional().describe('Directory to write the components into'),
+        cwd: z.string().optional().describe('Absolute project directory (default: server cwd)'),
       },
     },
-    ({ names, name, outputDir }) => {
+    async ({ names, name, outputDir, cwd }) => {
+      const invalid = badCwd(cwd)
+      if (invalid) return invalid
       const all = [...(names ?? []), ...(name ? [name] : [])]
       let args: string[]
       try {
@@ -262,10 +339,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
         return error(e instanceof Error ? e.message : String(e))
       }
       const env = outputDir ? { ...process.env, CASCIVO_OUTPUT_DIR: outputDir } : process.env
-      const result = spawnSync('npx', args, { encoding: 'utf8', env })
-      if (result.status !== 0) {
-        return error(result.stderr || result.error?.message || `Failed to add ${all.join(', ')}.`)
-      }
+      const result = await cli(args, cwd, env)
+      if (!result.ok) return error(result.message || `Failed to add ${all.join(', ')}.`)
       return text(result.stdout || `Added ${all.join(', ')}.`)
     },
   )
@@ -274,6 +349,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'lint_email',
     {
       title: 'Lint email',
+      annotations: READ_REMOTE,
       description:
         'Check rendered email HTML (the `html` from @cascivo/email renderEmail) before it is sent, by running `cascivo email lint`: features a floor client such as Outlook Windows cannot render (against the Can I email matrix), and links that go nowhere — empty, "#", relative, an unreplaced {{merge tag}}, or a placeholder domain such as the example.com the shipped templates default to. Blocked findings mean the email must not be sent; caveats (localhost, http:, partial support) are worth knowing. Needs @cascivo/email installed in `cwd`.',
       inputSchema: {
@@ -286,6 +362,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
       },
     },
     ({ html, checkLinks, cwd }) => {
+      const invalid = badCwd(cwd)
+      if (invalid) return invalid
       try {
         const { passed, report } = lintEmail({
           html,
@@ -303,6 +381,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'design_plan',
     {
       title: 'Plan a page',
+      annotations: READ,
       description:
         'Page plan for a brief (`cascivo design plan`): one archetype with slots, components, states and mobile/a11y rules. Build from it, then run design_check. Needs @cascivo/design in `cwd`.',
       inputSchema: {
@@ -312,6 +391,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
       },
     },
     ({ brief, format, cwd }) => {
+      const invalid = badCwd(cwd)
+      if (invalid) return invalid
       try {
         return text(
           designPlan({
@@ -330,6 +411,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'design_check',
     {
       title: 'Audit a rendered page',
+      annotations: READ_REMOTE,
       description:
         'Audit a rendered page (`cascivo design check`): mobile, WCAG 2.2 AA, contrast, tokens, hierarchy. Returns a 0-100 score and one line per finding with its fix. Any page, cascivo or not. Needs @cascivo/design and playwright in `cwd`.',
       inputSchema: {
@@ -345,6 +427,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
       },
     },
     ({ target, max, storageState, cwd }) => {
+      const invalid = badCwd(cwd)
+      if (invalid) return invalid
       try {
         const { passed, report } = designCheck({
           target,
@@ -363,6 +447,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'list_templates',
     {
       title: 'List templates',
+      annotations: READ_REMOTE,
       description:
         'List marketplace templates (whole-page compositions) from the static catalog, optionally filtered by category, tag, framework, or verified status.',
       inputSchema: {
@@ -382,6 +467,17 @@ export function createServer(options: ServerOptions = {}): McpServer {
       } catch (e) {
         return error(e instanceof Error ? e.message : String(e))
       }
+      const facets = (key: 'category' | 'tags') => [
+        ...new Set(catalog.templates.flatMap((t) => (key === 'tags' ? t.tags : [t.category]))),
+      ]
+      if (category && !facets('category').includes(category)) {
+        return error(
+          `Unknown category "${category}". Valid categories: ${facets('category').sort().join(', ')}`,
+        )
+      }
+      if (tag && !facets('tags').includes(tag)) {
+        return error(`Unknown tag "${tag}". Valid tags: ${facets('tags').sort().join(', ')}`)
+      }
       const filter: Parameters<typeof listTemplates>[1] = {}
       if (category) filter.category = category
       if (tag) filter.tag = tag
@@ -395,6 +491,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'get_template',
     {
       title: 'Get template',
+      annotations: READ_REMOTE,
       description:
         'Get one marketplace template by name or install spec — its components, install command, demo link, and screenshots.',
       inputSchema: {
@@ -418,6 +515,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'add_template',
     {
       title: 'Add template',
+      annotations: OVERWRITES,
       description:
         'Install a marketplace template (its components + page/fixture files) into the current project by running the cascivo CLI.',
       inputSchema: {
@@ -426,6 +524,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
       },
     },
     async ({ name, cwd }) => {
+      const invalid = badCwd(cwd)
+      if (invalid) return invalid
       // The catalog only maps name → installSpec here; without it, pass the
       // name straight to the CLI (which resolves specs itself).
       const catalog = await loadCatalog(undefined, fetchFn).catch(() => null)
@@ -436,13 +536,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
       } catch (e) {
         return error(e instanceof Error ? e.message : String(e))
       }
-      const result = spawnSync('npx', args, {
-        encoding: 'utf8',
-        ...(cwd ? { cwd } : {}),
-      })
-      if (result.status !== 0) {
-        return error(result.stderr || result.error?.message || `Failed to add template "${spec}".`)
-      }
+      const result = await cli(args, cwd)
+      if (!result.ok) return error(result.message || `Failed to add template "${spec}".`)
       return text(result.stdout || `Added template ${spec}.`)
     },
   )
@@ -451,6 +546,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'create_app',
     {
       title: 'Create app',
+      annotations: CREATES,
       description:
         'Scaffold a complete, ready-to-run cascivo app wired with the app shell, side navigation, header, and a theme — one page per nav section. `framework`: "react-vite" (default; a client-side Vite + React SPA), "astro" (static pages, only the shell hydrates), or "cloudflare" (a client app plus its API as one Cloudflare Worker, with file routes and a typed API; deploy it with no account via deploy_preview). Runs `cascivo create` as a child process, writing the project into a new <name> directory.',
       inputSchema: {
@@ -500,7 +596,20 @@ export function createServer(options: ServerOptions = {}): McpServer {
           .describe('Directory to create the app in (default: current directory)'),
       },
     },
-    ({ name, theme, sections, framework, runtime, examples, auth, template, workspace, cwd }) => {
+    async ({
+      name,
+      theme,
+      sections,
+      framework,
+      runtime,
+      examples,
+      auth,
+      template,
+      workspace,
+      cwd,
+    }) => {
+      const invalid = badCwd(cwd)
+      if (invalid) return invalid
       let args: string[]
       try {
         args = createAppArgs({
@@ -517,10 +626,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
       } catch (e) {
         return error(e instanceof Error ? e.message : String(e))
       }
-      const result = spawnSync('npx', args, { encoding: 'utf8', ...(cwd ? { cwd } : {}) })
-      if (result.status !== 0) {
-        return error(result.stderr || result.error?.message || `Failed to create "${name}".`)
-      }
+      const result = await cli(args, cwd, undefined, true)
+      if (!result.ok) return error(result.message || `Failed to create "${name}".`)
       return text(
         (result.stdout || `Created ${name}.`) + exampleSetup(examples ?? []) + authSetup(auth),
       )
@@ -531,6 +638,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'list_blocks',
     {
       title: 'List blocks',
+      annotations: READ,
       description:
         'The registry blocks a compose_app page can render, one line each. This is all the context a blueprint needs.',
       inputSchema: {},
@@ -542,6 +650,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'compose_app',
     {
       title: 'Compose app from a blueprint',
+      annotations: CREATES,
       description:
         "Write a whole app from a blueprint in one call: pages render registry blocks (list_blocks), wired into the routes and side nav, on create_app's shell. Prefer this to create_app plus hand-written pages. Runs `cascivo create --from`; the blueprint is kept in the app as cascivo.app.json.",
       inputSchema: {
@@ -572,28 +681,23 @@ export function createServer(options: ServerOptions = {}): McpServer {
         cwd: z.string().optional().describe('Directory to create the app in'),
       },
     },
-    ({ cwd, workspace, ...blueprint }) => {
+    async ({ cwd, workspace, ...blueprint }) => {
+      const invalid = badCwd(cwd)
+      if (invalid) return invalid
       const dir = mkdtempSync(join(tmpdir(), 'cascivo-blueprint-'))
       try {
         const file = join(dir, 'cascivo.app.json')
         writeFileSync(file, JSON.stringify(blueprint))
         const args = [
           '-y',
-          'cascivo',
+          cliPackage(),
           'create',
           '--from',
           file,
           ...(workspace ? ['--workspace'] : []),
         ]
-        const result = spawnSync('npx', args, {
-          encoding: 'utf8',
-          ...(cwd ? { cwd } : {}),
-        })
-        if (result.status !== 0) {
-          return error(
-            result.stderr || result.error?.message || `Failed to create "${blueprint.name}".`,
-          )
-        }
+        const result = await cli(args, cwd, undefined, true)
+        if (!result.ok) return error(result.message || `Failed to create "${blueprint.name}".`)
         return text(
           (result.stdout || `Created ${blueprint.name}.`) +
             exampleSetup((blueprint.examples ?? []).filter(isCreateAppExample)) +
@@ -609,6 +713,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'deploy_preview',
     {
       title: 'Deploy preview (no Cloudflare account)',
+      annotations: PUBLISHES,
       description:
         'Build and publish an app made with create_app framework "cloudflare" to a temporary Cloudflare account — no sign-up, no credentials — and return its live workers.dev URL and a claim URL. The deployment is PUBLIC on the internet and is deleted after 60 minutes unless the user opens the claim URL and signs in, which makes it theirs. Give the user both URLs. Fails if wrangler is already logged in. Temporary accounts support Workers, static assets, KV, D1 and Durable Objects, but not Workers AI or R2. For a static build (react-vite, astro), tell the user to drop dist/ on https://www.cloudflare.com/drop/ instead.',
       inputSchema: {
@@ -616,6 +721,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
       },
     },
     ({ cwd }) => {
+      const invalid = badCwd(cwd)
+      if (invalid) return invalid
       try {
         const { url, claimUrl, output } = deployPreview(cwd)
         if (!url) return error(`Deployed, but no URL was found in the output:\n${output}`)
@@ -635,22 +742,28 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'create_theme',
     {
       title: 'Create theme',
+      annotations: READ,
       description: 'Generate a cascivo theme CSS file from three colors.',
       inputSchema: {
         primary: z.string().describe('Primary / interactive color (any CSS color)'),
         neutral: z.string().describe('Base neutral color for surfaces and text'),
         accent: z.string().describe('Secondary accent color (info / focus)'),
         name: z.string().optional().describe('Theme name (default: "custom")'),
+        scheme: z
+          .enum(['light', 'dark', 'both'])
+          .optional()
+          .describe('Default light; "both" adds <name>-dark'),
       },
     },
-    ({ primary, neutral, accent, name }) =>
-      text(generateThemeCss({ primary, neutral, accent }, name)),
+    ({ primary, neutral, accent, name, scheme }) =>
+      text(generateThemeCss({ primary, neutral, accent }, name, scheme)),
   )
 
   server.registerTool(
     'scaffold_page',
     {
       title: 'Scaffold page (deprecated)',
+      annotations: READ,
       description:
         '[Deprecated — use scaffold_view instead] Generate a JSX page layout from a description.',
       inputSchema: {
@@ -658,10 +771,11 @@ export function createServer(options: ServerOptions = {}): McpServer {
         components: z.array(z.string()).optional().describe('Components to include'),
       },
     },
-    ({ description, components }) => {
+    async ({ description, components }) => {
       const { config } = scaffoldView(
         { description, ...(components ? { components } : {}) },
         registry,
+        await scaffoldCandidates(),
       )
       return text(
         `[Deprecated] Use scaffold_view for config-first output. JSX scaffold:\n\n${scaffoldPage(components ? { description, components } : { description })}\n\n--- scaffold_view output ---\n${JSON.stringify(config, null, 2)}`,
@@ -673,6 +787,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'validate_view',
     {
       title: 'Validate view config',
+      annotations: READ,
       description:
         'Validate a ViewConfig. `target` "render" (default): every component must be one <CascivoView> renders (get_view_grammar lists them). `target` "tsx": the view becomes source through `cascivo generate`, so any component or layout `cascivo add` installs is allowed. Returns errors with exact paths.',
       inputSchema: {
@@ -684,13 +799,21 @@ export function createServer(options: ServerOptions = {}): McpServer {
       },
     },
     ({ config, target }) =>
-      json(validateView(config, target === 'tsx' ? installableNames : RENDERABLE, registryNames)),
+      json(
+        validateView(
+          config,
+          target === 'tsx' ? installableNames : RENDERABLE,
+          registryNames,
+          viewGrammar,
+        ),
+      ),
   )
 
   server.registerTool(
     'render_view_as_markdown',
     {
       title: 'Render view as Markdown',
+      annotations: READ,
       description:
         'Render a ViewConfig with the real components and return what it says as Markdown — headings, labels, values, table rows, chart data — so you can check a generated view before showing it. Validates first. Needs @cascivo/render installed in the project.',
       inputSchema: {
@@ -702,7 +825,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
       },
     },
     async ({ config, data }) => {
-      const validation = validateView(config, RENDERABLE, registryNames)
+      const validation = validateView(config, RENDERABLE, registryNames, viewGrammar)
       if (!validation.valid) return json(validation)
       const loaded = await loadViewToMarkdown(process.cwd())
       if (!loaded.ok) return error(loaded.reason)
@@ -718,6 +841,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'scaffold_view',
     {
       title: 'Scaffold view config',
+      annotations: READ,
       description:
         'Generate a valid starter ViewConfig from a description. Always validates before returning.',
       inputSchema: {
@@ -725,11 +849,13 @@ export function createServer(options: ServerOptions = {}): McpServer {
         components: z.array(z.string()).optional().describe('Component names to include'),
       },
     },
-    ({ description, components }) => {
-      const { config, errors, grammar } = scaffoldView(
+    async ({ description, components }) => {
+      const { config, errors, grammar, hint } = scaffoldView(
         { description, ...(components ? { components } : {}) },
         registry,
+        await scaffoldCandidates(),
       )
+      if (hint) return json({ valid: errors.length === 0, config, hint })
       if (errors.length > 0) {
         return json({ valid: false, errors, config, grammar })
       }
@@ -741,6 +867,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'scaffold_flow',
     {
       title: 'Scaffold a flow diagram',
+      annotations: READ,
       description:
         'Generate a starter declarative <Flow nodes edges /> (from @cascivo/flow) for a node/edge diagram — flowchart, DAG, or pipeline. Returns serializable nodes/edges plus ready-to-paste JSX. Edit the labels/edges to match the intent.',
       inputSchema: {
@@ -795,6 +922,7 @@ export function Diagram() {
     'get_view_grammar',
     {
       title: 'Get view grammar',
+      annotations: READ,
       description:
         'Get the system prompt for generating valid ViewConfig JSON: the format rules plus the bound vocabulary (every renderable component, its props and enum values), derived from the component manifests. Scope it to the components you need — it is much smaller. `detail: true` adds the vocabulary as structured JSON.',
       inputSchema: {
@@ -810,10 +938,22 @@ export function Diagram() {
           .describe('Also return the vocabulary as JSON (components → props → enums)'),
       },
     },
-    ({ components, detail }) => {
-      const prompt = buildGenerationPrompt(registry, components ? { components } : {})
+    ({ components: names, detail }) => {
+      const components: string[] = []
+      for (const n of names ?? []) {
+        const resolved = resolveName(registry, n)?.meta.name
+        if (!resolved) return error(notFoundMessage(registry, n))
+        if (!RENDERABLE.has(resolved)) {
+          return error(
+            `${resolved} is not one <CascivoView> can render. Omit \`components\` to list every renderable one.`,
+          )
+        }
+        components.push(resolved)
+      }
+      const scope = names ? components : undefined
+      const prompt = buildGenerationPrompt(registry, scope ? { components: scope } : {})
       if (!detail) return json({ prompt })
-      const grammar = buildGrammar(registry, components)
+      const grammar = buildGrammar(registry, scope)
       return json({ prompt, grammar: formatGrammar(grammar), components: grammar.components })
     },
   )
@@ -822,6 +962,7 @@ export function Diagram() {
     'get_tokens',
     {
       title: 'Get tokens',
+      annotations: READ_REMOTE,
       description:
         'Get the cascivo token catalog (closed set): pick from it, never hard-code values. Returns the CANONICAL set by default, one name per purpose. Pass includeAliases: true to also list backwards-compat aliases, each tagged with its canonical name.',
       inputSchema: {
@@ -855,7 +996,13 @@ export function Diagram() {
             layers: countBy(tokens, (t) => t.layer),
           })
         }
-        if (group) tokens = tokens.filter((t) => t.group === group)
+        if (group) {
+          const groups = [...new Set(catalog.tokens.map((t) => t.group))].sort()
+          if (!groups.includes(group)) {
+            return error(`Unknown token group "${group}". Valid groups: ${groups.join(', ')}`)
+          }
+          tokens = tokens.filter((t) => t.group === group)
+        }
         if (layer) tokens = tokens.filter((t) => t.layer === layer)
         return json({ count: tokens.length, tokens })
       } catch (e) {
@@ -868,6 +1015,7 @@ export function Diagram() {
     'search_icons',
     {
       title: 'Search icons',
+      annotations: READ_REMOTE,
       description:
         'Resolve an icon by intent. cascivo icon export names differ from Lucide/Radix (e.g. LayoutDashboard→Dashboard, Rocket→Spaceship), so guessing an import name wastes a compile. Pass a concept, a familiar foreign name, or an intent word ("deploy", "git branch") and get the matching @cascivo/icons exports ranked by relevance. Omit the query to list every icon name.',
       inputSchema: {
@@ -902,6 +1050,7 @@ export function Diagram() {
     'get_variant_matrix',
     {
       title: 'Get variant matrix',
+      annotations: READ_REMOTE,
       description:
         'Get the deterministic token variant matrix: a map from design intent (a colour role + state slot, e.g. accent + hover) to the exact token name, plus every semantic/component token resolved to a concrete value in each theme. Answers "warm theme\'s accent-hover value?" without guessing how layered theme CSS resolves.',
       inputSchema: {
@@ -909,27 +1058,27 @@ export function Diagram() {
           .string()
           .optional()
           .describe('Filter to one colour role, e.g. "accent", "primary", "destructive"'),
-        theme: z
-          .string()
-          .optional()
-          .describe('Restrict the per-theme values to a single theme, e.g. "warm"'),
+        theme: z.enum(THEMES).optional().describe('Restrict the values to one theme'),
         summary: z.boolean().optional().describe('Themes and counts per role only'),
       },
     },
     async ({ role, theme, summary }) => {
       try {
         const matrix = await loadVariantMatrix(fetchFn)
+        // The matrix also resolves bundles and bridges (light-dark, tailwind) and themes outside
+        // `cascivo create --theme`; answer for the one theme list every tool shares.
+        const themes = THEMES.filter((t) => matrix.themes.includes(t))
         if (summary && !role && !theme) {
           return json({
-            themes: matrix.themes,
+            themes,
             roles: countBy(matrix.tokens, (t) => t.role ?? '(none)'),
           })
         }
-        if (theme && !matrix.themes.includes(theme)) {
-          return error(`Unknown theme "${theme}". Available: ${matrix.themes.join(', ')}`)
+        if (theme && !themes.includes(theme)) {
+          return error(`Unknown theme "${theme}". Available: ${themes.join(', ')}`)
         }
         const pickTheme = (byTheme: Record<string, string | null>) =>
-          theme ? { [theme]: byTheme[theme] ?? null } : byTheme
+          Object.fromEntries((theme ? [theme] : themes).map((t) => [t, byTheme[t] ?? null]))
         let tokens = matrix.tokens
         let families = matrix.families
         if (role) {
@@ -941,7 +1090,7 @@ export function Diagram() {
           }
         }
         return json({
-          themes: theme ? [theme] : matrix.themes,
+          themes: theme ? [theme] : themes,
           families,
           tokens: tokens.map((t) => ({ ...t, byTheme: pickTheme(t.byTheme) })),
         })
@@ -955,6 +1104,7 @@ export function Diagram() {
     'validate_component',
     {
       title: 'Validate component (shadow sandbox)',
+      annotations: READ_REMOTE,
       description:
         "Run cascivo's structural invariants over candidate component source (TSX and/or CSS) before writing it to disk. Catches banned React hooks, off-scale @media/@container breakpoints, missing static fallbacks for progressive CSS (@function/if()), and hallucinated --cascivo-* tokens. Use this to self-correct generated code in a loop until `valid` is true.",
       inputSchema: {
@@ -964,6 +1114,8 @@ export function Diagram() {
       },
     },
     async ({ tsx, css, name }) => {
+      // Nothing to check is not "valid": an agent that dropped its source must not read a pass.
+      if (!tsx && !css) return error('Pass the component source: `tsx`, `css`, or both.')
       let tokenNames: Set<string> | undefined
       let aliasMap: Map<string, string> | undefined
       try {
@@ -988,6 +1140,7 @@ export function Diagram() {
     'list_guides',
     {
       title: 'List guides',
+      annotations: READ,
       description:
         'List the cascivo concept guides available to get_guide (getting-started, theming, tokens, troubleshooting, …).',
       inputSchema: {},
@@ -999,19 +1152,29 @@ export function Diagram() {
     'get_guide',
     {
       title: 'Get guide',
+      annotations: READ_REMOTE,
       description:
-        'Get the full markdown of one cascivo concept guide by slug (e.g. "getting-started", "theming", "troubleshooting"). Use list_guides for the slugs.',
+        'Get one cascivo concept guide by slug (list_guides has them). A long guide returns its heading index; pass `section` for one part.',
       inputSchema: {
         slug: z.string().describe('Guide slug, e.g. "theming"'),
+        section: z.string().optional().describe('Heading text or anchor slug'),
       },
     },
-    async ({ slug }) => {
+    async ({ slug, section }) => {
       const md = await loadGuide(slug, fetchFn)
       if (!md) {
         const available = listGuides().join(', ')
         return error(`Guide "${slug}" not found.${available ? ` Available: ${available}` : ''}`)
       }
-      return text(md)
+      if (section !== undefined) {
+        const part = guideSection(md, section)
+        if (part !== null) return text(part)
+        const headings = guideHeadings(md).map((h) => h.text)
+        return error(
+          `Section "${section}" not found in "${slug}". Headings: ${headings.join(' | ') || '(none)'}`,
+        )
+      }
+      return text(md.length > WHOLE_GUIDE_MAX ? guideIndex(slug, md) : md)
     },
   )
 
@@ -1019,6 +1182,7 @@ export function Diagram() {
     'get_context',
     {
       title: 'Get context',
+      annotations: READ_REMOTE,
       description:
         'Get intent, whenToUse/whenNotToUse, and authoring guidance for one component by name.',
       inputSchema: {
@@ -1028,12 +1192,9 @@ export function Diagram() {
     async ({ name }) => {
       try {
         const ctx = await loadContext(fetchFn)
-        const target = name.toLowerCase()
+        const target = (resolveName(registry, name)?.meta.name ?? name).toLowerCase()
         const component = ctx.components.find((c) => c.name.toLowerCase() === target)
-        if (!component) {
-          const available = ctx.components.map((c) => c.name).join(', ')
-          return error(`Component "${name}" not found. Available: ${available}`)
-        }
+        if (!component) return error(notFoundMessage(registry, name))
         const md = await loadComponentMarkdown(component.name, fetchFn)
         return json({
           name: component.name,
@@ -1054,6 +1215,7 @@ export function Diagram() {
     'select_component',
     {
       title: 'Select component',
+      annotations: READ_REMOTE,
       description:
         'Heuristic ranking of cascivo components by natural language need. Returns top matches with scores and reasons. Note: heuristic ranking, not a model call.',
       inputSchema: {

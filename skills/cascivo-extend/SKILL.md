@@ -1,6 +1,6 @@
 ---
 name: cascivo-extend
-description: Scaffold a new component in a user project following cascivo authoring rules — signals not hooks, tokens-only CSS, FSM only when justified.
+description: Scaffold a new component in a user project following cascivo authoring rules — signals not hooks, tokens-only CSS, FSM only when justified. Use when the user wants a custom component that is not in the cascivo registry, e.g. a FileUpload, ColorPicker or RatingStars.
 ---
 
 # cascivo-extend
@@ -90,8 +90,21 @@ Fill in the `ComponentMeta` shape (name, description, category, states, variants
 - [ ] `data-state` used only for states CSS cannot express
 - [ ] RTL-safe: logical CSS properties throughout
 - [ ] Motion: transitions wrapped in `prefers-reduced-motion: reduce`
-- [ ] WCAG 2.1 AA: role, keyboard interactions, focus visible
+- [ ] WCAG 2.2 AA: role, keyboard interactions, focus visible
 
-### 6. Present the result
+### 6. Validate (loop until valid)
+
+Call the MCP `validate_component` tool with the generated source:
+
+```json
+{ "tsx": "<contents of <name>.tsx>", "css": "<contents of <name>.module.css>", "name": "<Name>" }
+```
+
+It reports `valid` and a list of `violations` (banned hooks, off-scale `@media`/`@container`
+breakpoints, progressive CSS without a static fallback, hallucinated `--cascivo-*` tokens). Fix
+every violation in the files, then call it again with the updated source. Repeat until it returns
+`valid: true`. Only then continue.
+
+### 7. Present the result
 
 Show each generated file. Tell the user how to import and use the component, and remind them to add it to their local component index if they have one.

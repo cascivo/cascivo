@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { CASCIVO_HOST } from './host.js'
+import { intentNames, queryWords } from './intent.js'
 
 export interface PropManifest {
   name: string
@@ -102,7 +103,6 @@ export function listComponents(
   return entries.map((c) => c.meta)
 }
 
-/** Find one component manifest by name (matches registry name or meta name). */
 /** Registry-name, display-name, or foreign-name match. See `RegistryComponent.aliases`. */
 function matchesName(c: RegistryComponent, target: string): boolean {
   return (
@@ -112,9 +112,41 @@ function matchesName(c: RegistryComponent, target: string): boolean {
   )
 }
 
+/** `charts/line-chart`, `LineChart`, `line_chart` → `linechart`: the spelling-free form of a name. */
+function nameKey(name: string): string {
+  const last = name.trim().split('/').pop() ?? ''
+  return last.toLowerCase().replace(/[^a-z0-9]/g, '')
+}
+
+// When a loose spelling matches entries of several types (`calendar` is a component and the last
+// segment of `chart/calendar`), the one an agent most likely means wins.
+const RESOLVE_RANK: Record<string, number> = { component: 0, layout: 1, chart: 2, block: 3 }
+
+/**
+ * The one name resolver every tool uses, so `get_context "data-table"` and `get_component
+ * "line-chart"` answer the same entry. An exact registry, display or alias name wins (in registry
+ * order); otherwise the name is compared spelling-free on its last path segment, so kebab-case,
+ * PascalCase, snake_case and `charts/line-chart` all resolve.
+ */
+export function resolveName(registry: Registry, name: string): RegistryComponent | undefined {
+  const target = name.trim().toLowerCase()
+  if (target === '') return undefined
+  const exact = registry.components.find((c) => matchesName(c, target))
+  if (exact) return exact
+  const key = nameKey(target)
+  if (key === '') return undefined
+  const loose = registry.components.filter((c) =>
+    [c.name, c.meta.name, ...(c.aliases ?? [])].some((n) => nameKey(n) === key),
+  )
+  return loose.sort(
+    (a, b) =>
+      (RESOLVE_RANK[a.type ?? 'component'] ?? 9) - (RESOLVE_RANK[b.type ?? 'component'] ?? 9),
+  )[0]
+}
+
+/** Find one component manifest by any spelling `resolveName` accepts. */
 export function getComponent(registry: Registry, name: string): ComponentManifest | undefined {
-  const target = name.toLowerCase()
-  return registry.components.find((c) => matchesName(c, target))?.meta
+  return resolveName(registry, name)?.meta
 }
 
 /**
@@ -128,8 +160,7 @@ export function getComponentWithVersion(
 ):
   | (ComponentManifest & { version: string; files: string[]; fileHashes?: Record<string, string> })
   | undefined {
-  const target = name.toLowerCase()
-  const entry = registry.components.find((c) => matchesName(c, target))
+  const entry = resolveName(registry, name)
   if (!entry) return undefined
   return {
     ...entry.meta,
@@ -337,17 +368,34 @@ function relevance(c: RegistryComponent, q: string): number {
   return 0
 }
 
+// An intent phrase ("autocomplete", "choose one") names its component outright, so it outranks
+// every single-word match, but never a whole-phrase match.
+const INTENT_SCORE = 150
+
 /**
- * Ranked search (best first, then by name) over name, aliases, tags and description.
+ * Ranked search (best first, then by name) over name, aliases, tags and description. The whole
+ * phrase is scored first and always wins ("date picker" ranks DatePicker above anything that
+ * merely mentions "date"); below it, each non-stopword token scores on its own and the scores add
+ * up, so a multi-word intent ("form validation", "table pagination") still finds something.
  * `searchComponents` keeps its unranked substring contract for existing callers.
  */
 export function rankComponents(registry: Registry, query: string): RegistryComponent[] {
   const q = query.toLowerCase().trim()
   if (q === '') return []
+  const words = queryWords(q)
+  const intended = intentNames(q)
   return registry.components
-    .map((c) => ({ c, score: relevance(c, q) }))
-    .filter((r) => r.score > 0)
-    .sort((a, b) => b.score - a.score || a.c.meta.name.localeCompare(b.c.meta.name))
+    .map((c) => {
+      const phrase = relevance(c, q)
+      const perToken = words.reduce((sum, w) => sum + relevance(c, w), 0)
+      const intent = intended.has(c.meta.name) ? INTENT_SCORE : 0
+      return { c, phrase, rest: perToken + intent }
+    })
+    .filter((r) => r.phrase > 0 || r.rest > 0)
+    .sort(
+      (a, b) =>
+        b.phrase - a.phrase || b.rest - a.rest || a.c.meta.name.localeCompare(b.c.meta.name),
+    )
     .map((r) => r.c)
 }
 
@@ -366,19 +414,25 @@ function levenshtein(a: string, b: string): number {
 
 /** Up to `limit` display names within edit distance 3 of `name` (closest first). */
 export function suggestComponentNames(registry: Registry, name: string, limit = 3): string[] {
-  const target = name.toLowerCase()
-  const scored: { name: string; d: number }[] = []
+  const target = nameKey(name)
+  if (target === '') return []
+  const best = new Map<string, number>()
   for (const c of registry.components) {
-    const candidates = [c.name, c.meta.name, ...(c.aliases ?? [])].map((n) => n.toLowerCase())
+    const candidates = [c.name, c.meta.name, ...(c.aliases ?? [])].map(nameKey)
     const d = Math.min(...candidates.map((n) => levenshtein(target, n)))
-    if (d <= 3) scored.push({ name: c.meta.name, d })
+    if (d <= 3 && d < (best.get(c.meta.name) ?? Infinity)) best.set(c.meta.name, d)
   }
-  return scored
+  return [...best]
+    .map(([n, d]) => ({ name: n, d }))
     .sort((a, b) => a.d - b.d || a.name.localeCompare(b.name))
     .slice(0, limit)
     .map((s) => s.name)
 }
 
+/**
+ * The one not-found message for a component, block or chart name: a few close matches, never the
+ * whole registry (a miss in `get_context` once listed all 218 names).
+ */
 export function notFoundMessage(registry: Registry, name: string, where = ''): string {
   const suggestions = suggestComponentNames(registry, name)
   const hint =

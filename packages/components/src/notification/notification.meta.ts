@@ -51,7 +51,7 @@ export const meta: ComponentMeta = {
       name: 'variant',
       description:
         "Severity tone. Accepts the catalog-wide `Tone` vocabulary (`neutral | info | success | warning | danger`) plus Notification's historical spellings (`error`, `destructive` → danger).",
-      type: "'info' | 'success' | 'warning' | 'error'",
+      type: "'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'destructive' | 'error' | 'default'",
       required: false,
       default: 'info',
     },

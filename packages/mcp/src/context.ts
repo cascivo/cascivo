@@ -73,7 +73,11 @@ export async function loadComponentMarkdown(
   name: string,
   fetchFn?: FetchFn,
 ): Promise<string | null> {
-  const slug = name.toLowerCase().replace(/\s+/g, '-')
+  // Context files are kebab-case (`data-table.md`) while names arrive as `DataTable`.
+  const slug = name
+    .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+    .toLowerCase()
+    .replace(/\s+/g, '-')
   if (!isSlug(slug)) return null
   const localPaths = [
     join(HERE, '..', '..', '..', 'apps', 'site', 'public', 'context', `${slug}.md`),
