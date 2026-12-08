@@ -3612,7 +3612,7 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/calendar/calendar.meta.ts"
       ],
       "fileHashes": {
-        "calendar.tsx": "sha256-ddcc6fc82ed41729908bec27c49f835f37caaa4ce6f7c6b029d675c9e6a9110a",
+        "calendar.tsx": "sha256-d0696deb7ff1f597c7179844cbddb7fbf9e9f5c0be618250abc35e807593b7e9",
         "calendar-date.ts": "sha256-5709e0ae245751b7d28a3c0cb79eed0d5dd88bfe75bc9c047ad50cc98ec3465a",
         "index.ts": "sha256-afc64f5df9822c7a7696d95cb4c3ef69f831e420a04ae358f36b879736933ba4",
         "calendar.module.css": "sha256-f2b63f7440f795873a14efb767d31fc23f9b510e271df7cb5d3487777f7aced2",
@@ -5292,7 +5292,7 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/code-snippet/code-snippet.meta.ts"
       ],
       "fileHashes": {
-        "code-snippet.tsx": "sha256-05cc8956133077cb5324e51dfe00102c80f790b7164900ca5f1e6c50752b17e6",
+        "code-snippet.tsx": "sha256-dee25511aff5ded6a3b0c1b9aa2888d4699eeee5d639e1f5f762204c370334bb",
         "highlight.ts": "sha256-252064dd28611c901ce64e2804a11fd5725555af31421768d3178aeba15badea",
         "index.ts": "sha256-f36499ede047cbe5afebdecb12696b34918c8eabcd93fe8448026eb329956b1a",
         "code-snippet.module.css": "sha256-85e9422e76aba669082e03bda4e0d659b48f8a2723dd9c4a1914e179fbcfd36e",
@@ -6037,11 +6037,11 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/combobox/combobox.meta.ts"
       ],
       "fileHashes": {
-        "combobox.tsx": "sha256-98b2f402a87a918b300e73bd07fa6d573ddcf016ee44a23c096eb97b9611f232",
+        "combobox.tsx": "sha256-582baf08c174357af7eb42626336b1ced9b99b616d21a13132abc19469c57b64",
         "index.ts": "sha256-3b6d63e5ee9bc60b3bfb305ec9c05e16ed11af1dcc6b99f167af2f87f420c3ff",
         "list-nav.ts": "sha256-c353010ce8a580307537312e0d1aac711fb76013d3bf882e328b4873e8d4e16a",
         "option-list.ts": "sha256-054bf4fc0c361a2ea48732052371e30756c70ec34736672bae340abd16beae2f",
-        "combobox.module.css": "sha256-e8b41dfe8892ee406b15790fc22c9ef0e0f6f167b8b0e0610551227870aa5771",
+        "combobox.module.css": "sha256-94eef96a2f37c9efee053924093318cc62507ba6f33a9ba61e37141b20a7c6c5",
         "combobox.meta.ts": "sha256-be62d31081985c0dbb145e960a865c5c6ddf873221c37bbbdce4a76e8cfe89af"
       },
       "dependencies": ["@cascivo/core", "@cascivo/i18n"],
@@ -6508,7 +6508,7 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/command-menu/command-menu.meta.ts"
       ],
       "fileHashes": {
-        "command-menu.tsx": "sha256-eb7e7894b122b6e23e4086821176b329a0e0253d89917a68acfb99724581a700",
+        "command-menu.tsx": "sha256-7a377b3bdcc29e125c0305ca9785d9ba36788347d554ff3e1c9b7bfad969c5d2",
         "index.ts": "sha256-d08d121a4ef16627e1f176642cad93e731582c02ee31e7a6f0a8a1babc717715",
         "command-menu.module.css": "sha256-00c3aca20cd16fa9aa0b42959541f46120480085841c6ecaf895940886d33efb",
         "command-menu.meta.ts": "sha256-38d668e8578dc9105769a48a7f7093b9edb9f4401a9c6fb0b2c8af09e13c639a"
@@ -7918,7 +7918,7 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/data-table/data-table.meta.ts"
       ],
       "fileHashes": {
-        "data-table.tsx": "sha256-6a9aa7947d79bb6e6d6c1802568e4f8cbd2a63f819f9923fe6bf0f2c81f9c65b",
+        "data-table.tsx": "sha256-0d4323a77fbfa04f7a79ea22ddad2e8531d34f470f16f00c703c1522e92fbea5",
         "column-filter.ts": "sha256-dc062cef69abba1fb3c374a0c800a8488d8f43f324a543afc4ba9d3f9723c839",
         "column-layout.ts": "sha256-02a18b8fda408cf2f88709c127f99f9f3365dc2b929844cd6ac9400c5842591e",
         "grid-keys.ts": "sha256-c5064f632e8be232a6fd20e4a480724b4b061b3c17e0bcc0217678473b5ff704",
@@ -7928,8 +7928,8 @@
         "row-sort.ts": "sha256-7d2b3e52e4249bb9f5856d43c0f95ddc8dac4c4f2b81e590ca7182a82b5d7d9d",
         "to-csv.ts": "sha256-8e26da77c73c415b6c7e128174463b8ad2f29036fda2df44e8b152953e9c3b0b",
         "virtual-window.ts": "sha256-7c96f234d62d0d0610cf05c5d99abf6cf10afbebbcbfd528e0202f385a0e1d0f",
-        "data-table.module.css": "sha256-79df9cc0ad5b96fdfcc2127e7a5f33e7b515826a2512385ad03ee24d0807a26c",
-        "data-table.meta.ts": "sha256-ee583533f7fb21180c0758752d91d4af99d9a6b82c4574297464cd2980b6828b"
+        "data-table.module.css": "sha256-c68d923db1dfd322715aa8c8c6cf95b729352aa8697bc06560ecb3239a34cc5d",
+        "data-table.meta.ts": "sha256-419a25fe6c226bca7ba3fa8f24cc49d14f83a14ce1c96b713cb5157190908bcc"
       },
       "dependencies": ["@cascivo/core", "@cascivo/i18n"],
       "peerVersions": {
@@ -8217,7 +8217,7 @@
             "name": "virtualized",
             "type": "boolean",
             "required": false,
-            "description": "Render only the visible row window for large datasets.",
+            "description": "Render only the visible row window for large datasets. Above 1000 rows pass this or `pagination`: a plain table renders every row (10k rows: about 2s per sort), and it dev-warns there.",
             "default": "false"
           },
           {
@@ -8492,8 +8492,8 @@
           },
           {
             "name": "labels",
-            "description": "Overrides for the component’s user-visible strings (i18n).",
-            "type": "DataTableLabels",
+            "description": "Overrides for the component’s user-visible strings (i18n). `selectRow` also takes `(row) => string`, so each row checkbox gets its own name.",
+            "type": "DataTableLabels<Row>",
             "required": false
           },
           {
@@ -8867,6 +8867,11 @@
             "Layout grids of cards or media — use a Card grid, not a data table"
           ],
           "antiPatterns": [
+            {
+              "bad": "Passing thousands of rows with neither `pagination` nor `virtualized`",
+              "good": "`virtualized` (or `pagination`) above 1000 rows",
+              "why": "A plain table renders every row: at 10k rows a sort takes about 2s and a row toggle about 0.4s. It dev-warns above 1000 rows"
+            },
             {
               "bad": "Using DataTable for two columns of label/value pairs",
               "good": "A description list or a small Card with Stat/Text",
@@ -9301,7 +9306,7 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/date-range-picker/date-range-picker.meta.ts"
       ],
       "fileHashes": {
-        "date-range-picker.tsx": "sha256-ea1acd721575f6d4043d36bcf45c648ac805646db772d7321ddaec722014fc80",
+        "date-range-picker.tsx": "sha256-a5f33bdb83acffe38135ba00d4a9c2c08abcc51a1d8f8df00c9e898a010d071d",
         "index.ts": "sha256-5f0a79eae12955487883b9421c8747709ecce575c6083992aadbecfd87c37266",
         "date-range-picker.module.css": "sha256-c9fa6b5cf1ba86f23eb53b47bdf871c8ae3c86e730df0469df914bd9c11d3942",
         "date-range-picker.meta.ts": "sha256-f812d776bcd4e912245dfa19d82e379c3137633ab25922008c971a85ac543687"
@@ -10833,7 +10838,7 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/field/field.meta.ts"
       ],
       "fileHashes": {
-        "field.tsx": "sha256-0454b9dde2cb52992cd2ceff28572281a72f97789ca5baccac713bf26aad51af",
+        "field.tsx": "sha256-ebc80b6134dc54de7147549ec1d3778bba0049657863763f421de8b517dd0ff1",
         "index.ts": "sha256-af9db7b6453ad1385895c6cb7a00e21f34729a76014d4be1cbde318800c44ebc",
         "field.module.css": "sha256-4c967f468b4ba0c2f82abf2b6dff2c19f7a886747dc0c1558e7e78530b934c84",
         "field.meta.ts": "sha256-0e8735c974ad57518f294deff5d37479d2e54c971087a53ab27cd80b9a746896"
@@ -16127,7 +16132,7 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/multi-select/multi-select.meta.ts"
       ],
       "fileHashes": {
-        "multi-select.tsx": "sha256-ba95d45282f55ae963139173c70bb264f11cef490a6f7a07ccacd545eb29b17c",
+        "multi-select.tsx": "sha256-a0dc81a78a7ee1090e2900f4d54fff403e501f5454820be565a6b7132bd73329",
         "index.ts": "sha256-a96401ec06d10d50661e72c64f097005706954a00cad748780e7e5a63f1f5a10",
         "list-nav.ts": "sha256-23970f965d7d83662ccc0e030294f9dd4d80daabe9304fb00c441d1d3dd35b9d",
         "option-list.ts": "sha256-93e2cebe41e01449b50f4f1bb7c32a41f80a88fdabae2f4609eac8953f1a5308",
@@ -35687,7 +35692,7 @@
             "name": "decimate",
             "type": "boolean | { method?: 'lttb' | 'minmax'; threshold?: number }",
             "required": false,
-            "description": "Downsample dense series before drawing (LTTB or min-max). Visual only — the fallback table keeps the full data."
+            "description": "Downsample dense series before drawing (LTTB or min-max). The fallback table lists the same kept points, captioned \"N of M points\"."
           },
           {
             "name": "toolbox",

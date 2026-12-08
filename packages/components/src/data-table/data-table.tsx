@@ -397,7 +397,9 @@ export interface DataTableProps<Row> {
   labels?: DataTableLabels<Row>
   className?: string
   /**
-   * Render only the visible row window for large datasets.
+   * Render only the visible row window for large datasets. Above 1000 rows pass this or
+   * `pagination`: a plain table renders every row (10k rows: about 2s per sort), and it
+   * dev-warns there.
    *
    * @defaultValue `false`
    * @see the component manifest

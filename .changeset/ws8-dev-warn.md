@@ -1,7 +1,7 @@
 ---
 '@cascivo/core': minor
-'@cascivo/i18n': patch
-'@cascivo/react': patch
+'@cascivo/i18n': minor
+'@cascivo/react': minor
 ---
 
 New `isDev()` and `devWarn(message)` in `@cascivo/core` (and `@cascivo/core/pure`): the guard
