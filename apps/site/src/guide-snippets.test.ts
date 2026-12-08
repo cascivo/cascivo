@@ -13,7 +13,13 @@ import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
 const ROOT = resolve(import.meta.dirname, '../../..')
-const GUIDES = ['I18N.md', 'FORMS.md', 'DATA-TABLE-SERVER.md']
+// A guide with other, illustrative snippets names the one section that must compile.
+const GUIDES: { file: string; section?: string }[] = [
+  { file: 'I18N.md' },
+  { file: 'FORMS.md' },
+  { file: 'DATA-TABLE-SERVER.md' },
+  { file: 'THEMING.md', section: 'Custom theme with the CLI' },
+]
 const VIRTUAL = '/virtual'
 // Snippets are React code, so they resolve React's types the way packages/react does.
 const REACT_TYPES = dirname(
@@ -25,8 +31,15 @@ interface Snippet {
   code: string
 }
 
-function snippets(guide: string): Snippet[] {
-  const text = readFileSync(resolve(ROOT, 'docs', guide), 'utf8')
+function snippets(guide: string, section?: string): Snippet[] {
+  let text = readFileSync(resolve(ROOT, 'docs', guide), 'utf8')
+  if (section) {
+    const start = text.indexOf(`## ${section}\n`)
+    expect(start, `${guide} lost its "${section}" section`).toBeGreaterThanOrEqual(0)
+    const rest = text.slice(start + 3)
+    const end = rest.search(/\n## /)
+    text = end === -1 ? rest : rest.slice(0, end)
+  }
   const out: Snippet[] = []
   const fence = /```tsx\n([\s\S]*?)```/g
   for (let m = fence.exec(text); m; m = fence.exec(text)) {
@@ -66,6 +79,8 @@ function check(files: Snippet[]): string[] {
       '@cascivo/react': [resolve(ROOT, 'packages/react/src/index.ts')],
       '@cascivo/core': [resolve(ROOT, 'packages/core/src/index.ts')],
       '@cascivo/core/pure': [resolve(ROOT, 'packages/core/src/pure.ts')],
+      '@cascivo/tokens/tokens': [resolve(ROOT, 'packages/tokens/src/tokens.d.ts')],
+      '@cascivo/tokens/style-contract': [resolve(ROOT, 'packages/tokens/src/style-contract.d.ts')],
       '@cascivo/i18n': [resolve(ROOT, 'packages/i18n/src/index.ts')],
     },
     baseUrl: ROOT,
@@ -98,9 +113,9 @@ function check(files: Snippet[]): string[] {
 }
 
 describe('guide snippets', () => {
-  for (const guide of GUIDES) {
+  for (const { file: guide, section } of GUIDES) {
     it(`${guide}: every tsx block type-checks`, () => {
-      const blocks = snippets(guide)
+      const blocks = snippets(guide, section)
       expect(blocks.length).toBeGreaterThan(0)
       expect(check(blocks)).toEqual([])
     }, 120_000)

@@ -66,7 +66,7 @@ for pasting into an agent's context window.
 | Guide | What it covers |
 | ----- | -------------- |
 | [BENCHMARKS.md](BENCHMARKS.md) | **Bundle size** (JS + CSS, min+gzip) against shadcn/ui and Carbon, per-component incremental cost, and runtime benchmarks. The answer to "how big is it?". |
-| [TESTING.md](TESTING.md) | How components are tested — unit, a11y, and visual regression. |
+| [TESTING.md](TESTING.md) | Unit and interaction tests with Vitest + Testing Library: setup, the `useSignals` gotcha, fake timers. Accessibility audits and visual regression are not covered. |
 | [TROUBLESHOOTING.md](TROUBLESHOOTING.md) | Symptom → cause → fix for the common failure modes (unstyled UI, frozen signals). |
 | [UPGRADING.md](UPGRADING.md) | Upgrade guidance and `cascivo update` for owned component code. |
 | [GOVERNANCE.md](GOVERNANCE.md) | Who maintains cascivo, release cadence, support windows, provenance and SBOMs — what an adopter can rely on. |
