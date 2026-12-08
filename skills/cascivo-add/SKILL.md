@@ -12,7 +12,7 @@ Components are owned code copied into the project. Never fetch or read the full 
 1. **Check setup.** A project is initialised when `cascivo.config.ts`, `.js` or `.mjs` exists in the root. If none does, run `npx cascivo init` first (or tell the user to), then continue.
 2. **Resolve names.** If the user gave an exact name, skip ahead. Otherwise:
    - `npx cascivo search "<query>"` for a fuzzy find (`--registry <@ns>` limits it to one registry).
-   - `npx cascivo list` to browse everything (`--installed` shows what the project already has). Output is plain text; there is no `--json` flag.
+   - `npx cascivo list --json` to browse everything as compact rows (name, category, description); `--installed` shows what the project already has.
    - `npx cascivo view <name>` to preview files, dependencies and description before installing.
 
    One close match: confirm it with the user. Several: list them and ask. None: say so.

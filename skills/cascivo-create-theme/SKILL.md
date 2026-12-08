@@ -7,7 +7,7 @@ description: Create or install a cascivo theme with the real CLI (`npx cascivo t
 
 ## Pick the route
 
-1. **First-party theme** ("use the dark / night theme"): `npx cascivo theme add <name>`. It installs `@cascivo/themes` and prints the import and `data-theme` wiring. Valid names are the `THEMES` list in `packages/cli/src/utils/config.ts`; an unknown name prints the list. Do not hand-write a stylesheet for these.
+1. **First-party theme** ("use the dark / night theme"): `npx cascivo theme add <name>`. It installs `@cascivo/themes` and prints the import and `data-theme` wiring. Run `npx cascivo theme add` with no name, or an unknown one, to print the valid names. Do not hand-write a stylesheet for these.
 2. **Custom theme from the builder**: the user designs it at https://cascivo.com/create and clicks "Copy CLI command", which yields a hash:
 
    ```bash
