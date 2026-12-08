@@ -679,7 +679,7 @@ export const GATES = [
   },
   {
     id: 'astro-islands:build',
-    cmd: 'pnpm --filter @cascivo/example-astro-islands run build',
+    cmd: 'pnpm exec vp run --filter @cascivo/example-astro-islands build',
     phase: 'post',
     serial: true,
     readOnly: false,

@@ -372,7 +372,7 @@ jobs:
       # externalizes a linked package — so it covers only the export-condition half. The
       # adopter-shaped half is framework:check below. See docs/USING-WITH-ASTRO.md.
       - name: Astro island CSS regression test (workspace-linked half)
-        run: pnpm --filter @cascivo/example-astro-islands run build
+        run: pnpm exec vp run --filter @cascivo/example-astro-islands build
 
       # The adopter-shaped half: packs the tarballs, runs the real `cascivo create`
       # scaffolder for each framework, installs OUTSIDE the monorepo, builds, and asserts
