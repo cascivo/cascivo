@@ -74,11 +74,11 @@ describe('parseRegistryEntry', () => {
 
   it('drops fields it does not render', () => {
     const raw = { ...valid(), fileHashes: { a: 'b' }, channels: ['x'] }
-    raw.meta = { ...raw.meta, anatomy: { root: 'button' } } as typeof raw.meta
+    raw.meta = { ...raw.meta, styleHooks: ['x'] } as typeof raw.meta
     const entry = parseRegistryEntry(raw)
     expect(entry).not.toBeNull()
     expect(entry && 'fileHashes' in entry).toBe(false)
-    expect(entry && 'anatomy' in entry.meta).toBe(false)
+    expect(entry && 'styleHooks' in entry.meta).toBe(false)
   })
 
   it('rejects non-objects', () => {
@@ -122,6 +122,62 @@ describe('parseRegistryEntry', () => {
       const raw = valid()
       expect(parseRegistryEntry({ ...raw, meta: mutate(raw.meta) }), label).toBeNull()
     }
+  })
+})
+
+describe('parseRegistryEntry agent-surface fields', () => {
+  function withMeta(extra: Record<string, unknown>, a11y: Record<string, unknown> = {}) {
+    const v = valid()
+    return {
+      ...v,
+      meta: { ...v.meta, ...extra, accessibility: { ...v.meta.accessibility, ...a11y } },
+    }
+  }
+
+  it('keeps them when present', () => {
+    const entry = parseRegistryEntry(
+      withMeta(
+        {
+          clientJs: 'none',
+          contractTier: 'static',
+          anatomy: {
+            root: { element: ['button', 'a'], data: { 'data-size': ['sm'] } },
+            parts: { label: { element: 'span' } },
+          },
+        },
+        { apgPattern: 'button', reducedMotion: true, forcedColors: false },
+      ),
+    )
+    expect(entry?.meta.clientJs).toBe('none')
+    expect(entry?.meta.contractTier).toBe('static')
+    expect(entry?.meta.anatomy).toEqual({
+      root: ['button', 'a'],
+      parts: [{ name: 'label', elements: ['span'] }],
+    })
+    expect(entry?.meta.accessibility).toMatchObject({
+      apgPattern: 'button',
+      reducedMotion: true,
+      forcedColors: false,
+    })
+  })
+
+  it('leaves them out when absent', () => {
+    const meta = parseRegistryEntry(valid())?.meta
+    expect(meta).toBeDefined()
+    expect(meta && 'clientJs' in meta).toBe(false)
+    expect(meta && 'contractTier' in meta).toBe(false)
+    expect(meta && 'anatomy' in meta).toBe(false)
+    expect(meta && 'apgPattern' in meta.accessibility).toBe(false)
+  })
+
+  it('rejects ill-typed values', () => {
+    expect(parseRegistryEntry(withMeta({ clientJs: 'always' }))).toBeNull()
+    expect(parseRegistryEntry(withMeta({ contractTier: 3 }))).toBeNull()
+    expect(parseRegistryEntry(withMeta({ anatomy: 'div' }))).toBeNull()
+    expect(parseRegistryEntry(withMeta({ anatomy: { root: { element: 7 } } }))).toBeNull()
+    expect(parseRegistryEntry(withMeta({}, { apgPattern: 1 }))).toBeNull()
+    expect(parseRegistryEntry(withMeta({}, { reducedMotion: 'yes' }))).toBeNull()
+    expect(parseRegistryEntry(withMeta({}, { forcedColors: 'yes' }))).toBeNull()
   })
 })
 

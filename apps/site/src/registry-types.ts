@@ -35,6 +35,15 @@ export interface Intent {
   a11yRationale?: string
 }
 
+export type ContractTier = 'static' | 'native' | 'behaviour'
+export type ClientJs = 'none' | 'enhancement' | 'required'
+
+/** The markup anatomy, reduced to what the docs list: element names per part. */
+export interface Anatomy {
+  root: string[]
+  parts: { name: string; elements: string[] }[]
+}
+
 export interface ComponentMeta {
   name: string
   description: string
@@ -44,11 +53,21 @@ export interface ComponentMeta {
   sizes: string[]
   props: PropMeta[]
   tokens: string[]
-  accessibility: { role: string; wcag: string; keyboard: string[] }
+  accessibility: {
+    role: string
+    wcag: string
+    keyboard: string[]
+    apgPattern?: string
+    reducedMotion?: boolean
+    forcedColors?: boolean
+  }
   examples: { title: string; code: string; description?: string }[]
   dependencies: string[]
   tags: string[]
   intent?: Intent
+  clientJs?: ClientJs
+  contractTier?: ContractTier
+  anatomy?: Anatomy
 }
 
 export type EntryType = 'component' | 'layout' | 'block' | 'chart' | 'section' | 'flow' | 'editor'

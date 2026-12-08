@@ -5,7 +5,10 @@
 // Import-free apart from types and the category list, so vite.config.ts can use the same checks.
 import { CATEGORY_ORDER, type Category } from './category-head'
 import type {
+  Anatomy,
+  ClientJs,
   ComponentMeta,
+  ContractTier,
   EntryType,
   Intent,
   IntentAntiPattern,
@@ -134,6 +137,10 @@ function parseRelated(value: unknown): IntentRelated | null {
   return { name, relationship, reason }
 }
 
+function bool(value: unknown): boolean | null {
+  return typeof value === 'boolean' ? value : null
+}
+
 /** `undefined` when absent, null when present but malformed. */
 function optional<T>(value: unknown, parse: (v: unknown) => T | null): T | undefined | null {
   return value === undefined ? undefined : parse(value)
@@ -164,13 +171,53 @@ function parseIntent(value: unknown): Intent | null {
   return intent
 }
 
+function parseClientJs(value: unknown): ClientJs | null {
+  return value === 'none' || value === 'enhancement' || value === 'required' ? value : null
+}
+
+function parseTier(value: unknown): ContractTier | null {
+  return value === 'static' || value === 'native' || value === 'behaviour' ? value : null
+}
+
+/** `element` is one tag name or a list of alternatives. */
+function elementNames(value: unknown): string[] | null {
+  if (typeof value === 'string') return [value]
+  return strings(value)
+}
+
+function parseAnatomy(value: unknown): Anatomy | null {
+  if (!isRecord(value) || !isRecord(value['root'])) return null
+  const root = elementNames(value['root']['element'])
+  if (root === null) return null
+  const parts: Anatomy['parts'] = []
+  const rawParts = value['parts']
+  if (rawParts !== undefined) {
+    if (!isRecord(rawParts)) return null
+    for (const [name, part] of Object.entries(rawParts)) {
+      if (!isRecord(part)) return null
+      const elements = elementNames(part['element'])
+      if (elements === null) return null
+      parts.push({ name, elements })
+    }
+  }
+  return { root, parts }
+}
+
 function parseAccessibility(value: unknown): ComponentMeta['accessibility'] | null {
   if (!isRecord(value)) return null
   const role = str(value['role'])
   const wcag = str(value['wcag'])
   const keyboard = strings(value['keyboard'])
   if (role === null || wcag === null || keyboard === null) return null
-  return { role, wcag, keyboard }
+  const apgPattern = optional(value['apgPattern'], str)
+  const reducedMotion = optional(value['reducedMotion'], bool)
+  const forcedColors = optional(value['forcedColors'], bool)
+  if (apgPattern === null || reducedMotion === null || forcedColors === null) return null
+  const accessibility: ComponentMeta['accessibility'] = { role, wcag, keyboard }
+  if (apgPattern !== undefined) accessibility.apgPattern = apgPattern
+  if (reducedMotion !== undefined) accessibility.reducedMotion = reducedMotion
+  if (forcedColors !== undefined) accessibility.forcedColors = forcedColors
+  return accessibility
 }
 
 function parseMeta(value: unknown): ComponentMeta | null {
@@ -188,6 +235,9 @@ function parseMeta(value: unknown): ComponentMeta | null {
   const dependencies = strings(value['dependencies'])
   const tags = strings(value['tags'])
   const intent = optional(value['intent'], parseIntent)
+  const clientJs = optional(value['clientJs'], parseClientJs)
+  const contractTier = optional(value['contractTier'], parseTier)
+  const anatomy = optional(value['anatomy'], parseAnatomy)
   if (
     name === null ||
     description === null ||
@@ -201,7 +251,10 @@ function parseMeta(value: unknown): ComponentMeta | null {
     examples === null ||
     dependencies === null ||
     tags === null ||
-    intent === null
+    intent === null ||
+    clientJs === null ||
+    contractTier === null ||
+    anatomy === null
   ) {
     return null
   }
@@ -220,6 +273,9 @@ function parseMeta(value: unknown): ComponentMeta | null {
     tags,
   }
   if (intent) meta.intent = intent
+  if (clientJs) meta.clientJs = clientJs
+  if (contractTier) meta.contractTier = contractTier
+  if (anatomy) meta.anatomy = anatomy
   return meta
 }
 

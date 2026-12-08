@@ -141,6 +141,64 @@ function Chips({ values }: { values: string[] }) {
   )
 }
 
+const TIER_LABELS = {
+  static: 'static: markup only, no script',
+  native: 'native: the browser does the behaviour',
+  behaviour: 'behaviour: needs the component’s script',
+}
+
+const CLIENT_JS_LABELS = {
+  none: 'none: works without JavaScript',
+  enhancement: 'enhancement: works without it, better with it',
+  required: 'required: does not work without JavaScript',
+}
+
+/** What a non-React consumer (an agent, htmx, plain HTML) needs: the contract, the markup, the doc. */
+function AgentSurfaceSection({ entry }: { entry: RegistryEntry }) {
+  const { meta } = entry
+  const cls = `cv-${entry.name.split('/').pop()}`
+  return (
+    <section class="doc-section">
+      <h2>For agents and other surfaces</h2>
+      <ul class="a11y-list">
+        {meta.contractTier && (
+          <li>
+            <strong>Contract tier:</strong> {TIER_LABELS[meta.contractTier]}
+          </li>
+        )}
+        {meta.clientJs && (
+          <li>
+            <strong>Client JS:</strong> {CLIENT_JS_LABELS[meta.clientJs]}
+          </li>
+        )}
+        {meta.anatomy && (
+          <li>
+            <strong>Anatomy:</strong>{' '}
+            <Chips
+              values={[
+                `root: ${meta.anatomy.root.join(' | ')}`,
+                ...meta.anatomy.parts.map((p) => `${p.name}: ${p.elements.join(' | ')}`),
+              ]}
+            />
+          </li>
+        )}
+        {meta.contractTier && (
+          <li>
+            <strong>Markup contract:</strong> <code>{cls}</code> classes, see{' '}
+            <a href="/docs/guides/contract">the cv-* contract</a>
+          </li>
+        )}
+        <li>
+          <strong>Machine-readable doc:</strong>{' '}
+          <a href={`/llms/${entry.name}.md`}>
+            <code>/llms/{entry.name}.md</code>
+          </a>
+        </li>
+      </ul>
+    </section>
+  )
+}
+
 function NotFound({ name }: { name: string }) {
   return (
     <article class="doc-page">
@@ -278,6 +336,8 @@ function ComponentDoc({ entry, summary }: { entry: RegistryEntry; summary: DocsI
         <TokenList tokens={meta.tokens} />
       </section>
 
+      <AgentSurfaceSection entry={entry} />
+
       <section class="doc-section">
         <h2>Accessibility</h2>
         <ul class="a11y-list">
@@ -295,6 +355,23 @@ function ComponentDoc({ entry, summary }: { entry: RegistryEntry; summary: DocsI
               <span class="muted">No keyboard interaction</span>
             )}
           </li>
+          {meta.accessibility.apgPattern && (
+            <li>
+              <strong>APG pattern:</strong> <code>{meta.accessibility.apgPattern}</code>
+            </li>
+          )}
+          {meta.accessibility.reducedMotion !== undefined && (
+            <li>
+              <strong>Reduced motion:</strong>{' '}
+              {meta.accessibility.reducedMotion ? 'respected' : 'not applicable'}
+            </li>
+          )}
+          {meta.accessibility.forcedColors !== undefined && (
+            <li>
+              <strong>Forced colors:</strong>{' '}
+              {meta.accessibility.forcedColors ? 'supported' : 'not applicable'}
+            </li>
+          )}
         </ul>
         {(entry.type ?? 'component') === 'component' && (
           <p>
