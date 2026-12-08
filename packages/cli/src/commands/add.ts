@@ -211,10 +211,11 @@ export async function add(
           console.log(`    components: ${item.item.registryDependencies.join(', ')}`)
         }
       }
-      return
+      // Mixed input (`add @ns/x button`) still previews the bare names below.
+      if (bareSpecs.length === 0) return
     }
 
-    for (const { item, itemUrl, registryBase } of plan.items) {
+    for (const { item, itemUrl, registryBase } of opts.dryRun ? [] : plan.items) {
       if (isThirdParty(itemUrl)) {
         console.log(
           `\nReview before use — files from non-directory registry: ${registryBase}\n` +
@@ -242,10 +243,12 @@ export async function add(
         files: fileHashes,
       })
     }
-    await writeLock(lock, cwd)
-    if (bareSpecs.length === 0) {
-      hintThemesIfMissing(cwd, pm)
-      return
+    if (!opts.dryRun) {
+      await writeLock(lock, cwd)
+      if (bareSpecs.length === 0) {
+        hintThemesIfMissing(cwd, pm)
+        return
+      }
     }
   }
 
@@ -345,6 +348,20 @@ export async function add(
     const outputName = entry.name.includes('/') ? entry.name.split('/').pop()! : entry.name
     const fileHashes: Record<string, string> = {}
 
+    // A preview needs only the target paths, which the registry index already
+    // determines, so it downloads no source and writes nothing.
+    if (opts.dryRun) {
+      for (const url of entry.files) {
+        console.log(
+          `would write ${resolveOutputPath(config.outputDir, outputName, fileName(url), cwd)}`,
+        )
+      }
+      for (const dep of entry.dependencies) {
+        if (!ASSUMED_DEPS.has(dep)) missingDeps.add(dep)
+      }
+      continue
+    }
+
     // Two-phase: fetch every file before writing any, so a mid-install network
     // failure can never leave a half-copied component (or a lockfile entry
     // pointing at one).
@@ -398,7 +415,14 @@ export async function add(
     }
   }
 
-  if (missingDeps.size > 0 && !opts.dryRun) {
+  if (opts.dryRun) {
+    if (missingDeps.size > 0) {
+      console.log(`Dry run — would install: ${[...missingDeps].join(', ')}`)
+    }
+    return
+  }
+
+  if (missingDeps.size > 0) {
     if (opts.noInstall) {
       console.log(
         `\nSkipped install (--no-install). Install with:\n  ${installHint(pm, [...missingDeps])}`,

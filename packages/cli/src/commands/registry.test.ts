@@ -1,4 +1,5 @@
-import { rm, readFile, mkdir } from 'node:fs/promises'
+import { rm, readFile, mkdtemp } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
@@ -7,10 +8,12 @@ import { registryBuild, validateTemplates } from './registry.js'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const FIXTURE = join(HERE, '../../test/fixtures/registry-author')
-const TMP_OUT = join(FIXTURE, '__out__')
+// Outside the source tree: an output dir under test/fixtures is a build input
+// that every run rewrites, and a crashed run would leave it behind.
+let TMP_OUT: string
 
 beforeEach(async () => {
-  await mkdir(TMP_OUT, { recursive: true })
+  TMP_OUT = await mkdtemp(join(tmpdir(), 'cascivo-registry-build-'))
 })
 
 afterEach(async () => {
