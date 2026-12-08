@@ -1,6 +1,6 @@
 ---
 name: cascivo-design-page
-description: Generate a page layout from a natural language description using the cascivo view schema, MCP scaffold_view, and the cascivo generate CLI.
+description: Generate a page layout from a natural language description using the cascivo view schema, MCP scaffold_view, and the cascivo generate CLI. Use when the user describes a page or screen in plain English (a dashboard, settings page, landing page) and wants cascivo React code for it.
 ---
 
 # cascivo-design-page
