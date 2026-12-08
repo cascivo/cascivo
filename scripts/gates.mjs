@@ -701,7 +701,7 @@ export const GATES = [
   },
   {
     id: 'ghost-theme:check',
-    cmd: 'pnpm --filter @cascivo/example-ghost-theme run check',
+    cmd: 'pnpm exec vp run --filter @cascivo/example-ghost-theme check',
     phase: 'post',
     serial: true,
     readOnly: false,

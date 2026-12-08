@@ -392,7 +392,7 @@ jobs:
       # so docs/USING-WITH-GHOST.md is a tested contract rather than plausible-looking
       # snippets. gscan caught two required Koenig classes the hand-written guide missed.
       - name: Ghost theme canary (tokens flatten + gscan validates the theme)
-        run: pnpm --filter @cascivo/example-ghost-theme run check
+        run: pnpm exec vp run --filter @cascivo/example-ghost-theme check
 
       - name: Bundle budgets
         run: pnpm run audit:bundle
