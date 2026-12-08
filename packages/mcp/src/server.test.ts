@@ -47,7 +47,10 @@ describe('createServer', () => {
 //   destructive. Budget 26,500.
 // - 2026-12-08 (M8): get_component `target` (26,595 B). One enum replaces reading the contract
 //   guide and guessing a unit's cv-* classes and element events. Budget 26,600.
-const TOOL_LIST_BUDGET = 26_600
+// - 2026-12-08 (M9): get_guide `section` (26,646 B). A large guide now answers with a 1-2 KB
+//   heading index instead of 40-57 KB, so 50 schema bytes save tens of KB per guide read.
+//   Budget 26,650.
+const TOOL_LIST_BUDGET = 26_650
 
 // M12: clients decide whether to ask before a call from these hints, so every tool states them.
 describe('tool annotations', () => {
@@ -223,6 +226,34 @@ describe('invalid inputs error with the valid values', () => {
     const drawer = await call('get_view_grammar', { components: ['drawer'] })
     expect(drawer.isError).toBe(true)
     expect(textOf(drawer)).toMatch(/Drawer.*not.*render/)
+  })
+})
+
+describe('get_guide sections (M9)', () => {
+  const guide = async (args: Record<string, unknown>) =>
+    (await connect()).callTool({ name: 'get_guide', arguments: args })
+
+  it('returns a heading index, not 57 KB, for a large guide with no section', async () => {
+    const result = await guide({ slug: 'tokens' })
+    expect(textOf(result).length).toBeLessThan(6_000)
+    expect(textOf(result)).toContain('- Canonical names vs aliases')
+  })
+
+  it('returns one section by heading', async () => {
+    const out = textOf(await guide({ slug: 'tokens', section: 'radius' }))
+    expect(out.startsWith('## radius')).toBe(true)
+    expect(out).not.toContain('## shadow')
+  })
+
+  it('errors on an unknown section and lists the headings', async () => {
+    const result = await guide({ slug: 'tokens', section: 'bogus' })
+    expect(result.isError).toBe(true)
+    expect(textOf(result)).toMatch(/Section "bogus" not found.*radius/s)
+  })
+
+  it('returns a small guide whole', async () => {
+    const out = textOf(await guide({ slug: 'contract' }))
+    expect(out.length).toBeGreaterThan(4_000)
   })
 })
 

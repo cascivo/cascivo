@@ -45,7 +45,14 @@ import { loadIconCatalog, searchIcons } from './icons.js'
 import { loadVariantMatrix } from './variants.js'
 import { validateComponentSource } from './validate-component.js'
 import { loadContext, loadComponentMarkdown } from './context.js'
-import { listGuides, loadGuide } from './guides.js'
+import {
+  WHOLE_GUIDE_MAX,
+  guideHeadings,
+  guideIndex,
+  guideSection,
+  listGuides,
+  loadGuide,
+} from './guides.js'
 import { htmlContract, loadContract } from './html-contract.js'
 import { selectComponent, withRegistryHints } from './select.js'
 import { loadCatalog, listTemplates, getTemplate } from './templates.js'
@@ -1114,18 +1121,27 @@ export function Diagram() {
       title: 'Get guide',
       annotations: READ_REMOTE,
       description:
-        'Get the full markdown of one cascivo concept guide by slug (e.g. "getting-started", "theming", "troubleshooting"). Use list_guides for the slugs.',
+        'Get one cascivo concept guide by slug (list_guides has them). A long guide returns its heading index; pass `section` for one part.',
       inputSchema: {
         slug: z.string().describe('Guide slug, e.g. "theming"'),
+        section: z.string().optional().describe('Heading text or anchor slug'),
       },
     },
-    async ({ slug }) => {
+    async ({ slug, section }) => {
       const md = await loadGuide(slug, fetchFn)
       if (!md) {
         const available = listGuides().join(', ')
         return error(`Guide "${slug}" not found.${available ? ` Available: ${available}` : ''}`)
       }
-      return text(md)
+      if (section !== undefined) {
+        const part = guideSection(md, section)
+        if (part !== null) return text(part)
+        const headings = guideHeadings(md).map((h) => h.text)
+        return error(
+          `Section "${section}" not found in "${slug}". Headings: ${headings.join(' | ') || '(none)'}`,
+        )
+      }
+      return text(md.length > WHOLE_GUIDE_MAX ? guideIndex(slug, md) : md)
     },
   )
 

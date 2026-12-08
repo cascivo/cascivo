@@ -65,3 +65,82 @@ export async function loadGuide(slug: string, fetchFn?: FetchFn): Promise<string
     return null
   }
 }
+
+/** A guide longer than this comes back as an index; `get_guide {section}` then reads one part. */
+export const WHOLE_GUIDE_MAX = 12_000
+
+export interface GuideHeading {
+  level: 2 | 3
+  text: string
+  slug: string
+  /** Line index of the heading. */
+  line: number
+}
+
+/** GitHub-style anchor: lowercase, punctuation dropped, spaces to hyphens. */
+function headingSlug(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s-]/gu, '')
+    .trim()
+    .replace(/\s+/g, '-')
+}
+
+/** The `##` and `###` headings of a guide, skipping lines inside fenced code. */
+export function guideHeadings(md: string): GuideHeading[] {
+  const out: GuideHeading[] = []
+  let fenced = false
+  for (const [line, raw] of md.split('\n').entries()) {
+    if (/^\s*(```|~~~)/.test(raw)) fenced = !fenced
+    if (fenced) continue
+    const m = /^(#{2,3})\s+(.+?)\s*#*\s*$/.exec(raw)
+    if (!m) continue
+    const text = m[2]!
+    out.push({ level: m[1]!.length as 2 | 3, text, slug: headingSlug(text), line })
+  }
+  return out
+}
+
+/**
+ * One section by heading text or anchor slug (case-insensitive): the heading through the line
+ * before the next heading of the same or a higher level, so a `##` section keeps its `###`s.
+ */
+export function guideSection(md: string, section: string): string | null {
+  const headings = guideHeadings(md)
+  const want = headingSlug(section.replace(/^#+\s*/, ''))
+  const index = headings.findIndex((h) => h.slug === want)
+  if (index === -1) return null
+  const start = headings[index]!
+  const end = headings.slice(index + 1).find((h) => h.level <= start.level)
+  const lines = md.split('\n').slice(start.line, end?.line)
+  return lines.join('\n').trim()
+}
+
+/** The text before the first `##`, without the generated-file comment and the title. */
+function guideIntro(md: string, max = 1_500): string {
+  const first = guideHeadings(md)[0]
+  const head = md
+    .split('\n')
+    .slice(0, first?.line)
+    .join('\n')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/^#\s+.*$/m, '')
+    .trim()
+  return head.length > max ? `${head.slice(0, max).trimEnd()}…` : head
+}
+
+/** What `get_guide` returns for a large guide with no section: its intro and heading tree. */
+export function guideIndex(slug: string, md: string): string {
+  const title = /^#\s+(.+)$/m.exec(md)?.[1] ?? slug
+  const tree = guideHeadings(md)
+    .map((h) => `${h.level === 3 ? '  ' : ''}- ${h.text}`)
+    .join('\n')
+  return [
+    `# ${title}`,
+    guideIntro(md),
+    `Sections (${Math.round(md.length / 1000)} KB in all). Read one with get_guide {slug: "${slug}", section: "<heading>"}:`,
+    tree,
+  ]
+    .filter(Boolean)
+    .join('\n\n')
+}
