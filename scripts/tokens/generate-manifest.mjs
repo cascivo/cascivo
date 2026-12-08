@@ -15,25 +15,12 @@
 
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+// Canonical/alias map (#7, #344): shared with the catalog and guarded against the CSS.
+import { COLOR_ALIASES as ALIASES, INDEPENDENT_COLORS } from './color-aliases.mjs'
 
 const REPO_ROOT = join(import.meta.dirname, '..', '..')
 const TOKENS_CSS = join(REPO_ROOT, 'packages/tokens/src/index.css')
 const LIGHT_CSS = join(REPO_ROOT, 'packages/tokens/../themes/src/light.css')
-
-// Canonical/alias map (#7). Key = alias token, value = its canonical token.
-// Canonical names follow the choices the boringtools report adopted:
-// foreground, text-muted, destructive.
-const ALIASES = {
-  '--cascivo-color-bg': '--cascivo-color-background',
-  '--cascivo-color-text': '--cascivo-color-foreground',
-  '--cascivo-color-foreground-muted': '--cascivo-color-text-muted',
-  '--cascivo-color-error': '--cascivo-color-destructive',
-  '--cascivo-color-accent-content': '--cascivo-color-accent-foreground',
-  '--cascivo-color-success-content': '--cascivo-color-success-foreground',
-  '--cascivo-color-warning-content': '--cascivo-color-warning-foreground',
-  '--cascivo-color-destructive-content': '--cascivo-color-destructive-foreground',
-  '--cascivo-color-primary-content': '--cascivo-color-primary-fg',
-}
 
 /** @param {string} name */
 function categorize(name) {
@@ -191,8 +178,12 @@ and \`cascivo.resolver.json\` to select a theme. Also served at
 ## Canonical names vs aliases
 
 Some roles have more than one token name for historical reasons (#7). The
-**canonical** name is the one to prefer; aliases resolve to the same value and
-are kept for backwards-compatibility (no token has been removed).
+**canonical** name is the one to prefer. Each alias is declared as
+\`var(<canonical>)\` in \`@cascivo/tokens\` and in every theme, so **overriding the
+canonical token re-themes every alias**; aliases are kept for backwards-compatibility
+(no token has been removed). A custom theme only needs to set the canonical names.
+Override at the element that carries \`data-theme\` (or \`:root\`): an alias resolves
+where it is declared, so a canonical set on a deeper element does not reach it.
 
 | Role | Canonical | Alias |
 | ---- | --------- | ----- |
@@ -201,6 +192,15 @@ ${Object.entries(ALIASES)
     ([alias, canonical]) =>
       `| ${canonical.replace('--cascivo-color-', '')} | \`${canonical}\` | \`${alias}\` |`,
   )
+  .join('\n')}
+
+These look alike but are **not** aliases: the shipped themes give them different values,
+so each is its own token and an override has to set it too.
+
+| Token | Why it is independent |
+| ----- | --------------------- |
+${Object.entries(INDEPENDENT_COLORS)
+  .map(([name, why]) => `| \`${name}\` | ${why} |`)
   .join('\n')}
 
 ## Naming map — what each prefix means

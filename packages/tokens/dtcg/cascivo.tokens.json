@@ -1527,6 +1527,26 @@
       "$value": "{color.color-surface}",
       "$description": "CSS: --cascivo-color-bg-subtle (semantic) = var(--cascivo-color-surface)"
     },
+    "color-text": {
+      "$type": "color",
+      "$value": "{color.color-foreground}",
+      "$description": "CSS: --cascivo-color-text (semantic) = var(--cascivo-color-foreground)"
+    },
+    "color-primary-content": {
+      "$type": "color",
+      "$value": "{color.color-primary-fg}",
+      "$description": "CSS: --cascivo-color-primary-content (semantic) = var(--cascivo-color-primary-fg)"
+    },
+    "color-accent-content": {
+      "$type": "color",
+      "$value": "{color.color-text-on-accent}",
+      "$description": "CSS: --cascivo-color-accent-content (semantic) = var(--cascivo-color-text-on-accent)"
+    },
+    "color-destructive-content": {
+      "$type": "color",
+      "$value": "{color.color-text-on-destructive}",
+      "$description": "CSS: --cascivo-color-destructive-content (semantic) = var(--cascivo-color-text-on-destructive)"
+    },
     "color-surface-raised": {
       "$type": "color",
       "$value": "{color.color-surface}",
@@ -1546,11 +1566,6 @@
       "$type": "color",
       "$value": "{gray.gray-300}",
       "$description": "CSS: --cascivo-color-border-strong (semantic) = var(--cascivo-gray-300)"
-    },
-    "color-text": {
-      "$type": "color",
-      "$value": "{color.color-foreground}",
-      "$description": "CSS: --cascivo-color-text (semantic) = var(--cascivo-color-foreground)"
     },
     "color-text-subtle": {
       "$type": "color",
@@ -1611,21 +1626,6 @@
       "$type": "color",
       "$value": "{blue.blue-500}",
       "$description": "CSS: --cascivo-color-focus-ring (component) = var(--cascivo-blue-500)"
-    },
-    "color-primary-content": {
-      "$type": "color",
-      "$value": "{color.color-primary-fg}",
-      "$description": "CSS: --cascivo-color-primary-content (semantic) = var(--cascivo-color-primary-fg)"
-    },
-    "color-accent-content": {
-      "$type": "color",
-      "$value": "{color.color-text-on-accent}",
-      "$description": "CSS: --cascivo-color-accent-content (semantic) = var(--cascivo-color-text-on-accent)"
-    },
-    "color-destructive-content": {
-      "$type": "color",
-      "$value": "{color.color-text-on-destructive}",
-      "$description": "CSS: --cascivo-color-destructive-content (semantic) = var(--cascivo-color-text-on-destructive)"
     }
   },
   "control": {

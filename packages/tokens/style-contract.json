@@ -521,5 +521,26 @@
       "hook": "data-cascivo-sheet-body",
       "component": "Sheet"
     }
+  ],
+  "colorAliases": {
+    "--cascivo-color-bg": "--cascivo-color-background",
+    "--cascivo-color-bg-subtle": "--cascivo-color-surface",
+    "--cascivo-color-text": "--cascivo-color-foreground",
+    "--cascivo-color-primary-content": "--cascivo-color-primary-fg",
+    "--cascivo-color-accent-content": "--cascivo-color-text-on-accent",
+    "--cascivo-color-destructive-content": "--cascivo-color-text-on-destructive"
+  },
+  "colorIndependent": [
+    "--cascivo-color-accent-foreground",
+    "--cascivo-color-accent-text",
+    "--cascivo-color-destructive-foreground",
+    "--cascivo-color-error",
+    "--cascivo-color-focus-ring",
+    "--cascivo-color-foreground-muted",
+    "--cascivo-color-primary",
+    "--cascivo-color-success-content",
+    "--cascivo-color-surface-overlay",
+    "--cascivo-color-surface-raised",
+    "--cascivo-color-warning-content"
   ]
 }
