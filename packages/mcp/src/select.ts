@@ -1,4 +1,5 @@
 import type { ContextComponent } from './context.js'
+import type { Registry } from './registry.js'
 
 export interface SelectRelated {
   name: string
@@ -16,82 +17,190 @@ export interface SelectResult {
   related: SelectRelated[]
 }
 
-// Minimum length for a need word to be scored (filters out articles, prepositions, etc.)
-const MIN_WORD_LEN = 3
+/** A context entry plus the registry's naming hints, which the context bundle does not carry. */
+export type SelectCandidate = ContextComponent & { aliases?: string[]; tags?: string[] }
 
-function words(text: string): string[] {
-  return (text.toLowerCase().match(/\b\w+\b/g) ?? []).filter((w) => w.length >= MIN_WORD_LEN)
+// Words that say nothing about which component is wanted. Without this list "after", "the" and
+// "pick" decided rankings ("pick a date range" → LineChart).
+const STOPWORDS = new Set([
+  'a',
+  'about',
+  'after',
+  'all',
+  'an',
+  'and',
+  'any',
+  'are',
+  'as',
+  'at',
+  'be',
+  'before',
+  'build',
+  'by',
+  'can',
+  'component',
+  'do',
+  'for',
+  'from',
+  'get',
+  'has',
+  'have',
+  'how',
+  'i',
+  'if',
+  'in',
+  'into',
+  'is',
+  'it',
+  'let',
+  'lets',
+  'like',
+  'make',
+  'me',
+  'my',
+  'need',
+  'of',
+  'on',
+  'one',
+  'or',
+  'our',
+  'pick',
+  'show',
+  'so',
+  'some',
+  'that',
+  'the',
+  'their',
+  'them',
+  'then',
+  'this',
+  'to',
+  'ui',
+  'use',
+  'user',
+  'users',
+  'using',
+  'want',
+  'we',
+  'when',
+  'where',
+  'which',
+  'with',
+  'you',
+  'your',
+])
+
+// Name beats alias beats tag beats prose: a component called what the agent asked for is the
+// strongest evidence there is, and a mention in a sentence is the weakest.
+const WEIGHT = { name: 5, alias: 4, tag: 3, whenToUse: 2, description: 1 } as const
+
+/** Crude plural folding, enough for "options"/"option" and "notifications"/"notification". */
+function stem(word: string): string {
+  return word.length > 3 && word.endsWith('s') && !word.endsWith('ss') ? word.slice(0, -1) : word
 }
 
-function countMatches(needWords: string[], text: string): string[] {
-  const lower = text.toLowerCase()
-  return needWords.filter((w) => lower.includes(w))
+/** `DateRangePicker` / `date-range-picker` / prose → stemmed lowercase words. */
+function tokens(text: string): string[] {
+  return (
+    text
+      .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+      .toLowerCase()
+      .match(/[a-z0-9]+/g) ?? []
+  ).map(stem)
 }
 
-export function selectComponent(need: string, components: ContextComponent[]): SelectResult[] {
-  const needWords = words(need)
+function needTokens(need: string): string[] {
+  return [...new Set(tokens(need).filter((w) => w.length >= 2 && !STOPWORDS.has(w)))]
+}
+
+function matched(need: readonly string[], text: string): string[] {
+  const words = new Set(tokens(text))
+  return need.filter((w) => words.has(w))
+}
+
+/** Attach each registry entry's aliases and tags to its context entry (joined on display name). */
+export function withRegistryHints(
+  components: readonly ContextComponent[],
+  registry: Registry,
+): SelectCandidate[] {
+  const byName = new Map(registry.components.map((c) => [c.meta.name, c]))
+  return components.map((c) => {
+    const entry = byName.get(c.name)
+    if (!entry) return c
+    return { ...c, aliases: entry.aliases ?? [], tags: entry.tags }
+  })
+}
+
+export function selectComponent(need: string, components: SelectCandidate[]): SelectResult[] {
+  const needWords = needTokens(need)
   if (needWords.length === 0) return []
 
   const scored = components.map((c) => {
-    const whenToUseText = c.intent.whenToUse.join(' ')
-    const whenNotToUseText = c.intent.whenNotToUse.join(' ')
+    const nameMatches = matched(needWords, c.name)
+    const aliasMatches = matched(needWords, (c.aliases ?? []).join(' '))
+    const tagMatches = matched(needWords, (c.tags ?? []).join(' '))
+    const whenToUseMatches = matched(needWords, c.intent.whenToUse.join(' '))
+    const descMatches = matched(needWords, c.description)
+    const penalty = matched(needWords, c.intent.whenNotToUse.join(' ')).length
 
-    const whenToUseMatches = countMatches(needWords, whenToUseText)
-    const descMatches = countMatches(needWords, c.description)
-    const penaltyMatches = countMatches(needWords, whenNotToUseText)
+    const score =
+      nameMatches.length * WEIGHT.name +
+      aliasMatches.length * WEIGHT.alias +
+      tagMatches.length * WEIGHT.tag +
+      whenToUseMatches.length * WEIGHT.whenToUse +
+      descMatches.length * WEIGHT.description
 
-    const score = whenToUseMatches.length * 2 + descMatches.length - penaltyMatches.length * 3
-
-    // Build why from the best-matching whenToUse sentence
+    const list = (ws: string[]) => ws.map((w) => `'${w}'`).join(', ')
     let why = ''
-    if (whenToUseMatches.length > 0) {
+    if (nameMatches.length > 0) why = `Matched: ${list(nameMatches)} in name`
+    else if (aliasMatches.length > 0) why = `Matched: ${list(aliasMatches)} in aliases`
+    else if (whenToUseMatches.length > 0) {
       const bestSentence = c.intent.whenToUse
-        .map((s) => ({ s, count: countMatches(needWords, s).length }))
+        .map((s) => ({ s, count: matched(needWords, s).length }))
         .filter((x) => x.count > 0)
         .sort((a, b) => b.count - a.count)[0]?.s
-      why = bestSentence
-        ? `Matched: ${whenToUseMatches.map((w) => `'${w}'`).join(', ')} in whenToUse — "${bestSentence}"`
-        : `Matched: ${whenToUseMatches.map((w) => `'${w}'`).join(', ')} in description`
-    } else if (descMatches.length > 0) {
-      why = `Matched: ${descMatches.map((w) => `'${w}'`).join(', ')} in description`
-    }
+      why = `Matched: ${list(whenToUseMatches)} in whenToUse — "${bestSentence ?? ''}"`
+    } else if (tagMatches.length > 0) why = `Matched: ${list(tagMatches)} in tags`
+    else if (descMatches.length > 0) why = `Matched: ${list(descMatches)} in description`
 
     return {
       name: c.name,
       score,
+      penalty,
       why,
       whenNotToUse: c.intent.whenNotToUse ?? [],
       related: c.intent.related ?? [],
     }
   })
 
-  // First pass: top 3 by score for related bonus
-  const top3Names = new Set(
-    [...scored]
-      .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
-      .slice(0, 3)
-      .map((r) => r.name),
-  )
+  // whenNotToUse is a tiebreak, not a penalty: it names the need it rejects, so subtracting it
+  // pushed the right component down whenever the rejection sentence repeated the need's words.
+  const order = (a: (typeof scored)[number], b: (typeof scored)[number]) =>
+    b.score - a.score || a.penalty - b.penalty || a.name.localeCompare(b.name)
 
-  // Apply related bonus: +1 if a top-3 component points at this component
+  const top3 = [...scored]
+    .filter((r) => r.score > 0)
+    .sort(order)
+    .slice(0, 3)
+
+  // Related bonus: +1 if a top-3 component points at this component.
   const relatedBonus = new Map<string, number>()
-  for (const r of scored) {
-    if (!top3Names.has(r.name)) continue
+  for (const r of top3) {
     for (const rel of r.related) {
       relatedBonus.set(rel.name, (relatedBonus.get(rel.name) ?? 0) + 1)
     }
   }
 
-  const final = scored.map((r) => ({
-    name: r.name,
-    score: r.score + (relatedBonus.get(r.name) ?? 0),
-    why: r.why,
-    whenNotToUse: r.whenNotToUse,
-    related: r.related,
-  }))
-
-  return final
-    .filter((r) => r.score >= 0)
-    .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
+  return scored
+    .map((r) => ({ ...r, score: r.score + (relatedBonus.get(r.name) ?? 0) }))
+    .filter((r) => r.score > 0)
+    .sort(order)
     .slice(0, 5)
+    .map(({ name, score, why, whenNotToUse, related }) => ({
+      name,
+      score,
+      why,
+      whenNotToUse,
+      related,
+    }))
 }

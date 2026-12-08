@@ -45,7 +45,7 @@ import { loadVariantMatrix } from './variants.js'
 import { validateComponentSource } from './validate-component.js'
 import { loadContext, loadComponentMarkdown } from './context.js'
 import { listGuides, loadGuide } from './guides.js'
-import { selectComponent } from './select.js'
+import { selectComponent, withRegistryHints } from './select.js'
 import { loadCatalog, listTemplates, getTemplate } from './templates.js'
 import { deployPreview } from './deploy-preview.js'
 import { designCheck, designPlan } from './design.js'
@@ -1063,7 +1063,7 @@ export function Diagram() {
     async ({ need }) => {
       try {
         const ctx = await loadContext(fetchFn)
-        const results = selectComponent(need, ctx.components)
+        const results = selectComponent(need, withRegistryHints(ctx.components, registry))
         return json({
           note: 'Heuristic ranking — not a model call. Verify with get_context before using.',
           results,

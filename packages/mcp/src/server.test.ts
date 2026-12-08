@@ -232,3 +232,14 @@ describe('discovery tools stay readable by an agent', () => {
     expect(JSON.stringify(tools)).not.toMatch(/CASCADE_REGISTRIES/)
   })
 })
+
+describe('select_component', () => {
+  it('ranks by the registry names an agent uses', async () => {
+    const out = textOf(
+      await (
+        await connect()
+      ).callTool({ name: 'select_component', arguments: { need: 'toggle switch' } }),
+    )
+    expect((JSON.parse(out) as { results: { name: string }[] }).results[0]?.name).toBe('Toggle')
+  })
+})
