@@ -3,6 +3,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { describe, expect, it } from 'vitest'
 import { loadRegistry } from './registry.js'
 import { EventEmitter } from 'node:events'
+import { THEMES } from './cli-args.js'
 import { cliPackage, type SpawnFn } from './run-cli.js'
 import { createServer, type ServerOptions } from './server.js'
 
@@ -78,7 +79,9 @@ describe('createServer', () => {
 //   Budget 26,800.
 // - 2026-12-08 (M13): add_to_project `cwd` (26,850 B), so it can install into a project other
 //   than the server's working directory, like the other CLI tools. Budget 26,900.
-const TOOL_LIST_BUDGET = 26_900
+// - 2026-12-08 (M14): get_variant_matrix `theme` is the shared 12-theme enum instead of a free
+//   string (26,944 B), so no tool offers a theme another rejects. Budget 26,950.
+const TOOL_LIST_BUDGET = 26_950
 
 // M12: clients decide whether to ask before a call from these hints, so every tool states them.
 describe('tool annotations', () => {
@@ -340,6 +343,41 @@ describe('tools that run the CLI', () => {
     ).callTool({ name: 'create_app', arguments: { name: 'acme' } })
     expect(result.isError).toBe(true)
     expect(textOf(result)).toMatch(/cascivo create timed out/)
+  })
+})
+
+// M14: create_app/compose_app offered 12 themes while get_variant_matrix answered for 15 (the
+// light-dark bundle, the Tailwind bridge and night are not `cascivo create --theme` themes).
+describe('one theme list', () => {
+  it('every tool schema that takes a theme offers exactly THEMES', async () => {
+    const { tools } = await (await connect()).listTools()
+    const withTheme = tools.filter((t) => t.inputSchema.properties?.['theme'] !== undefined)
+    expect(withTheme.map((t) => t.name).sort()).toEqual([
+      'compose_app',
+      'create_app',
+      'get_variant_matrix',
+    ])
+    for (const tool of withTheme) {
+      const theme = tool.inputSchema.properties?.['theme'] as { enum?: string[] }
+      expect(theme.enum, tool.name).toEqual([...THEMES])
+    }
+  })
+
+  it('get_variant_matrix answers for the same themes', async () => {
+    const out = textOf(
+      await (
+        await connect()
+      ).callTool({ name: 'get_variant_matrix', arguments: { summary: true } }),
+    )
+    expect([...(JSON.parse(out) as { themes: string[] }).themes].sort()).toEqual([...THEMES].sort())
+    const accent = JSON.parse(
+      textOf(
+        await (
+          await connect()
+        ).callTool({ name: 'get_variant_matrix', arguments: { role: 'accent' } }),
+      ),
+    ) as { tokens: { byTheme: Record<string, unknown> }[] }
+    expect(Object.keys(accent.tokens[0]?.byTheme ?? {}).sort()).toEqual([...THEMES].sort())
   })
 })
 

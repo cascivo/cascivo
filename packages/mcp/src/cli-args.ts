@@ -2,7 +2,10 @@
 // mapping from tool input to argv is testable without spawning anything.
 import { cliPackage } from './run-cli.js'
 
-/** The first-party themes `cascivo create --theme` accepts. `cli-args.test.ts` keeps this equal to the CLI's list. */
+/**
+ * The first-party themes `cascivo create --theme` accepts: the one theme list every MCP tool
+ * offers (server.test.ts checks each schema). `cli-args.test.ts` keeps this equal to the CLI's list.
+ */
 export const THEMES = [
   'light',
   'dark',

@@ -1058,27 +1058,27 @@ export function Diagram() {
           .string()
           .optional()
           .describe('Filter to one colour role, e.g. "accent", "primary", "destructive"'),
-        theme: z
-          .string()
-          .optional()
-          .describe('Restrict the per-theme values to a single theme, e.g. "warm"'),
+        theme: z.enum(THEMES).optional().describe('Restrict the values to one theme'),
         summary: z.boolean().optional().describe('Themes and counts per role only'),
       },
     },
     async ({ role, theme, summary }) => {
       try {
         const matrix = await loadVariantMatrix(fetchFn)
+        // The matrix also resolves bundles and bridges (light-dark, tailwind) and themes outside
+        // `cascivo create --theme`; answer for the one theme list every tool shares.
+        const themes = THEMES.filter((t) => matrix.themes.includes(t))
         if (summary && !role && !theme) {
           return json({
-            themes: matrix.themes,
+            themes,
             roles: countBy(matrix.tokens, (t) => t.role ?? '(none)'),
           })
         }
-        if (theme && !matrix.themes.includes(theme)) {
-          return error(`Unknown theme "${theme}". Available: ${matrix.themes.join(', ')}`)
+        if (theme && !themes.includes(theme)) {
+          return error(`Unknown theme "${theme}". Available: ${themes.join(', ')}`)
         }
         const pickTheme = (byTheme: Record<string, string | null>) =>
-          theme ? { [theme]: byTheme[theme] ?? null } : byTheme
+          Object.fromEntries((theme ? [theme] : themes).map((t) => [t, byTheme[t] ?? null]))
         let tokens = matrix.tokens
         let families = matrix.families
         if (role) {
@@ -1090,7 +1090,7 @@ export function Diagram() {
           }
         }
         return json({
-          themes: theme ? [theme] : matrix.themes,
+          themes: theme ? [theme] : themes,
           families,
           tokens: tokens.map((t) => ({ ...t, byTheme: pickTheme(t.byTheme) })),
         })
