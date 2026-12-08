@@ -67,12 +67,12 @@ const BUDGETS: Record<string, number> = {
    * unnoticed, not to protect a page load.
    */
   '@cascivo/email': 30,
-  '@cascivo/icons': 55, // measured 38.2 (~480 icons; every `createIcon` is `@__PURE__`, so one icon costs ~0.4 KB: single-import-size.test.ts)
+  '@cascivo/icons': 55, // measured 40.7, 2026-12 (~480 icons; every `createIcon` is `@__PURE__`, so one icon costs ~0.4 KB: single-import-size.test.ts)
   '@cascivo/mcp': 30, // measured 13.7
   '@cascivo/editor': 20, // measured 10.4
   '@cascivo/flow': 16, // measured 7.7
   '@cascivo/core': 12, // measured 6.7
-  '@cascivo/i18n': 10, // measured 5.8
+  '@cascivo/i18n': 10, // measured 7.4, 2026-12 (whole tree: index, builtin and shared chunk)
   '@cascivo/registry': 10, // measured 4.1
   '@cascivo/ai': 6, // measured 1.3
   '@cascivo/storage': 5, // measured 0.4
