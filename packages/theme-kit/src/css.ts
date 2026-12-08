@@ -116,6 +116,14 @@ export interface ConfigToCSSOptions {
   previewMode?: boolean
   /** The `data-theme` selector value the generated tokens attach to. */
   themeName?: string
+  /** Inline the base theme's surface, text, border and status tokens in the
+   *  exported overlay too. Without them the overlay only works on a light base
+   *  scoped to a container: dark.css matches only `[data-theme='dark']` and
+   *  light.css only `:root:not([data-theme])`, so a dark base, or the theme set
+   *  on `<html>`, leaves the surface and text tokens unset. */
+  includeBase?: boolean
+  /** File name the header tells adopters to import the overlay as. */
+  fileName?: string
 }
 
 /** The accent roles a theme derives from one hue and chroma. */
@@ -143,7 +151,12 @@ export function accentScale(
 }
 
 export function configToCSS(config: ThemeConfig, options: ConfigToCSSOptions = {}): string {
-  const { previewMode = false, themeName = 'create-custom' } = options
+  const {
+    previewMode = false,
+    includeBase = false,
+    themeName = 'create-custom',
+    fileName = 'theme.css',
+  } = options
   const light = config.baseMode === 'light'
   const h = config.accentHue
   const scale = accentScale(config)
@@ -152,13 +165,13 @@ export function configToCSS(config: ThemeConfig, options: ConfigToCSSOptions = {
   const lines: string[] = [
     `/* Add to your project CSS after importing the base theme: */`,
     `/* @import '@cascivo/themes/${config.baseMode}.css'; */`,
-    `/* @import './theme.css'; */`,
+    `/* @import './${fileName}'; */`,
     ``,
     `@layer cascivo.theme {`,
     `  [data-theme="${themeName}"] {`,
   ]
 
-  if (previewMode) {
+  if (previewMode || includeBase) {
     lines.push(light ? BASE_LIGHT : BASE_DARK)
     lines.push(``)
   }
