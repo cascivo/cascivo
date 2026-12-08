@@ -163,6 +163,22 @@ describe('add command (integration)', () => {
     expect(await readFile(tsx, 'utf8')).toBe('// mocked')
   })
 
+  it('records cwd-relative POSIX lock keys, so a committed lock survives a clone', async () => {
+    await add(['layout/app-shell'], baseConfig('components'))
+
+    const raw: unknown = JSON.parse(await readFile(join(tmpDir, 'cascivo.lock'), 'utf8'))
+    expect(raw).toMatchObject({
+      items: {
+        'layout/app-shell': {
+          files: {
+            'components/app-shell/app-shell.tsx': expect.stringMatching(/^sha256-/),
+            'components/app-shell/app-shell.module.css': expect.stringMatching(/^sha256-/),
+          },
+        },
+      },
+    })
+  })
+
   it('writes block/users-table-page files to users-table-page/ (prefix stripped)', async () => {
     const outputDir = join(tmpDir, 'components')
     await add(['block/users-table-page'], baseConfig(outputDir))

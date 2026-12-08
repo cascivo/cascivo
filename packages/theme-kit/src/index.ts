@@ -1,5 +1,8 @@
 export {
   type FontFamily,
+  ACCENT_CHROMA_RANGE,
+  ACCENT_HUE_RANGE,
+  FONT_FAMILIES,
   type RadiusStop,
   type ThemeConfig,
   RADIUS_STOPS,

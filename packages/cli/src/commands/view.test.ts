@@ -148,6 +148,30 @@ describe('view (network mocked)', () => {
     expect(vi.mocked(globalThis.fetch)).toHaveBeenCalledTimes(2)
   })
 
+  it('reports a 404 as not found with the nearest names, and exits 1', async () => {
+    const errors: string[] = []
+    vi.spyOn(console, 'error').mockImplementation((...a: unknown[]) => {
+      errors.push(a.join(' '))
+    })
+    vi.mocked(globalThis.fetch).mockImplementation(async (input) =>
+      String(input).endsWith('/registry.json')
+        ? new Response(
+            JSON.stringify({ components: [{ name: 'button' }, { name: 'badge' }], templates: [] }),
+          )
+        : new Response('missing', { status: 404 }),
+    )
+    try {
+      await view(['buton'], config)
+      const out = errors.join('\n')
+      expect(out).toContain('"buton" was not found')
+      expect(out).toContain('Did you mean: button')
+      expect(out).not.toMatch(/internet connection/)
+      expect(process.exitCode).toBe(1)
+    } finally {
+      process.exitCode = undefined
+    }
+  })
+
   it('rejects an item that fails validation', async () => {
     body = '{"name":"x"}'
     await expect(view(['x'], config)).rejects.toThrow()

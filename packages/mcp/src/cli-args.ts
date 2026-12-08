@@ -9,6 +9,7 @@ export const THEMES = [
   'flat',
   'minimal',
   'midnight',
+  'night',
   'pastel',
   'brutalist',
   'corporate',

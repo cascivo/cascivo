@@ -21,6 +21,73 @@ export function resetFetch(): void {
   _fetchFn = null
 }
 
+/**
+ * The server answered with an HTTP error status. A 4xx is an answer, not a transport failure:
+ * retrying will not change it, and "check your internet connection" would send the reader
+ * looking in the wrong place (a 404 from `view nope` used to say exactly that).
+ */
+export class HttpStatusError extends Error {
+  readonly status: number
+  readonly url: string
+  constructor(status: number, url: string, message = `HTTP ${status} fetching ${url}`) {
+    super(message)
+    this.name = 'HttpStatusError'
+    this.status = status
+    this.url = url
+  }
+}
+
+/** The server answered 200 with a body that is not JSON (an HTML page, a typo'd URL). */
+export class NotJsonError extends Error {
+  readonly url: string
+  constructor(url: string, cause: unknown) {
+    const detail = cause instanceof Error ? cause.message : String(cause)
+    super(
+      `${url} did not return JSON (${detail}).\n` +
+        '(Expected a cascivo registry JSON document: check the registry URL in cascivo.config.ts, ' +
+        'its "registries" entries, or CASCIVO_REGISTRY.)',
+    )
+    this.name = 'NotJsonError'
+    this.url = url
+  }
+}
+
+/** Parse a response body as JSON, naming the URL and what was expected when it is not. */
+function parseJsonBody(text: string, url: string): unknown {
+  try {
+    const value: unknown = JSON.parse(text)
+    return value
+  } catch (e) {
+    throw new NotJsonError(url, e)
+  }
+}
+
+/** Whether another attempt could change the outcome. */
+function isFinal(e: unknown): boolean {
+  return (
+    e instanceof NotJsonError || (e instanceof HttpStatusError && e.status >= 400 && e.status < 500)
+  )
+}
+
+/** The error a fetch loop throws once it gives up: honest about what actually went wrong. */
+function fetchFailure(url: string, lastError: unknown): Error {
+  if (lastError instanceof HttpStatusError && lastError.status === 404) {
+    return new HttpStatusError(404, url, `Not found: ${url} (HTTP 404)`)
+  }
+  if (lastError instanceof HttpStatusError && isFinal(lastError)) {
+    return new HttpStatusError(
+      lastError.status,
+      url,
+      `Request to ${url} failed: ${lastError.message}\n(Check the registry URL and any auth headers in cascivo.config.ts)`,
+    )
+  }
+  if (lastError instanceof NotJsonError) return lastError
+  const msg = lastError instanceof Error ? lastError.message : String(lastError)
+  return new Error(
+    `Network error fetching ${url}: ${msg}\n(Check your internet connection or registry URL)`,
+  )
+}
+
 // Resolved lazily so test stubs of globalThis.fetch (vi.stubGlobal) are seen
 // even when they are installed after this module loads.
 function currentFetch(): FetchFn {
@@ -90,10 +157,10 @@ export async function fetchJson(
         } catch {
           // ignore parse failure
         }
-        throw new Error(msg)
+        throw new HttpStatusError(res.status, fullUrl, msg)
       }
 
-      if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${fullUrl}`)
+      if (!res.ok) throw new HttpStatusError(res.status, fullUrl)
 
       const len = Number(res.headers.get('content-length') ?? 0)
       if (len > MAX_SIZE) throw new Error(`Response too large (${len} bytes) from ${fullUrl}`)
@@ -101,21 +168,18 @@ export async function fetchJson(
       const text = await res.text()
       if (text.length > MAX_SIZE) throw new Error(`Response too large from ${fullUrl}`)
 
-      const json = JSON.parse(text) as unknown
+      const json = parseJsonBody(text, fullUrl)
 
       if (opts.cache !== false) await setCached(fullUrl, json)
       return json
     } catch (e) {
       lastError = e
       // Don't retry auth/logic errors
-      if (e instanceof Error && /HTTP 4\d\d/.test(e.message)) break
+      if (isFinal(e)) break
     }
   }
 
-  const msg = lastError instanceof Error ? lastError.message : String(lastError)
-  throw new Error(
-    `Network error fetching ${fullUrl}: ${msg}\n(Check your internet connection or registry URL)`,
-  )
+  throw fetchFailure(fullUrl, lastError)
 }
 
 /**
@@ -138,20 +202,17 @@ export async function fetchTextRetry(url: string): Promise<string> {
       } finally {
         clearTimeout(timer)
       }
-      if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${url}`)
+      if (!res.ok) throw new HttpStatusError(res.status, url)
       const text = await res.text()
       if (text.length > MAX_SIZE) throw new Error(`Response too large from ${url}`)
       return text
     } catch (e) {
       lastError = e
       // Don't retry client errors
-      if (e instanceof Error && /HTTP 4\d\d/.test(e.message)) break
+      if (isFinal(e)) break
     }
   }
-  const msg = lastError instanceof Error ? lastError.message : String(lastError)
-  throw new Error(
-    `Network error fetching ${url}: ${msg}\n(Check your internet connection or registry URL)`,
-  )
+  throw fetchFailure(url, lastError)
 }
 
 /**
@@ -161,7 +222,7 @@ export async function fetchTextRetry(url: string): Promise<string> {
  */
 export async function fetchJsonFresh(url: string): Promise<unknown> {
   try {
-    const json = JSON.parse(await fetchTextRetry(url)) as unknown
+    const json = parseJsonBody(await fetchTextRetry(url), url)
     await setCached(url, json)
     return json
   } catch (e) {
@@ -258,7 +319,7 @@ async function conditionalGet(
         clearTimeout(timer)
       }
       if (res.status === 304) return { status: 304, etag: res.headers.get('etag'), text: '' }
-      if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${url}`)
+      if (!res.ok) throw new HttpStatusError(res.status, url)
       const len = Number(res.headers.get('content-length') ?? 0)
       if (len > MAX_SIZE) throw new Error(`Response too large (${len} bytes) from ${url}`)
       const text = await res.text()
@@ -266,13 +327,10 @@ async function conditionalGet(
       return { status: res.status, etag: res.headers.get('etag'), text }
     } catch (e) {
       lastError = e
-      if (e instanceof Error && /HTTP 4\d\d/.test(e.message)) break
+      if (isFinal(e)) break
     }
   }
-  const msg = lastError instanceof Error ? lastError.message : String(lastError)
-  throw new Error(
-    `Network error fetching ${url}: ${msg}\n(Check your internet connection or registry URL)`,
-  )
+  throw fetchFailure(url, lastError)
 }
 
 /**
@@ -322,8 +380,7 @@ export async function fetchCached<T>(
   }
 
   // Throws for an invalid body, which therefore never reaches the cache.
-  const raw: unknown = JSON.parse(res.text)
-  const value = parse(raw)
+  const value = parse(parseJsonBody(res.text, fullUrl))
   await writeEntry(file, {
     fetchedAt: Date.now(),
     ...(res.etag ? { etag: res.etag } : {}),

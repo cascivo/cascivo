@@ -455,7 +455,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
         'Scaffold a complete, ready-to-run cascivo app wired with the app shell, side navigation, header, and a theme — one page per nav section. `framework`: "react-vite" (default; a client-side Vite + React SPA), "astro" (static pages, only the shell hydrates), or "cloudflare" (a client app plus its API as one Cloudflare Worker, with file routes and a typed API; deploy it with no account via deploy_preview). Runs `cascivo create` as a child process, writing the project into a new <name> directory.',
       inputSchema: {
         name: z.string().describe('Project name and directory, e.g. "my-app"'),
-        theme: z.enum(THEMES).optional().describe('Theme to wire in (default: light)'),
+        theme: z.enum(THEMES).optional().describe('Theme (default: light)'),
         template: z
           .string()
           .optional()

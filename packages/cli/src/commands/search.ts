@@ -1,6 +1,7 @@
 import type { CascadeConfig } from '../utils/config.js'
 import { fetchRegistry } from '../utils/registry.js'
 import { fetchJson } from '../utils/http.js'
+import { suggestNames } from '../utils/suggest.js'
 import { validateItem } from '@cascivo/registry'
 import type { RegistryItem } from '@cascivo/registry'
 
@@ -31,15 +32,19 @@ export async function search(args: string[], config: CascadeConfig): Promise<voi
 
   if (!query) {
     console.error('Usage: cascivo search <query> [--registry @ns] [--json]')
+    process.exitCode = 1
     return
   }
 
   const results: SearchResult[] = []
+  // Every name the default registry answers to, for a "did you mean" when nothing matches.
+  const known: string[] = []
 
   if (!registryFilter) {
     // Search default registry
     const registry = await fetchRegistry(config.registry, { cache: true })
     for (const c of registry.components) {
+      known.push(c.name, ...(c.aliases ?? []))
       const item = c as unknown as RegistryItem
       if (matchesQuery(item, query)) {
         results.push({ name: c.name, version: c.version, description: c.description })
@@ -84,7 +89,12 @@ export async function search(args: string[], config: CascadeConfig): Promise<voi
   }
 
   if (results.length === 0) {
-    console.log('No results found.')
+    const near = suggestNames(query, known)
+    console.log(
+      near.length > 0
+        ? `No results found. Did you mean: ${near.join(', ')}?`
+        : 'No results found. Run "cascivo list" to see every component.',
+    )
     return
   }
 
