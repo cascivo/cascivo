@@ -37,30 +37,32 @@ Or add it to your MCP client configuration by hand:
 }
 ```
 
-The server speaks the MCP stdio transport. It is **self-contained**: the registry, token catalog, variant matrix, component context, and marketplace catalog are all bundled with the package, so discovery, token, and validation tools work offline — hosted data is only fetched as a fallback. Override the registry with the `CASCIVO_REGISTRY_PATH` environment variable; add extra registries via `CASCADE_REGISTRIES`.
+The server speaks the MCP stdio transport. It is **self-contained**: the registry, token catalog, variant matrix, component context, and marketplace catalog are all bundled with the package, so discovery, token, and validation tools work offline — hosted data is only fetched as a fallback. Override the registry with the `CASCIVO_REGISTRY_PATH` environment variable; add extra registries via `CASCIVO_REGISTRIES` (the older `CASCADE_REGISTRIES` is still read as a fallback).
 
 ## Tools
 
 ### Discovery
 
-| Tool                | Input                           | Returns                                                                                                                                              |
-| ------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `list_registries`   | `{}`                            | Available registries: the cascivo directory plus any configured via `CASCADE_REGISTRIES`                                                             |
-| `list_components`   | `{ category?, type? }`          | All component manifests, filterable by category and entry type (`component`, `layout`, `block`, …)                                                   |
-| `get_component`     | `{ name, registry?, compact? }` | The full manifest (props, states, tokens, a11y, examples) — optionally from an external registry; `compact` returns props, one example and a11y only |
-| `search_components` | `{ query, registry? }`          | Fuzzy search by name, tags, or description                                                                                                           |
-| `get_context`       | `{ name }`                      | Intent, whenToUse/whenNotToUse, and authoring guidance for one component                                                                             |
-| `select_component`  | `{ need }`                      | Heuristic ranking of components for a natural-language need, with scores and reasons                                                                 |
+| Tool                | Input                            | Returns                                                                                                                                              |
+| ------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list_registries`   | `{}`                             | Available registries: the cascivo directory plus any configured via `CASCIVO_REGISTRIES`                                                             |
+| `list_components`   | `{ category?, type?, verbose? }` | One row per entry (`name, category, type, description, aliases`), filterable by category and entry type; `verbose` returns full manifests            |
+| `get_component`     | `{ name, registry?, compact? }`  | The full manifest (props, states, tokens, a11y, examples) — optionally from an external registry; `compact` returns props, one example and a11y only |
+| `search_components` | `{ query, registry?, verbose? }` | Ranked search (name > alias > tag > description, word boundaries), same slim rows; `verbose` returns full manifests                                  |
+| `get_context`       | `{ name }`                       | Intent, whenToUse/whenNotToUse, and authoring guidance for one component                                                                             |
+| `select_component`  | `{ need }`                       | Heuristic ranking of components for a natural-language need, with scores and reasons                                                                 |
 
-`category` is one of `inputs`, `display`, `overlay`, `navigation`, `feedback`, `chart`.
+`category` is any category in the registry: `chart`, `display`, `feedback`, `inputs`, `layout`, `navigation`, `overlay`.
+
+`list_components` and `search_components` return slim rows by default since 0.13: the full manifests for every entry were about 1.2 MB, more than an agent can read. Pass `verbose: true` for the old shape, or call `get_component` for the one you picked. A `get_component` miss lists the nearest names.
 
 ### Tokens & theming
 
-| Tool                 | Input                                 | Returns                                                                                      |
-| -------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `get_tokens`         | `{ group?, layer?, includeAliases? }` | The closed token catalog — canonical names only by default, so agents never hard-code values |
-| `get_variant_matrix` | `{ role?, theme? }`                   | Deterministic intent→token map (colour role + state slot) + every token resolved per theme   |
-| `create_theme`       | `{ primary, neutral, accent, name? }` | A custom theme as CSS (semantic token layer) generated from three colors                     |
+| Tool                 | Input                                           | Returns                                                                                                                                      |
+| -------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_tokens`         | `{ group?, layer?, includeAliases?, summary? }` | The closed token catalog — canonical names only by default, so agents never hard-code values; `summary` returns counts per group and layer   |
+| `get_variant_matrix` | `{ role?, theme?, summary? }`                   | Deterministic intent→token map (colour role + state slot) + every token resolved per theme; `summary` returns the themes and counts per role |
+| `create_theme`       | `{ primary, neutral, accent, name? }`           | A custom theme as CSS (semantic token layer) generated from three colors                                                                     |
 
 ### Scaffold & validate
 

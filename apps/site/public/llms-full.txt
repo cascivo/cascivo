@@ -16,7 +16,7 @@ This is not a layout-only system: it includes 17 overlay/menu components
 navigation, focus management, and outside-click dismissal already implemented — do not
 hand-roll that behavior or reach for a separate headless library. It also ships 26
 chart types (`@cascivo/charts` — line, area, bar, sparkline, KPI, heatmap, and more) and
-22 pre-built page blocks (dashboards, stats cards, app shells) so a request like
+10 block components and 12 page blocks (dashboards, stats cards, app shells) so a request like
 "build a dashboard with usage sparklines and a project switcher" maps to existing parts —
 see `select_component`/`list_components` below before generating custom SVG or ARIA code.
 
