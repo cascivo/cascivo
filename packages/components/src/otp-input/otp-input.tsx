@@ -1,5 +1,5 @@
 'use client'
-import { useSignal, useSignals, cn } from '@cascivo/core'
+import { useControllableSignal, useSignals, cn } from '@cascivo/core'
 import { useRef } from 'react'
 import type { HTMLAttributes } from 'react'
 import { t, builtin } from '@cascivo/i18n'
@@ -35,18 +35,17 @@ export function OtpInput({
   ...props
 }: OtpInputProps) {
   useSignals()
-  const slots = useSignal<string[]>(Array.from({ length }, (_, i) => value[i] ?? ''))
+  const [code, setCode] = useControllableSignal<string>({ value, onChange: onValueChange })
   const inputRefs = useRef<Array<HTMLInputElement | null>>([])
 
-  // Sync controlled value into slots during render
-  const newSlots = Array.from({ length }, (_, i) => value[i] ?? '')
-  if (JSON.stringify(slots.value) !== JSON.stringify(newSlots)) {
-    slots.value = newSlots
-  }
+  // Slots are derived from the code, never mirrored into their own signal during render.
+  const slotsOf = (v: string): string[] => Array.from({ length }, (_, i) => v[i] ?? '')
+  // Controlled: read the prop, not the signal, so this render never subscribes to the
+  // signal's render-phase mirror write (see `useControllableSignal`).
+  const slots = slotsOf(value !== undefined ? value : code.value)
 
   function notifyChange(updatedSlots: string[]) {
-    onValueChange(updatedSlots.join(''))
-    slots.value = updatedSlots
+    setCode(updatedSlots.join(''))
   }
 
   function focusSlot(index: number) {
@@ -57,7 +56,7 @@ export function OtpInput({
   function handleInput(index: number, char: string) {
     const pattern = type === 'numeric' ? /^\d$/ : /^[a-zA-Z0-9]$/
     if (!pattern.test(char)) return
-    const updated = [...slots.value]
+    const updated = slotsOf(code.peek())
     updated[index] = char
     notifyChange(updated)
     if (index < length - 1) focusSlot(index + 1)
@@ -66,7 +65,7 @@ export function OtpInput({
   function handleKeyDown(index: number, e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key === 'Backspace') {
       e.preventDefault()
-      const updated = [...slots.value]
+      const updated = slotsOf(code.peek())
       if (updated[index]) {
         updated[index] = ''
         notifyChange(updated)
@@ -95,7 +94,7 @@ export function OtpInput({
     // (and avoids tripping the "prevents pasting" best-practices audit).
     if (!pattern.test(pasted)) return
     e.preventDefault()
-    const updated = [...slots.value]
+    const updated = slotsOf(code.peek())
     for (let i = 0; i < pasted.length; i++) {
       if (index + i < length) updated[index + i] = pasted[i] ?? ''
     }
@@ -112,7 +111,7 @@ export function OtpInput({
       aria-label={ariaLabel}
       {...props}
     >
-      {slots.value.map((slot, i) => (
+      {slots.map((slot, i) => (
         <input
           key={i}
           ref={(el) => {

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
 import { PasswordInput } from './password-input'
 
 function getInput() {
@@ -87,5 +88,34 @@ describe('PasswordInput', () => {
   it('uses custom labels', () => {
     render(<PasswordInput labels={{ reveal: 'Show it', hide: 'Hide it' }} />)
     expect(screen.getByRole('button')).toHaveAttribute('aria-label', 'Show it')
+  })
+})
+
+// Regression (2026-12 B7): the controlled value was mirrored into a signal during render.
+describe('PasswordInput controlled value', () => {
+  it('follows a controlled value changed after mount, without render-phase warnings', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    function Controlled() {
+      const [v, setV] = useState('abc')
+      return (
+        <>
+          <button type="button" onClick={() => setV('Abcdef1!xyzQ')}>
+            strengthen
+          </button>
+          <PasswordInput
+            value={v}
+            onChange={(e) => setV(e.currentTarget.value)}
+            showStrengthMeter
+          />
+        </>
+      )
+    }
+    const { container } = render(<Controlled />)
+    expect(container.querySelector('[data-strength]')).toHaveAttribute('data-strength', 'weak')
+    await userEvent.click(screen.getByRole('button', { name: 'strengthen' }))
+    expect(getInput()).toHaveValue('Abcdef1!xyzQ')
+    expect(container.querySelector('[data-strength]')).toHaveAttribute('data-strength', 'strong')
+    expect(errorSpy).not.toHaveBeenCalled()
+    errorSpy.mockRestore()
   })
 })

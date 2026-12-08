@@ -8,6 +8,15 @@ function makeLines(n: number): LogLine[] {
 }
 
 describe('LogViewer', () => {
+  // Regression (2026-12 B7): the array form is mirrored through useControllableSignal, not a
+  // hand-rolled render-phase write; a new array after mount must still show.
+  it('follows a new lines array passed after mount', () => {
+    const { rerender } = render(<LogViewer lines={[]} />)
+    expect(screen.getByText('No log output')).toBeInTheDocument()
+    rerender(<LogViewer lines={[{ id: 1, text: 'arrived later' }]} />)
+    expect(screen.getByText('arrived later')).toBeInTheDocument()
+  })
+
   it('virtualizes — only a bounded number of rows mount for a huge log', () => {
     render(<LogViewer lines={makeLines(10_000)} />)
     const region = screen.getByRole('log')

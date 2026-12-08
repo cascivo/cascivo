@@ -142,6 +142,9 @@ export function ColorPicker({
   const current = color.value
   if (current !== lastEmitted.current && !sameColor(current, lastEmitted.current)) {
     const parsed = parseColor(current)
+    // A deliberate render-phase write, allowlisted in render-phase-mirror.test.ts: it is a
+    // derived re-seed that fires only when the colour really changed, and routing it through
+    // useControllableSignal would round-trip the component's own edits through lossy hex.
     if (parsed) hsv.value = parsed
     lastEmitted.current = current
   }

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
 import { OtpInput } from './otp-input'
 
 describe('OtpInput', () => {
@@ -91,5 +92,46 @@ describe('OtpInput', () => {
     expect(slot).toMatch(/flex: 0 1 2\.75rem;/)
     expect(slot).toMatch(/min-inline-size: 0;/)
     expect(slot).not.toMatch(/(^|[^-])width:/)
+  })
+})
+
+// Regression (2026-12 B7): the controlled value was mirrored into a signal during render.
+describe('OtpInput controlled value', () => {
+  it('follows a controlled value changed after mount, without render-phase warnings', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const onValueChange = vi.fn()
+    function Controlled() {
+      const [v, setV] = useState('')
+      return (
+        <>
+          <button type="button" onClick={() => setV('1234')}>
+            fill
+          </button>
+          <OtpInput
+            length={4}
+            value={v}
+            onValueChange={(next) => {
+              onValueChange(next)
+              setV(next)
+            }}
+          />
+        </>
+      )
+    }
+    render(<Controlled />)
+    await userEvent.click(screen.getByRole('button', { name: 'fill' }))
+    const inputs = screen.getAllByRole('textbox')
+    expect(inputs.map((i) => (i as HTMLInputElement).value)).toEqual(['1', '2', '3', '4'])
+    await userEvent.click(inputs[3]!)
+    await userEvent.keyboard('{Backspace}')
+    expect(onValueChange).toHaveBeenLastCalledWith('123')
+    expect(screen.getAllByRole('textbox').map((i) => (i as HTMLInputElement).value)).toEqual([
+      '1',
+      '2',
+      '3',
+      '',
+    ])
+    expect(errorSpy).not.toHaveBeenCalled()
+    errorSpy.mockRestore()
   })
 })
