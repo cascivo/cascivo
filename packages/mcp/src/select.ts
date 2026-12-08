@@ -1,4 +1,5 @@
 import type { ContextComponent } from './context.js'
+import { intentNames, queryWords, words } from './intent.js'
 import type { Registry } from './registry.js'
 
 export interface SelectRelated {
@@ -20,102 +21,15 @@ export interface SelectResult {
 /** A context entry plus the registry's naming hints, which the context bundle does not carry. */
 export type SelectCandidate = ContextComponent & { aliases?: string[]; tags?: string[] }
 
-// Words that say nothing about which component is wanted. Without this list "after", "the" and
-// "pick" decided rankings ("pick a date range" → LineChart).
-const STOPWORDS = new Set([
-  'a',
-  'about',
-  'after',
-  'all',
-  'an',
-  'and',
-  'any',
-  'are',
-  'as',
-  'at',
-  'be',
-  'before',
-  'build',
-  'by',
-  'can',
-  'component',
-  'do',
-  'for',
-  'from',
-  'get',
-  'has',
-  'have',
-  'how',
-  'i',
-  'if',
-  'in',
-  'into',
-  'is',
-  'it',
-  'let',
-  'lets',
-  'like',
-  'make',
-  'me',
-  'my',
-  'need',
-  'of',
-  'on',
-  'one',
-  'or',
-  'our',
-  'pick',
-  'show',
-  'so',
-  'some',
-  'that',
-  'the',
-  'their',
-  'them',
-  'then',
-  'this',
-  'to',
-  'ui',
-  'use',
-  'user',
-  'users',
-  'using',
-  'want',
-  'we',
-  'when',
-  'where',
-  'which',
-  'with',
-  'you',
-  'your',
-])
-
 // Name beats alias beats tag beats prose: a component called what the agent asked for is the
 // strongest evidence there is, and a mention in a sentence is the weakest.
-const WEIGHT = { name: 5, alias: 4, tag: 3, whenToUse: 2, description: 1 } as const
-
-/** Crude plural folding, enough for "options"/"option" and "notifications"/"notification". */
-function stem(word: string): string {
-  return word.length > 3 && word.endsWith('s') && !word.endsWith('ss') ? word.slice(0, -1) : word
-}
-
-/** `DateRangePicker` / `date-range-picker` / prose → stemmed lowercase words. */
-function tokens(text: string): string[] {
-  return (
-    text
-      .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
-      .toLowerCase()
-      .match(/[a-z0-9]+/g) ?? []
-  ).map(stem)
-}
-
-function needTokens(need: string): string[] {
-  return [...new Set(tokens(need).filter((w) => w.length >= 2 && !STOPWORDS.has(w)))]
-}
+// An intent ("autocomplete", "choose one", "hover") names its component outright, so it outweighs
+// any single word match: "tooltip on hover" must not rank HoverCard first on the word "hover".
+const WEIGHT = { intent: 12, name: 5, alias: 4, tag: 3, whenToUse: 2, description: 1 } as const
 
 function matched(need: readonly string[], text: string): string[] {
-  const words = new Set(tokens(text))
-  return need.filter((w) => words.has(w))
+  const textWords = new Set(words(text))
+  return need.filter((w) => textWords.has(w))
 }
 
 /** Attach each registry entry's aliases and tags to its context entry (joined on display name). */
@@ -132,8 +46,9 @@ export function withRegistryHints(
 }
 
 export function selectComponent(need: string, components: SelectCandidate[]): SelectResult[] {
-  const needWords = needTokens(need)
-  if (needWords.length === 0) return []
+  const needWords = queryWords(need)
+  const intended = intentNames(need)
+  if (needWords.length === 0 && intended.size === 0) return []
 
   const scored = components.map((c) => {
     const nameMatches = matched(needWords, c.name)
@@ -142,8 +57,10 @@ export function selectComponent(need: string, components: SelectCandidate[]): Se
     const whenToUseMatches = matched(needWords, c.intent.whenToUse.join(' '))
     const descMatches = matched(needWords, c.description)
     const penalty = matched(needWords, c.intent.whenNotToUse.join(' ')).length
+    const intent = intended.get(c.name)
 
     const score =
+      (intent ? WEIGHT.intent : 0) +
       nameMatches.length * WEIGHT.name +
       aliasMatches.length * WEIGHT.alias +
       tagMatches.length * WEIGHT.tag +
@@ -152,7 +69,8 @@ export function selectComponent(need: string, components: SelectCandidate[]): Se
 
     const list = (ws: string[]) => ws.map((w) => `'${w}'`).join(', ')
     let why = ''
-    if (nameMatches.length > 0) why = `Matched: ${list(nameMatches)} in name`
+    if (intent) why = `Matched intent '${intent}'`
+    else if (nameMatches.length > 0) why = `Matched: ${list(nameMatches)} in name`
     else if (aliasMatches.length > 0) why = `Matched: ${list(aliasMatches)} in aliases`
     else if (whenToUseMatches.length > 0) {
       const bestSentence = c.intent.whenToUse

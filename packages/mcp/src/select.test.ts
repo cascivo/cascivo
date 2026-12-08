@@ -135,18 +135,51 @@ describe('selectComponent', () => {
   })
 })
 
+async function realComponents() {
+  const { loadContext } = await import('./context.js')
+  const { loadRegistry } = await import('./registry.js')
+  const { withRegistryHints } = await import('./select.js')
+  return withRegistryHints((await loadContext()).components, loadRegistry())
+}
+
 describe('selectComponent golden queries (real context + registry)', () => {
   it.each([
     ['pick a date range', 'DateRangePicker'],
     ['toggle switch', 'Toggle'],
     ['sortable paginated table', 'DataTable'],
     ['toast after save', 'Toast'],
+    // L3: intents that name a component without using its name.
+    ['autocomplete search input', 'Combobox'],
+    ['tooltip on hover', 'Tooltip'],
   ])('"%s" → %s', async (need, expected) => {
-    const { loadContext } = await import('./context.js')
-    const { loadRegistry } = await import('./registry.js')
-    const { withRegistryHints } = await import('./select.js')
-    const components = withRegistryHints((await loadContext()).components, loadRegistry())
+    const components = await realComponents()
     expect(selectComponent(need, components)[0]?.name).toBe(expected)
+  })
+
+  it('"choose one option from a list" → Select or Radio first, not List', async () => {
+    const [first] = selectComponent('choose one option from a list', await realComponents())
+    expect(['Select', 'Radio']).toContain(first?.name)
+  })
+
+  it('"tooltip on hover" ranks Tooltip above HoverCard and says why', async () => {
+    const results = selectComponent('tooltip on hover', await realComponents())
+    const names = results.map((r) => r.name)
+    expect(names.indexOf('Tooltip')).toBeLessThan(names.indexOf('HoverCard'))
+    expect(results[0]?.why).toMatch(/intent 'hover'/)
+  })
+
+  it.each([
+    ['form validation', ['Form', 'Field']],
+    ['table pagination', ['DataTable', 'Pagination']],
+    ['dark mode', ['Toggle', 'BrightnessControl']],
+  ])('"%s" → one of %j in the top 3', async (need, expected) => {
+    const top = selectComponent(need, await realComponents())
+      .slice(0, 3)
+      .map((r) => r.name)
+    expect(
+      top.some((n) => expected.includes(n)),
+      top.join(', '),
+    ).toBe(true)
   })
 
   it('weights a name match above a whenToUse mention', () => {
