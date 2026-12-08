@@ -1,6 +1,9 @@
 import { SearchIndex, type SearchItem } from '@cascivo/search'
 import { keywords } from 'virtual:cascivo-docs-keywords'
+import { graph as guideGraph, routes as guideRoutes } from 'virtual:cascivo-guides'
 import { docsIndex } from '../../docs-index'
+import { DOCS_STATIC_ROUTES, SUFFIX } from '../../seo'
+import { BLOG_ENTRIES } from './blogEntries'
 
 // Built from the slim docs index plus the search-only keywords (prop names, variants, sizes and
 // naming aliases, precomputed at build time by src/docs-index-build.ts), not registry.json.
@@ -33,6 +36,7 @@ const PAGE_SECTIONS: SearchItem[] = [
   { id: 'page-evals', title: 'Agent evals', section: 'Landing', href: '/evals', type: 'page' },
   { id: 'page-guides', title: 'Guides', section: 'Landing', href: '/guides', type: 'page' },
   { id: 'page-examples', title: 'Examples', section: 'Landing', href: '/examples', type: 'page' },
+  { id: 'page-blog', title: 'Blog', section: 'Landing', href: '/blog', type: 'page' },
   {
     id: 'page-ai',
     title: 'AI layer',
@@ -133,4 +137,50 @@ const PAGE_SECTIONS: SearchItem[] = [
   },
 ]
 
-export const landingIndex = new SearchIndex([...componentItems, ...PAGE_SECTIONS])
+// Every prerendered docs route, titled as its <title> without the site suffix.
+const docsRouteItems: SearchItem[] = DOCS_STATIC_ROUTES.map(({ path, head }) => ({
+  id: `docs-route-${path}`,
+  title: head.crumbLabel ?? head.title.replace(SUFFIX, ''),
+  section: 'Docs',
+  description: head.description,
+  href: path,
+  type: 'page',
+}))
+
+// The guides graph from `virtual:cascivo-guides` is the light one (titles and summaries, no
+// bodies), so this adds a few KB. A guide with its own `route` is indexed at that route.
+const guideItems: SearchItem[] = guideGraph.pages.map((page) => ({
+  id: `guide-${page.slug}`,
+  title: page.title,
+  section: 'Guides',
+  group: 'Guides',
+  ...(page.summary ? { description: page.summary } : {}),
+  href: guideRoutes[page.slug] ?? `/docs/guides/${page.slug}`,
+  type: 'page',
+}))
+
+const blogItems: SearchItem[] = BLOG_ENTRIES.map((post) => ({
+  id: `blog-${post.slug}`,
+  title: post.title,
+  section: 'Blog',
+  group: 'Blog',
+  description: post.description,
+  href: `/blog/${post.slug}`,
+  type: 'page',
+}))
+
+/** Keeps the first item per href, so a hand-written entry wins over a generated one. */
+function uniqueByHref(items: SearchItem[]): SearchItem[] {
+  const seen = new Set<string>()
+  return items.filter((item) => !seen.has(item.href) && Boolean(seen.add(item.href)))
+}
+
+export const landingIndex = new SearchIndex(
+  uniqueByHref([
+    ...componentItems,
+    ...PAGE_SECTIONS,
+    ...docsRouteItems,
+    ...guideItems,
+    ...blogItems,
+  ]),
+)
