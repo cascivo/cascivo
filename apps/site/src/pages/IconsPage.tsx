@@ -10,20 +10,7 @@ import { Button } from '@cascivo/components/button'
 import { Input } from '@cascivo/components/input'
 import { Select } from '@cascivo/components/select'
 import styles from './IconsPage.module.css'
-
-interface IconEntry {
-  name: string
-  pascalName: string
-  category: string
-  tags: string[]
-  keywords: string[]
-  svg: string
-}
-
-interface CatalogFile {
-  count: number
-  icons: IconEntry[]
-}
+import { isIconsCatalog, parseWith, type IconsCatalog } from '../validate-json'
 
 type IconComponent = (props: { size?: number; color?: string }) => JSX.Element
 const registry = Icons as unknown as Record<string, IconComponent>
@@ -49,7 +36,7 @@ export function IconsPage() {
 
   const loading = useSignal(true)
   const error = useSignal<string | null>(null)
-  const catalog = useSignal<CatalogFile | null>(null)
+  const catalog = useSignal<IconsCatalog | null>(null)
   const query = useSignal((urlQuery as Record<string, string>)?.q ?? '')
   const size = useSignal(24)
   const color = useSignal('currentColor')
@@ -61,10 +48,10 @@ export function IconsPage() {
     fetch('/icons.catalog.json')
       .then((r) => {
         if (!r.ok) throw new Error(`icons.catalog.json: ${r.status}`)
-        return r.json() as Promise<CatalogFile>
+        return r.json()
       })
-      .then((c) => {
-        catalog.value = c
+      .then((raw: unknown) => {
+        catalog.value = parseWith(raw, isIconsCatalog, 'icons.catalog.json')
         loading.value = false
       })
       .catch((e: unknown) => {
