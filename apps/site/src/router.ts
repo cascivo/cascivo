@@ -51,15 +51,58 @@ export function scrollToHash(hash: string, attempts = 20) {
   }
 }
 
+interface ClickInfo {
+  button: number
+  metaKey: boolean
+  ctrlKey: boolean
+  shiftKey: boolean
+  altKey: boolean
+  defaultPrevented: boolean
+}
+
+interface AnchorInfo {
+  href: string
+  target: string
+  hasDownload: boolean
+}
+
+/**
+ * Whether the SPA router should take over a link click. Anything the browser
+ * handles natively (new tab, download, a static file such as /llms.txt or
+ * /registry.json that has no client route) must be left alone, or it renders
+ * "Page not found".
+ */
+export function shouldIntercept(e: ClickInfo, a: AnchorInfo, origin: string): boolean {
+  if (e.defaultPrevented || e.button !== 0) return false
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return false
+  if (a.target && a.target !== '_self') return false
+  if (a.hasDownload) return false
+  let url: URL
+  try {
+    url = new URL(a.href)
+  } catch {
+    return false
+  }
+  if (url.origin !== origin) return false
+  if (url.pathname.startsWith('/demos/')) return false
+  const last = url.pathname.split('/').pop() ?? ''
+  if (/\.[a-z0-9]+$/i.test(last)) return false
+  return true
+}
+
 export function initRouter() {
   document.addEventListener('click', (e) => {
     const a = (e.target as Element | null)?.closest('a')
     if (!a?.href) return
+    if (
+      !shouldIntercept(
+        e,
+        { href: a.href, target: a.target, hasDownload: a.hasAttribute('download') },
+        location.origin,
+      )
+    )
+      return
     const url = new URL(a.href)
-    if (url.origin !== location.origin) return
-    if (a.target === '_blank') return
-    if (a.hasAttribute('download')) return
-    if (url.pathname.startsWith('/demos/')) return
     e.preventDefault()
     if (url.hash) {
       if (normPath(url.pathname) === currentPath.value) {
