@@ -1248,6 +1248,7 @@ export default defineConfig({
     // EvalsPage.test.tsx is the exception: it renders with Preact itself into jsdom, so the alias helps.
     include: [
       'src/**/*.test.ts',
+      'scripts/**/*.test.ts',
       'src/marketing/pages/EvalsPage.test.tsx',
       'src/marketing/pages/cascivo-sans/WeightWaterfall.test.tsx',
       'src/marketing/poster/HeroLiveFrames.test.tsx',

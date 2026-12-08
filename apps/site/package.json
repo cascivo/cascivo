@@ -20,7 +20,8 @@
     "icons:generate": "node scripts/gen-icons.mjs",
     "screenshots:capture": "node ../../scripts/gen-demo-screenshots.mjs --capture",
     "screenshots:placeholder": "node ../../scripts/gen-demo-screenshots.mjs",
-    "sitemap:check": "node scripts/sitemap-dist-check.mjs"
+    "sitemap:check": "node scripts/sitemap-dist-check.mjs",
+    "size:check": "node scripts/size-check.mjs"
   },
   "dependencies": {
     "@cascivo/ai": "workspace:*",
