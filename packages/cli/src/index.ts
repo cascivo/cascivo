@@ -13,6 +13,7 @@ import { update } from './commands/update.js'
 import { view } from './commands/view.js'
 import { loadConfig, THEMES } from './utils/config.js'
 import { positionalArgs, resolvePackageManagerFlag } from './utils/args.js'
+import { warnIfNoPackageJson } from './utils/project.js'
 
 // Read at runtime: this file lives one level below the package root both in
 // src/ (dev, tests) and in dist/ (published bundle), so ../package.json is
@@ -354,6 +355,7 @@ export async function run(args: string[]): Promise<void> {
         process.exitCode = 1
         break
       }
+      warnIfNoPackageJson(process.cwd(), 'add')
       await add(positionalArgs(rest, ['pm', 'package-manager']), await loadConfig(), {
         dryRun: rest.includes('--dry-run'),
         yes: rest.includes('--yes'),

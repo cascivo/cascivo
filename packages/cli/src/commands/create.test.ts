@@ -978,6 +978,30 @@ describe('create --auth', () => {
   })
 })
 
+describe('create next steps', () => {
+  afterEach(() => {
+    process.exitCode = 0
+    vi.restoreAllMocks()
+  })
+
+  it('does not claim that `cascivo add` writes the config (it does not)', async () => {
+    const cwd = mkdtempSync(join(tmpdir(), 'cascivo-create-'))
+    const logs: string[] = []
+    vi.spyOn(console, 'log').mockImplementation((...a: unknown[]) => {
+      logs.push(a.join(' '))
+    })
+    try {
+      await create(['app', '--yes'], cwd)
+    } finally {
+      rmSync(cwd, { recursive: true, force: true })
+    }
+    const out = logs.join('\n')
+    expect(out).toContain('No cascivo.config.ts is written')
+    expect(out).not.toMatch(/writes the\s+config itself/)
+    expect(out).toContain('src/components/ui')
+  })
+})
+
 describe('buildScaffold — cloudflare --example live', () => {
   const map = fileMap(
     buildScaffold({
