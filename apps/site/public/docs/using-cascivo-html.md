@@ -128,7 +128,31 @@ cascivo-html check [in.cv|-] [--brand f] [--target t]   # validate only
 cascivo-html render [in.cv|-] [-o out.html] [--brand f] [--target t] [--assets dir] [--fetch] [--max-asset n]
                    [--no-inline-styles] [--script-src url]
 cascivo-html script                            # every client script, for --script-src
+cascivo-html tokens [--theme T] [--target blitz]   # only the design tokens, as plain CSS
 ```
+
+### Tokens without `.cv`
+
+An app that draws its own UI (a Rust app on Blitz, a template engine) can take the tokens from the
+same CSS `render` inlines, so a copy never drifts:
+
+```sh
+cascivo-html tokens --theme dark --target blitz > tokens.css
+```
+
+```rust
+let css = cascivo_html::tokens_css(Some("dark"), cascivo_html::Target::Blitz)?; // Err: unknown theme
+```
+
+The output is `:root{--cascivo-…}` plus the theme's `[data-theme=dark]{…}` block, with no `@layer`,
+components or keyframes. **The public prefix is `--cascivo-*`** (`--cascivo-color-background`,
+`--cascivo-space-4`); there is no `--cv-*` token. The `cv-` prefix is only for markup classes
+(`cv-card`). **Token names are a stable contract that follows semver:** a rename or removal is a
+breaking change. Values may change in any release.
+
+`lower_css` rewrites `@container` and `:focus-visible` for Blitz. `needs_lowering(css)` says whether
+it would change anything; when it is `false`, `lower_css(css)` returns `css` unchanged, so you can
+skip the call or run it only at build time.
 
 Output options for `render`:
 
@@ -178,7 +202,7 @@ use cascivo_html::{render, Options};
 let html = render("card \"Hi\"\n", &Options::default())?;
 ```
 
-- `render`, `parse`, `check`, `lint`, and `GUIDE` / `guide_for(name)` for the cheat sheet text.
+- `render`, `parse`, `check`, `lint`, `tokens_css`, `needs_lowering`, and `GUIDE` / `guide_for(name)` for the cheat sheet text.
 - The library does no file I/O. Give it files through `Options::assets` (a list of
   `(path, bytes)`), `Options::asset_resolver` and `Options::brand_resolver`. The CLI does this for you.
 - `Options::max_asset_bytes` sets the size limit; `Options::embed_urls` sends `http(s)` sources to
