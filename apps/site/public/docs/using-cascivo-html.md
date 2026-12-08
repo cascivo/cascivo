@@ -32,7 +32,8 @@ cargo add cascivo-html           # the library, for Rust programs
 ```
 
 The `fetch` cargo feature (default on) lets the CLI download `http(s)` images. Turn it off with
-`--no-default-features` if you do not want network code in the binary.
+`--no-default-features` if you do not want network code in the binary. The release profile
+(thin LTO, one codegen unit, stripped) builds the binary at about 3.5 MB (4.8 MB without it; `lto = "fat"` saves another 0.3 MB for a slower build).
 
 ## The `.cv` format
 
@@ -124,7 +125,7 @@ svg "<svg viewBox='0 0 8 8'><circle cx='4' cy='4' r='3' fill='currentColor'/></s
 
 ```sh
 cascivo-html guide [component]                 # the agent cheat sheet, or one component
-cascivo-html check [in.cv|-] [--brand f] [--target t]   # validate only
+cascivo-html check [in.cv|-] [--brand f] [--target t] [--assets dir] [--fetch] [--max-asset n]   # validate only
 cascivo-html render [in.cv|-] [-o out.html] [--brand f] [--target t] [--assets dir] [--fetch] [--max-asset n]
                    [--no-inline-styles] [--script-src url]
 cascivo-html script                            # every client script, for --script-src

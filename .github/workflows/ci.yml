@@ -163,9 +163,6 @@ jobs:
       - name: Story audit (orphan stories)
         run: pnpm run audit:stories
 
-      - name: Landing link check (no broken internal routes)
-        run: pnpm run links:check
-
   # Everything that reads the BUILT output. Each step below kept the comment explaining
   # why it cannot run before the build.
   build-guards:
@@ -210,6 +207,22 @@ jobs:
       # path can silently drag the whole chart engine back in with every test still green.
       - name: Sparkline-subpath size budget (the lite entry stays engine-free)
         run: pnpm run sparkline:size:check
+
+      # Bundles one-line adopter entries against the built dist: a barrel import that drags
+      # every icon, or Spinner carrying the whole i18n catalogue, passes every whole-tree gate.
+      - name: Single-import size budget (one import costs one import)
+        run: pnpm run single-import:size:check
+
+      # The three below read apps/site/dist: the docs route weight, every sitemap <loc>
+      # having a prerendered file, and every internal href resolving against routes + dist.
+      - name: Docs-site size budget (docs route weight, registry emitted once)
+        run: pnpm run site:size:check
+
+      - name: Sitemap-dist guard (every sitemap loc has a dist file)
+        run: pnpm run site:sitemap:check
+
+      - name: Link check (no broken internal routes, resolved against dist)
+        run: pnpm run links:check
 
       # Reads the published module graph, so it also has to run after the build. Catches the
       # transitive shape a per-file lint cannot: a clientJs:'none' component whose imports

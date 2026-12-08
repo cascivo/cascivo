@@ -54,6 +54,26 @@ export function CliPage() {
           runs, and its exit statuses. Agents get the same description from{' '}
           <code>docspack sync</code> with <code>cascivo</code> installed.
         </p>
+        <ul class="doc-notes">
+          <li>
+            <code>list --json</code> and <code>search --json</code> print machine-readable rows for
+            scripts and agents.
+          </li>
+          <li>
+            <code>list</code>, <code>search</code> and <code>view</code> cache registry responses
+            for ten minutes, then revalidate by ETag (<code>CASCIVO_CACHE_DIR</code>, else{' '}
+            <code>$XDG_CACHE_HOME/cascivo</code>). <code>add</code> and <code>update</code> always
+            fetch fresh.
+          </li>
+          <li>
+            <code>registry build</code> reads <code>cascivo-registry.json</code> by default and
+            falls back to the legacy <code>cascade-registry.json</code>.
+          </li>
+          <li>
+            The MCP server reads extra registries from <code>CASCIVO_REGISTRIES</code> (the old{' '}
+            <code>CASCADE_REGISTRIES</code> still works).
+          </li>
+        </ul>
       </header>
       {error.value && <p class="muted">Could not load the CLI reference: {error.value}</p>}
       {spec.value && (
