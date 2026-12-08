@@ -62,3 +62,31 @@ Raw samples: `results/baseline.json`.
 | line-150k       | mount      |      throws |         — | RangeError: Maximum call stack size exceeded (spread into `Math.min/max`) |
 
 Run-to-run spread on a shared container is roughly ±20%; compare medians from the same machine.
+
+## After WS8
+
+Same machine and session for both columns: "before" is `af580136` (the WS8 branch point, raw
+samples `results/baseline-same-session.json`), "after" is the WS8 branch
+(`results/after.json`). Medians of 3 runs.
+
+| Scenario        | Measure    | Before (ms) | After (ms) | Nodes before → after | Change                                       |
+| --------------- | ---------- | ----------: | ---------: | -------------------- | -------------------------------------------- |
+| table-1k        | select-all |         224 |        104 | 9036 → 9036          | P2: no checkbox transition in body rows      |
+| table-10k       | select-all |        2208 |        848 | 90036 → 90036        | P2; target ≤ 1.3s met                        |
+| table-10k       | sort       |        2024 |       1880 | 90036 → 90036        | P1: unchanged by design, now dev-warns       |
+| table-10k       | select-one |         448 |        392 | 90036 → 90036        | P1: unchanged by design, now dev-warns       |
+| combobox-5k     | mount      |         138 |         20 | 20017 → 17           | P5: options render only while open           |
+| combobox-5k     | type       |         168 |        128 | 12197 → 12197        |                                              |
+| combobox-5k     | arrow-down |          64 |         32 | 20017 → 20017        |                                              |
+| command-menu-5k | type       |         208 |        136 | 8366 → 8366          |                                              |
+| command-menu-5k | arrow-down |          80 |         64 | 15029 → 15029        | P6: empty query, so re-rendering dominates   |
+| line-10k        | mount      |         253 |        223 | 30066 → 30066        | scenario does not set `decimate`             |
+| line-150k       | mount      |      throws |       3687 | — → 450056           | P8: single-pass `extent()`, no more overflow |
+
+The plain 10k DataTable stays slow on sort and select-one: every row is in the DOM, and the
+fix is `pagination` or `virtualized`, which the table now recommends with a dev warning above
+1000 rows.
+
+`bench/webpack-dist.test.ts` (part of `test`) bundles the built `@cascivo/react` dist with
+webpack 5 in production and development and checks the dev-warning strings are dropped and
+kept respectively (O2). It needs the workspace built first.
