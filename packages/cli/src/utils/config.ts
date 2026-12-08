@@ -9,7 +9,11 @@ import { pathToFileURL } from 'node:url'
  */
 export const CASCIVO_HOST = 'https://cascivo.com'
 
-/** All first-party themes shipped by @cascivo/themes (selectable via data-theme). */
+/**
+ * All first-party themes shipped by @cascivo/themes (selectable via data-theme).
+ * Static so `ThemeName` stays literal; `themes-list.test.ts` asserts it equals
+ * the `[data-theme]` values the themes package actually styles.
+ */
 export const THEMES = [
   'light',
   'dark',
@@ -17,6 +21,7 @@ export const THEMES = [
   'flat',
   'minimal',
   'midnight',
+  'night',
   'pastel',
   'brutalist',
   'corporate',
