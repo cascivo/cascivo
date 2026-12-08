@@ -1,20 +1,12 @@
 import { useEffect, useState } from 'preact/hooks'
-import { createHighlighterCore, type HighlighterCore } from 'shiki/core'
-import { createJavaScriptRegexEngine } from 'shiki/engine/javascript'
-import tsx from 'shiki/langs/tsx.mjs'
-import bash from 'shiki/langs/bash.mjs'
-import githubDark from 'shiki/themes/github-dark.mjs'
+import type { HighlighterCore } from 'shiki/core'
 
-// Single highlighter, created lazily with only the langs/theme the docs use —
-// keeps the bundle lean (no per-grammar chunks, no wasm engine).
+// Single highlighter, created on first use. Shiki and its grammars (~75 KB gz) are a separate
+// chunk loaded after the page renders: the plain <pre> shows the code until it arrives.
 let highlighterPromise: Promise<HighlighterCore> | null = null
 
 function getHighlighter(): Promise<HighlighterCore> {
-  highlighterPromise ??= createHighlighterCore({
-    themes: [githubDark],
-    langs: [tsx, bash],
-    engine: createJavaScriptRegexEngine(),
-  })
+  highlighterPromise ??= import('./highlighter').then((m) => m.createHighlighter())
   return highlighterPromise
 }
 
