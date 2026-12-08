@@ -1258,10 +1258,11 @@
           },
           "DataTable": "declare function DataTable<Row>({ columns, rows, getRowId, sort, defaultSort, sortMode, onSortChange, searchable, pagination, selection, batchActions, renderExpandedRow, filters, defaultFilters, onFiltersChange, noResultsState, toolbar, rowActions, columnState, defaultColumnState, onColumnStateChange, columnSettings, server, multiSort, stateKey, keyboardNavigation, onCellEdit, groupBy, totals, pinnedRows, columnGroups, exportable, density, zebra, stickyHeader, loading, emptyState, title, ariaLabel, description, labels, className, virtualized, rowHeight, windowSize, overscan }: DataTableProps<Row>): import(\"react\").JSX.Element",
           "DataTableLabels": {
+            "(extends)": "<Row = never>",
             "search?": "string",
             "empty?": "string",
             "selectAll?": "string",
-            "selectRow?": "string",
+            "selectRow?": "string | ((row: Row) => string)",
             "itemsSelected?": "(n: number) => string",
             "expandRow?": "string",
             "previousPage?": "string",
@@ -1331,7 +1332,7 @@
             "title?": "string",
             "ariaLabel?": "string",
             "description?": "string",
-            "labels?": "DataTableLabels",
+            "labels?": "DataTableLabels<Row>",
             "className?": "string",
             "virtualized?": "boolean",
             "rowHeight?": "number",
@@ -3107,9 +3108,11 @@
           "createMachine",
           "createScope",
           "createStreamBuffer",
+          "devWarn",
           "effect",
           "focusElement",
           "getLinkComponent",
+          "isDev",
           "localStorageDriver",
           "memoryDriver",
           "mergeProps",
@@ -3315,6 +3318,7 @@
           "createMachine": "declare function createMachine<S extends string, I extends S = S>(config: MachineConfig<S, I>): Machine<S>",
           "createScope": "declare function createScope(): SignalScope",
           "createStreamBuffer": "declare function createStreamBuffer<T>(options: StreamBufferOptions): StreamBuffer<T>",
+          "devWarn": "declare function devWarn(message: string): void",
           "DismissableLayer": "declare function DismissableLayer({ children, onDismiss, disableOutsidePointer, escapeDismisses }: DismissableLayerProps): import(\"react\").JSX.Element",
           "DismissableLayerProps": {
             "children": "ReactNode",
@@ -3383,6 +3387,7 @@
             "reason": "string"
           },
           "IntentRelationship": "type = 'alternative' | 'pairs-with' | 'contains' | 'contained-by'",
+          "isDev": "declare function isDev(): boolean",
           "LinkComponent": "type = ElementType",
           "LinkComponentProps": {
             "href?": "string | undefined",
@@ -3678,6 +3683,8 @@
           "cn",
           "composeRefs",
           "createMachine",
+          "devWarn",
+          "isDev",
           "mergeProps",
           "normalizeProgress",
           "normalizeTone",
@@ -3703,7 +3710,9 @@
           "cn": "declare function cn(...classes: (string | undefined | null | false | 0)[]): string",
           "composeRefs": "declare function composeRefs<T>(...refs: (Ref<T> | undefined)[]): RefCallback<T>",
           "createMachine": "declare function createMachine<S extends string, I extends S = S>(config: MachineConfig<S, I>): Machine<S>",
+          "devWarn": "declare function devWarn(message: string): void",
           "GoodDirection": "type = 'up' | 'down' | 'neutral'",
+          "isDev": "declare function isDev(): boolean",
           "Machine": {
             "(extends)": "<S extends string = string>",
             "initial": "S",
@@ -3801,7 +3810,9 @@
           "bindStream",
           "boxStats",
           "cellPath",
+          "chartMessages",
           "decimate",
+          "decimateIndices",
           "dialPoint",
           "dialTicks",
           "divergingRamp",
@@ -3809,6 +3820,7 @@
           "encode",
           "encodeCategory",
           "extent",
+          "extentBy",
           "fillFor",
           "filter",
           "formatHeading",
@@ -4275,6 +4287,7 @@
             "onBeforeDraw?": "((ctx: { width: number; height: number }) => ReactNode) | undefined",
             "onAfterDraw?": "((ctx: { width: number; height: number }) => ReactNode) | undefined"
           },
+          "chartMessages": "declare const chartMessages: { readonly decimatedRows: import(\"@cascivo/i18n\").Message<\"{shown} of {total} points\"> }",
           "ChartSize": {
             "width": "number",
             "height": "number"
@@ -4361,6 +4374,7 @@
             "label?": "string"
           },
           "decimate": "declare function decimate$1(points: readonly Pt[], threshold: number, method?: DecimateMethod): Pt[]",
+          "decimateIndices": "declare function decimateIndices(points: readonly Pt[], threshold: number, method?: DecimateMethod): number[]",
           "DecimateMethod": "type = 'lttb' | 'minmax'",
           "DecimateOptions": {
             "method?": "DecimateMethod",
@@ -4410,6 +4424,7 @@
             "label?": "string"
           },
           "extent": "declare function extent(values: readonly number[]): [number, number]",
+          "extentBy": "declare function extentBy<T>(items: Iterable<T>, value: (item: T, index: number) => number): [number, number]",
           "fillFor": "declare function fillFor(prefix: string, seriesId: string, fill: FillKind, color: string): string",
           "FillKind": "type = 'solid' | 'gradient' | 'pattern'",
           "filter": "declare function filter<T>(rows: readonly T[], pred: (row: T, index: number) => boolean): T[]",
@@ -5696,7 +5711,7 @@
             "(extends)": "extends Intl.NumberFormatOptions",
             "binary?": "boolean"
           },
-          "formatDate": "declare function formatDate(value: Date | number, options?: Intl.DateTimeFormatOptions): string",
+          "formatDate": "declare function formatDate(value: Date | number, options?: Intl.DateTimeFormatOptions, locale?: string): string",
           "formatList": "declare function formatList(items: string[], options?: Intl.ListFormatOptions): string",
           "formatNumber": "declare function formatNumber(value: number, options?: Intl.NumberFormatOptions): string",
           "formatRelativeTime": "declare function formatRelativeTime(value: number, unit: Intl.RelativeTimeFormatUnit, options?: Intl.RelativeTimeFormatOptions): string",
