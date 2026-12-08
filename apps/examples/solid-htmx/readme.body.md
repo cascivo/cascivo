@@ -16,12 +16,12 @@ the other two bundles by name.
 
 ## Layout
 
-| Path | What |
-| ---- | ---- |
-| `server/` | The axum app: templates in `server/templates`, routes in `server/src`, tests in `server/tests`. |
-| `src/island.tsx` | The Solid island. It reads class names from `@cascivo/css`'s typed `classes`. |
+| Path              | What                                                                                                                               |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `server/`         | The axum app: templates in `server/templates`, routes in `server/src`, tests in `server/tests`.                                    |
+| `src/island.tsx`  | The Solid island. It reads class names from `@cascivo/css`'s typed `classes`.                                                      |
 | `src/elements.ts` | Registers the five custom elements the markup uses (`cv-dialog`, `cv-form`, `cv-menu`, `cv-tabs`, `cv-toaster`) and the htmx glue. |
-| `src/htmx.ts` | htmx and its SSE extension, in their own file so cascivo's JS can be budgeted without them. |
+| `src/htmx.ts`     | htmx and its SSE extension, in their own file so cascivo's JS can be budgeted without them.                                        |
 
 ## Per-unit CSS
 

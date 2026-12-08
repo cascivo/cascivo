@@ -35,7 +35,9 @@ describe('CONTRACT.md scope', () => {
     }
   })
   it('states how many behaviour units have an element', () => {
-    const covered = ELEMENTS.filter((e) => units[UNIT_OF[e.module] ?? e.module]?.tier === 'behaviour').length
+    const covered = ELEMENTS.filter(
+      (e) => units[UNIT_OF[e.module] ?? e.module]?.tier === 'behaviour',
+    ).length
     expect(doc).toContain(`for ${covered} of them`)
     expect(read('packages/elements/readme.body.md')).toContain(
       `${covered} of the contract's ${tierCount('behaviour')} \`behaviour\` units`,

@@ -105,8 +105,11 @@ function check(files: Snippet[]): string[] {
     const file = program.getSourceFile(root)
     if (!file) continue
     for (const d of ts.getPreEmitDiagnostics(program, file)) {
-      const pos = d.start === undefined ? '' : `:${file.getLineAndCharacterOfPosition(d.start).line + 1}`
-      found.push(`${root.replace(`${VIRTUAL}/`, '')}${pos} ${ts.flattenDiagnosticMessageText(d.messageText, '\n')}`)
+      const pos =
+        d.start === undefined ? '' : `:${file.getLineAndCharacterOfPosition(d.start).line + 1}`
+      found.push(
+        `${root.replace(`${VIRTUAL}/`, '')}${pos} ${ts.flattenDiagnosticMessageText(d.messageText, '\n')}`,
+      )
     }
   }
   return found
