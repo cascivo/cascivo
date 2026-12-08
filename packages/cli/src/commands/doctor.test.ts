@@ -225,6 +225,23 @@ describe('checkProjectDependencies', () => {
     expect(checkProjectDependencies(root).some((f) => f.kind === 'forbidden')).toBe(false)
   })
 
+  it('does not require @cascivo/tokens on a hybrid app (scaffold + add); themes bring it', () => {
+    // No copied component imports @cascivo/tokens; @cascivo/themes depends on it. Requiring it
+    // made `create → add → doctor --ci` fail on a fresh scaffold.
+    const root = project(
+      {
+        dependencies: {
+          '@cascivo/react': '1.13.0',
+          '@cascivo/core': '1.13.0',
+          '@cascivo/themes': '1.1.0',
+          '@preact/signals-react': '>=3.0.0',
+        },
+      },
+      { copied: true },
+    )
+    expect(checkProjectDependencies(root).filter((f) => f.required)).toEqual([])
+  })
+
   it('advises on nothing when the install path is unknown', () => {
     expect(checkProjectDependencies(project({ dependencies: {} }))).toEqual([])
   })

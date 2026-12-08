@@ -185,7 +185,14 @@ export function checkProjectDependencies(cwd: string): DependencyFinding[] {
   const pm = detectPackageManager(cwd)
   const findings: DependencyFinding[] = []
 
-  const required = path === 'prebuilt' ? REQUIRED_PREBUILT_DEPS : REQUIRED_RUNTIME_DEPS
+  // A hybrid gets @cascivo/tokens through @cascivo/themes like a prebuilt app; copied source
+  // never imports it, so demanding it directly failed `create → add → doctor --ci`.
+  const required =
+    path === 'prebuilt'
+      ? REQUIRED_PREBUILT_DEPS
+      : path === 'hybrid'
+        ? REQUIRED_RUNTIME_DEPS.filter((pkg) => pkg !== '@cascivo/tokens')
+        : REQUIRED_RUNTIME_DEPS
   for (const pkg of required) {
     if (deps[pkg] === undefined) {
       findings.push({
