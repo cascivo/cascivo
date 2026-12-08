@@ -109,6 +109,13 @@ export function createServer(options: ServerOptions = {}): McpServer {
     ...RENDERABLE,
   ])
   const fetchFn = options.fetchFn
+  // scaffold_view ranks with select_component's candidates; without the context bundle it falls
+  // back to registry names, tags and descriptions rather than failing.
+  const scaffoldCandidates = () =>
+    loadContext(fetchFn).then(
+      (ctx) => withRegistryHints(ctx.components, registry),
+      () => undefined,
+    )
 
   const server = new McpServer(
     {
@@ -659,10 +666,11 @@ export function createServer(options: ServerOptions = {}): McpServer {
         components: z.array(z.string()).optional().describe('Components to include'),
       },
     },
-    ({ description, components }) => {
+    async ({ description, components }) => {
       const { config } = scaffoldView(
         { description, ...(components ? { components } : {}) },
         registry,
+        await scaffoldCandidates(),
       )
       return text(
         `[Deprecated] Use scaffold_view for config-first output. JSX scaffold:\n\n${scaffoldPage(components ? { description, components } : { description })}\n\n--- scaffold_view output ---\n${JSON.stringify(config, null, 2)}`,
@@ -726,11 +734,13 @@ export function createServer(options: ServerOptions = {}): McpServer {
         components: z.array(z.string()).optional().describe('Component names to include'),
       },
     },
-    ({ description, components }) => {
-      const { config, errors, grammar } = scaffoldView(
+    async ({ description, components }) => {
+      const { config, errors, grammar, hint } = scaffoldView(
         { description, ...(components ? { components } : {}) },
         registry,
+        await scaffoldCandidates(),
       )
+      if (hint) return json({ valid: errors.length === 0, config, hint })
       if (errors.length > 0) {
         return json({ valid: false, errors, config, grammar })
       }

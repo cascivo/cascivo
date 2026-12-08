@@ -313,3 +313,30 @@ describe('name resolution across tools', () => {
     expect(parsed.config.view.regions.main.map((n) => n.component)).toEqual(['DataTable', 'Button'])
   })
 })
+
+describe('scaffold_view', () => {
+  const scaffold = async (description: string) =>
+    JSON.parse(
+      textOf(
+        await (await connect()).callTool({ name: 'scaffold_view', arguments: { description } }),
+      ),
+    ) as {
+      valid: boolean
+      config: { view: { regions: { main: { component: string }[] } } }
+      hint?: string
+    }
+
+  it('scaffolds different views for different pages', async () => {
+    const login = await scaffold('a login form')
+    const settings = await scaffold('settings page')
+    expect(login.valid).toBe(true)
+    expect(login.config.view.regions.main.map((n) => n.component)).toContain('Input')
+    expect(settings.config.view.regions.main).not.toEqual(login.config.view.regions.main)
+  })
+
+  it('returns a hint, not a Badge, when nothing matches', async () => {
+    const result = await scaffold('zzz qqq')
+    expect(result.config.view.regions.main).toEqual([])
+    expect(result.hint).toEqual(expect.any(String))
+  })
+})
