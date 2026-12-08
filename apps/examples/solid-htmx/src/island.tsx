@@ -1,5 +1,9 @@
 import '@cascivo/themes/light.css'
-import '@cascivo/css/cascivo.css'
+// Per-unit CSS: only what the markup renders. The element units (menu, tabs, modal, toast) ship
+// in `elements.css`, which `src/elements.ts` imports. Add a unit here when a template uses a new one.
+import '@cascivo/css/badge.css'
+import '@cascivo/css/button.css'
+import '@cascivo/css/card.css'
 import { classes as c } from '@cascivo/css'
 import { defineIsland } from '@cascivo/solid'
 import { createSignal } from 'solid-js'
