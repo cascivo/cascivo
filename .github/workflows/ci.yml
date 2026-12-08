@@ -266,8 +266,37 @@ jobs:
       - name: Isolated-install canary (published tarballs type-check for a real consumer)
         run: pnpm run isolated:check
 
+      # The Chromium download is the slow part of the install below; --with-deps still has to
+      # run (apt packages are not part of the cache) but skips a browser that is already there.
+      # Keyed by the resolved Playwright version, so a bump re-downloads. Browsers only: no
+      # build artifacts are shared between jobs (see the header comment).
+      - name: Playwright version
+        id: playwright-version
+        run: echo "version=$(pnpm --filter @cascivo/site exec playwright --version | awk '{print $NF}')" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+
       - name: Install Chromium (for the computed-style canary)
         run: pnpm --filter @cascivo/site exec playwright install chromium --with-deps
+
+      # The dynamic-app gates below compile cascivo-server and the starter app with cargo. The
+      # registry and target/ are what a cold runner re-downloads and re-compiles every time.
+      # Keyed on Cargo.lock with a prefix fallback, so an unrelated lockfile change still starts
+      # from a warm target/ (cargo rebuilds only what changed).
+      - name: Cache cargo (registry + target for the dynamic gates)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-dynamic-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            cargo-dynamic-${{ runner.os }}-
 
       # The published LLM eval (evals.yml) runs rarely and costs money, so a harness that broke
       # in between would only show up mid-run. This is the model-free half: 24 canary apps

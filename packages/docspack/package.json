@@ -40,7 +40,6 @@
     "provenance": true
   },
   "scripts": {
-    "build": "node scripts/build-payload.ts",
     "check": "tsc --noEmit",
     "doctor": "node scripts/build-payload.ts && docspack doctor --strict",
     "test": "vp test"

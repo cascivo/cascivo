@@ -46,7 +46,6 @@
     "provenance": true
   },
   "scripts": {
-    "build": "node scripts/build-content.mjs",
     "test": "vp test"
   },
   "devDependencies": {
