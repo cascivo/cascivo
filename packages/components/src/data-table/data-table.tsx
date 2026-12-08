@@ -2,6 +2,8 @@
 import {
   batch,
   cn,
+  devWarn,
+  isDev,
   persistedSignal,
   useComputed,
   useControllableSignal,
@@ -466,14 +468,6 @@ function persistedTableState(key: string): PersistedSignal<PersistedTableState> 
 
 const warnedUnnamedTable = new Set<string>()
 
-/** True unless the build's NODE_ENV is 'production'. Read via `globalThis` so the
- * browser-facing source needs no `@types/node`, and it's safe where `process` is
- * absent (bundlers replace `process.env.NODE_ENV` in app builds). */
-function isDev(): boolean {
-  const env = (globalThis as { process?: { env?: { NODE_ENV?: string } } }).process?.env
-  return env?.NODE_ENV !== 'production'
-}
-
 const warnedOverflow = new Set<string>()
 
 /**
@@ -497,7 +491,7 @@ function warnIfOverflowing(el: HTMLElement, sized: string[], key: string): void 
   const dedupeKey = `${key}:${el.clientWidth}`
   if (warnedOverflow.has(dedupeKey)) return
   warnedOverflow.add(dedupeKey)
-  console.warn(
+  devWarn(
     `cascivo DataTable: the table overflows its container (scrollWidth ${el.scrollWidth}px > ` +
       `clientWidth ${el.clientWidth}px, by ${overflowBy}px), so the last column is cut off. ` +
       (sized.length > 0
@@ -518,7 +512,7 @@ function warnIfUnnamed(title: string | undefined, ariaLabel: string | undefined,
   if (title !== undefined || ariaLabel !== undefined) return
   if (warnedUnnamedTable.has(key)) return
   warnedUnnamedTable.add(key)
-  console.warn(
+  devWarn(
     `cascivo DataTable: this table has no accessible name (columns: ${key}). Pass \`title\` ` +
       'for a visible caption, or `ariaLabel` for a name only screen readers hear.',
   )

@@ -12,6 +12,7 @@ export {
 } from './signals.ts'
 export type { Signal, ReadonlySignal } from './signals.ts'
 export { cn, composeRefs, focusElement, mergeProps } from './utils.ts'
+export { devWarn, isDev } from './dev.ts'
 export type {
   Machine,
   MachineConfig,
