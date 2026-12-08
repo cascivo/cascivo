@@ -74,7 +74,10 @@
          trigger sits in: scroll the trigger out of a panel and the tip stays painted over
          unrelated content, pointing at nothing. `anchors-visible` ties its visibility to the
          anchor's. Ignored where unsupported, which is the behaviour today. */
+      /* `anchor-visible` is the current name; engines that only know the deprecated
+         `anchors-visible` drop the second declaration and keep the first. */
       position-visibility: anchors-visible;
+      position-visibility: anchor-visible;
     }
 
     .tooltip[data-placement='top'] {
