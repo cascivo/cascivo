@@ -53,6 +53,8 @@ export default defineConfig({
           exclude: [
             '**/node_modules/**',
             `**/${PREACT_TEST}`,
+            // Playwright, run by `test:browser` under node:test, not jsdom.
+            '**/*.browser.test.ts',
             '**/html-conformance.test.tsx',
             '**/html-conformance.parity.test.tsx',
           ],
