@@ -412,3 +412,32 @@ fn usage_error_with_unread_stdin_reports_exit_code() {
     let big = "text \"a\"\n".repeat(64 * 1024);
     assert_eq!(run(&["render", "--script-src"], &big, None).code, 2);
 }
+
+#[test]
+fn tokens_prints_root_css() {
+    let o = run(&["tokens"], "", None);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert!(o.stdout.starts_with(":root{--cascivo-"));
+    assert!(!o.stdout.contains("[data-theme=dark]{color-scheme"));
+}
+
+#[test]
+fn tokens_theme_and_target() {
+    let o = run(
+        &["tokens", "--theme", "dark", "--target", "blitz"],
+        "",
+        None,
+    );
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert!(o.stdout.contains("[data-theme=dark]"));
+    assert!(!o.stdout.contains("@layer"));
+}
+
+#[test]
+fn tokens_errors() {
+    let o = run(&["tokens", "--theme", "nope"], "", None);
+    assert_eq!(o.code, 1);
+    assert!(o.stderr.contains("unknown theme 'nope'"), "{}", o.stderr);
+    assert_eq!(run(&["tokens", "--theme"], "", None).code, 2);
+    assert_eq!(run(&["tokens", "--bogus"], "", None).code, 2);
+}

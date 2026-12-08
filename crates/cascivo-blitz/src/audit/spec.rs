@@ -8,7 +8,7 @@ use serde::Deserialize;
 
 use super::{Category, Level};
 
-const SPEC_JSON: &str = include_str!("../../../../packages/design/src/check/spec.json");
+const SPEC_JSON: &str = include_str!("../../assets/spec.json");
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]

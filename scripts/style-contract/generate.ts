@@ -46,6 +46,7 @@
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { COLOR_ALIASES, INDEPENDENT_COLORS } from '../tokens/color-aliases.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(HERE, '..', '..')
@@ -215,6 +216,10 @@ const json = {
   componentTokens,
   consumedTokens,
   styleHooks: styleHooks.map((hook) => ({ hook, component: hookOwners[hook] ?? null })),
+  // Alias -> canonical colour name (#344). Each alias is `var(<canonical>)` in the shipped CSS,
+  // so overriding the canonical one re-themes it; `colorIndependent` are look-alikes that are not.
+  colorAliases: COLOR_ALIASES,
+  colorIndependent: Object.keys(INDEPENDENT_COLORS).sort(),
 }
 writeFileSync(
   join(ROOT, 'packages/tokens/style-contract.json'),

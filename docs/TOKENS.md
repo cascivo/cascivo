@@ -31,20 +31,38 @@ and `cascivo.resolver.json` to select a theme. Also served at
 ## Canonical names vs aliases
 
 Some roles have more than one token name for historical reasons (#7). The
-**canonical** name is the one to prefer; aliases resolve to the same value and
-are kept for backwards-compatibility (no token has been removed).
+**canonical** name is the one to prefer. Each alias is declared as
+`var(<canonical>)` in `@cascivo/tokens` and in every theme, so **overriding the
+canonical token re-themes every alias**; aliases are kept for backwards-compatibility
+(no token has been removed). A custom theme only needs to set the canonical names.
+Override at the element that carries `data-theme` (or `:root`): an alias resolves
+where it is declared, so a canonical set on a deeper element does not reach it.
 
 | Role | Canonical | Alias |
 | ---- | --------- | ----- |
 | background | `--cascivo-color-background` | `--cascivo-color-bg` |
+| surface | `--cascivo-color-surface` | `--cascivo-color-bg-subtle` |
 | foreground | `--cascivo-color-foreground` | `--cascivo-color-text` |
-| text-muted | `--cascivo-color-text-muted` | `--cascivo-color-foreground-muted` |
-| destructive | `--cascivo-color-destructive` | `--cascivo-color-error` |
-| accent-foreground | `--cascivo-color-accent-foreground` | `--cascivo-color-accent-content` |
-| success-foreground | `--cascivo-color-success-foreground` | `--cascivo-color-success-content` |
-| warning-foreground | `--cascivo-color-warning-foreground` | `--cascivo-color-warning-content` |
-| destructive-foreground | `--cascivo-color-destructive-foreground` | `--cascivo-color-destructive-content` |
 | primary-fg | `--cascivo-color-primary-fg` | `--cascivo-color-primary-content` |
+| text-on-accent | `--cascivo-color-text-on-accent` | `--cascivo-color-accent-content` |
+| text-on-destructive | `--cascivo-color-text-on-destructive` | `--cascivo-color-destructive-content` |
+
+These look alike but are **not** aliases: the shipped themes give them different values,
+so each is its own token and an override has to set it too.
+
+| Token | Why it is independent |
+| ----- | --------------------- |
+| `--cascivo-color-accent-foreground` | Manual on-accent colour. Equals the static fallback of `text-on-accent` in every theme, but `text-on-accent` upgrades to `contrast-color(accent)` where supported. |
+| `--cascivo-color-primary` | Filled-action colour. Monochrome in light, dark, corporate, midnight and night; points at `accent` in the other themes. |
+| `--cascivo-color-error` | Validation error. Differs from `destructive` in light, warm, cyberpunk and pastel. |
+| `--cascivo-color-foreground-muted` | Differs from `text-muted` in every theme (text-muted is tuned for AA on tinted surfaces). |
+| `--cascivo-color-success-content` | Text ON a success fill (light). `success-foreground` is success-coloured text (dark). |
+| `--cascivo-color-warning-content` | Text ON a warning fill. `warning-foreground` is warning-coloured text. |
+| `--cascivo-color-destructive-foreground` | Destructive-coloured text. `destructive-content` / `text-on-destructive` is text ON a destructive fill. |
+| `--cascivo-color-accent-text` | Accent used as type. A darker step than `accent` in warm, pastel and brutalist (contrast). |
+| `--cascivo-color-surface-raised` | Points at `surface` in light themes and `surface-2` in dark ones. |
+| `--cascivo-color-surface-overlay` | Points at `background`, `surface` or white, per theme. |
+| `--cascivo-color-focus-ring` | Equals `accent` in most themes; a separate hue in light, cyberpunk, brutalist, arcade and night. |
 
 ## Naming map — what each prefix means
 
@@ -104,7 +122,7 @@ remains canonical.
 | **`--cascivo-chart-grid`** | `var(--cascivo-gray-200)` |  |
 | **`--cascivo-color-accent`** | `oklch(0.52 0.2 250)` |  |
 | **`--cascivo-color-accent-active`** | `var(--cascivo-blue-800)` |  |
-| `--cascivo-color-accent-content` | `var(--cascivo-color-text-on-accent)` | alias of `--cascivo-color-accent-foreground` |
+| `--cascivo-color-accent-content` | `var(--cascivo-color-text-on-accent)` | alias of `--cascivo-color-text-on-accent` |
 | **`--cascivo-color-accent-foreground`** | `oklch(1 0 0)` |  |
 | **`--cascivo-color-accent-hover`** | `oklch(0.45 0.2 250)` |  |
 | **`--cascivo-color-accent-muted`** | `var(--cascivo-blue-100)` |  |
@@ -118,19 +136,19 @@ remains canonical.
 | **`--cascivo-color-ai-subtle`** | `oklch(from var(--cascivo-color-ai) l c h / 10%)` |  |
 | **`--cascivo-color-background`** | `oklch(1 0 0)` |  |
 | `--cascivo-color-bg` | `var(--cascivo-color-background)` | alias of `--cascivo-color-background` |
-| **`--cascivo-color-bg-subtle`** | `var(--cascivo-color-surface)` |  |
+| `--cascivo-color-bg-subtle` | `var(--cascivo-color-surface)` | alias of `--cascivo-color-surface` |
 | **`--cascivo-color-border`** | `var(--cascivo-gray-200)` |  |
 | **`--cascivo-color-border-strong`** | `var(--cascivo-gray-300)` |  |
 | **`--cascivo-color-destructive`** | `var(--cascivo-red-600)` |  |
-| `--cascivo-color-destructive-content` | `var(--cascivo-color-text-on-destructive)` | alias of `--cascivo-color-destructive-foreground` |
+| `--cascivo-color-destructive-content` | `var(--cascivo-color-text-on-destructive)` | alias of `--cascivo-color-text-on-destructive` |
 | **`--cascivo-color-destructive-foreground`** | `oklch(0.448 0.17 22)` |  |
 | **`--cascivo-color-destructive-hover`** | `var(--cascivo-red-700)` |  |
 | **`--cascivo-color-destructive-subtle`** | `var(--cascivo-red-50)` |  |
-| `--cascivo-color-error` | `oklch(0.628 0.188 22)` | alias of `--cascivo-color-destructive` |
+| **`--cascivo-color-error`** | `oklch(0.628 0.188 22)` |  |
 | **`--cascivo-color-error-content`** | `oklch(1 0 0)` |  |
 | **`--cascivo-color-focus-ring`** | `var(--cascivo-blue-500)` |  |
 | **`--cascivo-color-foreground`** | `oklch(0.145 0.005 264)` |  |
-| `--cascivo-color-foreground-muted` | `oklch(0.5 0.018 264)` | alias of `--cascivo-color-text-muted` |
+| **`--cascivo-color-foreground-muted`** | `oklch(0.5 0.018 264)` |  |
 | **`--cascivo-color-info`** | `var(--cascivo-blue-600)` |  |
 | **`--cascivo-color-info-content`** | `oklch(1 0 0)` |  |
 | **`--cascivo-color-info-foreground`** | `oklch(0.45 0.19 250)` |  |
@@ -145,7 +163,7 @@ remains canonical.
 | **`--cascivo-color-secondary-hover`** | `oklch(0.86 0.006 264)` |  |
 | **`--cascivo-color-secondary-subtle`** | `oklch(0.967 0.002 264)` |  |
 | **`--cascivo-color-success`** | `oklch(0.648 0.15 145)` |  |
-| `--cascivo-color-success-content` | `oklch(1 0 0)` | alias of `--cascivo-color-success-foreground` |
+| **`--cascivo-color-success-content`** | `oklch(1 0 0)` |  |
 | **`--cascivo-color-success-foreground`** | `oklch(0.45 0.14 145)` |  |
 | **`--cascivo-color-success-subtle`** | `var(--cascivo-green-50)` |  |
 | **`--cascivo-color-surface`** | `oklch(0.985 0.002 264)` |  |
@@ -158,7 +176,7 @@ remains canonical.
 | **`--cascivo-color-text-on-destructive`** | `oklch(1 0 0)` |  |
 | **`--cascivo-color-text-subtle`** | `var(--cascivo-gray-600)` |  |
 | **`--cascivo-color-warning`** | `oklch(0.768 0.145 75)` |  |
-| `--cascivo-color-warning-content` | `oklch(0.145 0 0)` | alias of `--cascivo-color-warning-foreground` |
+| **`--cascivo-color-warning-content`** | `oklch(0.145 0 0)` |  |
 | **`--cascivo-color-warning-foreground`** | `oklch(0.5 0.14 75)` |  |
 | **`--cascivo-color-warning-subtle`** | `var(--cascivo-orange-50)` |  |
 | **`--cascivo-focus-ring`** | `0 0 0 var(--cascivo-ring-width) var(--cascivo-ring-color)` |  |

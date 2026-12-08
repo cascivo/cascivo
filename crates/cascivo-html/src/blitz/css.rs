@@ -8,8 +8,16 @@
 ///   `@container scroll-state(…)` and `style(…)` blocks are dropped (they never match).
 /// - `:focus-visible` becomes `:focus`: Blitz never matches the former, so rings would vanish.
 ///   Pointer focus now shows the ring too.
+///
+/// When [`needs_lowering`] is `false` the output is byte-identical to the input.
 pub fn lower_css(css: &str) -> String {
     lower_containers(css).replace(":focus-visible", ":focus")
+}
+
+/// Whether [`lower_css`] would change `css`: it contains `@container` or `:focus-visible`.
+/// A `false` answer guarantees `lower_css(css) == css`, so a caller can skip the call.
+pub fn needs_lowering(css: &str) -> bool {
+    css.contains("@container") || css.contains(":focus-visible")
 }
 
 fn lower_containers(css: &str) -> String {
@@ -252,6 +260,23 @@ mod tests {
             lower_css(".a:focus-visible{o:1}.b:is(:focus-visible,:hover){o:2}"),
             ".a:focus{o:1}.b:is(:focus,:hover){o:2}"
         );
+    }
+
+    #[test]
+    fn needs_lowering_matches_lower_css() {
+        for css in [
+            "@layer a{.x{color:red}}",
+            ".a:focus{o:1}",
+            "@container (width>=30rem){.a{x:y}}",
+            ".a:focus-visible{o:1}",
+            ".a{b:c}@container scroll-state(stuck:top){.x{y:z}}",
+            "",
+        ] {
+            assert_eq!(needs_lowering(css), lower_css(css) != css, "{css}");
+            if !needs_lowering(css) {
+                assert_eq!(lower_css(css), css);
+            }
+        }
     }
 
     #[test]

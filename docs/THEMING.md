@@ -271,9 +271,12 @@ full table and which aliases are kept for back-compat.
 | Destructive | `--cascivo-color-destructive`    |
 | Success     | `--cascivo-color-success`        |
 
-> Some roles ship synonyms (`-foreground`/`-text`, `-content`/`-foreground`,
-> `danger`/`destructive`/`error`). The table above lists the canonical name;
-> aliases resolve to it for back-compat. Prefer the canonical name in new code.
+> Some colours ship a second name (`bg`, `text`, `bg-subtle`, `primary-content`,
+> `accent-content`, `destructive-content`). Each is declared as `var(<canonical>)` in
+> `@cascivo/tokens` and every theme, so overriding the canonical token above re-themes it
+> too; a brand theme sets only canonical names. Look-alikes such as `error`,
+> `foreground-muted` and `accent-foreground` are **not** aliases (their values differ per
+> theme); [`TOKENS.md`](./TOKENS.md#canonical-names-vs-aliases) lists both sets.
 
 ### Radius — per role, not just one knob
 

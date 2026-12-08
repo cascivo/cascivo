@@ -13,8 +13,8 @@ use blitz_dom::{
 };
 use blitz_html::{HtmlDocument, HtmlProvider};
 use blitz_traits::events::{
-    BlitzInputEvent, BlitzKeyEvent, DomEvent, DomEventData, DomEventKind, EventState, KeyState,
-    UiEvent,
+    BlitzInputEvent, BlitzKeyEvent, DomEvent, DomEventData, DomEventKind, EventDispatchSource,
+    EventState, KeyState, UiEvent,
 };
 use blitz_traits::shell::Viewport;
 use keyboard_types::{Code, Key, Location, Modifiers};
@@ -561,7 +561,11 @@ impl InteractiveDocument {
             .map(|n| n.synthetic_click_event(Modifiers::empty()));
         match ev {
             Some(data) => {
-                self.dispatch(vec![DomEvent::new(node, data)]);
+                self.dispatch(vec![DomEvent::new(
+                    node,
+                    data,
+                    EventDispatchSource::UserAgent,
+                )]);
                 true
             }
             None => false,
@@ -631,7 +635,11 @@ impl InteractiveDocument {
         let data = DomEventData::Input(BlitzInputEvent {
             value: value.to_owned(),
         });
-        self.dispatch(vec![DomEvent::new(node, data)]);
+        self.dispatch(vec![DomEvent::new(
+            node,
+            data,
+            EventDispatchSource::UserAgent,
+        )]);
         true
     }
 }
@@ -653,10 +661,13 @@ impl Document for InteractiveDocument {
             && let Some(node) = self.inner.get_focussed_node_id()
             && behaviors::activates(&Dom::new(&mut self.inner), node, &k.key)
         {
-            activate = self
-                .inner
-                .get_node(node)
-                .map(|n| DomEvent::new(node, n.synthetic_click_event(k.modifiers)));
+            activate = self.inner.get_node(node).map(|n| {
+                DomEvent::new(
+                    node,
+                    n.synthetic_click_event(k.modifiers),
+                    EventDispatchSource::UserAgent,
+                )
+            });
         }
         let cancelled = Cell::new(false);
         let clicked = Cell::new(None);

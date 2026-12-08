@@ -32,6 +32,11 @@ normal Version PR, and merging that PR is the release decision. Only the crates.
 exist for trusted publishing, so the very first publish of a brand-new crate is manual (see
 `docs/RELEASING.md`).
 
-`cascivo-server` (Phase 3, dynamic apps) has `publish = false`, like `cascivo-blitz`: the release
+`cascivo-blitz` follows the same placeholder rule: `0.0.0` until its first changeset (`minor` gives
+`0.1.0`). It pins `blitz-*` with `=` (see its README, "Blitz version"), so a Blitz bump is a
+`cascivo-blitz` release. Its `cascivo-blitz` binary needs `--features cli`, so the prebuilt-binary
+job skips it (`binaries` only lists bins whose `required-features` are on by default).
+
+`cascivo-server` (Phase 3, dynamic apps) has `publish = false`: the release
 tool skips it (no dependent bump, no publish) and a changeset naming it is an error. It is released
 by removing that line once the owner decides to publish it.

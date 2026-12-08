@@ -51,6 +51,27 @@ Then reference tokens anywhere in your CSS:
 
 A machine-readable catalog of every token, its layer, and its resolved default ships as `tokens.catalog.json`, so AI agents select from a closed set rather than inventing values.
 
+## Canonical colour names
+
+Some colours have two names for historical reasons. Set the **canonical** one: each alias is
+declared as `var(<canonical>)` here and in every theme, so it follows. A custom theme only needs
+the canonical names.
+
+| Canonical                             | Aliases (follow it)                   |
+| ------------------------------------- | ------------------------------------- |
+| `--cascivo-color-background`          | `--cascivo-color-bg`                  |
+| `--cascivo-color-foreground`          | `--cascivo-color-text`                |
+| `--cascivo-color-surface`             | `--cascivo-color-bg-subtle`           |
+| `--cascivo-color-primary-fg`          | `--cascivo-color-primary-content`     |
+| `--cascivo-color-text-on-accent`      | `--cascivo-color-accent-content`      |
+| `--cascivo-color-text-on-destructive` | `--cascivo-color-destructive-content` |
+
+Set them where `data-theme` is (or on `:root`); an alias resolves on the element that declares it.
+Look-alikes that are **not** aliases (`accent-foreground`, `primary`, `error`, `foreground-muted`,
+`success-content`, …) differ per theme and must be set on their own. The map is also in
+`style-contract.json` (`colorAliases`, `colorIndependent`); the full list with reasons is in
+[`docs/TOKENS.md`](https://github.com/cascivo/cascivo/blob/main/docs/TOKENS.md#canonical-names-vs-aliases).
+
 ## Install
 
 ```sh

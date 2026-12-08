@@ -58,4 +58,5 @@ svg "<svg viewBox='0 0 8 8'><circle cx='4' cy='4' r='3' fill='currentColor'/></s
 
 - Never guess a component or prop name; run `guide <name>`.
 - Brand files (`--brand`, `@brand-file`) are read only from the input file's directory.
+- Need only the tokens for hand-written CSS? `cascivo-html tokens [--theme T] [--target blitz]`. Names are `--cascivo-*` (never `--cv-*`), a semver-stable contract.
 - Same input gives byte-identical output, so diffs of the `.html` are meaningful.
