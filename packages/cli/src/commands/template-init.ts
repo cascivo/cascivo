@@ -92,7 +92,7 @@ export const meta: TemplateMeta = ${JSON.stringify(meta, null, 2)}
 /**
  * Build the files + registry item for a new template. Pure — no I/O — so it can
  * be unit-tested. The caller writes the files and merges the item into
- * `cascade-registry.json`.
+ * `cascivo-registry.json`.
  */
 export function buildTemplateScaffold(opts: TemplateInitOptions): {
   files: ScaffoldFile[]

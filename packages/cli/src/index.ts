@@ -296,7 +296,8 @@ Build a static registry (registry.json + file payloads) from a
 cascivo-registry.json manifest, ready to host on any static file server.
 
 Options:
-  --in <file>  The registry manifest (default cascade-registry.json)
+  --in <file>  The registry manifest (default cascivo-registry.json, else the
+               legacy cascade-registry.json)
   --out <dir>  Output directory (default public/r)`,
   template: `Usage: cascivo template init <name> [options]
 

@@ -1,8 +1,8 @@
-import { rm, readFile, mkdtemp } from 'node:fs/promises'
+import { copyFile, rm, readFile, mkdtemp } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import type { RegistryIndex, RegistryItem } from '@cascivo/registry'
 import { registryBuild, validateTemplates } from './registry.js'
 
@@ -45,6 +45,56 @@ describe('cascade registry build', () => {
   it('exits non-zero when file does not exist', async () => {
     await registryBuild(['--in', join(FIXTURE, 'does-not-exist.json'), '--out', TMP_OUT])
     expect(process.exitCode).toBe(1)
+  })
+})
+
+describe('registry build default manifest', () => {
+  let project: string
+  let originalCwd: string
+
+  beforeEach(async () => {
+    project = await mkdtemp(join(tmpdir(), 'cascivo-registry-project-'))
+    originalCwd = process.cwd()
+    process.chdir(project)
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+  })
+
+  afterEach(async () => {
+    vi.restoreAllMocks()
+    process.chdir(originalCwd)
+    await rm(project, { recursive: true, force: true })
+  })
+
+  const built = async () =>
+    (
+      JSON.parse(await readFile(join(TMP_OUT, 'registry.json'), 'utf8')) as {
+        items: { name: string }[]
+      }
+    ).items.map((i) => i.name)
+
+  it('reads cascivo-registry.json when --in is omitted', async () => {
+    await copyFile(join(FIXTURE, 'cascade-registry.json'), join(project, 'cascivo-registry.json'))
+    await registryBuild(['--out', TMP_OUT])
+    expect(process.exitCode).toBeFalsy()
+    expect((await built()).sort()).toEqual(['callout', 'step-list'])
+  })
+
+  it('falls back to the legacy cascade-registry.json when only it exists', async () => {
+    await copyFile(join(FIXTURE, 'cascade-registry.json'), join(project, 'cascade-registry.json'))
+    await registryBuild(['--out', TMP_OUT])
+    expect(process.exitCode).toBeFalsy()
+    expect((await built()).sort()).toEqual(['callout', 'step-list'])
+  })
+
+  it('names the new default file when neither exists', async () => {
+    const errors: string[] = []
+    vi.spyOn(console, 'error').mockImplementation((...a: unknown[]) => {
+      errors.push(a.join(' '))
+    })
+    await registryBuild(['--out', TMP_OUT])
+    expect(process.exitCode).toBe(1)
+    expect(errors.join('\n')).toContain('cascivo-registry.json')
   })
 })
 
