@@ -2173,6 +2173,66 @@
       "canonical": true
     },
     {
+      "name": "--cascivo-color-bg",
+      "value": "var(--cascivo-color-background)",
+      "layer": "semantic",
+      "group": "color",
+      "resolvedDefault": "oklch(1 0 0)",
+      "resolvesPerTheme": true,
+      "canonical": false,
+      "aliasOf": "--cascivo-color-background"
+    },
+    {
+      "name": "--cascivo-color-bg-subtle",
+      "value": "var(--cascivo-color-surface)",
+      "layer": "semantic",
+      "group": "color",
+      "resolvedDefault": "oklch(0.985 0.002 264)",
+      "resolvesPerTheme": true,
+      "canonical": false,
+      "aliasOf": "--cascivo-color-surface"
+    },
+    {
+      "name": "--cascivo-color-text",
+      "value": "var(--cascivo-color-foreground)",
+      "layer": "semantic",
+      "group": "color",
+      "resolvedDefault": "oklch(0.145 0.005 264)",
+      "resolvesPerTheme": true,
+      "canonical": false,
+      "aliasOf": "--cascivo-color-foreground"
+    },
+    {
+      "name": "--cascivo-color-primary-content",
+      "value": "var(--cascivo-color-primary-fg)",
+      "layer": "semantic",
+      "group": "color",
+      "resolvedDefault": "oklch(0.985 0 0)",
+      "resolvesPerTheme": false,
+      "canonical": false,
+      "aliasOf": "--cascivo-color-primary-fg"
+    },
+    {
+      "name": "--cascivo-color-accent-content",
+      "value": "var(--cascivo-color-text-on-accent)",
+      "layer": "semantic",
+      "group": "color",
+      "resolvedDefault": "oklch(1 0 0)",
+      "resolvesPerTheme": true,
+      "canonical": false,
+      "aliasOf": "--cascivo-color-text-on-accent"
+    },
+    {
+      "name": "--cascivo-color-destructive-content",
+      "value": "var(--cascivo-color-text-on-destructive)",
+      "layer": "semantic",
+      "group": "color",
+      "resolvedDefault": "oklch(1 0 0)",
+      "resolvesPerTheme": true,
+      "canonical": false,
+      "aliasOf": "--cascivo-color-text-on-destructive"
+    },
+    {
       "name": "--cascivo-color-background",
       "value": "oklch(1 0 0)",
       "layer": "semantic",
@@ -2196,25 +2256,6 @@
       "layer": "semantic",
       "group": "color",
       "resolvedDefault": "oklch(0.967 0.003 264)",
-      "resolvesPerTheme": true,
-      "canonical": true
-    },
-    {
-      "name": "--cascivo-color-bg",
-      "value": "var(--cascivo-color-background)",
-      "layer": "semantic",
-      "group": "color",
-      "resolvedDefault": "oklch(1 0 0)",
-      "resolvesPerTheme": true,
-      "canonical": false,
-      "aliasOf": "--cascivo-color-background"
-    },
-    {
-      "name": "--cascivo-color-bg-subtle",
-      "value": "var(--cascivo-color-surface)",
-      "layer": "semantic",
-      "group": "color",
-      "resolvedDefault": "oklch(0.985 0.002 264)",
       "resolvesPerTheme": true,
       "canonical": true
     },
@@ -2270,18 +2311,7 @@
       "group": "color",
       "resolvedDefault": "oklch(0.5 0.018 264)",
       "resolvesPerTheme": true,
-      "canonical": false,
-      "aliasOf": "--cascivo-color-text-muted"
-    },
-    {
-      "name": "--cascivo-color-text",
-      "value": "var(--cascivo-color-foreground)",
-      "layer": "semantic",
-      "group": "color",
-      "resolvedDefault": "oklch(0.145 0.005 264)",
-      "resolvesPerTheme": true,
-      "canonical": false,
-      "aliasOf": "--cascivo-color-foreground"
+      "canonical": true
     },
     {
       "name": "--cascivo-color-text-subtle",
@@ -2407,8 +2437,7 @@
       "group": "color",
       "resolvedDefault": "oklch(0.628 0.188 22)",
       "resolvesPerTheme": true,
-      "canonical": false,
-      "aliasOf": "--cascivo-color-destructive"
+      "canonical": true
     },
     {
       "name": "--cascivo-color-warning",
@@ -2582,36 +2611,6 @@
       "canonical": true
     },
     {
-      "name": "--cascivo-color-primary-content",
-      "value": "var(--cascivo-color-primary-fg)",
-      "layer": "semantic",
-      "group": "color",
-      "resolvedDefault": "oklch(0.985 0 0)",
-      "resolvesPerTheme": true,
-      "canonical": false,
-      "aliasOf": "--cascivo-color-primary-fg"
-    },
-    {
-      "name": "--cascivo-color-accent-content",
-      "value": "var(--cascivo-color-text-on-accent)",
-      "layer": "semantic",
-      "group": "color",
-      "resolvedDefault": "oklch(1 0 0)",
-      "resolvesPerTheme": true,
-      "canonical": false,
-      "aliasOf": "--cascivo-color-accent-foreground"
-    },
-    {
-      "name": "--cascivo-color-destructive-content",
-      "value": "var(--cascivo-color-text-on-destructive)",
-      "layer": "semantic",
-      "group": "color",
-      "resolvedDefault": "oklch(1 0 0)",
-      "resolvesPerTheme": true,
-      "canonical": false,
-      "aliasOf": "--cascivo-color-destructive-foreground"
-    },
-    {
       "name": "--cascivo-color-info-content",
       "value": "oklch(1 0 0)",
       "layer": "semantic",
@@ -2627,8 +2626,7 @@
       "group": "color",
       "resolvedDefault": "oklch(1 0 0)",
       "resolvesPerTheme": true,
-      "canonical": false,
-      "aliasOf": "--cascivo-color-success-foreground"
+      "canonical": true
     },
     {
       "name": "--cascivo-color-warning-content",
@@ -2637,8 +2635,7 @@
       "group": "color",
       "resolvedDefault": "oklch(0.145 0 0)",
       "resolvesPerTheme": true,
-      "canonical": false,
-      "aliasOf": "--cascivo-color-warning-foreground"
+      "canonical": true
     },
     {
       "name": "--cascivo-color-error-content",

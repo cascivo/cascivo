@@ -528,6 +528,17 @@
     --cascivo-link-color: var(--cascivo-color-accent-text);
   }
 
+  /* Colour aliases: set the canonical (right) name. scripts/tokens/color-aliases.mjs */
+  :root,
+  [data-theme] {
+    --cascivo-color-bg: var(--cascivo-color-background);
+    --cascivo-color-bg-subtle: var(--cascivo-color-surface);
+    --cascivo-color-text: var(--cascivo-color-foreground);
+    --cascivo-color-primary-content: var(--cascivo-color-primary-fg);
+    --cascivo-color-accent-content: var(--cascivo-color-text-on-accent);
+    --cascivo-color-destructive-content: var(--cascivo-color-text-on-destructive);
+  }
+
   /* All one-shot cascade motion derives from the duration tokens, so collapsing them
      disables every transition and finite animation library-wide.
 

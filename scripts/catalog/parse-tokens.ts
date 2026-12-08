@@ -24,6 +24,7 @@
  *   from the theme file (light.css) — i.e., the token is not defined in
  *   index.css at all.
  */
+import { COLOR_ALIASES } from '../tokens/color-aliases.mjs'
 
 export interface TokenEntry {
   name: string
@@ -38,20 +39,9 @@ export interface TokenEntry {
   aliasOf?: string
 }
 
-// Canonical/alias map — MUST mirror scripts/tokens/generate-manifest.mjs ALIASES.
-// Key = alias token, value = its canonical token. Kept here so the catalog
-// (and every agent surface that reads it) can steer to the one correct name.
-const ALIASES: Record<string, string> = {
-  '--cascivo-color-bg': '--cascivo-color-background',
-  '--cascivo-color-text': '--cascivo-color-foreground',
-  '--cascivo-color-foreground-muted': '--cascivo-color-text-muted',
-  '--cascivo-color-error': '--cascivo-color-destructive',
-  '--cascivo-color-accent-content': '--cascivo-color-accent-foreground',
-  '--cascivo-color-success-content': '--cascivo-color-success-foreground',
-  '--cascivo-color-warning-content': '--cascivo-color-warning-foreground',
-  '--cascivo-color-destructive-content': '--cascivo-color-destructive-foreground',
-  '--cascivo-color-primary-content': '--cascivo-color-primary-fg',
-}
+// Canonical/alias map (#7, #344), shared with the token manifest and guarded against the CSS
+// by scripts/checks/color-aliases.test.ts. Lets every agent surface steer to the one name.
+const ALIASES: Record<string, string> = COLOR_ALIASES
 
 // Primitive scale group names that use numeric or named-size suffixes.
 const PRIMITIVE_SCALE_GROUPS = new Set([
