@@ -1,6 +1,6 @@
 import type { CascadeConfig } from '../utils/config.js'
 import { readFileSafe } from '../utils/fs.js'
-import { readLock, sha256 } from '../utils/lock.js'
+import { lockKeyPath, readLock, sha256 } from '../utils/lock.js'
 import { checkPeerVersions } from '../utils/peer-versions.js'
 import { fetchRegistry, findComponent } from '../utils/registry.js'
 
@@ -61,7 +61,7 @@ export async function runDoctorDrift(
     if (!current) continue
 
     for (const [path, lockedHash] of Object.entries(entry.files)) {
-      const content = await readFileSafe(path)
+      const content = await readFileSafe(lockKeyPath(path, cwd))
       if (content === null) {
         console.log(`${name}: ${path} is missing (installed, then deleted)`)
         driftCount++

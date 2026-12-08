@@ -17,7 +17,14 @@ import {
   type Registry,
   type RegistryComponent,
 } from '../utils/registry.js'
-import { createLock, readLock, sha256, updateLockEntry, writeLock } from '../utils/lock.js'
+import {
+  createLock,
+  readLock,
+  sha256,
+  toLockKey,
+  updateLockEntry,
+  writeLock,
+} from '../utils/lock.js'
 import { checkPeerVersions } from '../utils/peer-versions.js'
 import { resolveClosure } from '../utils/resolve.js'
 import { resolveFromDirectory } from '../utils/directory.js'
@@ -390,7 +397,7 @@ export async function add(
     for (const { url, content } of fetched) {
       const dest = resolveOutputPath(config.outputDir, outputName, fileName(url), cwd)
       await writeFileSafe(dest, content)
-      fileHashes[dest] = sha256(content)
+      fileHashes[toLockKey(dest, cwd)] = sha256(content)
     }
 
     for (const dep of entry.dependencies) {
@@ -492,7 +499,7 @@ async function installItem(
         ? resolveTemplateTarget(cwd, file.target)
         : resolveOutputPath(config.outputDir, outputName, fileName(file.url), cwd)
     await writeFileSafe(dest, content)
-    fileHashes[dest] = sha256(content)
+    fileHashes[toLockKey(dest, cwd)] = sha256(content)
   }
 
   for (const dep of item.dependencies ?? []) {
