@@ -58,6 +58,11 @@ invalid `.cv`, `2` usage or I/O error.
 engine (`@container`, `:focus-visible`, SVG styling); `check --target blitz` warns about
 components that still degrade there. See the guide.
 
+`cascivo-html tokens [--theme T] [--target blitz]` (library: `tokens_css`) prints only the design
+tokens as CSS for apps that do not use `.cv`. The public prefix is `--cascivo-*`, and the token
+names are a stable contract that follows semver. `needs_lowering(css)` is `false` when `lower_css`
+would return its input unchanged.
+
 ## Library notes
 
 - `render`, `parse`, `check`; `GUIDE` and `guide_for(name)` ship the agent cheat sheet.

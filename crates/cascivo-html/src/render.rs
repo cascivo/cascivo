@@ -192,6 +192,54 @@ pub fn stylesheet(theme: &str, used: &BTreeSet<&'static str>) -> String {
     css
 }
 
+/// The unlayered contents of `@layer <name>{…}` in `css`, or `""` when absent.
+fn layer_body<'a>(css: &'a str, name: &str) -> &'a str {
+    let open = format!("@layer {name}{{");
+    let Some(i) = css.find(&open) else { return "" };
+    let body = &css[i + open.len()..];
+    let mut depth = 1usize;
+    for (j, c) in body.char_indices() {
+        match c {
+            '{' => depth += 1,
+            '}' => {
+                depth -= 1;
+                if depth == 0 {
+                    return &body[..j];
+                }
+            }
+            _ => {}
+        }
+    }
+    body
+}
+
+/// Only the design tokens as plain CSS: `:root{--cascivo-…}` from the same files [`render`]
+/// inlines (no components, reset or keyframes), with the layer wrappers removed so it drops into
+/// any stylesheet. `theme` adds that theme's block (`[data-theme=dark]{…}`); `None` is the base
+/// tokens only. `Target::Blitz` runs the output through [`crate::lower_css`].
+///
+/// The `--cascivo-*` names are a stable public contract that follows semver.
+///
+/// # Errors
+/// An unknown `theme`; the message lists every valid name (see [`theme_names`]).
+pub fn tokens_css(theme: Option<&str>, target: Target) -> Result<String, String> {
+    let mut css = layer_body(BASE_CSS, "cascivo.tokens").to_string();
+    if let Some(name) = theme {
+        let block = theme_css(name).ok_or_else(|| {
+            format!(
+                "unknown theme '{name}'; expected one of: {}",
+                theme_names().collect::<Vec<_>>().join(", ")
+            )
+        })?;
+        css.push_str(layer_body(block, "cascivo.theme"));
+    }
+    Ok(if target == Target::Blitz {
+        blitz::lower_css(&css)
+    } else {
+        css
+    })
+}
+
 /// The CSS of one built-in theme (`@layer cascivo.theme{[data-theme=<name>]{…}}`).
 pub fn theme_css(name: &str) -> Option<&'static str> {
     THEMES.iter().find(|(n, _)| *n == name).map(|(_, c)| *c)

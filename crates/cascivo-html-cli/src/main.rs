@@ -15,6 +15,8 @@ usage:
   cascivo-html check [in.cv|-] [--brand brand.cv] [--target t] [asset options]
   cascivo-html guide [component]
   cascivo-html script           print every client script (for --script-src)
+  cascivo-html tokens [--theme name] [--target t]
+                                print only the --cascivo-* design tokens as CSS
   cascivo-html --help | --version
 
 `-` or no input reads stdin. Without -o, HTML goes to stdout.
@@ -77,10 +79,37 @@ fn run(args: &[String]) -> Result<(), Fail> {
             Ok(())
         }
         "script" => Err(usage_err("script takes no arguments")),
+        "tokens" => tokens(rest),
         other => Err(usage_err(format!(
-            "unknown command '{other}'; expected render, check, guide or script"
+            "unknown command '{other}'; expected render, check, guide, script or tokens"
         ))),
     }
+}
+
+fn tokens(args: &[String]) -> Result<(), Fail> {
+    let (mut theme, mut target) = (None, Target::Browser);
+    let mut it = args.iter();
+    while let Some(arg) = it.next() {
+        match arg.as_str() {
+            "--theme" => {
+                theme = Some(
+                    it.next()
+                        .ok_or_else(|| usage_err("--theme needs a theme name"))?
+                        .as_str(),
+                );
+            }
+            "--target" => {
+                target = it
+                    .next()
+                    .and_then(|t| Target::parse(t))
+                    .ok_or_else(|| usage_err("--target needs `browser` or `blitz`"))?;
+            }
+            other => return Err(usage_err(format!("unknown option '{other}'"))),
+        }
+    }
+    let css = cascivo_html::tokens_css(theme, target).map_err(|e| (e, 1))?;
+    println!("{css}");
+    Ok(())
 }
 
 fn guide(args: &[String]) -> Result<(), Fail> {

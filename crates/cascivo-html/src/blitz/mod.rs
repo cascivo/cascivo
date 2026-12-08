@@ -22,7 +22,7 @@ mod css;
 mod lint;
 mod svg;
 
-pub use css::lower_css;
+pub use css::{lower_css, needs_lowering};
 pub use lint::lint;
 pub use svg::lower_svg;
 

@@ -39,7 +39,7 @@ mod qr;
 pub mod render;
 
 pub use ast::{BrandItem, Directive, Doc, Node, Value};
-pub use blitz::{Target, lint, lower_css, lower_svg};
+pub use blitz::{Target, lint, lower_css, lower_svg, needs_lowering};
 pub use brand::{Brand, parse_brand_file};
 pub use catalog::{
     ArgKind, ArgSpec, Children, ClientJs, CompSpec, PropKind, PropSpec, lookup, suggest,
@@ -50,6 +50,7 @@ pub use parse::parse;
 pub use render::{
     AssetResolver, BrandResolver, Cx, Fragment, Options, render, render_fragment, render_parts,
     script, script_bundle, script_names, style_rules, stylesheet, theme_css, theme_names,
+    tokens_css,
 };
 
 /// Parse-only validation: every diagnostic in `src`, empty when it is valid.
