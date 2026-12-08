@@ -24,6 +24,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Blitz (native engine, big dependency tree) and the wasm32 builds only run when something
+  # they build from changed. The core job below never compiles either.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      blitz: ${{ steps.f.outputs.blitz }}
+      wasm: ${{ steps.f.outputs.wasm }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: f
+        with:
+          filters: |
+            blitz:
+              - 'crates/cascivo-blitz/**'
+              - 'crates/cascivo-html/**'
+              - 'Cargo.toml'
+              - 'Cargo.lock'
+              - 'rust-toolchain*'
+              - '.github/workflows/rust.yml'
+            wasm:
+              - 'crates/cascivo-server/**'
+              - 'crates/cascivo-worker/**'
+              - 'apps/examples/track-lite-htmx/**'
+              - 'Cargo.toml'
+              - 'Cargo.lock'
+              - 'rust-toolchain*'
+              - '.github/workflows/rust.yml'
+
   rust:
     runs-on: ubuntu-latest
     steps:
@@ -31,38 +60,94 @@ jobs:
       # rust-toolchain.toml pins the version and the rustfmt/clippy components.
       - name: Toolchain
         run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --check
+      # The workspace includes the solid-htmx and track-lite-htmx example servers, so one
+      # `cargo test` covers them. cascivo-blitz has its own job.
+      - run: cargo clippy --workspace --exclude cascivo-blitz --all-targets --all-features -- -D warnings
+      - run: cargo test --workspace --exclude cascivo-blitz --locked
+      # cascivo-web's axum adapter is feature-gated; its integration test needs the feature on.
+      - run: cargo test -p cascivo-web --features axum --locked
+      # cascivo-worker without its default features (the KV store is feature-gated).
+      - run: cargo clippy -p cascivo-worker --no-default-features --all-targets -- -D warnings
+      # track-lite-htmx's Cloudflare Worker has its own workspace root, so the lines above skip it.
+      - run: cargo fmt --check --manifest-path apps/examples/track-lite-htmx/worker/Cargo.toml
+      - run: cargo test --manifest-path apps/examples/track-lite-htmx/worker/Cargo.toml --locked
+
+  # The docs of the published crates must build without rustdoc warnings (broken links, bad code).
+  docs:
+    runs-on: ubuntu-latest
+    env:
+      RUSTDOCFLAGS: -D warnings
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo doc --no-deps --locked -p cascivo-html -p cascivo-web -p cascivo-server
+
+  # Each crate must build on the Rust version it declares in `rust-version`, with the committed
+  # lockfile. Keep the matrix in step with the crates' Cargo.toml.
+  msrv:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rust: '1.88'
+            packages: -p cascivo-html -p cascivo-html-cli -p cascivo-server -p cascivo-web -p cascivo-tui -p livo-cli
+          - rust: '1.91'
+            packages: -p cascivo-worker -p cascivo-blitz
+    steps:
+      - uses: actions/checkout@v4
+      - name: System libraries
+        if: matrix.rust == '1.91'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libfontconfig1-dev
+      - run: rustup toolchain install ${{ matrix.rust }} --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: msrv-${{ matrix.rust }}
+      - run: cargo +${{ matrix.rust }} check --locked ${{ matrix.packages }}
+
+  blitz:
+    needs: changes
+    if: needs.changes.outputs.blitz == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: rustup show active-toolchain || rustup toolchain install
       # cascivo-blitz links fontconfig (Blitz system fonts); winit loads wayland/x11/xkbcommon at runtime.
       - name: System libraries
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libfontconfig1-dev
-      - uses: actions/cache@v4
+      - uses: Swatinem/rust-cache@v2
         with:
-          path: |
-            ~/.cargo/registry
-            target
-          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
-      - run: cargo fmt --check
-      - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
-      - run: cargo test --workspace --locked
-      # solid-htmx example server (workspace member, so also in the line above): page, htmx fragment
-      # route and island assets. Named so a failure points at the example, not the crates.
-      - run: cargo test -p solid-htmx-server --locked
-      # track-lite-htmx (the htmx twin of the React track-lite): CRUD, 422, CSRF, SSE fan-out.
-      - run: cargo test -p track-lite-htmx-server --locked
-      # cascivo-web's axum adapter is feature-gated; its integration test needs the feature on.
-      - run: cargo test -p cascivo-web --features axum --locked
-      # cascivo-blitz without its default `window` feature: the headless build embedders use.
+          key: blitz
+      - run: cargo clippy -p cascivo-blitz --all-targets --all-features -- -D warnings
+      - run: cargo test -p cascivo-blitz --locked
+      # Without the default `window` feature: the headless build embedders use.
       - run: cargo clippy -p cascivo-blitz --no-default-features --all-targets -- -D warnings
       - run: cargo test -p cascivo-blitz --no-default-features --locked
-      # cascivo-server on Cloudflare Workers: wasm32, no tokio, `?Send`.
+
+  wasm:
+    needs: changes
+    if: needs.changes.outputs.wasm == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: rustup show active-toolchain || rustup toolchain install
       - run: rustup target add wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: wasm
+          workspaces: |
+            .
+            apps/examples/track-lite-htmx/worker
+      # cascivo-server on Cloudflare Workers: wasm32, no tokio, `?Send`.
       - run: cargo check -p cascivo-server --target wasm32-unknown-unknown --no-default-features --features workers --locked
-      # cascivo-worker: the Workers adapter builds for wasm32 and lints clean there (its JS
-      # bindings only run on wasm, so the native clippy above does not see every path).
+      # cascivo-worker: its JS bindings only run on wasm, so native clippy does not see every path.
       - run: cargo build -p cascivo-worker --target wasm32-unknown-unknown --locked
       - run: cargo clippy -p cascivo-worker --target wasm32-unknown-unknown --all-features -- -D warnings
-      - run: cargo clippy -p cascivo-worker --no-default-features --all-targets -- -D warnings
-      # track-lite-htmx's Cloudflare Worker (own workspace root, so the lines above skip it):
-      # builds and lints for wasm32; its fan-out unit tests run natively.
-      - run: cargo fmt --check --manifest-path apps/examples/track-lite-htmx/worker/Cargo.toml
+      # track-lite-htmx's Worker builds and lints for wasm32.
       - run: cargo clippy --manifest-path apps/examples/track-lite-htmx/worker/Cargo.toml --target wasm32-unknown-unknown --all-targets --locked -- -D warnings
-      - run: cargo test --manifest-path apps/examples/track-lite-htmx/worker/Cargo.toml --locked
