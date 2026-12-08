@@ -28,3 +28,15 @@ describe('Intl formatting helpers', () => {
     expect(formatBytes(1536, { binary: true })).toMatch(/^1\.5\s*kB/)
   })
 })
+
+describe('formatDate with an explicit locale', () => {
+  it('formats in the given locale, not the active one', () => {
+    createLocale({ default: 'en', supported: ['en', 'de'] })
+    const jan = new Date(Date.UTC(2026, 0, 15))
+    const opts: Intl.DateTimeFormatOptions = { month: 'long', timeZone: 'UTC' }
+    expect(formatDate(jan, opts)).toBe('January')
+    expect(formatDate(jan, opts, 'de')).toBe('Januar')
+    // The explicit locale is part of the cache key, so the active-locale formatter is intact.
+    expect(formatDate(jan, opts)).toBe('January')
+  })
+})

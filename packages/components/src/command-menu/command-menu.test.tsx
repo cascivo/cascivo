@@ -348,3 +348,39 @@ describe('CommandMenu scopes', () => {
     expect(screen.queryByText('prod-cluster')).not.toBeInTheDocument()
   })
 })
+
+// P6 (sprint 2026-12 round 2): every render re-scored and re-sorted every item, ArrowDown
+// included (5k items: 42–64ms per key). Scoring now runs only when the query changes.
+describe('CommandMenu scores only when the query changes', () => {
+  it('does not re-score on ArrowDown', async () => {
+    const user = userEvent.setup()
+    let reads = 0
+    const items = Array.from({ length: 20 }, (_, i) => {
+      const item = { id: `i${i}`, keywords: [] as string[] } as {
+        id: string
+        label: string
+        keywords: string[]
+      }
+      Object.defineProperty(item, 'label', {
+        enumerable: true,
+        get: () => {
+          reads += 1
+          return `Item ${i}`
+        },
+      })
+      return item
+    })
+    render(<CommandMenu open onOpenChange={vi.fn()} groups={[{ heading: 'All', items }]} />)
+    await user.keyboard('Item')
+    let before = reads
+    await user.keyboard('{ArrowDown}')
+    const arrowReads = reads - before
+    before = reads
+    await user.keyboard('1')
+    const typeReads = reads - before
+    // Rendering reads each visible label once; scoring reads every label again (score,
+    // then match indices). ArrowDown must cost rendering only.
+    expect(arrowReads).toBeLessThanOrEqual(items.length)
+    expect(typeReads).toBeGreaterThan(items.length)
+  })
+})

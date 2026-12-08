@@ -1,6 +1,6 @@
 'use client'
 import { batch, cn, focusElement, useSignal, useSignalEffect, useSignals } from '@cascivo/core'
-import { builtin, currentLocale, t } from '@cascivo/i18n'
+import { builtin, currentLocale, formatDate, t } from '@cascivo/i18n'
 import { useRef } from 'react'
 import type { KeyboardEvent } from 'react'
 import {
@@ -19,20 +19,13 @@ import {
 } from './calendar-date'
 import styles from './calendar.module.css'
 
-/**
- * Module-scope formatter cache. `@cascivo/i18n`'s memoised factories key on the active
- * locale and take no locale argument, so they cannot serve an explicit `locale` prop;
- * constructing `Intl.DateTimeFormat` per render is the expensive part, so cache here.
- */
-const dateFormatCache = new Map<string, Intl.DateTimeFormat>()
-function dateFormat(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
-  const key = `${locale}|${JSON.stringify(options)}`
-  let fmt = dateFormatCache.get(key)
-  if (!fmt) {
-    fmt = new Intl.DateTimeFormat(locale, options)
-    dateFormatCache.set(key, fmt)
-  }
-  return fmt
+const WEEKDAY_SHORT: Intl.DateTimeFormatOptions = { weekday: 'short' }
+const MONTH_YEAR: Intl.DateTimeFormatOptions = { month: 'long', year: 'numeric' }
+const DAY_LABEL: Intl.DateTimeFormatOptions = {
+  weekday: 'long',
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
 }
 
 export interface CalendarLabels {
@@ -173,20 +166,17 @@ export function Calendar({
   const weekStart = getWeekStart(locale)
   const grid = getMonthGrid(viewYear.value, viewMonth.value, weekStart)
 
-  const weekdayFmt = dateFormat(locale, { weekday: 'short' })
+  // `formatDate` caches one Intl.DateTimeFormat per locale and options, so a render (42 day
+  // labels) constructs none after the first.
   const weekdays = Array.from({ length: 7 }, (_, i) => {
     const day = new Date(Date.UTC(2024, 0, 7 + weekStart + i)) // Sunday Jan 7 2024 = DOW 0
-    return weekdayFmt.format(day)
+    return formatDate(day, WEEKDAY_SHORT, locale)
   })
-
-  const dayLabelFmt = dateFormat(locale, {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  })
-  const monthFmt = dateFormat(locale, { month: 'long', year: 'numeric' })
-  const monthLabel = monthFmt.format(new Date(Date.UTC(viewYear.value, viewMonth.value, 1)))
+  const monthLabel = formatDate(
+    new Date(Date.UTC(viewYear.value, viewMonth.value, 1)),
+    MONTH_YEAR,
+    locale,
+  )
 
   const isDayDisabled = (date: Date): boolean =>
     outOfRange(date, min, max) || (disabled ? disabled(date) : false)
@@ -399,7 +389,7 @@ export function Calendar({
                         className={styles['day']}
                         data-day={dayKey(day)}
                         tabIndex={isFocused ? 0 : -1}
-                        aria-label={dayLabelFmt.format(day)}
+                        aria-label={formatDate(day, DAY_LABEL, locale)}
                         // Omitted rather than "false" so 30 cells do not each announce a
                         // negative.
                         aria-selected={isSelected || undefined}

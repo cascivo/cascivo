@@ -19,3 +19,7 @@ animate, which halves select-all on large tables.
 and a 191ms mount while closed); the listbox stays mounted as the `aria-controls` target.
 `Combobox` now scrolls the listbox instead of the popup, which clears axe
 `scrollable-region-focusable`.
+
+`CommandMenu` scores and sorts only when the query changes, not on every ArrowDown.
+`formatDate(value, options, locale?)` takes an explicit locale (cached per locale and
+options); `Calendar` and `DateRangePicker` use it instead of their own formatter caches.

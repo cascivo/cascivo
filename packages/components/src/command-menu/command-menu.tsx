@@ -186,6 +186,29 @@ function itemScore(query: string, item: CommandItem): number {
   return best
 }
 
+interface RankedItem {
+  item: CommandItem
+  indices: number[]
+}
+
+// Keyed by the group's `items` array, so a parent that keeps its groups stable (the usual
+// case: they are not re-created when the menu re-renders on ArrowDown) pays for scoring and
+// sorting once per query. A WeakMap so a replaced array is collected with its ranking.
+const rankCache = new WeakMap<readonly CommandItem[], { query: string; ranked: RankedItem[] }>()
+
+/** The group's items that match `query`, best first, with their highlight indices. */
+function rankItems(query: string, items: readonly CommandItem[]): RankedItem[] {
+  const hit = rankCache.get(items)
+  if (hit !== undefined && hit.query === query) return hit.ranked
+  const ranked = items
+    .map((item) => ({ item, score: itemScore(query, item) }))
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score)
+    .map(({ item }) => ({ item, indices: fuzzyMatch(query, item.label)?.indices ?? [] }))
+  rankCache.set(items, { query, ranked })
+  return ranked
+}
+
 /** Splits `label` into highlighted (matched) and plain runs for rendering. */
 function highlightLabel(label: string, indices: number[]): ReactNode {
   if (indices.length === 0) return label
@@ -285,11 +308,7 @@ export function CommandMenu({
     .filter((group) => !activeScope.value || !group.scope || group.scope === activeScope.value)
     .map((group) => ({
       heading: group.heading,
-      items: group.items
-        .map((item) => ({ item, score: itemScore(query.value, item) }))
-        .filter(({ score }) => score > 0)
-        .sort((a, b) => b.score - a.score)
-        .map(({ item }) => ({ item, indices: fuzzyMatch(query.value, item.label)?.indices ?? [] })),
+      items: rankItems(query.value, group.items),
     }))
     .filter((group) => group.items.length > 0)
 
