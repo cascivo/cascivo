@@ -1,10 +1,12 @@
 import { readFile, rm, mkdir } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { buildRegistry } from './build.ts'
 import type { RegistryIndex } from './types.ts'
 
-const TMP = join(import.meta.dirname, '__test_out__')
+// Outside the package so a test run never writes into the task's own cache inputs.
+const TMP = join(tmpdir(), 'cascivo-registry-build-test')
 
 const SAMPLE_INDEX: RegistryIndex = {
   schemaVersion: 2,

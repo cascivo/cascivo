@@ -4,9 +4,7 @@
   "private": true,
   "description": "A real Ghost (Handlebars) theme styled with cascivo tokens + themes — the executable form of docs/USING-WITH-GHOST.md",
   "type": "module",
-  "scripts": {
-    "check": "node scripts/build-css.mjs && node scripts/check-theme.mjs"
-  },
+  "scripts": {},
   "dependencies": {
     "@cascivo/themes": "workspace:*"
   },

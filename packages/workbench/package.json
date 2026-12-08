@@ -24,7 +24,6 @@
   },
   "scripts": {
     "check": "tsc --noEmit",
-    "test": "vp test",
     "sweep": "node bin/cascivo-workbench.mjs test ../components/src --project ../../apps/examples/react-vite",
     "sweep:pages": "node scripts/sweep-pages.mjs"
   },

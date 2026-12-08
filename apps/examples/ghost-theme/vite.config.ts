@@ -9,6 +9,10 @@ export default defineConfig({
         // step reads the path it writes, which made the task uncacheable.
         cache: { input: [{ auto: true }, '!theme/assets/css/cascivo.css'] },
       },
+      check: {
+        command: ['node scripts/build-css.mjs', 'node scripts/check-theme.mjs'],
+        cache: { input: [{ auto: true }, '!theme/assets/css/cascivo.css'] },
+      },
     },
   },
 })

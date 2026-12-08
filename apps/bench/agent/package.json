@@ -8,7 +8,6 @@
     "bakeoff": "node src/bakeoff/cli.ts",
     "sessions:prompt": "node src/bakeoff/sessions/render-cli.ts",
     "sessions:grade": "node src/bakeoff/sessions/grade-cli.ts",
-    "test": "vp test",
     "check": "tsc --noEmit"
   },
   "devDependencies": {
