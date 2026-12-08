@@ -250,23 +250,31 @@ describe('keyboard and a11y in a real browser (WS7)', () => {
   })
 
   describe('DatePicker (K4)', () => {
-    it('a keyboard open focuses the selected day', async () => {
-      await mount('date-picker')
-      await page.getByRole('combobox').focus()
-      await page.keyboard.press('ArrowDown')
-      await page.waitForFunction(() => document.activeElement?.getAttribute('role') === 'gridcell')
-      const day = await page.evaluate(() => document.activeElement?.getAttribute('data-day'))
-      assert.equal(day, '2026-03-14')
-    })
+    // Both motion settings: the popup's own `visibility` transition broke the default one,
+    // and a reduced-motion rule on the day buttons broke the other.
+    for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+      it(`a keyboard open focuses the selected day (motion: ${reducedMotion})`, async () => {
+        await page.emulateMedia({ reducedMotion })
+        await mount('date-picker')
+        await page.getByRole('combobox').focus()
+        await page.keyboard.press('ArrowDown')
+        await expectFocus('gridcell:Saturday, March 14, 2026')
+      })
 
-    it('with no value, a keyboard open focuses today', async () => {
-      await mount('date-picker-empty')
-      await page.getByRole('combobox').focus()
-      await page.keyboard.press('ArrowDown')
-      await page.waitForFunction(() => document.activeElement?.getAttribute('role') === 'gridcell')
-      const today = await page.evaluate(() => document.activeElement?.getAttribute('aria-current'))
-      assert.equal(today, 'date')
-    })
+      it(`with no value, a keyboard open focuses today (motion: ${reducedMotion})`, async () => {
+        await page.emulateMedia({ reducedMotion })
+        await mount('date-picker-empty')
+        await page.getByRole('combobox').focus()
+        await page.keyboard.press('ArrowDown')
+        await page.waitForFunction(
+          () => document.activeElement?.getAttribute('role') === 'gridcell',
+          undefined,
+          { timeout: 2000 },
+        )
+        const today = await page.evaluate(() => document.activeElement?.getAttribute('aria-current'))
+        assert.equal(today, 'date')
+      })
+    }
 
     it('passes axe while open', async () => {
       await mount('date-picker')

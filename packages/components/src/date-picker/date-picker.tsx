@@ -194,17 +194,43 @@ export function DatePicker({
    * without tabbing into it, and closing dropped focus on `<body>` (WCAG 2.4.3).
    */
   const wasOpen = useRef(false)
+  //
+  // The signal write runs this effect at once, before React has rendered the popup open, so a
+  // timer here could fire while it was still `visibility: hidden` and `focus()` did nothing
+  // (K4). Wait for the committed `data-state="open"` instead; the grid's roving day is the
+  // selected date, else today.
   useSignalEffect(() => {
     const nowOpen = isOpen.value
-    if (nowOpen) {
-      wasOpen.current = true
-      const timer = setTimeout(() => {
-        focusElement(dialogRef.current?.querySelector<HTMLElement>('[tabindex="0"]') ?? null)
-      }, 0)
-      return () => clearTimeout(timer)
+    if (!nowOpen) {
+      wasOpen.current = false
+      return undefined
     }
-    wasOpen.current = false
-    return undefined
+    wasOpen.current = true
+    const popup = dialogRef.current
+    if (!popup) return undefined
+    // A day can still be mid-transition to `visible` (a reduced-motion rule that shortens
+    // `all` transitions also transitions the inherited `visibility`), so a refused focus is
+    // retried for a few frames.
+    let frame = 0
+    let tries = 0
+    const focusDay = (): void => {
+      const day = popup.querySelector<HTMLElement>('[tabindex="0"]')
+      focusElement(day)
+      if (day && popup.ownerDocument.activeElement !== day && ++tries < 10) {
+        frame = requestAnimationFrame(focusDay)
+      }
+    }
+    const observer = new MutationObserver(() => {
+      if (popup.getAttribute('data-state') !== 'open') return
+      observer.disconnect()
+      focusDay()
+    })
+    if (popup.getAttribute('data-state') === 'open') focusDay()
+    else observer.observe(popup, { attributes: true, attributeFilter: ['data-state'] })
+    return () => {
+      observer.disconnect()
+      cancelAnimationFrame(frame)
+    }
   })
 
   function commit(date: Date | null): void {
