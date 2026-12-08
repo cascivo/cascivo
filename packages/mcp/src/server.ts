@@ -94,6 +94,25 @@ const LAYER_CONTRACT = `CSS layer contract (follow when generating or editing CS
 5. Style with --cascivo-* tokens, not raw values.
 Canonical order (low→high): @layer vendor, cascivo.reset, cascivo.base, cascivo.tokens, cascivo.component, cascivo.platform, cascivo.theme, cascivo.blocks, cascivo.override;`
 
+// Tool annotations (MCP ToolAnnotations): a client reads them to decide whether a call needs the
+// user's go-ahead. The spec defaults are the cautious ones (not read-only, destructive, open
+// world), so every tool states all of them rather than leaving a read-only tool looking risky.
+/** Reads bundled data and returns it; touches nothing outside this process. */
+const READ = { readOnlyHint: true, destructiveHint: false, openWorldHint: false }
+/** Read-only, but may fetch from cascivo.com, a remote registry, or the page it was given. */
+const READ_REMOTE = { readOnlyHint: true, destructiveHint: false, openWorldHint: true }
+/** Runs the CLI (from npm) to write into the project; `cascivo add` overwrites existing files. */
+const OVERWRITES = { readOnlyHint: false, destructiveHint: true, openWorldHint: true }
+/** Runs the CLI (from npm) to write a new project directory. */
+const CREATES = { readOnlyHint: false, destructiveHint: false, openWorldHint: true }
+/** Publishes a build to the public internet: not destructive, not idempotent (a new URL each run). */
+const PUBLISHES = {
+  readOnlyHint: false,
+  destructiveHint: false,
+  idempotentHint: false,
+  openWorldHint: true,
+}
+
 /** Build a configured McpServer exposing the cascivo component registry. */
 export function createServer(options: ServerOptions = {}): McpServer {
   const registry: Registry = loadRegistry(options.registryPath)
@@ -131,6 +150,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'list_registries',
     {
       title: 'List registries',
+      annotations: READ_REMOTE,
       description:
         'List available component registries: the cascivo directory plus any configured via the CASCIVO_REGISTRIES env var.',
       inputSchema: {},
@@ -155,6 +175,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'list_components',
     {
       title: 'List components',
+      annotations: READ,
       description: 'List cascivo components as one-line rows; get_component has the manifest.',
       inputSchema: {
         category: z
@@ -181,6 +202,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'get_component',
     {
       title: 'Get component',
+      annotations: READ_REMOTE,
       description:
         'Get the manifest (props, states, tokens, a11y, examples) for one component. `compact: true` returns only what writing a usage needs — props, the first example and a11y — at a fraction of the size.',
       inputSchema: {
@@ -219,6 +241,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'search_components',
     {
       title: 'Search components',
+      annotations: READ_REMOTE,
       description: 'Search components (name > alias > tag > description), one-line rows.',
       inputSchema: {
         query: z.string().describe('Search query'),
@@ -252,6 +275,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'add_to_project',
     {
       title: 'Add to project',
+      annotations: OVERWRITES,
       description:
         'Add components, blocks or layouts to the current project by running the cascivo CLI. Pass every name in one call.',
       inputSchema: {
@@ -284,6 +308,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'lint_email',
     {
       title: 'Lint email',
+      annotations: READ_REMOTE,
       description:
         'Check rendered email HTML (the `html` from @cascivo/email renderEmail) before it is sent, by running `cascivo email lint`: features a floor client such as Outlook Windows cannot render (against the Can I email matrix), and links that go nowhere — empty, "#", relative, an unreplaced {{merge tag}}, or a placeholder domain such as the example.com the shipped templates default to. Blocked findings mean the email must not be sent; caveats (localhost, http:, partial support) are worth knowing. Needs @cascivo/email installed in `cwd`.',
       inputSchema: {
@@ -313,6 +338,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'design_plan',
     {
       title: 'Plan a page',
+      annotations: READ,
       description:
         'Page plan for a brief (`cascivo design plan`): one archetype with slots, components, states and mobile/a11y rules. Build from it, then run design_check. Needs @cascivo/design in `cwd`.',
       inputSchema: {
@@ -340,6 +366,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'design_check',
     {
       title: 'Audit a rendered page',
+      annotations: READ_REMOTE,
       description:
         'Audit a rendered page (`cascivo design check`): mobile, WCAG 2.2 AA, contrast, tokens, hierarchy. Returns a 0-100 score and one line per finding with its fix. Any page, cascivo or not. Needs @cascivo/design and playwright in `cwd`.',
       inputSchema: {
@@ -373,6 +400,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'list_templates',
     {
       title: 'List templates',
+      annotations: READ_REMOTE,
       description:
         'List marketplace templates (whole-page compositions) from the static catalog, optionally filtered by category, tag, framework, or verified status.',
       inputSchema: {
@@ -405,6 +433,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'get_template',
     {
       title: 'Get template',
+      annotations: READ_REMOTE,
       description:
         'Get one marketplace template by name or install spec — its components, install command, demo link, and screenshots.',
       inputSchema: {
@@ -428,6 +457,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'add_template',
     {
       title: 'Add template',
+      annotations: OVERWRITES,
       description:
         'Install a marketplace template (its components + page/fixture files) into the current project by running the cascivo CLI.',
       inputSchema: {
@@ -461,6 +491,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'create_app',
     {
       title: 'Create app',
+      annotations: CREATES,
       description:
         'Scaffold a complete, ready-to-run cascivo app wired with the app shell, side navigation, header, and a theme — one page per nav section. `framework`: "react-vite" (default; a client-side Vite + React SPA), "astro" (static pages, only the shell hydrates), or "cloudflare" (a client app plus its API as one Cloudflare Worker, with file routes and a typed API; deploy it with no account via deploy_preview). Runs `cascivo create` as a child process, writing the project into a new <name> directory.',
       inputSchema: {
@@ -541,6 +572,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'list_blocks',
     {
       title: 'List blocks',
+      annotations: READ,
       description:
         'The registry blocks a compose_app page can render, one line each. This is all the context a blueprint needs.',
       inputSchema: {},
@@ -552,6 +584,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'compose_app',
     {
       title: 'Compose app from a blueprint',
+      annotations: CREATES,
       description:
         "Write a whole app from a blueprint in one call: pages render registry blocks (list_blocks), wired into the routes and side nav, on create_app's shell. Prefer this to create_app plus hand-written pages. Runs `cascivo create --from`; the blueprint is kept in the app as cascivo.app.json.",
       inputSchema: {
@@ -619,6 +652,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'deploy_preview',
     {
       title: 'Deploy preview (no Cloudflare account)',
+      annotations: PUBLISHES,
       description:
         'Build and publish an app made with create_app framework "cloudflare" to a temporary Cloudflare account — no sign-up, no credentials — and return its live workers.dev URL and a claim URL. The deployment is PUBLIC on the internet and is deleted after 60 minutes unless the user opens the claim URL and signs in, which makes it theirs. Give the user both URLs. Fails if wrangler is already logged in. Temporary accounts support Workers, static assets, KV, D1 and Durable Objects, but not Workers AI or R2. For a static build (react-vite, astro), tell the user to drop dist/ on https://www.cloudflare.com/drop/ instead.',
       inputSchema: {
@@ -645,6 +679,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'create_theme',
     {
       title: 'Create theme',
+      annotations: READ,
       description: 'Generate a cascivo theme CSS file from three colors.',
       inputSchema: {
         primary: z.string().describe('Primary / interactive color (any CSS color)'),
@@ -661,6 +696,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'scaffold_page',
     {
       title: 'Scaffold page (deprecated)',
+      annotations: READ,
       description:
         '[Deprecated — use scaffold_view instead] Generate a JSX page layout from a description.',
       inputSchema: {
@@ -684,6 +720,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'validate_view',
     {
       title: 'Validate view config',
+      annotations: READ,
       description:
         'Validate a ViewConfig. `target` "render" (default): every component must be one <CascivoView> renders (get_view_grammar lists them). `target` "tsx": the view becomes source through `cascivo generate`, so any component or layout `cascivo add` installs is allowed. Returns errors with exact paths.',
       inputSchema: {
@@ -709,6 +746,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'render_view_as_markdown',
     {
       title: 'Render view as Markdown',
+      annotations: READ,
       description:
         'Render a ViewConfig with the real components and return what it says as Markdown — headings, labels, values, table rows, chart data — so you can check a generated view before showing it. Validates first. Needs @cascivo/render installed in the project.',
       inputSchema: {
@@ -736,6 +774,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'scaffold_view',
     {
       title: 'Scaffold view config',
+      annotations: READ,
       description:
         'Generate a valid starter ViewConfig from a description. Always validates before returning.',
       inputSchema: {
@@ -761,6 +800,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'scaffold_flow',
     {
       title: 'Scaffold a flow diagram',
+      annotations: READ,
       description:
         'Generate a starter declarative <Flow nodes edges /> (from @cascivo/flow) for a node/edge diagram — flowchart, DAG, or pipeline. Returns serializable nodes/edges plus ready-to-paste JSX. Edit the labels/edges to match the intent.',
       inputSchema: {
@@ -815,6 +855,7 @@ export function Diagram() {
     'get_view_grammar',
     {
       title: 'Get view grammar',
+      annotations: READ,
       description:
         'Get the system prompt for generating valid ViewConfig JSON: the format rules plus the bound vocabulary (every renderable component, its props and enum values), derived from the component manifests. Scope it to the components you need — it is much smaller. `detail: true` adds the vocabulary as structured JSON.',
       inputSchema: {
@@ -843,6 +884,7 @@ export function Diagram() {
     'get_tokens',
     {
       title: 'Get tokens',
+      annotations: READ_REMOTE,
       description:
         'Get the cascivo token catalog (closed set): pick from it, never hard-code values. Returns the CANONICAL set by default, one name per purpose. Pass includeAliases: true to also list backwards-compat aliases, each tagged with its canonical name.',
       inputSchema: {
@@ -889,6 +931,7 @@ export function Diagram() {
     'search_icons',
     {
       title: 'Search icons',
+      annotations: READ_REMOTE,
       description:
         'Resolve an icon by intent. cascivo icon export names differ from Lucide/Radix (e.g. LayoutDashboard→Dashboard, Rocket→Spaceship), so guessing an import name wastes a compile. Pass a concept, a familiar foreign name, or an intent word ("deploy", "git branch") and get the matching @cascivo/icons exports ranked by relevance. Omit the query to list every icon name.',
       inputSchema: {
@@ -923,6 +966,7 @@ export function Diagram() {
     'get_variant_matrix',
     {
       title: 'Get variant matrix',
+      annotations: READ_REMOTE,
       description:
         'Get the deterministic token variant matrix: a map from design intent (a colour role + state slot, e.g. accent + hover) to the exact token name, plus every semantic/component token resolved to a concrete value in each theme. Answers "warm theme\'s accent-hover value?" without guessing how layered theme CSS resolves.',
       inputSchema: {
@@ -976,6 +1020,7 @@ export function Diagram() {
     'validate_component',
     {
       title: 'Validate component (shadow sandbox)',
+      annotations: READ_REMOTE,
       description:
         "Run cascivo's structural invariants over candidate component source (TSX and/or CSS) before writing it to disk. Catches banned React hooks, off-scale @media/@container breakpoints, missing static fallbacks for progressive CSS (@function/if()), and hallucinated --cascivo-* tokens. Use this to self-correct generated code in a loop until `valid` is true.",
       inputSchema: {
@@ -1009,6 +1054,7 @@ export function Diagram() {
     'list_guides',
     {
       title: 'List guides',
+      annotations: READ,
       description:
         'List the cascivo concept guides available to get_guide (getting-started, theming, tokens, troubleshooting, …).',
       inputSchema: {},
@@ -1020,6 +1066,7 @@ export function Diagram() {
     'get_guide',
     {
       title: 'Get guide',
+      annotations: READ_REMOTE,
       description:
         'Get the full markdown of one cascivo concept guide by slug (e.g. "getting-started", "theming", "troubleshooting"). Use list_guides for the slugs.',
       inputSchema: {
@@ -1040,6 +1087,7 @@ export function Diagram() {
     'get_context',
     {
       title: 'Get context',
+      annotations: READ_REMOTE,
       description:
         'Get intent, whenToUse/whenNotToUse, and authoring guidance for one component by name.',
       inputSchema: {
@@ -1072,6 +1120,7 @@ export function Diagram() {
     'select_component',
     {
       title: 'Select component',
+      annotations: READ_REMOTE,
       description:
         'Heuristic ranking of cascivo components by natural language need. Returns top matches with scores and reasons. Note: heuristic ranking, not a model call.',
       inputSchema: {

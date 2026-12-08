@@ -41,7 +41,36 @@ describe('createServer', () => {
 // - 2026-12-02: design_plan + design_check added 1.2 KB (22.5 → 23.7). They replace an agent
 //   guessing a page structure and then judging its own render: one check report is ~0.5 KB and
 //   names each fix, against a screenshot round trip of several KB.
-const TOOL_LIST_BUDGET = 24_000
+// - 2026-12-08 (M12): annotations on all 30 tools took it from 23,989 B (budget 24,000) to
+//   26,456 B. readOnlyHint/destructiveHint/openWorldHint are what a client reads to decide whether
+//   a call needs the user's go-ahead; without them the spec defaults make every tool look
+//   destructive. Budget 26,500.
+const TOOL_LIST_BUDGET = 26_500
+
+// M12: clients decide whether to ask before a call from these hints, so every tool states them.
+describe('tool annotations', () => {
+  const WRITERS = ['add_to_project', 'add_template', 'create_app', 'compose_app', 'deploy_preview']
+
+  it('every tool says whether it is read-only and whether it is destructive', async () => {
+    const { tools } = await (await connect()).listTools()
+    expect(tools).toHaveLength(30)
+    for (const tool of tools) {
+      expect(typeof tool.annotations?.readOnlyHint, tool.name).toBe('boolean')
+      expect(typeof tool.annotations?.destructiveHint, tool.name).toBe('boolean')
+    }
+  })
+
+  it('only the tools that write files or publish are not read-only', async () => {
+    const { tools } = await (await connect()).listTools()
+    const writers = tools.filter((t) => t.annotations?.readOnlyHint === false).map((t) => t.name)
+    expect(writers.sort()).toEqual([...WRITERS].sort())
+    const byName = new Map(tools.map((t) => [t.name, t.annotations]))
+    // `cascivo add` overwrites a component file that is already there.
+    expect(byName.get('add_to_project')?.destructiveHint).toBe(true)
+    expect(byName.get('deploy_preview')?.openWorldHint).toBe(true)
+    expect(byName.get('list_components')?.openWorldHint).toBe(false)
+  })
+})
 
 describe('token budget', () => {
   it('keeps the tool list within its byte budget', async () => {
