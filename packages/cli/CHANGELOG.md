@@ -1,5 +1,13 @@
 # cascivo
 
+## 1.9.1
+
+### Patch Changes
+
+- c893cab: The `cascivo-design` skill covers native `.cv` / Blitz apps: `cascivo-blitz design check|see`,
+  auditing states from Rust, and the a11y subset caveat.
+- bf7693e: Pastel theme: muted text is a touch darker (oklch L 0.535 → 0.52) so it clears WCAG AA on tinted alert rows. `cascivo create --example agent` scaffolds `agents ^0.35.0` and `@cloudflare/ai-chat ^0.12.4` (ai-chat 0.12.4 needs agents ≥0.35).
+
 ## 1.9.0
 
 ### Minor Changes

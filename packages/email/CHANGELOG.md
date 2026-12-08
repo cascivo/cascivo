@@ -1,5 +1,15 @@
 # @cascivo/email
 
+## 0.7.0
+
+### Minor Changes
+
+- ecd08b1: Night theme and alerts. New `night` theme (`data-theme="night"`, `data-dim` 100 to 40) for dark-adapted control rooms, with a `BrightnessControl` and `<cv-theme>` range support, plus the alert components (`AlertList`, `AlertCounter`). Tokens, the `cv-*` contract, the token catalog used by the ESLint plugin, email theme output and the MCP context pick up the new theme and components.
+
+### Patch Changes
+
+- bf7693e: Pastel theme: muted text is a touch darker (oklch L 0.535 → 0.52) so it clears WCAG AA on tinted alert rows. `cascivo create --example agent` scaffolds `agents ^0.35.0` and `@cloudflare/ai-chat ^0.12.4` (ai-chat 0.12.4 needs agents ≥0.35).
+
 ## 0.6.1
 
 ### Patch Changes

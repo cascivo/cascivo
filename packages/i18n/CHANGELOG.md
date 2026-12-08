@@ -1,5 +1,11 @@
 # @cascivo/i18n
 
+## 1.13.0
+
+### Minor Changes
+
+- ecd08b1: Night theme and alerts. New `night` theme (`data-theme="night"`, `data-dim` 100 to 40) for dark-adapted control rooms, with a `BrightnessControl` and `<cv-theme>` range support, plus the alert components (`AlertList`, `AlertCounter`). Tokens, the `cv-*` contract, the token catalog used by the ESLint plugin, email theme output and the MCP context pick up the new theme and components.
+
 ## 1.12.1
 
 ## 1.12.0

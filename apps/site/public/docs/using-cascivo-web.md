@@ -1,7 +1,7 @@
 <!--
   Generated from docs/ — do not edit here; run `pnpm regen`.
   Canonical: https://cascivo.com/docs/using-cascivo-web.md
-  registry v1.12.1 · generated 2026-12-03
+  registry v1.13.0 · generated 2026-12-06
 -->
 
 # Static sites with cascivo-web

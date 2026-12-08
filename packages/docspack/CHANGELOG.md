@@ -1,5 +1,11 @@
 # @cascivo/docspack
 
+## 0.3.9
+
+### Patch Changes
+
+- c893cab: The bundled cascivo-blitz guide documents the native design tools: headless screenshots, the design audit and the `cascivo-blitz design check|see` command line.
+
 ## 0.3.8
 
 ### Patch Changes

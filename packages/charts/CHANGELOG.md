@@ -1,5 +1,17 @@
 # @cascivo/charts
 
+## 1.13.0
+
+### Minor Changes
+
+- ecd08b1: Instrument charts. New `CompassRose`: a heading rose with a rotating card under a lubber line (or north-up with a heading pointer), degree ticks, an optional setpoint and recommended sectors, and an accessible data table. It turns 359° → 1° the short way through north. `Gauge`, `Meter` and `Bullet` take optional `recommended` ranges and a `trend` arrow; `Gauge` and `Meter` also take a `setpoint` marker. Existing props are unchanged. New pure dial helpers: `dialTicks` (thins labels that would collide), `dialPoint`, `arcStrokePath`, `shortestAngleDelta`, `unwrapAngle`, `interpolateAngle`, `normalizeDegrees`, `valueToAngle`, `toRadians`, `toDegrees`. Also new: `TrendArrow` and `formatHeading`.
+
+### Patch Changes
+
+- Updated dependencies [ecd08b1]
+  - @cascivo/i18n@1.13.0
+  - @cascivo/core@1.13.0
+
 ## 1.12.1
 
 ### Patch Changes

@@ -1,5 +1,15 @@
 # @cascivo/ai
 
+## 1.13.0
+
+### Patch Changes
+
+- Updated dependencies [ecd08b1]
+- Updated dependencies [bf7693e]
+  - @cascivo/tokens@1.4.0
+  - @cascivo/i18n@1.13.0
+  - @cascivo/core@1.13.0
+
 ## 1.12.1
 
 ### Patch Changes
