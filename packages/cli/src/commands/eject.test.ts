@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildOverrideCss } from './eject.js'
+import { buildOverrideCss, entryImportSpecifier } from './eject.js'
 
 describe('buildOverrideCss', () => {
   const css = buildOverrideCss({
@@ -32,5 +32,23 @@ describe('buildOverrideCss', () => {
 
   it('names the component in the header comment', () => {
     expect(css.startsWith('/* cascivo eject — button')).toBe(true)
+  })
+})
+
+describe('entryImportSpecifier', () => {
+  const cwd = '/project'
+
+  it('is relative to the src/ entry, not the project root', () => {
+    expect(entryImportSpecifier('src/styles/cascivo-button.overrides.css', cwd)).toBe(
+      './styles/cascivo-button.overrides.css',
+    )
+  })
+
+  it('climbs out of src/ for an --out outside it', () => {
+    expect(entryImportSpecifier('styles/button.css', cwd)).toBe('../styles/button.css')
+  })
+
+  it('makes an absolute --out relative too', () => {
+    expect(entryImportSpecifier('/project/src/x.css', cwd)).toBe('./x.css')
   })
 })
