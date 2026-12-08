@@ -13,6 +13,7 @@ import {
   getEnvRegistries,
   notFoundMessage,
   rankComponents,
+  resolveName,
   registryCategories,
   summarizeComponent,
   listComponents,
@@ -810,7 +811,8 @@ export function Diagram() {
           .describe('Also return the vocabulary as JSON (components → props → enums)'),
       },
     },
-    ({ components, detail }) => {
+    ({ components: names, detail }) => {
+      const components = names?.map((n) => resolveName(registry, n)?.meta.name ?? n)
       const prompt = buildGenerationPrompt(registry, components ? { components } : {})
       if (!detail) return json({ prompt })
       const grammar = buildGrammar(registry, components)
@@ -1028,12 +1030,9 @@ export function Diagram() {
     async ({ name }) => {
       try {
         const ctx = await loadContext(fetchFn)
-        const target = name.toLowerCase()
+        const target = (resolveName(registry, name)?.meta.name ?? name).toLowerCase()
         const component = ctx.components.find((c) => c.name.toLowerCase() === target)
-        if (!component) {
-          const available = ctx.components.map((c) => c.name).join(', ')
-          return error(`Component "${name}" not found. Available: ${available}`)
-        }
+        if (!component) return error(notFoundMessage(registry, name))
         const md = await loadComponentMarkdown(component.name, fetchFn)
         return json({
           name: component.name,

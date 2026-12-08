@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   getComponent,
   listComponents,
+  notFoundMessage,
   rankComponents,
+  resolveName,
   searchComponents,
   suggestComponentNames,
   summarizeComponent,
@@ -181,5 +183,51 @@ describe('summarizeComponent', () => {
       'name',
       'type',
     ])
+  })
+})
+
+describe('resolveName', () => {
+  const charts: Registry = {
+    ...aliased,
+    components: [
+      ...aliased.components,
+      {
+        ...registry.components[0]!,
+        name: 'chart/line-chart',
+        type: 'chart',
+        meta: { ...registry.components[0]!.meta, name: 'LineChart' },
+      },
+    ],
+  }
+
+  it.each([
+    ['button', 'Button'],
+    ['Button', 'Button'],
+    ['  BUTTON ', 'Button'],
+    ['line-chart', 'LineChart'],
+    ['LineChart', 'LineChart'],
+    ['chart/line-chart', 'LineChart'],
+    ['charts/line-chart', 'LineChart'],
+    ['line_chart', 'LineChart'],
+    ['Switch', 'Toggle'],
+  ])('%j → %s', (input, expected) => {
+    expect(resolveName(charts, input)?.meta.name).toBe(expected)
+  })
+
+  it('returns undefined for an unknown or empty name', () => {
+    expect(resolveName(charts, 'nope')).toBeUndefined()
+    expect(resolveName(charts, '')).toBeUndefined()
+    expect(resolveName(charts, '/')).toBeUndefined()
+  })
+})
+
+describe('notFoundMessage', () => {
+  it('names close matches, not the whole registry', () => {
+    const message = notFoundMessage(registry, 'buton')
+    expect(message).toBe('Component "buton" not found. Did you mean: Button?')
+  })
+
+  it('points at search when nothing is close', () => {
+    expect(notFoundMessage(registry, 'zzzzzzzz')).toMatch(/search_components/)
   })
 })

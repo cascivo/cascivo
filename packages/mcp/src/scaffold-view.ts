@@ -1,6 +1,6 @@
 import type { ViewConfig } from './validate.js'
 import { validateView } from './validate.js'
-import type { Registry } from './registry.js'
+import { resolveName, type Registry } from './registry.js'
 import { RENDERABLE, buildGrammar, formatGrammar } from './grammar.js'
 
 interface ScaffoldViewInput {
@@ -10,7 +10,9 @@ interface ScaffoldViewInput {
 
 /** Pick sensible components from the registry matching keywords in description. */
 function pickComponents(description: string, registry: Registry, explicit?: string[]): string[] {
-  if (explicit && explicit.length > 0) return explicit.map((c) => c.toLowerCase())
+  if (explicit && explicit.length > 0) {
+    return explicit.map((c) => resolveName(registry, c)?.meta.name ?? c)
+  }
   const d = description.toLowerCase()
   const candidates: string[] = []
   for (const entry of registry.components) {
@@ -30,9 +32,7 @@ function makeNode(
   componentName: string,
   registry: Registry,
 ): { component: string; props?: Record<string, string | number | boolean> } {
-  const entry = registry.components.find(
-    (c) => c.meta.name.toLowerCase() === componentName.toLowerCase(),
-  )
+  const entry = resolveName(registry, componentName)
   if (!entry) return { component: componentName }
   const props: Record<string, string | number | boolean> = {}
   for (const prop of entry.meta.props ?? []) {

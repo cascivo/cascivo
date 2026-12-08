@@ -243,3 +243,73 @@ describe('select_component', () => {
     expect((JSON.parse(out) as { results: { name: string }[] }).results[0]?.name).toBe('Toggle')
   })
 })
+
+// M5/M6: every tool that takes a component name resolves it the same way, and a miss names a few
+// close matches instead of the whole registry.
+describe('name resolution across tools', () => {
+  it.each(['data-table', 'DataTable', 'datatable', 'Table'])(
+    'get_context resolves %j to DataTable',
+    async (name) => {
+      const result = await (await connect()).callTool({ name: 'get_context', arguments: { name } })
+      expect(result.isError).toBeFalsy()
+      expect((JSON.parse(textOf(result)) as { name: string }).name).toBe('DataTable')
+    },
+  )
+
+  it('get_context returns the component markdown for a multi-word name', async () => {
+    const result = await (
+      await connect()
+    ).callTool({ name: 'get_context', arguments: { name: 'data-table' } })
+    expect((JSON.parse(textOf(result)) as { markdown?: string }).markdown).toEqual(
+      expect.any(String),
+    )
+  })
+
+  it.each(['line-chart', 'LineChart', 'chart/line-chart', 'charts/line-chart'])(
+    'get_component resolves %j to LineChart',
+    async (name) => {
+      const result = await (
+        await connect()
+      ).callTool({ name: 'get_component', arguments: { name, compact: true } })
+      expect(result.isError).toBeFalsy()
+      expect((JSON.parse(textOf(result)) as { name: string }).name).toBe('LineChart')
+    },
+  )
+
+  it.each(['get_component', 'get_context'])(
+    '%s not-found is short and suggests close matches',
+    async (tool) => {
+      const result = await (
+        await connect()
+      ).callTool({ name: tool, arguments: { name: 'data-tabel' } })
+      expect(result.isError).toBe(true)
+      const message = textOf(result)
+      expect(message.length).toBeLessThan(200)
+      expect(message).toMatch(/Did you mean:.*DataTable/)
+    },
+  )
+
+  it('get_view_grammar resolves loose component names', async () => {
+    const out = textOf(
+      await (
+        await connect()
+      ).callTool({ name: 'get_view_grammar', arguments: { components: ['data_table'] } }),
+    )
+    expect(out).toContain('DataTable(')
+  })
+
+  it('scaffold_view resolves explicit component names', async () => {
+    const result = await (
+      await connect()
+    ).callTool({
+      name: 'scaffold_view',
+      arguments: { description: 'x', components: ['data-table', 'button'] },
+    })
+    const parsed = JSON.parse(textOf(result)) as {
+      valid: boolean
+      config: { view: { regions: { main: { component: string }[] } } }
+    }
+    expect(parsed.valid).toBe(true)
+    expect(parsed.config.view.regions.main.map((n) => n.component)).toEqual(['DataTable', 'Button'])
+  })
+})
