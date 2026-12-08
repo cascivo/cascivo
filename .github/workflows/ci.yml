@@ -213,6 +213,11 @@ jobs:
       - name: Single-import size budget (one import costs one import)
         run: pnpm run single-import:size:check
 
+      # The solid-htmx example imports per-unit CSS (55.6 KB → 15.3 KB gzip); a convenience
+      # import of cascivo.css would undo it with every other gate green.
+      - name: solid-htmx CSS budget (per-unit imports stay under 25 KB gzip)
+        run: pnpm run solid-htmx:size:check
+
       # The three below read apps/site/dist: the docs route weight, every sitemap <loc>
       # having a prerendered file, and every internal href resolving against routes + dist.
       - name: Docs-site size budget (docs route weight, registry emitted once)
@@ -336,6 +341,12 @@ jobs:
       - name: Elements pilot gate (size, a11y, touch, morph)
         run: pnpm run elements:check
 
+      # jsdom focuses hidden nodes and has no top layer, so the Menu, AlertDialog and date
+      # picker keyboard bugs (sprint 2026-12 K1–K4, L1) passed their unit tests while broken
+      # in every browser. Bundles components from src and drives them in real Chromium.
+      - name: Component keyboard canary (real browser, axe, narrow widths)
+        run: pnpm run keyboard:check
+
       # Phase 3 workstream T: the dynamic-app conformance harness. Builds and spawns the
       # solid-htmx example (cascivo-server) and drives form 422, dialog, toast, server island,
       # SSE and a lazy tabs swap in real Chromium: axe 0 violations in every swapped state,
@@ -385,6 +396,11 @@ jobs:
       # in this job ("Install Chromium"), so keep this step after that one.
       - name: Framework-install canary (scaffolded apps render styled from tarballs)
         run: pnpm run framework:check
+
+      # The adopter's first five minutes: `cascivo create`, npm install, `cascivo add button`,
+      # `cascivo doctor --ci` in a temp dir, against the registry in apps/site/public.
+      - name: Onboarding smoke test (create → add → doctor --ci)
+        run: pnpm run onboarding:smoke
 
       # Ghost themes are Handlebars with no React and no build step, so the components can
       # never apply — but the token/theme CSS does, once flattened past its bare @import

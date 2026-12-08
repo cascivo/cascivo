@@ -8,6 +8,8 @@ describe('guides loader', () => {
     const guides = listGuides()
     expect(guides).toContain('getting-started')
     expect(guides).toContain('theming')
+    // Round-2 guides (sprint 2026-12 WS11): locale and labels, createForm, server-mode DataTable.
+    for (const slug of ['i18n', 'forms', 'data-table-server']) expect(guides).toContain(slug)
     // The components index is not a concept guide.
     expect(guides).not.toContain('components')
   })
