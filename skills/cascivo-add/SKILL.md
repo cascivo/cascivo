@@ -16,6 +16,7 @@ Components are owned code copied into the project. Never fetch or read the full 
    - `npx cascivo view <name>` to preview files, dependencies and description before installing.
 
    One close match: confirm it with the user. Several: list them and ask. None: say so.
+
 3. **Install.** `npx cascivo add <name...>` (space-separated; `@ns/name` for a namespaced registry). Show the output; on a non-zero exit report the error and stop.
 4. **Verify.** `npx cascivo doctor --ci` exits non-zero on rule violations or missing runtime dependencies (`@cascivo/core`, `@cascivo/tokens`, `@cascivo/themes`, `@preact/signals-react`). Fix what it reports, for example by installing the missing packages. If the project uses TypeScript, also run `npx tsc --noEmit`.
 5. **Report** which components were added, where the files landed (from the CLI output), and the import path to use. To refresh later: `npx cascivo update --check`.

@@ -15,6 +15,7 @@ description: Create or install a cascivo theme with the real CLI (`npx cascivo t
    ```
 
    `<name>` is lowercase letters, digits and dashes. It writes `<name>.theme.css` (or `--out`); `--dry-run` prints the CSS without writing.
+
 3. **Custom theme from brand colours, no builder**: if the MCP server is connected, call `create_theme` with `primary`, `neutral`, `accent` (any CSS colours) and optional `name`. It returns CSS; save it as `<name>.theme.css`. Without MCP, ask the user for the builder hash (route 2).
 
 For a seed-colour theme derived from `DESIGN.md`, `npx cascivo design theme --seed <hex> [--mode light|dark] [--name <name>]` prints CSS (needs `@cascivo/design`).
