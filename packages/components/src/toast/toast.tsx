@@ -1,14 +1,36 @@
 'use client'
-import { createMachine, signal, useMachine, useSignalEffect, useSignals } from '@cascivo/core'
+import {
+  createMachine,
+  normalizeTone,
+  signal,
+  useMachine,
+  useSignalEffect,
+  useSignals,
+} from '@cascivo/core'
+import type { ToneInput } from '@cascivo/core'
 import { builtin, t } from '@cascivo/i18n'
 import { useRef } from 'react'
 import type { ReactNode } from 'react'
 import styles from './toast.module.css'
 
-export type ToastVariant = 'default' | 'success' | 'warning' | 'destructive'
+/** The value Toast's stylesheet and icon set key on. */
+export type ToastVariant = 'default' | 'info' | 'success' | 'warning' | 'destructive'
+
+/**
+ * Canonical tone → {@link ToastVariant}. The stylesheet keeps its historical names so the
+ * markup of every existing call site is unchanged.
+ */
+const TONE_CLASS: Record<string, ToastVariant> = {
+  neutral: 'default',
+  info: 'info',
+  success: 'success',
+  warning: 'warning',
+  danger: 'destructive',
+}
 
 // Decorative glyph per tone; the default tone has none.
 const ICONS: Partial<Record<ToastVariant, string>> = {
+  info: 'i',
   success: '✓',
   warning: '▲',
   destructive: '✕',
@@ -18,14 +40,17 @@ export interface ToastOptions {
   title: string
   description?: string
   /**
-   * Severity tone: `default` (neutral), `success`, `warning` or `destructive`. Sets the icon
-   * and the accent colour. Unlike Badge/Tag/Notification this is a private union, not
-   * `ToneInput` — the canonical `danger`/`neutral` spellings are not accepted here.
+   * Severity tone. Accepts the catalog-wide `Tone` vocabulary (`neutral | info | success |
+   * warning | danger`) plus Toast's historical spellings (`default` → neutral,
+   * `destructive`/`error` → danger). Toast used to take a private union, so a domain enum
+   * that drove Badge or Notification needed a lookup table here; the aliases keep every
+   * existing call site rendering exactly as before. Sets the icon, the accent colour and,
+   * for danger, an assertive live region.
    *
    * @defaultValue `default`
    * @see the component manifest
    */
-  variant?: ToastVariant
+  variant?: ToneInput
   /**
    * How long (ms) the toast stays visible before auto-dismiss.
    *
@@ -91,7 +116,8 @@ function ToastItem({ toast, onDismiss }: { toast: ToastRecord; onDismiss: () => 
   onDismissRef.current = onDismiss
 
   const duration = toast.duration ?? DEFAULT_DURATION
-  const assertive = toast.variant === 'destructive'
+  const look = TONE_CLASS[normalizeTone(toast.variant ?? 'default')] ?? 'default'
+  const assertive = look === 'destructive'
 
   useSignalEffect(() => {
     const phase = state.value
@@ -106,13 +132,13 @@ function ToastItem({ toast, onDismiss }: { toast: ToastRecord; onDismiss: () => 
     return undefined
   })
 
-  const icon = ICONS[toast.variant ?? 'default']
+  const icon = ICONS[look]
 
   return (
     <div
       role={assertive ? 'alert' : 'status'}
       aria-live={assertive ? 'assertive' : 'polite'}
-      data-variant={toast.variant ?? 'default'}
+      data-variant={look}
       data-state={state.value}
       className={styles['toast']}
     >

@@ -53,6 +53,13 @@
         translate var(--cascivo-motion-exit);
     }
 
+    &[data-variant='info'] {
+      border-color: color-mix(in oklch, var(--cascivo-color-info) 35%, var(--cascivo-color-border));
+    }
+    &[data-variant='info'] .icon {
+      color: var(--cascivo-color-info);
+    }
+
     &[data-variant='success'] {
       border-color: color-mix(
         in oklch,

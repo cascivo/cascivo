@@ -23,9 +23,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const COMPONENTS = join(ROOT, 'packages', 'components', 'src')
 
 /** Components that model severity. Each must accept the whole `Tone` union. */
-const TONE_COMPONENTS = ['badge', 'tag', 'status', 'notification']
+const TONE_COMPONENTS = ['badge', 'tag', 'status', 'notification', 'alert', 'toast']
 /** Components that model position in a sequence. Each must accept the whole `Progress` union. */
-const PROGRESS_COMPONENTS = ['timeline', 'steps']
+const PROGRESS_COMPONENTS = ['timeline', 'steps', 'progress-bar', 'inline-loading']
 
 function source(name: string): string {
   return readFileSync(join(COMPONENTS, name, `${name}.tsx`), 'utf8')

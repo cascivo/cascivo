@@ -1,13 +1,34 @@
-import { cn } from '@cascivo/core/pure'
+import { cn, normalizeProgress } from '@cascivo/core/pure'
+import type { Progress, ProgressInput } from '@cascivo/core'
 import { builtin, t } from '@cascivo/i18n'
 import type { HTMLAttributes, ReactNode } from 'react'
 import { Spinner } from '../spinner/spinner'
 import styles from './inline-loading.module.css'
 
+/** The value InlineLoading's stylesheet, icon and default label key on. */
 export type InlineLoadingStatus = 'inactive' | 'active' | 'finished' | 'error'
 
+/** Canonical {@link Progress} → {@link InlineLoadingStatus}. */
+const PROGRESS_CLASS: Record<Progress, InlineLoadingStatus> = {
+  pending: 'inactive',
+  active: 'active',
+  complete: 'finished',
+  error: 'error',
+}
+
+function resolveStatus(status: InlineLoadingStatus | ProgressInput): InlineLoadingStatus {
+  if (status === 'inactive' || status === 'finished') return status
+  return PROGRESS_CLASS[normalizeProgress(status)]
+}
+
 export interface InlineLoadingProps extends HTMLAttributes<HTMLDivElement> {
-  status: InlineLoadingStatus
+  /**
+   * Where the work is. Accepts the catalog-wide `Progress` vocabulary (`pending | active |
+   * complete | error`, plus `current`/`upcoming`) and InlineLoading's historical spellings
+   * (`inactive` = pending, `finished` = complete), so one domain enum drives this, `Steps` and
+   * `Timeline` alike.
+   */
+  status: InlineLoadingStatus | ProgressInput
   label?: ReactNode
   labels?: {
     active?: string
@@ -77,7 +98,14 @@ function StatusIcon({ status }: { status: InlineLoadingStatus }) {
   return null
 }
 
-export function InlineLoading({ status, label, labels, className, ...props }: InlineLoadingProps) {
+export function InlineLoading({
+  status: statusInput,
+  label,
+  labels,
+  className,
+  ...props
+}: InlineLoadingProps) {
+  const status = resolveStatus(statusInput)
   const resolvedLabel = label ?? defaultLabel(status, labels)
 
   return (

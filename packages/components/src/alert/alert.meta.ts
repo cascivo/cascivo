@@ -37,8 +37,8 @@ export const meta: ComponentMeta = {
     {
       name: 'variant',
       description:
-        'Severity tone: `default` (neutral), `info`, `success`, `warning` or `destructive`. Sets the icon and the accent colour. Unlike Badge/Tag/Notification this is a private union, not `ToneInput` — the canonical `danger`/`neutral` spellings are not accepted here.',
-      type: "'default' | 'info' | 'success' | 'warning' | 'destructive'",
+        'Severity tone. Accepts the catalog-wide `Tone` vocabulary (`neutral | info | success | warning | danger`) plus the historical spellings `default` (→ neutral) and `destructive`/`error` (→ danger). Sets the icon and the accent colour; `warning` and `danger` use role="alert".',
+      type: "'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'destructive' | 'error' | 'default'",
       required: false,
       default: 'default',
     },

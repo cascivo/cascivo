@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
 import userEvent from '@testing-library/user-event'
+import type { ToneInput } from '@cascivo/core'
 import { ToastProvider, useToast, dismissAllToasts } from './toast'
 
 afterEach(() => dismissAllToasts())
@@ -118,5 +119,65 @@ describe('Toast', () => {
     }
     render(<ToastProvider>{null}</ToastProvider>)
     expect(screen.queryByText('x')).not.toBeInTheDocument()
+  })
+})
+
+describe('Toast tone vocabulary', () => {
+  function Fire({ variant }: { variant: ToneInput }) {
+    const { toast } = useToast()
+    return (
+      <button type="button" onClick={() => toast({ title: 'T', variant })}>
+        Go
+      </button>
+    )
+  }
+
+  async function markup(variant: ToneInput): Promise<string> {
+    const { unmount } = render(
+      <ToastProvider>
+        <Fire variant={variant} />
+      </ToastProvider>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Go' }))
+    await screen.findByText('T')
+    const html = document.querySelector('[data-variant]')!.outerHTML
+    unmount()
+    dismissAllToasts()
+    return html
+  }
+
+  const PAIRS = [
+    ['danger', 'destructive'],
+    ['error', 'destructive'],
+    ['neutral', 'default'],
+  ] as const
+
+  for (const [canonical, legacy] of PAIRS) {
+    it(`variant "${canonical}" renders the same toast as "${legacy}"`, async () => {
+      expect(await markup(canonical)).toBe(await markup(legacy))
+    })
+  }
+
+  it('escalates a danger toast to role="alert"', async () => {
+    render(
+      <ToastProvider>
+        <Fire variant="danger" />
+      </ToastProvider>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Go' }))
+    expect(await screen.findByRole('alert')).toHaveAttribute('data-variant', 'destructive')
+  })
+
+  it('renders an info toast with its own look and icon', async () => {
+    render(
+      <ToastProvider>
+        <Fire variant="info" />
+      </ToastProvider>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Go' }))
+    await screen.findByText('T')
+    const toast = document.querySelector('[data-variant="info"]')
+    expect(toast).not.toBeNull()
+    expect(toast?.querySelector('[class*="icon"]')).toHaveAttribute('aria-hidden', 'true')
   })
 })

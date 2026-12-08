@@ -65,3 +65,23 @@ describe('InlineLoading', () => {
     expect(errorContainer.querySelector('svg')).toBeInTheDocument()
   })
 })
+
+describe('InlineLoading progress vocabulary', () => {
+  // Each Progress value (and alias) must render what its historical status renders today.
+  const PAIRS = [
+    ['complete', 'finished'],
+    ['pending', 'inactive'],
+    ['upcoming', 'inactive'],
+    ['current', 'active'],
+    ['active', 'active'],
+    ['error', 'error'],
+  ] as const
+
+  for (const [canonical, legacy] of PAIRS) {
+    it(`status="${canonical}" renders the same markup as "${legacy}"`, () => {
+      const a = render(<InlineLoading status={canonical} />)
+      const b = render(<InlineLoading status={legacy} />)
+      expect(a.container.innerHTML).toBe(b.container.innerHTML)
+    })
+  }
+})
