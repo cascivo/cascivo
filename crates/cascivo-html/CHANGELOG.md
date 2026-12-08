@@ -1,5 +1,17 @@
 # cascivo-html
 
+## 0.5.0
+
+### Minor Changes
+
+- Token stylesheet without `.cv`: `tokens_css(theme, target)` returns only the `--cascivo-*` design tokens as plain CSS (`:root{…}` plus an optional `[data-theme=…]` block; `Err` for an unknown theme; lowered for `Target::Blitz`), and `cascivo-html tokens [--theme T] [--target blitz]` prints it. New `needs_lowering(css)`: when it is `false`, `lower_css(css)` returns the input unchanged. The `--cascivo-*` names are a stable public contract that follows semver.
+
+### Patch Changes
+
+- Pastel theme: muted text is a touch darker (oklch L 0.535 → 0.52) so it clears WCAG AA on tinted alert rows.
+
+- On the Blitz target, a `.cv` page with no `@title` takes its first heading as `<title>`. Browser output is unchanged.
+
 ## 0.4.0
 
 ### Minor Changes
