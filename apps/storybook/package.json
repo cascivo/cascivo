@@ -6,7 +6,6 @@
   "type": "module",
   "scripts": {
     "dev": "storybook dev -p 6006",
-    "build": "storybook build",
     "check": "tsc --noEmit",
     "test": "echo 'storybook: no tests yet'",
     "test:axe": "node scripts/axe-sweep.mjs"
