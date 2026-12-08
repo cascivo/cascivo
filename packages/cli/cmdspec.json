@@ -241,6 +241,10 @@
         {
           "name": "--installed",
           "summary": "Only list components already installed in this project"
+        },
+        {
+          "name": "--json",
+          "summary": "Print the rows as a JSON array (name, type, category, version, description) instead of a table"
         }
       ],
       "effects": ["read", "network"],
@@ -278,6 +282,10 @@
           "name": "--registry",
           "summary": "Restrict the search to one registry namespace",
           "value": { "name": "@ns" }
+        },
+        {
+          "name": "--json",
+          "summary": "Print the results as a JSON array (name, version, description, registry)"
         }
       ],
       "effects": ["read", "network"],
@@ -748,8 +756,8 @@
           "options": [
             {
               "name": "--in",
-              "summary": "The registry manifest",
-              "value": { "name": "file", "format": "file", "default": "cascade-registry.json" }
+              "summary": "The registry manifest (falls back to the legacy cascade-registry.json)",
+              "value": { "name": "file", "format": "file", "default": "cascivo-registry.json" }
             },
             {
               "name": "--out",
