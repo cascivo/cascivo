@@ -234,4 +234,24 @@ describe('add (bare-name path, network mocked)', () => {
     // The theme hint is a post-install side effect, not part of a preview.
     expect(out).not.toContain('Styling:')
   })
+
+  it('exits 1 for an unknown name and suggests the nearest ones', async () => {
+    await add(['buton'], config())
+
+    expect(process.exitCode).toBe(1)
+    const err = errors.join('\n')
+    expect(err).toContain('Component "buton" not found')
+    expect(err).toContain('Did you mean: button?')
+    expect(existsSync(join(dir, 'cascivo.lock'))).toBe(false)
+    expect(logs.join('\n')).not.toContain('Styling:')
+  })
+
+  it('still installs the known names when one is unknown, but exits 1', async () => {
+    await add(['badge', 'zzzzzz'], config())
+
+    expect(existsSync(join(dir, 'components', 'badge', 'badge.tsx'))).toBe(true)
+    expect(process.exitCode).toBe(1)
+    expect(errors.join('\n')).toContain('Component "zzzzzz" not found')
+    expect(errors.join('\n')).not.toContain('Did you mean')
+  })
 })

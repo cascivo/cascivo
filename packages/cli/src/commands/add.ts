@@ -21,6 +21,7 @@ import { createLock, readLock, sha256, updateLockEntry, writeLock } from '../uti
 import { checkPeerVersions } from '../utils/peer-versions.js'
 import { resolveClosure } from '../utils/resolve.js'
 import { resolveFromDirectory } from '../utils/directory.js'
+import { suggestNames } from '../utils/suggest.js'
 import { isTemplateItem, type RegistryItem } from '@cascivo/registry'
 
 /** Dependencies always present in a cascade project — never auto-installed. */
@@ -276,8 +277,19 @@ export async function add(
   }
 
   const { resolved, missing } = resolveBareClosure(registry, bareSpecs)
-  for (const name of missing) {
-    console.error(`Component "${name}" not found in registry. Run "cascivo list".`)
+  if (missing.length > 0) {
+    const known = [
+      ...registry.components.flatMap((c) => [c.name, ...(c.aliases ?? [])]),
+      ...Object.keys(LAYOUT_ALIASES),
+    ]
+    for (const name of missing) {
+      const near = suggestNames(name, known)
+      const hint = near.length > 0 ? ` Did you mean: ${near.join(', ')}?` : ''
+      console.error(`Component "${name}" not found in registry.${hint} Run "cascivo list".`)
+    }
+    // A typo must fail a script or an agent's tool call, not pass as an install.
+    process.exitCode = 1
+    if (resolved.length === 0) return
   }
 
   // Announce the CHANNEL before anything else runs. `cascivo add area-chart` reads like
