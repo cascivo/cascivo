@@ -58,6 +58,26 @@ describe('search', () => {
     expect(out).toEqual(['badge@1.0.0 — A small label'])
   })
 
+  it('suggests the nearest names when nothing matches a typo', async () => {
+    await search(['buton'], config)
+    expect(out).toEqual(['No results found. Did you mean: button?'])
+  })
+
+  it('points at `cascivo list` when nothing is near', async () => {
+    await search(['zzzzzzzz'], config)
+    expect(out.join('\n')).toContain('cascivo list')
+  })
+
+  it('exits 1 with usage when there is no query', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      await search([], config)
+      expect(process.exitCode).toBe(1)
+    } finally {
+      process.exitCode = undefined
+    }
+  })
+
   it('serves a repeat search from the disk cache', async () => {
     await search(['button'], config)
     await search(['badge'], config)

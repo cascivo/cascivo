@@ -12,7 +12,8 @@ import { theme } from './commands/theme.js'
 import { update } from './commands/update.js'
 import { view } from './commands/view.js'
 import { loadConfig, THEMES } from './utils/config.js'
-import { positionalArgs, resolvePackageManagerFlag } from './utils/args.js'
+import { flagValue, positionalArgs, resolvePackageManagerFlag } from './utils/args.js'
+import { COMMAND_FLAGS, unknownFlagMessage, unknownFlags } from './utils/flags.js'
 import { warnIfNoPackageJson } from './utils/project.js'
 
 // Read at runtime: this file lives one level below the package root both in
@@ -36,7 +37,7 @@ Commands:
   init                     Set up cascivo in the current project
   add <component...>       Add components or a template to your project
   list [--installed]       List available components (--json: machine-readable)
-  update [component]       Update installed components (--check: list outdated)
+  update <component>       Update an installed component (--check: list outdated)
   search <query>           Search components across registries
   view <spec>              View a component before installing
   theme <add|create>       Install a first-party theme, or build a custom one from /create
@@ -49,7 +50,6 @@ Commands:
   mcp init                 Add the cascivo MCP server to your agent's config
   registry build           Build a static registry from a cascivo-registry.json file
   template init <name>     Scaffold a new template (source + manifest + registry entry)
-  tokens import <file>     Import external design tokens as cascivo overrides
   email lint <file...>     Check rendered email HTML for client support and dead links
 
 Run "cascivo <command> --help" for details.`
@@ -190,10 +190,11 @@ $XDG_CACHE_HOME/cascivo, else ~/.cache/cascivo.
 Options:
   --installed  Only list components already installed in this project
   --json       Print the rows as a JSON array instead of a table`,
-  update: `Usage: cascivo update [component] [options]
+  update: `Usage: cascivo update <component> [options]
+       cascivo update --check
 
-Update installed components to the current registry version. Without a
-component argument, updates everything in the lockfile.
+Update an installed component to the current registry version. --check lists
+every outdated component without writing.
 
 Options:
   --check    List outdated components without writing
@@ -317,8 +318,8 @@ Options:
   --repo <owner/repo>  Repository the template will be hosted in`,
   tokens: `Usage: cascivo tokens import <file>
 
-Import external design tokens (W3C design-tokens JSON) as cascivo token
-overrides.`,
+Not implemented yet: reserved for importing W3C design-tokens JSON as cascivo
+token overrides. It exits non-zero and changes nothing.`,
 }
 
 export async function run(args: string[]): Promise<void> {
@@ -332,6 +333,13 @@ export async function run(args: string[]): Promise<void> {
       console.log(commandHelp)
       return
     }
+  }
+
+  const usageError = checkUsage(command, rest)
+  if (usageError !== null) {
+    console.error(usageError)
+    process.exitCode = 1
+    return
   }
 
   switch (command) {
@@ -358,7 +366,7 @@ export async function run(args: string[]): Promise<void> {
       warnIfNoPackageJson(process.cwd(), 'add')
       await add(positionalArgs(rest, ['pm', 'package-manager']), await loadConfig(), {
         dryRun: rest.includes('--dry-run'),
-        yes: rest.includes('--yes'),
+        yes: rest.includes('--yes') || rest.includes('-y'),
         noInstall: rest.includes('--no-install'),
         ...(pmFlag.pm ? { pm: pmFlag.pm } : {}),
       })
@@ -371,9 +379,9 @@ export async function run(args: string[]): Promise<void> {
       })
       break
     case 'update':
-      await update(rest.filter((r) => !r.startsWith('--'))[0], await loadConfig(), {
+      await update(positionalArgs(rest)[0], await loadConfig(), {
         check: rest.includes('--check'),
-        yes: rest.includes('--yes'),
+        yes: rest.includes('--yes') || rest.includes('-y'),
       })
       break
     case 'search':
@@ -418,7 +426,9 @@ export async function run(args: string[]): Promise<void> {
       if (rest[0] === 'build') {
         await registryBuild(rest.slice(1))
       } else {
-        console.error(`Unknown registry subcommand: ${rest[0]}`)
+        console.error(
+          `Unknown registry subcommand: ${rest[0] ?? '(none)'}. Did you mean "cascivo registry build"?`,
+        )
         process.exitCode = 1
       }
       break
@@ -427,7 +437,9 @@ export async function run(args: string[]): Promise<void> {
         const { templateInit } = await import('./commands/template-init.js')
         await templateInit(rest.slice(1))
       } else {
-        console.error(`Unknown template subcommand: ${rest[0]}`)
+        console.error(
+          `Unknown template subcommand: ${rest[0] ?? '(none)'}. Did you mean "cascivo template init <name>"?`,
+        )
         process.exitCode = 1
       }
       break
@@ -563,7 +575,7 @@ export async function run(args: string[]): Promise<void> {
         const { tokensImport } = await import('./commands/tokens.js')
         await tokensImport(rest.slice(1))
       } else {
-        console.error(`Unknown tokens subcommand: ${rest[0]}`)
+        console.error(`Unknown tokens subcommand: ${rest[0] ?? '(none)'}`)
         process.exitCode = 1
       }
       break
@@ -581,6 +593,43 @@ export async function run(args: string[]): Promise<void> {
       console.error(`Unknown command: ${command}\n`)
       console.log(HELP)
       process.exitCode = 1
+  }
+}
+
+/**
+ * Argument errors the dispatcher can see before any command runs: an option the command does
+ * not take, a `--theme` that is not a theme, a missing required argument. Each used to be
+ * ignored or printed with exit code 0, so a script or an agent read a failed run as success.
+ */
+export function checkUsage(command: string | undefined, rest: string[]): string | null {
+  if (command === undefined) return null
+  const spec = COMMAND_FLAGS[command]
+  if (spec !== undefined) {
+    const [bad] = unknownFlags(rest, spec)
+    if (bad !== undefined) return unknownFlagMessage(command, bad, spec)
+  }
+
+  if ((command === 'create' || command === 'init') && rest.some((r) => /^--theme(=|$)/.test(r))) {
+    const theme = flagValue(rest, 'theme')
+    if (theme === undefined) return `--theme needs a value: ${THEMES.join(', ')}.`
+    if (!(THEMES as readonly string[]).includes(theme.toLowerCase())) {
+      return `Unknown theme "${theme}". Available: ${THEMES.join(', ')}.`
+    }
+  }
+
+  switch (command) {
+    case 'add':
+      return positionalArgs(rest, ['pm', 'package-manager']).length === 0
+        ? 'Usage: cascivo add <component...> [options]  (run "cascivo list" to see components)'
+        : null
+    case 'update':
+      return positionalArgs(rest).length === 0 && !rest.includes('--check')
+        ? 'Usage: cascivo update <component> [options]\n       cascivo update --check'
+        : null
+    case 'audit':
+      return rest.includes('--ai') ? null : (COMMAND_HELP['audit'] ?? null)
+    default:
+      return null
   }
 }
 
