@@ -4,6 +4,7 @@ import {
   cn,
   useControllableSignal,
   useSignal,
+  useId,
   useSignalEffect,
   useSignals,
 } from '@cascivo/core'
@@ -110,6 +111,8 @@ export function DateRangePicker({
   const locale = localeProp ?? currentLocale()
 
   const resolvedPlaceholder = placeholder ?? t(builtin.dateRangePicker.placeholder)
+  const resolvedLabel = labels?.label ?? t(builtin.dateRangePicker.label)
+  const panelId = useId('cascivo-date-range-panel')
   const resolvedApply = labels?.apply ?? t(builtin.dateRangePicker.apply)
   const resolvedClear = labels?.clear ?? t(builtin.dateRangePicker.clear)
   const resolvedPrev = labels?.previousMonth ?? t(builtin.calendar.previousMonth)
@@ -262,7 +265,8 @@ export function DateRangePicker({
         role="combobox"
         aria-expanded={open.value}
         aria-haspopup="dialog"
-        aria-label={labels?.label ?? t(builtin.dateRangePicker.label)}
+        aria-controls={panelId}
+        aria-label={resolvedLabel}
         className={styles['trigger']}
         onClick={open.value ? closePanel : openPanel}
       >
@@ -273,7 +277,13 @@ export function DateRangePicker({
           📅
         </span>
       </button>
-      <div role="dialog" className={styles['panel']} data-state={open.value ? 'open' : 'closed'}>
+      <div
+        id={panelId}
+        role="dialog"
+        aria-label={resolvedLabel}
+        className={styles['panel']}
+        data-state={open.value ? 'open' : 'closed'}
+      >
         {presets && presets.length > 0 && (
           <div className={styles['presets']}>
             {presets.map((preset) => (

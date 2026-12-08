@@ -118,3 +118,14 @@ describe('DateRangePicker formatter caching', () => {
     }
   })
 })
+
+describe('DateRangePicker a11y wiring (axe, L1)', () => {
+  it('the combobox controls a named dialog', () => {
+    render(<DateRangePicker labels={{ label: 'Stay' }} />)
+    const trigger = screen.getByRole('combobox', { name: 'Stay' })
+    const panel = document.getElementById(trigger.getAttribute('aria-controls') ?? '')
+    expect(panel).not.toBeNull()
+    expect(panel).toHaveAttribute('role', 'dialog')
+    expect(panel).toHaveAttribute('aria-label', 'Stay')
+  })
+})

@@ -71,26 +71,35 @@
     inset-block-start: calc(100% + var(--cascivo-space-1));
     inset-inline-start: 0;
     z-index: var(--cascivo-z-dropdown);
-    display: flex;
+    /* Closed, the panel leaves layout entirely. `visibility: hidden` alone kept its 666px box,
+       which scrolled the whole page sideways at phone widths before it was ever opened. */
+    display: none;
     flex-direction: column;
     gap: var(--cascivo-space-2);
+    /* The panel is the container its months stack in; it needs a definite inline size for
+       that, so it is as wide as two months, capped by the viewport gutter. */
+    container: cascivo-date-range-panel / inline-size;
+    inline-size: min(43rem, calc(100vw - 2 * var(--cascivo-space-2)));
     padding: var(--cascivo-space-3);
     background-color: var(--cascivo-color-surface-overlay);
     border: 1px solid var(--cascivo-color-border);
     border-radius: var(--cascivo-radius-overlay);
     box-shadow: var(--cascivo-shadow-overlay);
     opacity: 0;
-    visibility: hidden;
     translate: 0 -0.25rem;
     transition:
-      opacity var(--cascivo-motion-enter),
-      translate var(--cascivo-motion-enter),
-      visibility var(--cascivo-motion-enter);
+      opacity var(--cascivo-motion-exit),
+      translate var(--cascivo-motion-exit),
+      display var(--cascivo-motion-exit) allow-discrete;
 
     &[data-state='open'] {
+      display: flex;
       opacity: 1;
-      visibility: visible;
       translate: 0 0;
+      transition:
+        opacity var(--cascivo-motion-enter),
+        translate var(--cascivo-motion-enter),
+        display var(--cascivo-motion-enter) allow-discrete;
     }
 
     @starting-style {
@@ -101,10 +110,65 @@
     }
   }
 
+  /* viewport-query: the panel becomes position: fixed against the viewport, so the window's
+     width, not the trigger's slot, decides whether it can hang off the trigger. Below 40rem
+     it is a full-width sheet at the bottom of the screen wherever the trigger is: a month of
+     44px coarse-pointer days is 308px, which a 320px screen only fits edge to edge. */
+  @media (width < 40rem) {
+    .panel {
+      position: fixed;
+      inset-inline: 0;
+      inset-block: auto 0;
+      inline-size: auto;
+      max-block-size: 100dvh;
+      overflow-y: auto;
+      padding-inline: 0;
+      border-end-start-radius: 0;
+      border-end-end-radius: 0;
+
+      & > .presets,
+      & > .footer {
+        margin-inline: var(--cascivo-space-3);
+      }
+
+      /* `[class]` outranks the Calendar's own `.calendar` padding whatever the load order. */
+      & .calendars > [class] {
+        padding-inline: var(--cascivo-space-1);
+      }
+    }
+  }
+
   .calendars {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
+    justify-content: center;
     gap: var(--cascivo-space-2);
+  }
+
+  /* Too narrow for two months side by side: the arrows share a row above, the months stack. */
+  @container cascivo-date-range-panel (width < 40rem) {
+    .calendars {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      grid-template-areas:
+        'prev . next'
+        'first first first'
+        'second second second';
+      justify-items: center;
+    }
+    .calendars > :nth-child(1) {
+      grid-area: prev;
+    }
+    .calendars > :nth-child(2) {
+      grid-area: first;
+    }
+    .calendars > :nth-child(3) {
+      grid-area: second;
+    }
+    .calendars > :nth-child(4) {
+      grid-area: next;
+    }
   }
 
   .calNav {
@@ -205,6 +269,17 @@
 
     &:hover {
       background-color: var(--cascivo-color-primary-hover);
+    }
+  }
+
+  /* WCAG 2.5.8 / CLAUDE.md: 44px touch targets on a coarse pointer. */
+  @media (pointer: coarse) {
+    .navButton,
+    .preset,
+    .clearBtn,
+    .applyBtn {
+      min-inline-size: var(--cascivo-target-min-coarse, 2.75rem);
+      min-block-size: var(--cascivo-target-min-coarse, 2.75rem);
     }
   }
 }

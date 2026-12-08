@@ -293,8 +293,43 @@ describe('keyboard and a11y in a real browser (WS7)', () => {
         await page.getByRole('combobox').click()
         const open = await page.evaluate(() => document.documentElement.scrollWidth)
         assert.ok(open <= width, `open: scrollWidth ${open} > ${width}`)
+        // The panel scrolls on its block axis on a short screen, which would also hide a
+        // sideways overflow inside it: the months themselves must fit.
+        const inner = await page.evaluate(() => {
+          const panel = document.querySelector('[role="dialog"]')!
+          return { scroll: panel.scrollWidth, client: panel.clientWidth }
+        })
+        assert.ok(inner.scroll <= inner.client, `panel content ${inner.scroll} > ${inner.client}`)
       })
     }
+
+    it('fits a coarse-pointer phone with 44px targets (320px, touch)', async () => {
+      const touch = await browser.newContext({ hasTouch: true, isMobile: true, reducedMotion: 'reduce' })
+      const prev = page
+      page = await touch.newPage()
+      try {
+        await mount('date-range-picker', 320)
+        await page.getByRole('combobox').tap()
+        const m = await page.evaluate(() => {
+          const panel = document.querySelector('[role="dialog"]')!
+          const small = [...panel.querySelectorAll('button:not([disabled])')]
+            .map((b) => b.getBoundingClientRect())
+            .filter((r) => Math.min(r.width, r.height) < 43.5).length
+          return {
+            doc: document.documentElement.scrollWidth,
+            scroll: panel.scrollWidth,
+            client: panel.clientWidth,
+            small,
+          }
+        })
+        assert.ok(m.doc <= 320, `page scrollWidth ${m.doc}`)
+        assert.ok(m.scroll <= m.client, `panel content ${m.scroll} > ${m.client}`)
+        assert.equal(m.small, 0, `${m.small} buttons under 44px on a coarse pointer`)
+      } finally {
+        await touch.close()
+        page = prev
+      }
+    })
 
     it('leaves layout while closed: nothing after it is pushed down', async () => {
       await mount('date-range-picker', 360)
