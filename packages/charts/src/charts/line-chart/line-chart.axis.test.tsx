@@ -51,7 +51,7 @@ describe('LineChart axis tooltip', () => {
 })
 
 describe('LineChart decimation', () => {
-  it('renders a single decimated path for a dense series and keeps full data in the table', () => {
+  it('renders a single decimated path for a dense series and lists the kept points in the table', () => {
     const dense = [
       {
         id: 'big',
@@ -72,7 +72,9 @@ describe('LineChart decimation', () => {
       />,
     )
     expect(container.querySelector('path[data-series="big"]')).toBeTruthy()
-    // The a11y fallback table still lists all 5000 rows.
-    expect(container.querySelectorAll('tbody tr').length).toBe(5000)
+    // The a11y fallback table follows the decimated series (LTTB keeps exactly `threshold`),
+    // and its caption says how much was left out.
+    expect(container.querySelectorAll('tbody tr').length).toBe(200)
+    expect(container.querySelector('caption')?.textContent).toBe('Dense (200 of 5,000 points)')
   })
 })
