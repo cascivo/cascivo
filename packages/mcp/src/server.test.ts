@@ -189,6 +189,43 @@ describe('get_component target html', () => {
   })
 })
 
+// M10: an input outside the valid set is an error that lists the set, never an empty success the
+// agent reads as "nothing exists".
+describe('invalid inputs error with the valid values', () => {
+  const call = async (name: string, args: Record<string, unknown>) =>
+    (await connect()).callTool({ name, arguments: args })
+
+  it('get_tokens rejects an unknown group and lists the groups', async () => {
+    const result = await call('get_tokens', { group: 'bogus' })
+    expect(result.isError).toBe(true)
+    expect(textOf(result)).toMatch(/Unknown token group "bogus"\. Valid groups: .*color.*space/)
+  })
+
+  it('validate_component refuses an empty call instead of reporting it valid', async () => {
+    const result = await call('validate_component', {})
+    expect(result.isError).toBe(true)
+    expect(textOf(result)).toMatch(/tsx/)
+  })
+
+  it('list_templates rejects an unknown category or tag and lists the valid ones', async () => {
+    const category = await call('list_templates', { category: 'bogus' })
+    expect(category.isError).toBe(true)
+    expect(textOf(category)).toMatch(/Valid categories: .*auth/)
+    const tag = await call('list_templates', { tag: 'bogus' })
+    expect(tag.isError).toBe(true)
+    expect(textOf(tag)).toMatch(/Valid tags: .*login/)
+  })
+
+  it('get_view_grammar rejects an unknown or unrenderable component', async () => {
+    const unknown = await call('get_view_grammar', { components: ['Buton'] })
+    expect(unknown.isError).toBe(true)
+    expect(textOf(unknown)).toMatch(/Did you mean:.*Button/)
+    const drawer = await call('get_view_grammar', { components: ['drawer'] })
+    expect(drawer.isError).toBe(true)
+    expect(textOf(drawer)).toMatch(/Drawer.*not.*render/)
+  })
+})
+
 describe('blueprint tools', () => {
   it('lists every block a blueprint page can render, one line each', async () => {
     const listed = textOf(await (await connect()).callTool({ name: 'list_blocks', arguments: {} }))

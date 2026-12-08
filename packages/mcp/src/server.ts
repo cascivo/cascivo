@@ -436,6 +436,17 @@ export function createServer(options: ServerOptions = {}): McpServer {
       } catch (e) {
         return error(e instanceof Error ? e.message : String(e))
       }
+      const facets = (key: 'category' | 'tags') => [
+        ...new Set(catalog.templates.flatMap((t) => (key === 'tags' ? t.tags : [t.category]))),
+      ]
+      if (category && !facets('category').includes(category)) {
+        return error(
+          `Unknown category "${category}". Valid categories: ${facets('category').sort().join(', ')}`,
+        )
+      }
+      if (tag && !facets('tags').includes(tag)) {
+        return error(`Unknown tag "${tag}". Valid tags: ${facets('tags').sort().join(', ')}`)
+      }
       const filter: Parameters<typeof listTemplates>[1] = {}
       if (category) filter.category = category
       if (tag) filter.tag = tag
@@ -888,10 +899,21 @@ export function Diagram() {
       },
     },
     ({ components: names, detail }) => {
-      const components = names?.map((n) => resolveName(registry, n)?.meta.name ?? n)
-      const prompt = buildGenerationPrompt(registry, components ? { components } : {})
+      const components: string[] = []
+      for (const n of names ?? []) {
+        const resolved = resolveName(registry, n)?.meta.name
+        if (!resolved) return error(notFoundMessage(registry, n))
+        if (!RENDERABLE.has(resolved)) {
+          return error(
+            `${resolved} is not one <CascivoView> can render. Omit \`components\` to list every renderable one.`,
+          )
+        }
+        components.push(resolved)
+      }
+      const scope = names ? components : undefined
+      const prompt = buildGenerationPrompt(registry, scope ? { components: scope } : {})
       if (!detail) return json({ prompt })
-      const grammar = buildGrammar(registry, components)
+      const grammar = buildGrammar(registry, scope)
       return json({ prompt, grammar: formatGrammar(grammar), components: grammar.components })
     },
   )
@@ -934,7 +956,13 @@ export function Diagram() {
             layers: countBy(tokens, (t) => t.layer),
           })
         }
-        if (group) tokens = tokens.filter((t) => t.group === group)
+        if (group) {
+          const groups = [...new Set(catalog.tokens.map((t) => t.group))].sort()
+          if (!groups.includes(group)) {
+            return error(`Unknown token group "${group}". Valid groups: ${groups.join(', ')}`)
+          }
+          tokens = tokens.filter((t) => t.group === group)
+        }
         if (layer) tokens = tokens.filter((t) => t.layer === layer)
         return json({ count: tokens.length, tokens })
       } catch (e) {
@@ -1046,6 +1074,8 @@ export function Diagram() {
       },
     },
     async ({ tsx, css, name }) => {
+      // Nothing to check is not "valid": an agent that dropped its source must not read a pass.
+      if (!tsx && !css) return error('Pass the component source: `tsx`, `css`, or both.')
       let tokenNames: Set<string> | undefined
       let aliasMap: Map<string, string> | undefined
       try {
