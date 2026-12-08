@@ -1,5 +1,5 @@
 'use client'
-import { cn } from '@cascivo/core'
+import { cn, useControllableSignal } from '@cascivo/core'
 import type { HTMLAttributes } from 'react'
 import styles from './rating-group.module.css'
 
@@ -8,7 +8,18 @@ export interface RatingGroupLabels {
 }
 
 export interface RatingGroupProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> {
-  value: number
+  /**
+   * Controlled value. Omit it (and pass `defaultValue`) to let the component own the rating.
+   * A controlled group without `onValueChange` is read-only display.
+   */
+  value?: number
+  /**
+   * Initial value when uncontrolled (no `value`). Read once, at mount.
+   *
+   * @defaultValue `0`
+   * @see the component manifest
+   */
+  defaultValue?: number
   onValueChange?: (v: number) => void
   /**
    * Maximum allowed value.
@@ -41,6 +52,7 @@ function defaultRatingLabel(value: number, max: number): string {
 
 export function RatingGroup({
   value,
+  defaultValue = 0,
   onValueChange,
   max = 5,
   size = 'md',
@@ -51,19 +63,29 @@ export function RatingGroup({
   ...props
 }: RatingGroupProps) {
   const labelFn = labels?.rating ?? defaultRatingLabel
-  const isInteractive = !disabled && !readOnly && onValueChange !== undefined
+  const [rating, setRating] = useControllableSignal<number>({
+    value,
+    defaultValue,
+    onChange: onValueChange,
+  })
+  // Controlled: read the prop, not the signal, so this render never subscribes to the
+  // signal's render-phase mirror write (see `useControllableSignal`).
+  const current = value !== undefined ? value : rating.value
+  // Uncontrolled owns its state, so it is editable even with nobody listening.
+  const isInteractive =
+    !disabled && !readOnly && (onValueChange !== undefined || value === undefined)
 
   return (
     <div className={cn(styles['wrapper'], className)} data-size={size} role="radiogroup" {...props}>
       {Array.from({ length: max }, (_, i) => {
         const starValue = i + 1
-        const isFilled = starValue <= value
+        const isFilled = starValue <= current
         return (
           <button
             key={starValue}
             type="button"
             role="radio"
-            aria-checked={starValue === value}
+            aria-checked={starValue === current}
             aria-label={labelFn(starValue, max)}
             className={styles['star']}
             data-filled={isFilled ? '' : undefined}
@@ -71,7 +93,7 @@ export function RatingGroup({
             disabled={disabled}
             tabIndex={isInteractive ? 0 : -1}
             onClick={() => {
-              if (isInteractive) onValueChange(starValue)
+              if (isInteractive) setRating(starValue)
             }}
           />
         )

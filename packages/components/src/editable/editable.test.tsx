@@ -108,3 +108,15 @@ describe('Editable controlled value', () => {
     errorSpy.mockRestore()
   })
 })
+
+describe('Editable uncontrolled', () => {
+  it('starts from defaultValue, commits edits locally and still reports them', async () => {
+    const onValueChange = vi.fn()
+    render(<Editable aria-label="field" defaultValue="draft" onValueChange={onValueChange} />)
+    expect(screen.getByText('draft')).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'field' }))
+    await userEvent.type(screen.getByRole('textbox'), '2{Enter}')
+    expect(screen.getByText('draft2')).toBeTruthy()
+    expect(onValueChange).toHaveBeenCalledWith('draft2')
+  })
+})

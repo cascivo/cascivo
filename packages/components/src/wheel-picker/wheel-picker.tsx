@@ -1,6 +1,12 @@
 'use client'
 
-import { cn, useEffectPropSignal, useId, useSignalEffect } from '@cascivo/core'
+import {
+  cn,
+  useControllableSignal,
+  useEffectPropSignal,
+  useId,
+  useSignalEffect,
+} from '@cascivo/core'
 import { useRef } from 'react'
 import type { CSSProperties, KeyboardEvent } from 'react'
 import styles from './wheel-picker.module.css'
@@ -12,8 +18,11 @@ export interface WheelPickerOption {
 
 export interface WheelPickerProps {
   options: WheelPickerOption[]
-  value: string
-  onValueChange: (value: string) => void
+  /** Controlled value. Omit it (and pass `defaultValue`) to let the component own it. */
+  value?: string
+  /** Initial value when uncontrolled (no `value`). Read once, at mount. */
+  defaultValue?: string
+  onValueChange?: (value: string) => void
   /**
    * How many rows are visible. Odd numbers keep the selection centred.
    *
@@ -57,6 +66,7 @@ const SETTLE_MS = 120
 export function WheelPicker({
   options,
   value,
+  defaultValue,
   onValueChange,
   visibleCount = 5,
   itemHeight = 36,
@@ -67,20 +77,30 @@ export function WheelPicker({
   const columnRef = useRef<HTMLDivElement>(null)
   const baseId = useId()
 
+  const [selected, setSelected] = useControllableSignal<string>({
+    value,
+    // '' matches no option, so an uncontrolled wheel without a default rests on the first row.
+    defaultValue: defaultValue ?? '',
+    onChange: onValueChange,
+  })
+  // Controlled: read the prop, not the signal, so this render never subscribes to the
+  // signal's render-phase mirror write (see `useControllableSignal`).
+  const current = value !== undefined ? value : selected.value
+
   const selectedIndex = Math.max(
     0,
-    options.findIndex((option) => option.value === value),
+    options.findIndex((option) => option.value === current),
   )
 
   // Read at callback time only — the scroll handler runs outside the tracking scope.
   const optionsRef = useRef(options)
   optionsRef.current = options
-  const onValueChangeRef = useRef(onValueChange)
-  onValueChangeRef.current = onValueChange
+  const setSelectedRef = useRef(setSelected)
+  setSelectedRef.current = setSelected
   const itemHeightRef = useRef(itemHeight)
   itemHeightRef.current = itemHeight
-  const valueRef = useRef(value)
-  valueRef.current = value
+  const valueRef = useRef(current)
+  valueRef.current = current
 
   const scrollToIndex = (index: number, smooth: boolean): void => {
     const column = columnRef.current
@@ -95,7 +115,7 @@ export function WheelPicker({
 
   // Deferred mirror: this is read only inside the effect below, never during render, so a
   // synchronous mirror would run scrollTo mid-render.
-  const targetValue = useEffectPropSignal(value)
+  const targetValue = useEffectPropSignal(current)
   useSignalEffect(() => {
     const target = targetValue.value
     const index = optionsRef.current.findIndex((option) => option.value === target)
@@ -115,7 +135,7 @@ export function WheelPicker({
       timer = setTimeout(() => {
         const index = Math.round(column.scrollTop / itemHeightRef.current)
         const option = optionsRef.current[index]
-        if (option && option.value !== valueRef.current) onValueChangeRef.current(option.value)
+        if (option && option.value !== valueRef.current) setSelectedRef.current(option.value)
       }, SETTLE_MS)
     }
 
@@ -129,8 +149,8 @@ export function WheelPicker({
   const select = (index: number): void => {
     const clamped = Math.max(0, Math.min(options.length - 1, index))
     const option = options[clamped]
-    if (!option || option.value === value) return
-    onValueChange(option.value)
+    if (!option || option.value === current) return
+    setSelected(option.value)
     scrollToIndex(clamped, true)
   }
 

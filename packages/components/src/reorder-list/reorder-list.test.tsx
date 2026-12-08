@@ -115,3 +115,17 @@ describe('ReorderList', () => {
     expect(order()).toEqual(['b', 'a', 'c'])
   })
 })
+
+describe('ReorderList uncontrolled', () => {
+  it('starts from defaultValue, reorders locally and still reports the order', () => {
+    const onValueChange = vi.fn()
+    render(<ReorderList defaultValue={items} onValueChange={onValueChange} />)
+    const labels = () =>
+      [...document.querySelectorAll('[data-reorder-row]')].map((r) => r.textContent)
+    expect(labels()).toEqual(['Alpha', 'Bravo', 'Charlie'])
+    fireEvent.keyDown(handle('Alpha'), { key: ' ' })
+    fireEvent.keyDown(handle('Alpha'), { key: 'ArrowDown' })
+    expect(labels()).toEqual(['Bravo', 'Alpha', 'Charlie'])
+    expect(onValueChange).toHaveBeenLastCalledWith([items[1], items[0], items[2]])
+  })
+})

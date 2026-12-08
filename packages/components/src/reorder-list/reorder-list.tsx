@@ -1,6 +1,6 @@
 'use client'
 
-import { cn, useSignal, useSignalEffect, useSignals } from '@cascivo/core'
+import { cn, useControllableSignal, useSignal, useSignalEffect, useSignals } from '@cascivo/core'
 import { builtin, t } from '@cascivo/i18n'
 import { useRef } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
@@ -21,8 +21,16 @@ interface Announcement {
 }
 
 export interface ReorderListProps {
-  value: ReorderItem[]
-  onValueChange: (value: ReorderItem[]) => void
+  /** Controlled order. Omit it (and pass `defaultValue`) to let the component own the order. */
+  value?: ReorderItem[]
+  /**
+   * Initial value when uncontrolled (no `value`). Read once, at mount.
+   *
+   * @defaultValue `[]`
+   * @see the component manifest
+   */
+  defaultValue?: ReorderItem[]
+  onValueChange?: (value: ReorderItem[]) => void
   /**
    * When true, disables the control and removes it from the tab order.
    *
@@ -62,6 +70,7 @@ function move(items: ReorderItem[], from: number, to: number): ReorderItem[] {
  */
 export function ReorderList({
   value,
+  defaultValue = [],
   onValueChange,
   disabled = false,
   labels,
@@ -73,11 +82,20 @@ export function ReorderList({
   const activeIndex = useSignal<number | null>(null)
   const announcement = useSignal('')
 
+  const [order, setOrder] = useControllableSignal<ReorderItem[]>({
+    value,
+    defaultValue,
+    onChange: onValueChange,
+  })
+  // Controlled: read the prop, not the signal, so this render never subscribes to the
+  // signal's render-phase mirror write (see `useControllableSignal`).
+  const current = value !== undefined ? value : order.value
+
   // Read at callback time (pointer/keyboard handlers), never to drive effect re-runs.
-  const valueRef = useRef(value)
-  valueRef.current = value
-  const onValueChangeRef = useRef(onValueChange)
-  onValueChangeRef.current = onValueChange
+  const valueRef = useRef(current)
+  valueRef.current = current
+  const setOrderRef = useRef(setOrder)
+  setOrderRef.current = setOrder
   const disabledRef = useRef(disabled)
   disabledRef.current = disabled
   /** Order captured at pick-up, so Escape can restore it. */
@@ -103,7 +121,11 @@ export function ReorderList({
     if (clamped === from) return
     const item = items[from]
     if (!item) return
-    onValueChangeRef.current(move(items, from, clamped))
+    const next = move(items, from, clamped)
+    // Uncontrolled: keep the ref current, so a pointer move before the re-render reads the
+    // new order rather than the one it just replaced.
+    if (value === undefined) valueRef.current = next
+    setOrderRef.current(next)
     activeIndex.value = clamped
     const params = { name: nameOf(item), position: clamped + 1, total: items.length }
     announce(labels?.moved, t(builtin.reorderList.moved, params), params)
@@ -137,7 +159,8 @@ export function ReorderList({
     orderBeforeGrab.current = null
     activeIndex.value = null
     if (!original) return
-    onValueChangeRef.current(original)
+    if (value === undefined) valueRef.current = original
+    setOrderRef.current(original)
     const item = index === null ? undefined : original[index]
     const params = {
       name: item ? nameOf(item) : '',
@@ -204,7 +227,7 @@ export function ReorderList({
   return (
     <div className={cn(styles['root'], className)}>
       <ul ref={listRef} className={styles['list']}>
-        {value.map((item, index) => (
+        {current.map((item, index) => (
           <li
             key={item.id}
             data-reorder-row=""

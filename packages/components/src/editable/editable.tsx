@@ -5,8 +5,16 @@ import type { HTMLAttributes } from 'react'
 import styles from './editable.module.css'
 
 export interface EditableProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> {
-  value: string
-  onValueChange: (v: string) => void
+  /** Controlled value. Omit it (and pass `defaultValue`) to let the component own the text. */
+  value?: string
+  /**
+   * Initial value when uncontrolled (no `value`). Read once, at mount.
+   *
+   * @defaultValue `''`
+   * @see the component manifest
+   */
+  defaultValue?: string
+  onValueChange?: (v: string) => void
   placeholder?: string
   /**
    * When true, disables the control and removes it from the tab order.
@@ -51,6 +59,7 @@ function focusOnMount(el: HTMLInputElement | null) {
 
 export function Editable({
   value,
+  defaultValue = '',
   onValueChange,
   placeholder,
   disabled = false,
@@ -69,6 +78,7 @@ export function Editable({
   const isEditing = useSignal(false)
   const [committed, setCommitted] = useControllableSignal<string>({
     value,
+    defaultValue,
     onChange: onValueChange,
   })
   // The draft is seeded when editing starts, not mirrored from the prop every render: the

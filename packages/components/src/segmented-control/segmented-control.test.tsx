@@ -75,3 +75,16 @@ describe('SegmentedControl', () => {
     buttons.forEach((btn) => expect(btn).toBeDisabled())
   })
 })
+
+describe('SegmentedControl uncontrolled', () => {
+  it('starts from defaultValue, updates on click and still reports changes', async () => {
+    const onValueChange = vi.fn()
+    render(<SegmentedControl options={options} defaultValue="day" onValueChange={onValueChange} />)
+    const radio = (name: string) => screen.getByRole('radio', { name })
+    expect(radio('Day')).toHaveAttribute('aria-checked', 'true')
+    await userEvent.click(radio('Week'))
+    expect(radio('Week')).toHaveAttribute('aria-checked', 'true')
+    expect(radio('Day')).toHaveAttribute('aria-checked', 'false')
+    expect(onValueChange).toHaveBeenCalledWith('week')
+  })
+})

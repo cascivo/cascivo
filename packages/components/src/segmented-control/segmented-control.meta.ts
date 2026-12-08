@@ -37,12 +37,18 @@ export const meta: ComponentMeta = {
       type: 'SegmentedControlOption[]',
       required: true,
     },
-    { name: 'value', description: 'The controlled value.', type: 'string', required: true },
+    { name: 'value', description: 'The controlled value.', type: 'string', required: false },
+    {
+      name: 'defaultValue',
+      description: 'Initial value when uncontrolled (no `value`). Read once, at mount.',
+      type: 'string',
+      required: false,
+    },
     {
       name: 'onValueChange',
       description: 'Called with the new value when it changes.',
       type: '(v: string) => void',
-      required: true,
+      required: false,
     },
     {
       name: 'size',

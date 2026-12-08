@@ -135,3 +135,14 @@ describe('TagsInput accessible name', () => {
     expect(screen.getByRole('textbox', { name: 'Aliases' })).toBeTruthy()
   })
 })
+
+describe('TagsInput uncontrolled', () => {
+  it('starts from defaultValue, adds tags locally and still reports changes', async () => {
+    const onValueChange = vi.fn()
+    render(<TagsInput defaultValue={['react']} onValueChange={onValueChange} />)
+    expect(screen.getByText('react')).toBeTruthy()
+    await userEvent.type(screen.getByRole('textbox'), 'vue{Enter}')
+    expect(screen.getByText('vue')).toBeTruthy()
+    expect(onValueChange).toHaveBeenCalledWith(['react', 'vue'])
+  })
+})

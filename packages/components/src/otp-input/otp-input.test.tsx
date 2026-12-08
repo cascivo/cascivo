@@ -135,3 +135,16 @@ describe('OtpInput controlled value', () => {
     errorSpy.mockRestore()
   })
 })
+
+describe('OtpInput uncontrolled', () => {
+  it('starts from defaultValue, updates on input and still reports changes', async () => {
+    const onValueChange = vi.fn()
+    render(<OtpInput length={4} defaultValue="12" onValueChange={onValueChange} />)
+    const values = () => screen.getAllByRole('textbox').map((i) => (i as HTMLInputElement).value)
+    expect(values()).toEqual(['1', '2', '', ''])
+    await userEvent.click(screen.getAllByRole('textbox')[2]!)
+    await userEvent.keyboard('3')
+    expect(values()).toEqual(['1', '2', '3', ''])
+    expect(onValueChange).toHaveBeenCalledWith('123')
+  })
+})

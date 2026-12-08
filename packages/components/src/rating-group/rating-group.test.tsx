@@ -75,3 +75,21 @@ describe('RatingGroup', () => {
     expect(screen.getByLabelText('2 stars out of 5')).toBeTruthy()
   })
 })
+
+describe('RatingGroup uncontrolled', () => {
+  it('starts from defaultValue, updates on click and still reports changes', async () => {
+    const onValueChange = vi.fn()
+    render(<RatingGroup defaultValue={2} onValueChange={onValueChange} />)
+    const stars = () => screen.getAllByRole('radio')
+    expect(stars()[1]).toHaveAttribute('aria-checked', 'true')
+    await userEvent.click(stars()[3]!)
+    expect(stars()[3]).toHaveAttribute('aria-checked', 'true')
+    expect(onValueChange).toHaveBeenCalledWith(4)
+  })
+
+  it('is interactive without onValueChange when uncontrolled', async () => {
+    render(<RatingGroup defaultValue={1} />)
+    await userEvent.click(screen.getAllByRole('radio')[2]!)
+    expect(screen.getAllByRole('radio')[2]).toHaveAttribute('aria-checked', 'true')
+  })
+})

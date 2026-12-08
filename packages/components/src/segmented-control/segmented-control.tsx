@@ -1,5 +1,5 @@
 'use client'
-import { cn } from '@cascivo/core'
+import { cn, useControllableSignal } from '@cascivo/core'
 import type { HTMLAttributes } from 'react'
 import styles from './segmented-control.module.css'
 
@@ -17,8 +17,11 @@ export interface SegmentedControlOption {
 
 export interface SegmentedControlProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> {
   options: SegmentedControlOption[]
-  value: string
-  onValueChange: (v: string) => void
+  /** Controlled value. Omit it (and pass `defaultValue`) to let the component own it. */
+  value?: string
+  /** Initial value when uncontrolled (no `value`). Read once, at mount. */
+  defaultValue?: string
+  onValueChange?: (v: string) => void
   size?: 'sm' | 'md' | 'lg'
   /**
    * Accessible name for the group. Invisible — it names the `role="group"`, it renders
@@ -44,6 +47,7 @@ export interface SegmentedControlProps extends Omit<HTMLAttributes<HTMLDivElemen
 export function SegmentedControl({
   options,
   value,
+  defaultValue,
   onValueChange,
   size = 'md',
   disabled = false,
@@ -52,18 +56,28 @@ export function SegmentedControl({
   className,
   ...props
 }: SegmentedControlProps) {
+  const [selected, setSelected] = useControllableSignal<string>({
+    value,
+    // '' matches no option, so an uncontrolled control without a default selects nothing.
+    defaultValue: defaultValue ?? '',
+    onChange: onValueChange,
+  })
+  // Controlled: read the prop, not the signal, so this render never subscribes to the
+  // signal's render-phase mirror write (see `useControllableSignal`).
+  const current = value !== undefined ? value : selected.value
+
   function handleKeyDown(e: React.KeyboardEvent<HTMLButtonElement>, index: number) {
     const enabledOptions = options.filter((o) => !o.disabled)
     const currentEnabled = enabledOptions.findIndex((o) => o.value === options[index]?.value)
     if (e.key === 'ArrowRight') {
       e.preventDefault()
       const next = enabledOptions[(currentEnabled + 1) % enabledOptions.length]
-      if (next) onValueChange(next.value)
+      if (next) setSelected(next.value)
     } else if (e.key === 'ArrowLeft') {
       e.preventDefault()
       const prev =
         enabledOptions[(currentEnabled - 1 + enabledOptions.length) % enabledOptions.length]
-      if (prev) onValueChange(prev.value)
+      if (prev) setSelected(prev.value)
     }
   }
 
@@ -81,13 +95,13 @@ export function SegmentedControl({
           key={opt.value}
           type="button"
           role="radio"
-          aria-checked={opt.value === value}
-          data-selected={opt.value === value ? '' : undefined}
+          aria-checked={opt.value === current}
+          data-selected={opt.value === current ? '' : undefined}
           data-size={size}
           className={styles['segment']}
           disabled={disabled || opt.disabled}
           onClick={() => {
-            if (!opt.disabled) onValueChange(opt.value)
+            if (!opt.disabled) setSelected(opt.value)
           }}
           onKeyDown={(e) => handleKeyDown(e, i)}
         >

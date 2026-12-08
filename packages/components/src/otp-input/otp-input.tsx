@@ -13,8 +13,16 @@ export interface OtpInputProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onC
    * @see the component manifest
    */
   length?: number
-  value: string
-  onValueChange: (v: string) => void
+  /** Controlled value. Omit it (and pass `defaultValue`) to let the component own the code. */
+  value?: string
+  /**
+   * Initial value when uncontrolled (no `value`). Read once, at mount.
+   *
+   * @defaultValue `''`
+   * @see the component manifest
+   */
+  defaultValue?: string
+  onValueChange?: (v: string) => void
   /**
    * When true, disables the control and removes it from the tab order.
    *
@@ -28,6 +36,7 @@ export interface OtpInputProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onC
 export function OtpInput({
   length = 6,
   value,
+  defaultValue = '',
   onValueChange,
   disabled = false,
   type = 'numeric',
@@ -35,7 +44,11 @@ export function OtpInput({
   ...props
 }: OtpInputProps) {
   useSignals()
-  const [code, setCode] = useControllableSignal<string>({ value, onChange: onValueChange })
+  const [code, setCode] = useControllableSignal<string>({
+    value,
+    defaultValue,
+    onChange: onValueChange,
+  })
   const inputRefs = useRef<Array<HTMLInputElement | null>>([])
 
   // Slots are derived from the code, never mirrored into their own signal during render.
