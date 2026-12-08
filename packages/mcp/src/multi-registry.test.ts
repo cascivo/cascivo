@@ -162,6 +162,16 @@ describe('getEnvRegistries', () => {
     expect(getEnvRegistries()[0]?.namespace).toBe('@env')
     delete process.env['CASCADE_REGISTRIES']
   })
+
+  it('reads CASCIVO_REGISTRIES first and falls back to CASCADE_REGISTRIES', () => {
+    const entry = (namespace: string) => ({ namespace, name: 'N', registryUrl: 'https://n.dev/r' })
+    process.env['CASCADE_REGISTRIES'] = JSON.stringify([entry('@old')])
+    expect(getEnvRegistries()[0]?.namespace).toBe('@old')
+    process.env['CASCIVO_REGISTRIES'] = JSON.stringify([entry('@new')])
+    expect(getEnvRegistries()[0]?.namespace).toBe('@new')
+    delete process.env['CASCIVO_REGISTRIES']
+    delete process.env['CASCADE_REGISTRIES']
+  })
 })
 
 // ---------------------------------------------------------------------------

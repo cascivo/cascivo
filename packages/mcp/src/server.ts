@@ -11,10 +11,13 @@ import {
   getComponent,
   getComponentWithVersion,
   getEnvRegistries,
+  notFoundMessage,
+  rankComponents,
+  registryCategories,
+  summarizeComponent,
   listComponents,
   loadRegistry,
   mergeRegistries,
-  searchComponents,
   type ComponentManifest,
   type Registry,
 } from './registry.js'
@@ -61,6 +64,16 @@ const json = (value: unknown) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(value, null, 2) }],
 })
 
+/** Group index for the `summary` modes: key → count, sorted by key for stable output. */
+function countBy<T>(items: readonly T[], key: (item: T) => string): Record<string, number> {
+  const counts: Record<string, number> = {}
+  for (const item of items) {
+    const k = key(item)
+    counts[k] = (counts[k] ?? 0) + 1
+  }
+  return Object.fromEntries(Object.entries(counts).sort(([a], [b]) => a.localeCompare(b)))
+}
+
 const text = (value: string) => ({ content: [{ type: 'text' as const, text: value }] })
 
 const error = (message: string) => ({
@@ -80,9 +93,11 @@ const LAYER_CONTRACT = `CSS layer contract (follow when generating or editing CS
 5. Style with --cascivo-* tokens, not raw values.
 Canonical order (low→high): @layer vendor, cascivo.reset, cascivo.base, cascivo.tokens, cascivo.component, cascivo.platform, cascivo.theme, cascivo.blocks, cascivo.override;`
 
-/** Build a configured McpServer exposing the cascade component registry. */
+/** Build a configured McpServer exposing the cascivo component registry. */
 export function createServer(options: ServerOptions = {}): McpServer {
   const registry: Registry = loadRegistry(options.registryPath)
+  // Derived from the data so a new category (layout once was) is never rejected by the schema.
+  const [firstCategory = 'inputs', ...otherCategories] = registryCategories(registry)
   const registryNames = new Set(registry.components.map((c) => c.meta.name))
   // What `cascivo generate` can import: everything `cascivo add` copies into the components
   // directory (charts ship from @cascivo/charts and blocks are whole pages, so neither counts).
@@ -107,7 +122,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     {
       title: 'List registries',
       description:
-        'List available component registries: the cascade directory plus any configured via CASCADE_REGISTRIES env.',
+        'List available component registries: the cascivo directory plus any configured via the CASCIVO_REGISTRIES env var.',
       inputSchema: {},
     },
     async () => {
@@ -130,19 +145,26 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'list_components',
     {
       title: 'List components',
-      description: 'List all cascade components, optionally filtered by category and/or type.',
+      description: 'List cascivo components as one-line rows; get_component has the manifest.',
       inputSchema: {
         category: z
-          .enum(['inputs', 'display', 'overlay', 'navigation', 'feedback', 'chart'])
+          .enum([firstCategory, ...otherCategories])
           .optional()
           .describe('Filter by component category'),
         type: z
           .enum(['component', 'layout', 'block', 'chart', 'flow', 'editor'])
           .optional()
           .describe('Filter by entry type'),
+        verbose: z.boolean().optional().describe('Full manifests'),
       },
     },
-    ({ category, type }) => json(listComponents(registry, category, type)),
+    ({ category, type, verbose }) => {
+      if (verbose) return json(listComponents(registry, category, type))
+      let entries = registry.components
+      if (category) entries = entries.filter((c) => c.category === category)
+      if (type) entries = entries.filter((c) => (c.type ?? 'component') === type)
+      return json(entries.map(summarizeComponent))
+    },
   )
 
   server.registerTool(
@@ -174,10 +196,12 @@ export function createServer(options: ServerOptions = {}): McpServer {
         const remoteRegistry = await fetchRegistryIndex(entry.registryUrl, fetchFn)
         if (!remoteRegistry) return error(`Failed to fetch registry index for "${ns}".`)
         const meta = getComponent(remoteRegistry, name)
-        return meta ? shape(meta) : error(`Component "${name}" not found in registry "${ns}".`)
+        return meta
+          ? shape(meta)
+          : error(notFoundMessage(remoteRegistry, name, ` in registry "${ns}"`))
       }
       const meta = getComponentWithVersion(registry, name)
-      return meta ? shape(meta) : error(`Component "${name}" not found.`)
+      return meta ? shape(meta) : error(notFoundMessage(registry, name))
     },
   )
 
@@ -185,16 +209,21 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'search_components',
     {
       title: 'Search components',
-      description: 'Fuzzy search components by name, tags, or description.',
+      description: 'Search components (name > alias > tag > description), one-line rows.',
       inputSchema: {
         query: z.string().describe('Search query'),
+        verbose: z.boolean().optional().describe('Full manifests'),
         registry: z
           .string()
           .optional()
           .describe('Namespace of an external registry, e.g. "@myns". Omit for the default.'),
       },
     },
-    async ({ query, registry: ns }) => {
+    async ({ query, registry: ns, verbose }) => {
+      const shape = (r: Registry) => {
+        const ranked = rankComponents(r, query)
+        return json(verbose ? ranked.map((c) => c.meta) : ranked.map(summarizeComponent))
+      }
       if (ns) {
         const env = getEnvRegistries()
         const directory = await fetchDirectory(fetchFn)
@@ -203,9 +232,9 @@ export function createServer(options: ServerOptions = {}): McpServer {
         if (!entry) return error(`Registry "${ns}" not found.`)
         const remoteRegistry = await fetchRegistryIndex(entry.registryUrl, fetchFn)
         if (!remoteRegistry) return error(`Failed to fetch registry index for "${ns}".`)
-        return json(searchComponents(remoteRegistry, query))
+        return shape(remoteRegistry)
       }
-      return json(searchComponents(registry, query))
+      return shape(registry)
     },
   )
 
@@ -214,7 +243,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     {
       title: 'Add to project',
       description:
-        'Add components, blocks or layouts to the current project by running the cascade CLI. Pass every name in one call.',
+        'Add components, blocks or layouts to the current project by running the cascivo CLI. Pass every name in one call.',
       inputSchema: {
         names: z
           .array(z.string())
@@ -390,7 +419,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     {
       title: 'Add template',
       description:
-        'Install a marketplace template (its components + page/fixture files) into the current project by running the cascade CLI.',
+        'Install a marketplace template (its components + page/fixture files) into the current project by running the cascivo CLI.',
       inputSchema: {
         name: z.string().describe('Template name or install spec, e.g. "@cascivo/dashboard"'),
         cwd: z.string().optional().describe('Project directory (default: current directory)'),
@@ -606,7 +635,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
     'create_theme',
     {
       title: 'Create theme',
-      description: 'Generate a cascade theme CSS file from three colors.',
+      description: 'Generate a cascivo theme CSS file from three colors.',
       inputSchema: {
         primary: z.string().describe('Primary / interactive color (any CSS color)'),
         neutral: z.string().describe('Base neutral color for surfaces and text'),
@@ -794,7 +823,7 @@ export function Diagram() {
     {
       title: 'Get tokens',
       description:
-        'Get the cascade token catalog (closed set). Agents must select from this catalog rather than hard-coding values. Returns the CANONICAL token set by default — exactly one name per purpose. Pass includeAliases: true to also list backwards-compat aliases, each tagged with its canonical name.',
+        'Get the cascivo token catalog (closed set): pick from it, never hard-code values. Returns the CANONICAL set by default, one name per purpose. Pass includeAliases: true to also list backwards-compat aliases, each tagged with its canonical name.',
       inputSchema: {
         group: z
           .string()
@@ -810,14 +839,22 @@ export function Diagram() {
           .describe(
             'Include backwards-compat alias tokens (e.g. --cascivo-color-bg → --cascivo-color-background). Off by default so agents see one correct token per purpose.',
           ),
+        summary: z.boolean().optional().describe('Counts per group only'),
       },
     },
-    async ({ group, layer, includeAliases }) => {
+    async ({ group, layer, includeAliases, summary }) => {
       try {
         const catalog = await loadTokenCatalog(fetchFn)
         let tokens = catalog.tokens
         // Canonical-only by default: hide tokens that are an alias of another.
         if (!includeAliases) tokens = tokens.filter((t) => !t.aliasOf)
+        if (summary && !group && !layer) {
+          return json({
+            count: tokens.length,
+            groups: countBy(tokens, (t) => t.group),
+            layers: countBy(tokens, (t) => t.layer),
+          })
+        }
         if (group) tokens = tokens.filter((t) => t.group === group)
         if (layer) tokens = tokens.filter((t) => t.layer === layer)
         return json({ count: tokens.length, tokens })
@@ -866,7 +903,7 @@ export function Diagram() {
     {
       title: 'Get variant matrix',
       description:
-        'Get the deterministic token variant matrix: a map from design intent (a colour role + state slot, e.g. accent + hover) to the exact token name, plus every semantic/component token resolved to a concrete value in each theme. Use this to answer "what is the warm theme\'s accent-hover value?" or "which token is the active state of primary?" without guessing how layered theme CSS resolves.',
+        'Get the deterministic token variant matrix: a map from design intent (a colour role + state slot, e.g. accent + hover) to the exact token name, plus every semantic/component token resolved to a concrete value in each theme. Answers "warm theme\'s accent-hover value?" without guessing how layered theme CSS resolves.',
       inputSchema: {
         role: z
           .string()
@@ -876,11 +913,18 @@ export function Diagram() {
           .string()
           .optional()
           .describe('Restrict the per-theme values to a single theme, e.g. "warm"'),
+        summary: z.boolean().optional().describe('Themes and counts per role only'),
       },
     },
-    async ({ role, theme }) => {
+    async ({ role, theme, summary }) => {
       try {
         const matrix = await loadVariantMatrix(fetchFn)
+        if (summary && !role && !theme) {
+          return json({
+            themes: matrix.themes,
+            roles: countBy(matrix.tokens, (t) => t.role ?? '(none)'),
+          })
+        }
         if (theme && !matrix.themes.includes(theme)) {
           return error(`Unknown theme "${theme}". Available: ${matrix.themes.join(', ')}`)
         }
@@ -1011,7 +1055,7 @@ export function Diagram() {
     {
       title: 'Select component',
       description:
-        'Heuristic ranking of cascade components by natural language need. Returns top matches with scores and reasons. Note: heuristic ranking, not a model call.',
+        'Heuristic ranking of cascivo components by natural language need. Returns top matches with scores and reasons. Note: heuristic ranking, not a model call.',
       inputSchema: {
         need: z.string().describe('Natural language description of what the component should do'),
       },
