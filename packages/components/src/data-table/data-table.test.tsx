@@ -1367,3 +1367,16 @@ describe('DataTable CSV export', () => {
     click.mockRestore()
   })
 })
+
+// P2 (sprint 2026-12 round 2): select-all on 10k rows started one CSS transition per row
+// checkbox, which doubled its cost (2.0–2.8s → 0.9–1.2s without). The header checkbox and
+// the expand chevron keep their transitions.
+describe('DataTable body checkbox transition (CSS source)', () => {
+  const css = readFileSync('src/data-table/data-table.module.css', 'utf8')
+
+  it('turns off the checkbox transition inside body rows only', () => {
+    const rule =
+      /\.table tbody \.controlCell input\[type='checkbox'\] \+ span \{\s*transition: none;/
+    expect(css).toMatch(rule)
+  })
+})
