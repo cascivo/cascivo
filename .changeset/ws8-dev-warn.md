@@ -14,3 +14,8 @@ production bundles no longer ship the dev warnings of `Field`, `DataTable`, `Cod
 virtualized `aria-rowindex`/`aria-rowcount` now count the header rows; `labels.selectRow`
 also takes `(row) => string` to name each row checkbox. Body-row checkboxes no longer
 animate, which halves select-all on large tables.
+
+`Combobox` and `MultiSelect` render their options only while open (5k options: 20k DOM nodes
+and a 191ms mount while closed); the listbox stays mounted as the `aria-controls` target.
+`Combobox` now scrolls the listbox instead of the popup, which clears axe
+`scrollable-region-focusable`.

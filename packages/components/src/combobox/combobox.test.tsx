@@ -123,3 +123,38 @@ describe('Combobox', () => {
     await store.set('en')
   })
 })
+
+// P5 (sprint 2026-12 round 2): 5k options rendered while closed cost 20k DOM nodes and a
+// 191ms mount. The listbox stays mounted, empty, because the input's aria-controls names it.
+describe('Combobox renders options only while open', () => {
+  const many: ComboboxOption[] = Array.from({ length: 500 }, (_, i) => ({
+    value: `v${i}`,
+    label: `Option ${i}`,
+  }))
+
+  it('mounts no options while closed, but keeps the aria-controls target', () => {
+    render(<Combobox label="Pick" options={many} />)
+    const listbox = document.querySelector('[role="listbox"]')
+    expect(listbox).not.toBeNull()
+    expect(screen.getByRole('combobox').getAttribute('aria-controls')).toBe(listbox?.id)
+    expect(document.querySelectorAll('[role="option"]')).toHaveLength(0)
+  })
+
+  it('renders the options on open and drops them on close', async () => {
+    const user = userEvent.setup()
+    render(<Combobox label="Pick" options={many} />)
+    await user.click(screen.getByRole('combobox'))
+    expect(document.querySelectorAll('[role="option"]')).toHaveLength(500)
+    await user.keyboard('{Escape}')
+    expect(document.querySelectorAll('[role="option"]')).toHaveLength(0)
+  })
+
+  it('scrolls the listbox, not the popup, so the scroll region is the focus-managed widget', async () => {
+    const { readFileSync } = await import('node:fs')
+    const css = readFileSync('src/combobox/combobox.module.css', 'utf8')
+    const popup = css.slice(css.indexOf('  .popup {'), css.indexOf('  .listbox {'))
+    const listbox = css.slice(css.indexOf('  .listbox {'), css.indexOf('  .group {'))
+    expect(popup).not.toMatch(/overflow-y: auto/)
+    expect(listbox).toMatch(/overflow-y: auto/)
+  })
+})
