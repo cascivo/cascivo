@@ -37,8 +37,9 @@ Wraps the slots in role="group" with a localized aria-label and labels each slot
 | Name            | Type                          | Required | Default | Description                                                        |
 | --------------- | ----------------------------- | -------- | ------- | ------------------------------------------------------------------ |
 | `length`        | `number`                      | No       | 6       | Number of input cells.                                             |
-| `value`         | `string`                      | Yes      | —       | The controlled value.                                              |
-| `onValueChange` | `(v: string) => void`         | Yes      | —       | Called with the new value when it changes.                         |
+| `value`         | `string`                      | No       | —       | The controlled value.                                              |
+| `defaultValue`  | `string`                      | No       | ''      | Initial value when uncontrolled (no `value`). Read once, at mount. |
+| `onValueChange` | `(v: string) => void`         | No       | —       | Called with the new value when it changes.                         |
 | `disabled`      | `boolean`                     | No       | false   | When true, disables the control and removes it from the tab order. |
 | `type`          | `'numeric' \| 'alphanumeric'` | No       | numeric | Accepted characters ('numeric' \| 'alphanumeric').                 |
 

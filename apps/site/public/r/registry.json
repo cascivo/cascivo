@@ -893,8 +893,8 @@
         "props": [
           {
             "name": "variant",
-            "description": "Severity tone: `default` (neutral), `info`, `success`, `warning` or `destructive`. Sets the icon and the accent colour. Unlike Badge/Tag/Notification this is a private union, not `ToneInput` — the canonical `danger`/`neutral` spellings are not accepted here.",
-            "type": "'default' | 'info' | 'success' | 'warning' | 'destructive'",
+            "description": "Severity tone. Accepts the catalog-wide `Tone` vocabulary (`neutral | info | success | warning | danger`) plus the historical spellings `default` (→ neutral) and `destructive`/`error` (→ danger). Sets the icon and the accent colour; `warning` and `danger` use role=\"alert\".",
+            "type": "'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'destructive' | 'error' | 'default'",
             "required": false,
             "default": "default"
           },
@@ -1253,7 +1253,13 @@
             "name": "onCancel",
             "description": "Called when the cancel button is activated.",
             "type": "() => void",
-            "required": true
+            "required": false
+          },
+          {
+            "name": "onOpenChange",
+            "description": "Called with the next open state when it changes; fires `false` after onConfirm or onCancel.",
+            "type": "(open: boolean) => void",
+            "required": false
           },
           {
             "name": "labels",
@@ -15585,13 +15591,20 @@
             "name": "value",
             "description": "The controlled value.",
             "type": "string",
-            "required": true
+            "required": false
+          },
+          {
+            "name": "defaultValue",
+            "description": "Initial value when uncontrolled (no `value`). Read once, at mount.",
+            "type": "string",
+            "required": false,
+            "default": "''"
           },
           {
             "name": "onValueChange",
             "description": "Called with the new value when it changes.",
             "type": "(v: string) => void",
-            "required": true
+            "required": false
           },
           {
             "name": "placeholder",
@@ -19364,8 +19377,14 @@
           {
             "name": "onClose",
             "type": "() => void",
-            "required": true,
+            "required": false,
             "description": "Called on close button click or light-dismiss"
+          },
+          {
+            "name": "onOpenChange",
+            "description": "Called with the next open state when it changes.",
+            "type": "(open: boolean) => void",
+            "required": false
           },
           {
             "name": "label",
@@ -20613,8 +20632,8 @@
         "props": [
           {
             "name": "status",
-            "description": "Status state.",
-            "type": "'inactive' | 'active' | 'finished' | 'error'",
+            "description": "Where the work is, in the `Progress` vocabulary (`current` → active, `upcoming` → pending); `inactive` (= pending) and `finished` (= complete) are historical aliases.",
+            "type": "'pending' | 'active' | 'complete' | 'error' | 'current' | 'upcoming' | 'inactive' | 'finished'",
             "required": true
           },
           {
@@ -24642,7 +24661,7 @@
             "header": {
               "element": "div",
               "children": ["title", "close"],
-              "when": "title || onClose"
+              "when": "title || onClose || onOpenChange"
             },
             "title": {
               "element": "h2",
@@ -24653,7 +24672,7 @@
               "element": "button",
               "aria": ["aria-label"],
               "children": ["$text"],
-              "when": "onClose"
+              "when": "onClose || onOpenChange"
             },
             "description": {
               "element": "p",
@@ -24704,6 +24723,12 @@
             "name": "onClose",
             "description": "Called when the component is closed.",
             "type": "() => void",
+            "required": false
+          },
+          {
+            "name": "onOpenChange",
+            "description": "Called with the next open state when it changes.",
+            "type": "(open: boolean) => void",
             "required": false
           },
           {
@@ -26207,13 +26232,20 @@
             "name": "value",
             "description": "The controlled value.",
             "type": "string",
-            "required": true
+            "required": false
+          },
+          {
+            "name": "defaultValue",
+            "description": "Initial value when uncontrolled (no `value`). Read once, at mount.",
+            "type": "string",
+            "required": false,
+            "default": "''"
           },
           {
             "name": "onValueChange",
             "description": "Called with the new value when it changes.",
             "type": "(v: string) => void",
-            "required": true
+            "required": false
           },
           {
             "name": "disabled",
@@ -27277,10 +27309,10 @@
           },
           {
             "name": "status",
-            "type": "'active' | 'success' | 'error'",
+            "type": "'pending' | 'active' | 'complete' | 'error' | 'current' | 'upcoming' | 'success'",
             "required": false,
             "default": "active",
-            "description": "success/error tint the fill and show a glyph next to the label"
+            "description": "Outcome of the tracked work, in the `Progress` vocabulary (`current` → active, `upcoming` → pending; `success` is a historical alias of `complete`). complete/error tint the fill and show a glyph next to the label."
           }
         ],
         "tokens": [
@@ -28843,7 +28875,14 @@
             "name": "value",
             "description": "The controlled value.",
             "type": "number",
-            "required": true
+            "required": false
+          },
+          {
+            "name": "defaultValue",
+            "description": "Initial value when uncontrolled (no `value`). Read once, at mount.",
+            "type": "number",
+            "required": false,
+            "default": "0"
           },
           {
             "name": "onValueChange",
@@ -29307,13 +29346,20 @@
           {
             "name": "value",
             "type": "ReorderItem[]",
-            "required": true,
-            "description": "The ordered items; the component is controlled"
+            "required": false,
+            "description": "The ordered items when controlled"
+          },
+          {
+            "name": "defaultValue",
+            "type": "ReorderItem[]",
+            "required": false,
+            "default": "[]",
+            "description": "Initial order when uncontrolled (no `value`). Read once, at mount."
           },
           {
             "name": "onValueChange",
             "type": "(value: ReorderItem[]) => void",
-            "required": true,
+            "required": false,
             "description": "Called with the new order whenever a row moves"
           },
           {
@@ -30705,13 +30751,19 @@
             "name": "value",
             "description": "The controlled value.",
             "type": "string",
-            "required": true
+            "required": false
+          },
+          {
+            "name": "defaultValue",
+            "description": "Initial value when uncontrolled (no `value`). Read once, at mount.",
+            "type": "string",
+            "required": false
           },
           {
             "name": "onValueChange",
             "description": "Called with the new value when it changes.",
             "type": "(v: string) => void",
-            "required": true
+            "required": false
           },
           {
             "name": "size",
@@ -31441,7 +31493,13 @@
             "name": "onClose",
             "description": "Called when the component is closed.",
             "type": "() => void",
-            "required": true
+            "required": false
+          },
+          {
+            "name": "onOpenChange",
+            "description": "Called with the next open state when it changes.",
+            "type": "(open: boolean) => void",
+            "required": false
           },
           {
             "name": "title",
@@ -34159,6 +34217,12 @@
             "name": "checked",
             "description": "Whether the control is checked (controlled).",
             "type": "boolean",
+            "required": false
+          },
+          {
+            "name": "defaultChecked",
+            "description": "Whether the control is checked on first render (uncontrolled).",
+            "type": "boolean",
             "required": false,
             "default": "false"
           },
@@ -34945,13 +35009,20 @@
             "name": "value",
             "description": "The controlled value.",
             "type": "string[]",
-            "required": true
+            "required": false
+          },
+          {
+            "name": "defaultValue",
+            "description": "Initial value when uncontrolled (no `value`). Read once, at mount.",
+            "type": "string[]",
+            "required": false,
+            "default": "[]"
           },
           {
             "name": "onValueChange",
             "description": "Called with the new value when it changes.",
             "type": "(v: string[]) => void",
-            "required": true
+            "required": false
           },
           {
             "name": "placeholder",
@@ -36220,7 +36291,7 @@
               "element": "div",
               "role": "status",
               "data": {
-                "data-variant": ["default", "success", "warning", "destructive"],
+                "data-variant": ["default", "info", "success", "warning", "destructive"],
                 "data-state": ["visible", "dismissing", "gone"]
               },
               "aria": ["aria-live"],
@@ -36253,7 +36324,7 @@
           }
         },
         "states": ["visible", "dismissing", "gone"],
-        "variants": ["default", "success", "warning", "destructive"],
+        "variants": ["default", "info", "success", "warning", "destructive"],
         "sizes": [],
         "props": [
           {
@@ -36270,8 +36341,8 @@
           },
           {
             "name": "variant",
-            "description": "Severity tone: `default` (neutral), `success`, `warning` or `destructive`. Sets the icon and the accent colour. Unlike Badge/Tag/Notification this is a private union, not `ToneInput` — the canonical `danger`/`neutral` spellings are not accepted here.",
-            "type": "'default' | 'success' | 'warning' | 'destructive'",
+            "description": "Severity tone. Accepts the catalog-wide `Tone` vocabulary (`neutral | info | success | warning | danger`) plus the historical spellings `default` (→ neutral) and `destructive`/`error` (→ danger). Sets the icon and the accent colour; `danger` escalates to role=\"alert\".",
+            "type": "'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'destructive' | 'error' | 'default'",
             "required": false,
             "default": "default"
           },
@@ -36285,6 +36356,7 @@
         ],
         "tokens": [
           "--cascivo-color-surface-overlay",
+          "--cascivo-color-info",
           "--cascivo-color-success",
           "--cascivo-color-warning",
           "--cascivo-color-destructive",
@@ -36339,7 +36411,7 @@
             {
               "area": "variant",
               "level": "strict",
-              "note": "Limited to default | success | warning | destructive — drives color and live-region urgency"
+              "note": "The Tone vocabulary (neutral | info | success | warning | danger, plus aliases) — drives color and live-region urgency"
             },
             {
               "area": "duration",
@@ -38298,13 +38370,19 @@
           {
             "name": "value",
             "type": "string",
-            "required": true,
-            "description": "The selected option value; the component is controlled"
+            "required": false,
+            "description": "The selected option value when controlled"
+          },
+          {
+            "name": "defaultValue",
+            "type": "string",
+            "required": false,
+            "description": "Initial selection when uncontrolled (no `value`). Read once, at mount."
           },
           {
             "name": "onValueChange",
             "type": "(value: string) => void",
-            "required": true,
+            "required": false,
             "description": "Called with the new value when the wheel settles or a key moves the selection"
           },
           {

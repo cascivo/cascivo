@@ -46,7 +46,7 @@ export const COMPONENTS: readonly IndexedComponent[] = [
     name: 'alert',
     kind: 'component',
     text: 'Highlights a short, important message inline notification message feedback Surfacing a persistent, contextual message inline within a view (warning, error, info, success)',
-    props: ["variant?: 'default' | 'info' | 'success' | 'warning' | 'd…", 'title?: string'],
+    props: ["variant?: 'neutral' | 'info' | 'success' | 'warning' | 'd…", 'title?: string'],
   },
   {
     name: 'alert-counter',
@@ -63,7 +63,7 @@ export const COMPONENTS: readonly IndexedComponent[] = [
       'title: string',
       'description: string',
       'onConfirm: () => void',
-      'onCancel: () => void',
+      "variant?: 'destructive' | 'default'",
     ],
   },
   {
@@ -568,7 +568,7 @@ export const COMPONENTS: readonly IndexedComponent[] = [
     name: 'editable',
     kind: 'component',
     text: 'Inline click-to-edit text field form editable inline input text Editing a single piece of text in place where the value is normally read-only — titles, names, labels',
-    props: ['value: string', 'onValueChange: (v: string) => void'],
+    props: [],
   },
   {
     name: 'editor/code-editor',
@@ -698,7 +698,7 @@ export const COMPONENTS: readonly IndexedComponent[] = [
     name: 'header-panel',
     kind: 'component',
     text: 'Non-modal panel anchored below the shell header at the inline-end edge — hosts notifications, app switcher, user settings navigation panel shell console overlay notifications Hosting a non-modal pane…',
-    props: ['open: boolean', 'onClose: () => void', 'label: string', 'children: ReactNode'],
+    props: ['open: boolean', 'label: string', 'children: ReactNode'],
   },
   {
     name: 'heading',
@@ -746,7 +746,7 @@ export const COMPONENTS: readonly IndexedComponent[] = [
     name: 'inline-loading',
     kind: 'component',
     text: 'Compact inline status indicator that pairs a label with a loading, success, or error state loading status progress feedback spinner Showing the progress of a single inline action — a Save button that…',
-    props: ["status: 'inactive' | 'active' | 'finished' | 'error'", 'label?: ReactNode'],
+    props: ["status: 'pending' | 'active' | 'complete' | 'error' | '…", 'label?: ReactNode'],
   },
   {
     name: 'input',
@@ -964,7 +964,7 @@ export const COMPONENTS: readonly IndexedComponent[] = [
     name: 'otp-input',
     kind: 'component',
     text: 'Segmented one-time code input form otp code input verification Entering a fixed-length one-time code (2FA, SMS verification, email confirmation) split across per-character slots',
-    props: ['value: string', 'onValueChange: (v: string) => void'],
+    props: [],
   },
   {
     name: 'overflow-menu',
@@ -1069,7 +1069,7 @@ export const COMPONENTS: readonly IndexedComponent[] = [
     name: 'rating-group',
     kind: 'component',
     text: 'Star rating input with accessible radio group pattern form rating stars input feedback Capturing a discrete subjective rating on a small fixed scale (e.g. 1–5 stars)',
-    props: ['value: number'],
+    props: [],
   },
   {
     name: 'reasoning',
@@ -1087,7 +1087,7 @@ export const COMPONENTS: readonly IndexedComponent[] = [
     name: 'reorder-list',
     kind: 'component',
     text: 'List whose rows can be reordered by pointer drag or entirely by keyboard inputs reorder sortable drag list mobile keyboard A short, user-owned ordering such as playlist tracks, form fields, or dashbo…',
-    props: ['value: ReorderItem[]', 'onValueChange: (value: ReorderItem[]) => void'],
+    props: [],
   },
   {
     name: 'resizable',
@@ -1147,12 +1147,7 @@ export const COMPONENTS: readonly IndexedComponent[] = [
     name: 'segmented-control',
     kind: 'component',
     text: 'Mutually exclusive toggle group form toggle group segmented input A compact inline single choice among a few mutually exclusive options (2–5) such as view modes or time ranges',
-    props: [
-      'options: SegmentedControlOption[]',
-      'value: string',
-      'onValueChange: (v: string) => void',
-      'label?: string',
-    ],
+    props: ['options: SegmentedControlOption[]', 'label?: string'],
   },
   {
     name: 'select',
@@ -1176,7 +1171,7 @@ export const COMPONENTS: readonly IndexedComponent[] = [
     name: 'sheet',
     kind: 'component',
     text: 'Slide-in panel from any edge, using popover=manual and @starting-style animations overlay drawer panel slide Showing secondary content or a form in a panel that slides in from a screen edge',
-    props: ['open: boolean', 'onClose: () => void', 'title?: React.ReactNode'],
+    props: ['open: boolean', 'title?: React.ReactNode'],
   },
   {
     name: 'shell-header',
@@ -1296,7 +1291,7 @@ export const COMPONENTS: readonly IndexedComponent[] = [
     name: 'tags-input',
     kind: 'component',
     text: 'Free-form multi-value chip input form tags chips multi input Collecting an open-ended set of free-text values the user types themselves (keywords, emails, labels)',
-    props: ['value: string[]', 'onValueChange: (v: string[]) => void', 'label?: string'],
+    props: ['label?: string'],
   },
   {
     name: 'terminal',
@@ -1341,7 +1336,7 @@ export const COMPONENTS: readonly IndexedComponent[] = [
     props: [
       'title: string',
       'description?: string',
-      "variant?: 'default' | 'success' | 'warning' | 'destructiv…",
+      "variant?: 'neutral' | 'info' | 'success' | 'warning' | 'd…",
     ],
   },
   {
@@ -1423,11 +1418,6 @@ export const COMPONENTS: readonly IndexedComponent[] = [
     name: 'wheel-picker',
     kind: 'component',
     text: 'iOS-style drum picker — a column of options that scrolls and snaps to a selection inputs picker wheel drum scroll-snap mobile ios Touch surfaces picking one value from a short, ordered, homogeneous r…',
-    props: [
-      'options: WheelPickerOption[]',
-      'value: string',
-      'onValueChange: (value: string) => void',
-      'label?: string',
-    ],
+    props: ['options: WheelPickerOption[]', 'label?: string'],
   },
 ]

@@ -24,7 +24,7 @@ export interface ReorderListProps {
   /** Controlled order. Omit it (and pass `defaultValue`) to let the component own the order. */
   value?: ReorderItem[]
   /**
-   * Initial value when uncontrolled (no `value`). Read once, at mount.
+   * Initial order when uncontrolled (no `value`). Read once, at mount.
    *
    * @defaultValue `[]`
    * @see the component manifest

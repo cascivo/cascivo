@@ -32,15 +32,16 @@ import { AlertDialog } from '@cascivo/react'
 
 ## Props
 
-| Prop          | Type                         | Required | Default   | Description                                                                                                                                         |
-| ------------- | ---------------------------- | -------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `open`        | `boolean`                    | yes      | —         | Whether the component is open (controlled).                                                                                                         |
-| `title`       | `string`                     | yes      | —         | Title text for the component.                                                                                                                       |
-| `description` | `string`                     | yes      | —         | Supporting description text.                                                                                                                        |
-| `onConfirm`   | `() => void`                 | yes      | —         | Called when the confirm button is activated.                                                                                                        |
-| `onCancel`    | `() => void`                 | yes      | —         | Called when the cancel button is activated.                                                                                                         |
-| `labels`      | `AlertDialogLabels`          | no       | —         | Overrides for the component’s user-visible strings (i18n).                                                                                          |
-| `variant`     | `'destructive' \| 'default'` | no       | `default` | `destructive` styles the confirm button as a danger action; `default` styles it as the primary action. Use `destructive` for anything that deletes. |
+| Prop           | Type                         | Required | Default   | Description                                                                                                                                         |
+| -------------- | ---------------------------- | -------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `open`         | `boolean`                    | yes      | —         | Whether the component is open (controlled).                                                                                                         |
+| `title`        | `string`                     | yes      | —         | Title text for the component.                                                                                                                       |
+| `description`  | `string`                     | yes      | —         | Supporting description text.                                                                                                                        |
+| `onConfirm`    | `() => void`                 | yes      | —         | Called when the confirm button is activated.                                                                                                        |
+| `onCancel`     | `() => void`                 | no       | —         | Called when the cancel button is activated.                                                                                                         |
+| `onOpenChange` | `(open: boolean) => void`    | no       | —         | Called with the next open state when it changes; fires `false` after onConfirm or onCancel.                                                         |
+| `labels`       | `AlertDialogLabels`          | no       | —         | Overrides for the component’s user-visible strings (i18n).                                                                                          |
+| `variant`      | `'destructive' \| 'default'` | no       | `default` | `destructive` styles the confirm button as a danger action; `default` styles it as the primary action. Use `destructive` for anything that deletes. |
 
 ## Examples
 

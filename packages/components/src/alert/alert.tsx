@@ -8,10 +8,9 @@ import styles from './alert.module.css'
 export interface AlertProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
   /**
    * Severity tone. Accepts the catalog-wide `Tone` vocabulary (`neutral | info | success |
-   * warning | danger`) plus Alert's historical spellings (`default` → neutral,
-   * `destructive`/`error` → danger). Alert used to take a private union, so a domain enum
-   * that drove Badge or Notification needed a lookup table here; the aliases keep every
-   * existing call site rendering exactly as before. Sets the icon and the accent colour.
+   * warning | danger`) plus the historical spellings `default` (→ neutral) and
+   * `destructive`/`error` (→ danger). Sets the icon and the accent colour; `warning` and
+   * `danger` use role="alert".
    *
    * @defaultValue `default`
    * @see the component manifest

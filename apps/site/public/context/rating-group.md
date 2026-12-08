@@ -35,7 +35,8 @@ Each star is a <button role="radio"> inside a role="radiogroup" with aria-checke
 
 | Name            | Type                   | Required | Default | Description                                                        |
 | --------------- | ---------------------- | -------- | ------- | ------------------------------------------------------------------ |
-| `value`         | `number`               | Yes      | —       | The controlled value.                                              |
+| `value`         | `number`               | No       | —       | The controlled value.                                              |
+| `defaultValue`  | `number`               | No       | 0       | Initial value when uncontrolled (no `value`). Read once, at mount. |
 | `onValueChange` | `(v: number) => void`  | No       | —       | Called with the new value when it changes.                         |
 | `max`           | `number`               | No       | 5       | Maximum allowed value.                                             |
 | `size`          | `'sm' \| 'md' \| 'lg'` | No       | md      | Visual size of the component (e.g. 'sm', 'md', 'lg').              |

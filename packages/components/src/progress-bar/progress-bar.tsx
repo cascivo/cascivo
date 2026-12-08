@@ -31,10 +31,9 @@ export interface ProgressBarProps {
   helperText?: string
   size?: 'sm' | 'md'
   /**
-   * Outcome of the tracked work. Accepts the catalog-wide `Progress` vocabulary (`pending |
-   * active | complete | error`, plus `current`/`upcoming`) and ProgressBar's historical
-   * `success` (= `complete`). Complete and error tint the fill and show a glyph next to the
-   * label.
+   * Outcome of the tracked work, in the `Progress` vocabulary (`current` → active,
+   * `upcoming` → pending; `success` is a historical alias of `complete`). complete/error
+   * tint the fill and show a glyph next to the label.
    *
    * @defaultValue `active`
    * @see the component manifest

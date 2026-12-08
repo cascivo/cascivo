@@ -621,7 +621,7 @@
       "props": [
         {
           "name": "variant",
-          "type": "'default' | 'info' | 'success' | 'warning' | 'destructive'",
+          "type": "'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'destructive' | 'error' | 'default'",
           "required": false
         },
         { "name": "title", "type": "string", "required": false },
@@ -643,7 +643,8 @@
         { "name": "title", "type": "string", "required": true },
         { "name": "description", "type": "string", "required": true },
         { "name": "onConfirm", "type": "() => void", "required": true },
-        { "name": "onCancel", "type": "() => void", "required": true },
+        { "name": "onCancel", "type": "() => void", "required": false },
+        { "name": "onOpenChange", "type": "(open: boolean) => void", "required": false },
         { "name": "labels", "type": "AlertDialogLabels", "required": false },
         { "name": "variant", "type": "'destructive' | 'default'", "required": false }
       ]
@@ -1235,8 +1236,9 @@
     {
       "name": "Editable",
       "props": [
-        { "name": "value", "type": "string", "required": true },
-        { "name": "onValueChange", "type": "(v: string) => void", "required": true },
+        { "name": "value", "type": "string", "required": false },
+        { "name": "defaultValue", "type": "string", "required": false },
+        { "name": "onValueChange", "type": "(v: string) => void", "required": false },
         { "name": "placeholder", "type": "string", "required": false },
         { "name": "disabled", "type": "boolean", "required": false },
         { "name": "submitOnBlur", "type": "boolean", "required": false },
@@ -1349,7 +1351,8 @@
       "name": "HeaderPanel",
       "props": [
         { "name": "open", "type": "boolean", "required": true },
-        { "name": "onClose", "type": "() => void", "required": true },
+        { "name": "onClose", "type": "() => void", "required": false },
+        { "name": "onOpenChange", "type": "(open: boolean) => void", "required": false },
         { "name": "label", "type": "string", "required": true },
         { "name": "children", "type": "ReactNode", "required": true },
         { "name": "labels", "type": "HeaderPanelLabels", "required": false },
@@ -1439,7 +1442,7 @@
       "props": [
         {
           "name": "status",
-          "type": "'inactive' | 'active' | 'finished' | 'error'",
+          "type": "'pending' | 'active' | 'complete' | 'error' | 'current' | 'upcoming' | 'inactive' | 'finished'",
           "required": true
         },
         { "name": "label", "type": "ReactNode", "required": false },
@@ -1611,6 +1614,7 @@
       "props": [
         { "name": "open", "type": "boolean", "required": false },
         { "name": "onClose", "type": "() => void", "required": false },
+        { "name": "onOpenChange", "type": "(open: boolean) => void", "required": false },
         { "name": "title", "type": "string", "required": false },
         { "name": "description", "type": "string", "required": false },
         { "name": "size", "type": "'sm' | 'md' | 'lg'", "required": false },
@@ -1728,8 +1732,9 @@
       "name": "OtpInput",
       "props": [
         { "name": "length", "type": "number", "required": false },
-        { "name": "value", "type": "string", "required": true },
-        { "name": "onValueChange", "type": "(v: string) => void", "required": true },
+        { "name": "value", "type": "string", "required": false },
+        { "name": "defaultValue", "type": "string", "required": false },
+        { "name": "onValueChange", "type": "(v: string) => void", "required": false },
         { "name": "disabled", "type": "boolean", "required": false },
         { "name": "type", "type": "'numeric' | 'alphanumeric'", "required": false }
       ]
@@ -1815,7 +1820,11 @@
         { "name": "label", "type": "string", "required": false },
         { "name": "helperText", "type": "string", "required": false },
         { "name": "size", "type": "'sm' | 'md'", "required": false },
-        { "name": "status", "type": "'active' | 'success' | 'error'", "required": false }
+        {
+          "name": "status",
+          "type": "'pending' | 'active' | 'complete' | 'error' | 'current' | 'upcoming' | 'success'",
+          "required": false
+        }
       ]
     },
     {
@@ -1924,7 +1933,8 @@
     {
       "name": "RatingGroup",
       "props": [
-        { "name": "value", "type": "number", "required": true },
+        { "name": "value", "type": "number", "required": false },
+        { "name": "defaultValue", "type": "number", "required": false },
         { "name": "onValueChange", "type": "(v: number) => void", "required": false },
         { "name": "max", "type": "number", "required": false },
         { "name": "size", "type": "'sm' | 'md' | 'lg'", "required": false },
@@ -1959,8 +1969,9 @@
     {
       "name": "ReorderList",
       "props": [
-        { "name": "value", "type": "ReorderItem[]", "required": true },
-        { "name": "onValueChange", "type": "(value: ReorderItem[]) => void", "required": true },
+        { "name": "value", "type": "ReorderItem[]", "required": false },
+        { "name": "defaultValue", "type": "ReorderItem[]", "required": false },
+        { "name": "onValueChange", "type": "(value: ReorderItem[]) => void", "required": false },
         { "name": "disabled", "type": "boolean", "required": false },
         {
           "name": "labels",
@@ -2019,8 +2030,9 @@
       "name": "SegmentedControl",
       "props": [
         { "name": "options", "type": "SegmentedControlOption[]", "required": true },
-        { "name": "value", "type": "string", "required": true },
-        { "name": "onValueChange", "type": "(v: string) => void", "required": true },
+        { "name": "value", "type": "string", "required": false },
+        { "name": "defaultValue", "type": "string", "required": false },
+        { "name": "onValueChange", "type": "(v: string) => void", "required": false },
         { "name": "size", "type": "'sm' | 'md' | 'lg'", "required": false },
         { "name": "disabled", "type": "boolean", "required": false },
         { "name": "ariaLabel", "type": "string", "required": false },
@@ -2081,7 +2093,8 @@
       "name": "Sheet",
       "props": [
         { "name": "open", "type": "boolean", "required": true },
-        { "name": "onClose", "type": "() => void", "required": true },
+        { "name": "onClose", "type": "() => void", "required": false },
+        { "name": "onOpenChange", "type": "(open: boolean) => void", "required": false },
         { "name": "title", "type": "React.ReactNode", "required": false },
         { "name": "side", "type": "'start' | 'end' | 'top' | 'bottom'", "required": false }
       ]
@@ -2264,6 +2277,7 @@
         { "name": "on", "type": "React.ReactNode", "required": true },
         { "name": "off", "type": "React.ReactNode", "required": true },
         { "name": "checked", "type": "boolean", "required": false },
+        { "name": "defaultChecked", "type": "boolean", "required": false },
         { "name": "onValueChange", "type": "(checked: boolean) => void", "required": false },
         { "name": "mode", "type": "'rotate' | 'flip'", "required": false },
         { "name": "aria-label", "type": "string", "required": false },
@@ -2314,8 +2328,9 @@
     {
       "name": "TagsInput",
       "props": [
-        { "name": "value", "type": "string[]", "required": true },
-        { "name": "onValueChange", "type": "(v: string[]) => void", "required": true },
+        { "name": "value", "type": "string[]", "required": false },
+        { "name": "defaultValue", "type": "string[]", "required": false },
+        { "name": "onValueChange", "type": "(v: string[]) => void", "required": false },
         { "name": "placeholder", "type": "string", "required": false },
         { "name": "validate", "type": "(tag: string) => boolean", "required": false },
         { "name": "max", "type": "number", "required": false },
@@ -2418,7 +2433,7 @@
         { "name": "description", "type": "string", "required": false },
         {
           "name": "variant",
-          "type": "'default' | 'success' | 'warning' | 'destructive'",
+          "type": "'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'destructive' | 'error' | 'default'",
           "required": false
         },
         { "name": "duration", "type": "number", "required": false }
@@ -2585,8 +2600,9 @@
       "name": "WheelPicker",
       "props": [
         { "name": "options", "type": "WheelPickerOption[]", "required": true },
-        { "name": "value", "type": "string", "required": true },
-        { "name": "onValueChange", "type": "(value: string) => void", "required": true },
+        { "name": "value", "type": "string", "required": false },
+        { "name": "defaultValue", "type": "string", "required": false },
+        { "name": "onValueChange", "type": "(value: string) => void", "required": false },
         { "name": "visibleCount", "type": "number", "required": false },
         { "name": "itemHeight", "type": "number", "required": false },
         { "name": "label", "type": "string", "required": false },

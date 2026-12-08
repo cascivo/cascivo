@@ -161,7 +161,7 @@ export const propSchemas: Record<string, PropSchema[]> = {
     {
       name: 'variant',
       required: false,
-      enum: ['default', 'info', 'success', 'warning', 'destructive'],
+      enum: ['neutral', 'info', 'success', 'warning', 'danger', 'destructive', 'error', 'default'],
     },
     {
       name: 'title',
@@ -218,7 +218,11 @@ export const propSchemas: Record<string, PropSchema[]> = {
     },
     {
       name: 'onCancel',
-      required: true,
+      required: false,
+    },
+    {
+      name: 'onOpenChange',
+      required: false,
     },
     {
       name: 'labels',
@@ -3045,12 +3049,17 @@ export const propSchemas: Record<string, PropSchema[]> = {
   Editable: [
     {
       name: 'value',
-      required: true,
+      required: false,
+      primitives: ['string'],
+    },
+    {
+      name: 'defaultValue',
+      required: false,
       primitives: ['string'],
     },
     {
       name: 'onValueChange',
-      required: true,
+      required: false,
     },
     {
       name: 'placeholder',
@@ -4178,7 +4187,11 @@ export const propSchemas: Record<string, PropSchema[]> = {
     },
     {
       name: 'onClose',
-      required: true,
+      required: false,
+    },
+    {
+      name: 'onOpenChange',
+      required: false,
     },
     {
       name: 'label',
@@ -4580,7 +4593,16 @@ export const propSchemas: Record<string, PropSchema[]> = {
     {
       name: 'status',
       required: true,
-      enum: ['inactive', 'active', 'finished', 'error'],
+      enum: [
+        'pending',
+        'active',
+        'complete',
+        'error',
+        'current',
+        'upcoming',
+        'inactive',
+        'finished',
+      ],
     },
     {
       name: 'label',
@@ -5271,6 +5293,10 @@ export const propSchemas: Record<string, PropSchema[]> = {
       required: false,
     },
     {
+      name: 'onOpenChange',
+      required: false,
+    },
+    {
       name: 'title',
       required: false,
       primitives: ['string'],
@@ -5667,12 +5693,17 @@ export const propSchemas: Record<string, PropSchema[]> = {
     },
     {
       name: 'value',
-      required: true,
+      required: false,
+      primitives: ['string'],
+    },
+    {
+      name: 'defaultValue',
+      required: false,
       primitives: ['string'],
     },
     {
       name: 'onValueChange',
-      required: true,
+      required: false,
     },
     {
       name: 'disabled',
@@ -6125,7 +6156,7 @@ export const propSchemas: Record<string, PropSchema[]> = {
     {
       name: 'status',
       required: false,
-      enum: ['active', 'success', 'error'],
+      enum: ['pending', 'active', 'complete', 'error', 'current', 'upcoming', 'success'],
     },
   ],
   ProgressCircle: [
@@ -6556,7 +6587,12 @@ export const propSchemas: Record<string, PropSchema[]> = {
   RatingGroup: [
     {
       name: 'value',
-      required: true,
+      required: false,
+      primitives: ['number'],
+    },
+    {
+      name: 'defaultValue',
+      required: false,
       primitives: ['number'],
     },
     {
@@ -6635,11 +6671,15 @@ export const propSchemas: Record<string, PropSchema[]> = {
   ReorderList: [
     {
       name: 'value',
-      required: true,
+      required: false,
+    },
+    {
+      name: 'defaultValue',
+      required: false,
     },
     {
       name: 'onValueChange',
-      required: true,
+      required: false,
     },
     {
       name: 'disabled',
@@ -6959,12 +6999,17 @@ export const propSchemas: Record<string, PropSchema[]> = {
     },
     {
       name: 'value',
-      required: true,
+      required: false,
+      primitives: ['string'],
+    },
+    {
+      name: 'defaultValue',
+      required: false,
       primitives: ['string'],
     },
     {
       name: 'onValueChange',
-      required: true,
+      required: false,
     },
     {
       name: 'size',
@@ -7126,7 +7171,11 @@ export const propSchemas: Record<string, PropSchema[]> = {
     },
     {
       name: 'onClose',
-      required: true,
+      required: false,
+    },
+    {
+      name: 'onOpenChange',
+      required: false,
     },
     {
       name: 'title',
@@ -7899,6 +7948,11 @@ export const propSchemas: Record<string, PropSchema[]> = {
       primitives: ['boolean'],
     },
     {
+      name: 'defaultChecked',
+      required: false,
+      primitives: ['boolean'],
+    },
+    {
       name: 'onValueChange',
       required: false,
     },
@@ -8006,11 +8060,15 @@ export const propSchemas: Record<string, PropSchema[]> = {
   TagsInput: [
     {
       name: 'value',
-      required: true,
+      required: false,
+    },
+    {
+      name: 'defaultValue',
+      required: false,
     },
     {
       name: 'onValueChange',
-      required: true,
+      required: false,
     },
     {
       name: 'placeholder',
@@ -8354,7 +8412,7 @@ export const propSchemas: Record<string, PropSchema[]> = {
     {
       name: 'variant',
       required: false,
-      enum: ['default', 'success', 'warning', 'destructive'],
+      enum: ['neutral', 'info', 'success', 'warning', 'danger', 'destructive', 'error', 'default'],
     },
     {
       name: 'duration',
@@ -8733,12 +8791,17 @@ export const propSchemas: Record<string, PropSchema[]> = {
     },
     {
       name: 'value',
-      required: true,
+      required: false,
+      primitives: ['string'],
+    },
+    {
+      name: 'defaultValue',
+      required: false,
       primitives: ['string'],
     },
     {
       name: 'onValueChange',
-      required: true,
+      required: false,
     },
     {
       name: 'visibleCount',
