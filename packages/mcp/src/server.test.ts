@@ -2,13 +2,37 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { describe, expect, it } from 'vitest'
 import { loadRegistry } from './registry.js'
-import { createServer } from './server.js'
+import { EventEmitter } from 'node:events'
+import { cliPackage, type SpawnFn } from './run-cli.js'
+import { createServer, type ServerOptions } from './server.js'
 
-async function connect(): Promise<Client> {
+async function connect(options: ServerOptions = {}): Promise<Client> {
   const [serverSide, clientSide] = InMemoryTransport.createLinkedPair()
   const client = new Client({ name: 'test', version: '0' })
-  await Promise.all([createServer().connect(serverSide), client.connect(clientSide)])
+  await Promise.all([createServer(options).connect(serverSide), client.connect(clientSide)])
   return client
+}
+
+/** A scripted `npx`: records each call, answers with `close` (or never, when it is omitted). */
+function fakeSpawn(close?: number) {
+  const calls: { args: readonly string[]; cwd?: string | undefined }[] = []
+  const spawn: SpawnFn = (_command, args, options) => {
+    calls.push({ args, cwd: options.cwd })
+    const child = Object.assign(new EventEmitter(), {
+      stdout: new EventEmitter(),
+      stderr: new EventEmitter(),
+      kill: () => {
+        queueMicrotask(() => child.emit('close', null))
+        return true
+      },
+    })
+    queueMicrotask(() => {
+      child.stdout.emit('data', 'done\n')
+      if (close !== undefined) child.emit('close', close)
+    })
+    return child
+  }
+  return { spawn, calls }
 }
 
 function textOf(result: Awaited<ReturnType<Client['callTool']>>): string {
@@ -52,7 +76,9 @@ describe('createServer', () => {
 //   Budget 26,650.
 // - 2026-12-08 (M7): create_theme `scheme` (26,761 B), the only way to get a dark theme from it.
 //   Budget 26,800.
-const TOOL_LIST_BUDGET = 26_800
+// - 2026-12-08 (M13): add_to_project `cwd` (26,850 B), so it can install into a project other
+//   than the server's working directory, like the other CLI tools. Budget 26,900.
+const TOOL_LIST_BUDGET = 26_900
 
 // M12: clients decide whether to ask before a call from these hints, so every tool states them.
 describe('tool annotations', () => {
@@ -270,6 +296,50 @@ describe('create_theme scheme (M7)', () => {
       }),
     )
     expect(out).toContain('color-scheme: dark;')
+  })
+})
+
+// M13: the CLI is pinned, runs asynchronously with a timeout, and works in a validated `cwd`.
+describe('tools that run the CLI', () => {
+  const here = import.meta.dirname
+
+  it.each([
+    ['add_to_project', { names: ['button'] }, 'add'],
+    ['add_template', { name: 'dashboard' }, 'add'],
+    ['create_app', { name: 'acme' }, 'create'],
+    ['compose_app', { name: 'acme', pages: [{ title: 'Home' }] }, 'create'],
+  ])('%s runs the pinned CLI in cwd', async (tool, args, subcommand) => {
+    const { spawn, calls } = fakeSpawn(0)
+    const result = await (
+      await connect({ spawn })
+    ).callTool({ name: tool, arguments: { ...args, cwd: here } })
+    expect(result.isError).toBeFalsy()
+    expect(calls).toHaveLength(1)
+    expect(calls[0]?.args.slice(0, 3)).toEqual(['-y', cliPackage(), subcommand])
+    expect(cliPackage()).toMatch(/^cascivo@\d+\.\d+\.\d+/)
+    expect(calls[0]?.cwd).toBe(here)
+  })
+
+  it.each(['relative/dir', '/no/such/dir/xyz'])(
+    'refuses cwd %j before running anything',
+    async (cwd) => {
+      const { spawn, calls } = fakeSpawn(0)
+      const result = await (
+        await connect({ spawn })
+      ).callTool({ name: 'add_to_project', arguments: { names: ['button'], cwd } })
+      expect(result.isError).toBe(true)
+      expect(textOf(result)).toMatch(/cwd/)
+      expect(calls).toHaveLength(0)
+    },
+  )
+
+  it('stops a run that hangs and says it timed out', async () => {
+    const { spawn } = fakeSpawn()
+    const result = await (
+      await connect({ spawn, cliTimeoutMs: 20 })
+    ).callTool({ name: 'create_app', arguments: { name: 'acme' } })
+    expect(result.isError).toBe(true)
+    expect(textOf(result)).toMatch(/cascivo create timed out/)
   })
 })
 

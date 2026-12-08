@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { cliPackage } from './run-cli.js'
 import { designCheck, designPlan } from './design.js'
 
 function spawned(status: number | null, stdout: string, stderr = '') {
@@ -20,7 +21,7 @@ describe('designPlan', () => {
     expect(calls).toEqual([
       {
         command: 'npx',
-        args: ['-y', 'cascivo', 'design', 'plan', 'a pricing page; rm -rf /'],
+        args: ['-y', cliPackage(), 'design', 'plan', 'a pricing page; rm -rf /'],
         cwd: '/app',
       },
     ])
@@ -30,7 +31,7 @@ describe('designPlan', () => {
   it('passes --format through', () => {
     const { spawn, calls } = spawned(0, '{}')
     designPlan({ brief: 'x', format: 'view' }, spawn)
-    expect(calls[0]?.args).toEqual(['-y', 'cascivo', 'design', 'plan', 'x', '--format', 'view'])
+    expect(calls[0]?.args).toEqual(['-y', cliPackage(), 'design', 'plan', 'x', '--format', 'view'])
   })
 
   it('refuses a brief the CLI would read as a flag', () => {
@@ -53,7 +54,7 @@ describe('designCheck', () => {
     expect(calls).toEqual([
       {
         command: 'npx',
-        args: ['-y', 'cascivo', 'design', 'check', 'http://localhost:5173', '--max', '5'],
+        args: ['-y', cliPackage(), 'design', 'check', 'http://localhost:5173', '--max', '5'],
         cwd: '/app',
       },
     ])

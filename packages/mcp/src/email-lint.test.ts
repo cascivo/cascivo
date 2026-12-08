@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { cliPackage } from './run-cli.js'
 import { lintEmail } from './email-lint.js'
 
 function spawned(status: number, stdout: string, stderr = '') {
@@ -19,7 +20,7 @@ describe('lintEmail', () => {
     const { spawn, calls } = spawned(0, '✓ (stdin)\n\n1 file, 0 blocked, 0 caveats.\n')
     const result = lintEmail({ html: '<p>hi</p>', cwd: '/app' }, spawn)
     expect(calls).toEqual([
-      { args: ['-y', 'cascivo', 'email', 'lint', '-'], input: '<p>hi</p>', cwd: '/app' },
+      { args: ['-y', cliPackage(), 'email', 'lint', '-'], input: '<p>hi</p>', cwd: '/app' },
     ])
     expect(result).toEqual({ passed: true, report: '✓ (stdin)\n\n1 file, 0 blocked, 0 caveats.' })
   })

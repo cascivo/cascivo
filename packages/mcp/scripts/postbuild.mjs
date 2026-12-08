@@ -59,4 +59,9 @@ if (!existsSync(guidesDir)) {
 }
 cpSync(guidesDir, join(DIST, 'guides'), { recursive: true })
 
+// The CLI version the tools that run `npx cascivo@<version>` pin to (src/run-cli.ts): the one
+// built from the same commit, so a published server always writes the files it was tested with.
+const cliPkg = JSON.parse(readFileSync(join(REPO_ROOT, 'packages', 'cli', 'package.json'), 'utf8'))
+writeFileSync(join(DIST, 'cli-version.json'), `${JSON.stringify({ version: cliPkg.version })}\n`)
+
 console.log(`Bundled ${DATA_FILES.length} data files + context/ + guides/ into dist/`)

@@ -1,4 +1,3 @@
-import { spawnSync } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -59,6 +58,7 @@ import { loadCatalog, listTemplates, getTemplate } from './templates.js'
 import { deployPreview } from './deploy-preview.js'
 import { designCheck, designPlan } from './design.js'
 import { lintEmail } from './email-lint.js'
+import { checkCwd, cliPackage, runCli, type SpawnFn } from './run-cli.js'
 
 type FetchFn = (url: string, init?: RequestInit) => Promise<Response>
 
@@ -67,6 +67,10 @@ export interface ServerOptions {
   version?: string
   /** Injectable fetch function — used for testing multi-registry features. */
   fetchFn?: FetchFn
+  /** Injectable process spawner for the tools that run the CLI (tests script it, never npm). */
+  spawn?: SpawnFn
+  /** Kill a CLI run after this long (default: 5 minutes for add, 10 for create). */
+  cliTimeoutMs?: number
 }
 
 const json = (value: unknown) => ({
@@ -136,6 +140,19 @@ export function createServer(options: ServerOptions = {}): McpServer {
     ...RENDERABLE,
   ])
   const fetchFn = options.fetchFn
+  // `cascivo create` installs dependencies, so it gets twice as long as `cascivo add`.
+  const cli = (args: string[], cwd: string | undefined, env?: NodeJS.ProcessEnv, long = false) =>
+    runCli(args, {
+      cwd,
+      env,
+      spawn: options.spawn,
+      timeoutMs: options.cliTimeoutMs ?? (long ? 10 * 60_000 : 5 * 60_000),
+    })
+  /** An error result when `cwd` is given but unusable, before anything runs. */
+  const badCwd = (cwd: string | undefined) => {
+    const problem = cwd === undefined ? undefined : checkCwd(cwd)
+    return problem === undefined ? undefined : error(problem)
+  }
   // Every renderable component's props and enum values: what validate_view checks props against.
   const viewGrammar = buildGrammar(registry)
   // scaffold_view ranks with select_component's candidates; without the context bundle it falls
@@ -308,9 +325,12 @@ export function createServer(options: ServerOptions = {}): McpServer {
           .describe('Names to add, e.g. ["card", "stat", "data-table"]'),
         name: z.string().optional().describe('One name to add (same as names: [name])'),
         outputDir: z.string().optional().describe('Directory to write the components into'),
+        cwd: z.string().optional().describe('Absolute project directory (default: server cwd)'),
       },
     },
-    ({ names, name, outputDir }) => {
+    async ({ names, name, outputDir, cwd }) => {
+      const invalid = badCwd(cwd)
+      if (invalid) return invalid
       const all = [...(names ?? []), ...(name ? [name] : [])]
       let args: string[]
       try {
@@ -319,10 +339,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
         return error(e instanceof Error ? e.message : String(e))
       }
       const env = outputDir ? { ...process.env, CASCIVO_OUTPUT_DIR: outputDir } : process.env
-      const result = spawnSync('npx', args, { encoding: 'utf8', env })
-      if (result.status !== 0) {
-        return error(result.stderr || result.error?.message || `Failed to add ${all.join(', ')}.`)
-      }
+      const result = await cli(args, cwd, env)
+      if (!result.ok) return error(result.message || `Failed to add ${all.join(', ')}.`)
       return text(result.stdout || `Added ${all.join(', ')}.`)
     },
   )
@@ -344,6 +362,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
       },
     },
     ({ html, checkLinks, cwd }) => {
+      const invalid = badCwd(cwd)
+      if (invalid) return invalid
       try {
         const { passed, report } = lintEmail({
           html,
@@ -371,6 +391,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
       },
     },
     ({ brief, format, cwd }) => {
+      const invalid = badCwd(cwd)
+      if (invalid) return invalid
       try {
         return text(
           designPlan({
@@ -405,6 +427,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
       },
     },
     ({ target, max, storageState, cwd }) => {
+      const invalid = badCwd(cwd)
+      if (invalid) return invalid
       try {
         const { passed, report } = designCheck({
           target,
@@ -500,6 +524,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
       },
     },
     async ({ name, cwd }) => {
+      const invalid = badCwd(cwd)
+      if (invalid) return invalid
       // The catalog only maps name → installSpec here; without it, pass the
       // name straight to the CLI (which resolves specs itself).
       const catalog = await loadCatalog(undefined, fetchFn).catch(() => null)
@@ -510,13 +536,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
       } catch (e) {
         return error(e instanceof Error ? e.message : String(e))
       }
-      const result = spawnSync('npx', args, {
-        encoding: 'utf8',
-        ...(cwd ? { cwd } : {}),
-      })
-      if (result.status !== 0) {
-        return error(result.stderr || result.error?.message || `Failed to add template "${spec}".`)
-      }
+      const result = await cli(args, cwd)
+      if (!result.ok) return error(result.message || `Failed to add template "${spec}".`)
       return text(result.stdout || `Added template ${spec}.`)
     },
   )
@@ -575,7 +596,20 @@ export function createServer(options: ServerOptions = {}): McpServer {
           .describe('Directory to create the app in (default: current directory)'),
       },
     },
-    ({ name, theme, sections, framework, runtime, examples, auth, template, workspace, cwd }) => {
+    async ({
+      name,
+      theme,
+      sections,
+      framework,
+      runtime,
+      examples,
+      auth,
+      template,
+      workspace,
+      cwd,
+    }) => {
+      const invalid = badCwd(cwd)
+      if (invalid) return invalid
       let args: string[]
       try {
         args = createAppArgs({
@@ -592,10 +626,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
       } catch (e) {
         return error(e instanceof Error ? e.message : String(e))
       }
-      const result = spawnSync('npx', args, { encoding: 'utf8', ...(cwd ? { cwd } : {}) })
-      if (result.status !== 0) {
-        return error(result.stderr || result.error?.message || `Failed to create "${name}".`)
-      }
+      const result = await cli(args, cwd, undefined, true)
+      if (!result.ok) return error(result.message || `Failed to create "${name}".`)
       return text(
         (result.stdout || `Created ${name}.`) + exampleSetup(examples ?? []) + authSetup(auth),
       )
@@ -649,28 +681,23 @@ export function createServer(options: ServerOptions = {}): McpServer {
         cwd: z.string().optional().describe('Directory to create the app in'),
       },
     },
-    ({ cwd, workspace, ...blueprint }) => {
+    async ({ cwd, workspace, ...blueprint }) => {
+      const invalid = badCwd(cwd)
+      if (invalid) return invalid
       const dir = mkdtempSync(join(tmpdir(), 'cascivo-blueprint-'))
       try {
         const file = join(dir, 'cascivo.app.json')
         writeFileSync(file, JSON.stringify(blueprint))
         const args = [
           '-y',
-          'cascivo',
+          cliPackage(),
           'create',
           '--from',
           file,
           ...(workspace ? ['--workspace'] : []),
         ]
-        const result = spawnSync('npx', args, {
-          encoding: 'utf8',
-          ...(cwd ? { cwd } : {}),
-        })
-        if (result.status !== 0) {
-          return error(
-            result.stderr || result.error?.message || `Failed to create "${blueprint.name}".`,
-          )
-        }
+        const result = await cli(args, cwd, undefined, true)
+        if (!result.ok) return error(result.message || `Failed to create "${blueprint.name}".`)
         return text(
           (result.stdout || `Created ${blueprint.name}.`) +
             exampleSetup((blueprint.examples ?? []).filter(isCreateAppExample)) +
@@ -694,6 +721,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
       },
     },
     ({ cwd }) => {
+      const invalid = badCwd(cwd)
+      if (invalid) return invalid
       try {
         const { url, claimUrl, output } = deployPreview(cwd)
         if (!url) return error(`Deployed, but no URL was found in the output:\n${output}`)

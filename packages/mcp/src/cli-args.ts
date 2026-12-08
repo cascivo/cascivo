@@ -1,5 +1,6 @@
 // Command lines the MCP tools hand to the cascivo CLI. Kept apart from server.ts so the
 // mapping from tool input to argv is testable without spawning anything.
+import { cliPackage } from './run-cli.js'
 
 /** The first-party themes `cascivo create --theme` accepts. `cli-args.test.ts` keeps this equal to the CLI's list. */
 export const THEMES = [
@@ -39,7 +40,7 @@ function assertNotFlag(value: string, what: string): void {
 
 export function createAppArgs(input: CreateAppInput): string[] {
   assertNotFlag(input.name, 'Project name')
-  const args = ['-y', 'cascivo', 'create', input.name, '--yes']
+  const args = ['-y', cliPackage(), 'create', input.name, '--yes']
   if (input.framework) args.push('--framework', input.framework)
   if (input.runtime) args.push('--runtime', input.runtime)
   if (input.examples && input.examples.length > 0) args.push('--example', input.examples.join(','))
@@ -59,5 +60,5 @@ export function createAppArgs(input: CreateAppInput): string[] {
 export function addArgs(names: string[]): string[] {
   if (names.length === 0) throw new Error('Name at least one component to add.')
   for (const name of names) assertNotFlag(name, 'Component name')
-  return ['-y', 'cascivo', 'add', ...names]
+  return ['-y', cliPackage(), 'add', ...names]
 }
