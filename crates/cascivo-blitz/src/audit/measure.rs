@@ -7,7 +7,7 @@
 
 use std::collections::HashSet;
 
-use blitz_dom::{Attribute, BaseDocument, LocalName, NodeId, QualName, ns};
+use blitz_dom::{Attribute, BaseDocument, CopyStyleGetters, LocalName, NodeId, QualName, ns};
 use style::Atom;
 use style::color::{AbsoluteColor, ColorSpace};
 use style::properties::ComputedValues;
@@ -683,18 +683,21 @@ pub(crate) fn emulate_touch(doc: &mut BaseDocument) {
         _ => style::queries::values::PrefersColorScheme::Light,
     };
     let device = style::device::Device::new(
-        doc.media_type().clone(),
-        style::context::QuirksMode::NoQuirks,
-        euclid::Size2D::new(w, h),
-        euclid::Size2D::new(w * scale, h * scale),
-        euclid::Scale::new(scale),
-        Box::new(DefaultMetrics),
         ComputedValues::initial_values_with_font_override(
             style::properties::style_structs::Font::initial_values(),
         ),
-        scheme,
-        PointerCapabilities::COARSE,
-        PointerCapabilities::COARSE,
+        Box::new(DefaultMetrics),
+        "Submit Query".into(),
+        style::device::servo::MediaData {
+            media_type: doc.media_type().clone(),
+            viewport_size: euclid::Size2D::new(w, h),
+            device_size: euclid::Size2D::new(w * scale, h * scale),
+            device_pixel_ratio: euclid::Scale::new(scale),
+            quirks_mode: style::context::QuirksMode::NoQuirks,
+            prefers_color_scheme: scheme,
+            primary_pointer_capabilities: PointerCapabilities::COARSE,
+            all_pointer_capabilities: PointerCapabilities::COARSE,
+        },
     );
     doc.set_stylist_device(device);
     doc.resolve(0.0);
@@ -726,7 +729,7 @@ pub(crate) fn overflow(doc: &BaseDocument, width: u32) -> OverflowSample {
             clipped.insert(id);
             continue;
         }
-        let fixed = s.clone_position() == style::computed_values::position::T::Fixed;
+        let fixed = s.clone_position() == style::values::generics::box_::PositionProperty::Fixed;
         if fixed {
             clipped.insert(id);
             continue;

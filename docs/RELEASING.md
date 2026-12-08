@@ -189,7 +189,7 @@ the change reaches no adopter. The Version PR is exempt (it deletes changesets).
    `gh release upload --clobber`. An asset already on the release is skipped, so a re-run only
    fills gaps.
 
-**0.0.0 placeholder rule.** A crate at `version = "0.0.0"` (today `cascivo-web`) is unreleased:
+**0.0.0 placeholder rule.** A crate at `version = "0.0.0"` (today `cascivo-web` and `cascivo-blitz`) is unreleased:
 `publish-plan`, the `releases` tags and the `binaries` job all skip it, so merging it to `main`
 publishes nothing. Its first changeset (`minor` gives `0.1.0`) flows through the normal Version PR;
 merging that PR is the release decision. `cascivo-web` depends on `cascivo-html` APIs newer than

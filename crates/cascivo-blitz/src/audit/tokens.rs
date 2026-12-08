@@ -8,7 +8,7 @@ use serde_json::Value;
 use super::color::{Rgb, oklab_distance};
 use super::spec::spec;
 
-const TOKENS_JSON: &str = include_str!("../../../../packages/tokens/tokens.json");
+const TOKENS_JSON: &str = include_str!("../../assets/tokens.json");
 
 #[derive(Clone, Debug)]
 pub(crate) struct LengthToken {

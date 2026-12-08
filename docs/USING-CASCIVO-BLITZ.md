@@ -21,7 +21,7 @@ cargo add cascivo-blitz --git https://github.com/cascivo/cascivo                
 cargo add cascivo-blitz --git https://github.com/cascivo/cascivo --no-default-features    # headless
 ```
 
-Rust 1.91 or newer. Blitz is pinned to a beta (`0.3.0-beta.4`).
+Rust 1.91 or newer. Blitz is pinned to a beta (`=0.3.0-beta.6`); see the crate README for which release targets which Blitz.
 
 ## Open a window
 

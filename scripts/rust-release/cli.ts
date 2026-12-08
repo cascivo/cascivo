@@ -224,13 +224,33 @@ async function binariesCommand(): Promise<void> {
   const meta = JSON.parse(
     run('cargo', ['metadata', '--no-deps', '--format-version', '1', '--offline']),
   ) as {
-    packages: { name: string; targets: { name: string; kind: string[] }[] }[]
+    packages: {
+      name: string
+      features: Record<string, string[]>
+      targets: { name: string; kind: string[]; 'required-features'?: string[] }[]
+    }[]
   }
   const bins = new Map(
-    meta.packages.map((p) => [
-      p.name,
-      p.targets.filter((t) => t.kind.includes('bin')).map((t) => t.name),
-    ]),
+    meta.packages.map((p) => {
+      // Features on by default, transitively. A bin whose `required-features` are not all in it
+      // (cascivo-blitz's `cli`) cannot be built by the plain `cargo build --bin` job; it ships
+      // through `cargo install --features` instead.
+      const on = new Set<string>()
+      const queue = [...(p.features['default'] ?? [])]
+      for (let f = queue.pop(); f !== undefined; f = queue.pop()) {
+        if (on.has(f)) continue
+        on.add(f)
+        queue.push(...(p.features[f] ?? []))
+      }
+      return [
+        p.name,
+        p.targets
+          .filter(
+            (t) => t.kind.includes('bin') && (t['required-features'] ?? []).every((f) => on.has(f)),
+          )
+          .map((t) => t.name),
+      ]
+    }),
   )
   const packages = crates.map((c) => ({
     name: c.name,
