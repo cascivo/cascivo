@@ -1,16 +1,9 @@
 import { Badge } from '@cascivo/components/badge'
 import { Card } from '@cascivo/components/card'
 import { Logo } from '@cascivo/components/brand/logo'
-import registry from '../../../../../registry.json'
+import { docsIndex } from '../../docs-index'
 
-interface RegistryComponentEntry {
-  name: string
-  category: string
-  meta: { name: string; description: string }
-}
-
-const components = (registry as { components: RegistryComponentEntry[] }).components
-const componentCount = components.length
+const componentCount = docsIndex.length
 
 interface OgSpec {
   eyebrow?: string
@@ -28,12 +21,12 @@ function capitalize(s: string): string {
 
 /** Data-driven card for a `/docs/components/<name>` page — no hand-authored copy, so it scales to all registry entries. */
 function cardForComponent(slug: string): OgSpec | undefined {
-  const entry = components.find((c) => c.name === slug)
+  const entry = docsIndex.find((c) => c.name === slug)
   if (!entry) return undefined
   return {
     eyebrow: capitalize(entry.category),
-    title: entry.meta.name,
-    sub: entry.meta.description,
+    title: entry.title,
+    sub: entry.description,
   }
 }
 

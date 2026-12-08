@@ -1,4 +1,5 @@
-import { CATEGORY_LABELS, components } from '../data'
+import { CATEGORY_LABELS } from '../category-head'
+import { docsIndex } from '../docs-index'
 import { buildNav } from '../nav'
 import { CodeBlock } from './components/CodeBlock'
 import { demos } from '../demos'
@@ -124,8 +125,8 @@ export function Home() {
         <div class="doc-eyebrow">cascivo</div>
         <h1 class="cascivo-cyber-flicker">The CSS-native, signal-driven, AI-first design system</h1>
         <p class="doc-lede">
-          {components.length} owned components. Copy-paste via CLI, styled with modern CSS, driven
-          by Preact Signals, documented for agents.
+          {docsIndex.length} owned components. Copy-paste via CLI, styled with modern CSS, driven by
+          Preact Signals, documented for agents.
         </p>
       </header>
 

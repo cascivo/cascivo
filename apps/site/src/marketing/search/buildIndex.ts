@@ -1,58 +1,27 @@
-import registry from '../../../../../registry.json'
 import { SearchIndex, type SearchItem } from '@cascivo/search'
+import { keywords } from 'virtual:cascivo-docs-keywords'
+import { graph as guideGraph, routes as guideRoutes } from 'virtual:cascivo-guides'
+import { docsIndex } from '../../docs-index'
+import { DOCS_STATIC_ROUTES, SUFFIX } from '../../seo'
+import { BLOG_ENTRIES } from './blogEntries'
 
-interface RegEntry {
-  name: string
-  category: string
-  description?: string
-  meta: {
-    name: string
-    description?: string
-    props?: { name: string }[]
-    variants?: string[]
-    sizes?: string[]
+// Built from the slim docs index plus the search-only keywords (prop names, variants, sizes and
+// naming aliases, precomputed at build time by src/docs-index-build.ts), not registry.json.
+const componentItems: SearchItem[] = docsIndex.map((e) => {
+  const terms = keywords[e.name]
+  return {
+    // e.name is the kebab-case registry slug (e.g. "shell-header"); title is the PascalCase
+    // display name. Docs URLs use the kebab slug.
+    id: `component-${e.name}`,
+    title: e.title,
+    section: e.category,
+    ...(e.description ? { description: e.description } : {}),
+    href: `/docs/components/${e.name}`,
+    type: 'component' as const,
+    category: e.category,
+    ...(terms ? { keywords: terms } : {}),
   }
-}
-
-/**
- * Naming aliases → registry slug: queries for names other libraries use surface
- * the cascivo equivalent (e.g. "flex"/"box" → Flex). Keyed by registry slug.
- */
-const ALIASES: Record<string, string> = {
-  'layout/flex': 'flex hstack vstack row column inline cluster',
-  'layout/columns': 'flex grid columns',
-  'layout/auto-grid': 'grid responsive autogrid masonry',
-  'layout/grid': 'grid flex',
-  'layout/section': 'box container wrapper',
-  'layout/center': 'box container center',
-  'layout/spacer': 'gap space spacing divider',
-}
-
-const componentItems: SearchItem[] = (registry as { components: RegEntry[] }).components.map(
-  (e) => {
-    const description = e.meta.description ?? e.description
-    const terms = [
-      ...(e.meta.props ?? []).map((p) => p.name),
-      ...(e.meta.variants ?? []),
-      ...(e.meta.sizes ?? []),
-      ALIASES[e.name] ?? '',
-    ]
-      .filter(Boolean)
-      .join(' ')
-    return {
-      // e.name is the kebab-case registry slug (e.g. "shell-header"); meta.name
-      // is the PascalCase display name. Docs URLs use the kebab slug.
-      id: `component-${e.name}`,
-      title: e.meta.name,
-      section: e.category,
-      ...(description ? { description } : {}),
-      href: `/docs/components/${e.name}`,
-      type: 'component' as const,
-      category: e.category,
-      ...(terms ? { keywords: terms } : {}),
-    }
-  },
-)
+})
 
 const PAGE_SECTIONS: SearchItem[] = [
   { id: 'page-home', title: 'Home', section: 'Landing', href: '/', type: 'page' },
@@ -67,6 +36,7 @@ const PAGE_SECTIONS: SearchItem[] = [
   { id: 'page-evals', title: 'Agent evals', section: 'Landing', href: '/evals', type: 'page' },
   { id: 'page-guides', title: 'Guides', section: 'Landing', href: '/guides', type: 'page' },
   { id: 'page-examples', title: 'Examples', section: 'Landing', href: '/examples', type: 'page' },
+  { id: 'page-blog', title: 'Blog', section: 'Landing', href: '/blog', type: 'page' },
   {
     id: 'page-ai',
     title: 'AI layer',
@@ -167,4 +137,50 @@ const PAGE_SECTIONS: SearchItem[] = [
   },
 ]
 
-export const landingIndex = new SearchIndex([...componentItems, ...PAGE_SECTIONS])
+// Every prerendered docs route, titled as its <title> without the site suffix.
+const docsRouteItems: SearchItem[] = DOCS_STATIC_ROUTES.map(({ path, head }) => ({
+  id: `docs-route-${path}`,
+  title: head.crumbLabel ?? head.title.replace(SUFFIX, ''),
+  section: 'Docs',
+  description: head.description,
+  href: path,
+  type: 'page',
+}))
+
+// The guides graph from `virtual:cascivo-guides` is the light one (titles and summaries, no
+// bodies), so this adds a few KB. A guide with its own `route` is indexed at that route.
+const guideItems: SearchItem[] = guideGraph.pages.map((page) => ({
+  id: `guide-${page.slug}`,
+  title: page.title,
+  section: 'Guides',
+  group: 'Guides',
+  ...(page.summary ? { description: page.summary } : {}),
+  href: guideRoutes[page.slug] ?? `/docs/guides/${page.slug}`,
+  type: 'page',
+}))
+
+const blogItems: SearchItem[] = BLOG_ENTRIES.map((post) => ({
+  id: `blog-${post.slug}`,
+  title: post.title,
+  section: 'Blog',
+  group: 'Blog',
+  description: post.description,
+  href: `/blog/${post.slug}`,
+  type: 'page',
+}))
+
+/** Keeps the first item per href, so a hand-written entry wins over a generated one. */
+function uniqueByHref(items: SearchItem[]): SearchItem[] {
+  const seen = new Set<string>()
+  return items.filter((item) => !seen.has(item.href) && Boolean(seen.add(item.href)))
+}
+
+export const landingIndex = new SearchIndex(
+  uniqueByHref([
+    ...componentItems,
+    ...PAGE_SECTIONS,
+    ...docsRouteItems,
+    ...guideItems,
+    ...blogItems,
+  ]),
+)

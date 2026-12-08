@@ -182,7 +182,7 @@ export function AiPage() {
             — project overview, authoring rules, full component index
           </li>
           <li>
-            <a href="/llms/">
+            <a href="/llms/button.md">
               <code>/llms/&lt;name&gt;.md</code>
             </a>{' '}
             — per-component markdown: props table, examples, tokens, a11y notes
@@ -194,8 +194,8 @@ export function AiPage() {
             — machine-readable component registry (source of truth for CLI + MCP + docs)
           </li>
           <li>
-            <a href="/view.v1.json">
-              <code>/view.v1.json</code>
+            <a href="https://raw.githubusercontent.com/cascivo/cascivo/main/packages/render/schema/view.v1.json">
+              <code>view.v1.json</code>
             </a>{' '}
             — JSON Schema for cascivo view configs
           </li>

@@ -1,93 +1,21 @@
 import registryJson from '../../../registry.json'
+import type { RegistryEntry } from './registry-types'
 
-export interface PropMeta {
-  name: string
-  type: string
-  required: boolean
-  default?: string
-  description?: string
-  /** See `PropMeta.nameVisibility` in @cascivo/core — required on `label`/`ariaLabel`. */
-  nameVisibility?: 'visible' | 'invisible'
-}
-
-export interface IntentAntiPattern {
-  bad: string
-  good?: string
-  why: string
-}
-
-export interface IntentRelated {
-  name: string
-  relationship: string
-  reason: string
-}
-
-export interface Intent {
-  whenToUse?: string[]
-  whenNotToUse?: string[]
-  antiPatterns?: IntentAntiPattern[]
-  related?: IntentRelated[]
-  a11yRationale?: string
-}
-
-export interface ComponentMeta {
-  name: string
-  description: string
-  category: Category
-  states: string[]
-  variants: string[]
-  sizes: string[]
-  props: PropMeta[]
-  tokens: string[]
-  accessibility: { role: string; wcag: string; keyboard: string[] }
-  examples: { title: string; code: string; description?: string }[]
-  dependencies: string[]
-  tags: string[]
-  intent?: Intent
-}
-
-export type EntryType = 'component' | 'layout' | 'block' | 'chart' | 'section' | 'flow'
-
-export interface RegistryEntry {
-  name: string
-  type?: EntryType
-  description: string
-  category: Category
-  version: string
-  files: string[]
-  dependencies: string[]
-  tags: string[]
-  meta: ComponentMeta
-}
-
-export type Category =
-  | 'inputs'
-  | 'display'
-  | 'overlay'
-  | 'navigation'
-  | 'feedback'
-  | 'layout'
-  | 'chart'
-
-export const CATEGORY_ORDER: Category[] = [
-  'inputs',
-  'display',
-  'overlay',
-  'navigation',
-  'feedback',
-  'layout',
-  'chart',
-]
-
-export const CATEGORY_LABELS: Record<Category, string> = {
-  inputs: 'Inputs',
-  display: 'Display',
-  overlay: 'Overlay',
-  navigation: 'Navigation',
-  feedback: 'Feedback',
-  layout: 'Layout',
-  chart: 'Chart',
-}
+// The full registry (1.6 MB raw). Only the pages that genuinely need every entry's detail
+// (API and keyboard references, the accessibility guides) import this, and only from lazy
+// chunks; nav, search, SEO and the component pages use the slim index (`docs-index.ts`) and
+// the per-component JSON (`component-data.ts`).
+export type {
+  Category,
+  ComponentMeta,
+  EntryType,
+  Intent,
+  IntentAntiPattern,
+  IntentRelated,
+  PropMeta,
+  RegistryEntry,
+} from './registry-types'
+export { CATEGORY_LABELS, CATEGORY_ORDER } from './category-head'
 
 export const components: RegistryEntry[] = (
   registryJson as unknown as { components: RegistryEntry[] }

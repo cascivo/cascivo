@@ -52,6 +52,21 @@ import { Popover, PopoverContent, PopoverTrigger } from '@cascivo/components/pop
 import { Menu, MenuItem, MenuSeparator, MenuTrigger } from '@cascivo/components/menu'
 import { AlertDialog } from '@cascivo/components/alert-dialog'
 import { Sheet } from '@cascivo/components/sheet'
+import { ActionSheet } from '@cascivo/components/action-sheet'
+import { AppShell } from '@cascivo/components/app-shell'
+import { BottomSheet } from '@cascivo/components/bottom-sheet'
+import { Comparison } from '@cascivo/components/comparison'
+import { Drawer } from '@cascivo/components/drawer'
+import { Fab } from '@cascivo/components/fab'
+import { Header } from '@cascivo/components/header'
+import { Image } from '@cascivo/components/image'
+import { Menubar } from '@cascivo/components/menubar'
+import { NavigationMenu } from '@cascivo/components/navigation-menu'
+import { PullToRefresh } from '@cascivo/components/pull-to-refresh'
+import { Resizable } from '@cascivo/components/resizable'
+import { SkipNavLink, SkipNavTarget } from '@cascivo/components/skip-nav'
+import { SwipeItem } from '@cascivo/components/swipe-item'
+import { VisuallyHidden } from '@cascivo/components/visually-hidden'
 import { ContextMenu, ContextMenuItem } from '@cascivo/components/context-menu'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@cascivo/components/hover-card'
 import { PasswordInput } from '@cascivo/components/password-input'
@@ -1032,6 +1047,174 @@ export const demos: Record<string, () => JSX.Element> = {
       <Badge variant="outline">Beta</Badge>
     </Row>
   ),
+  'action-sheet': () => (
+    <OverlayDemo
+      label="Share photo"
+      render={(open, setOpen) => (
+        <ActionSheet
+          open={open}
+          onOpenChange={setOpen}
+          title="Share photo"
+          actions={[
+            { label: 'Copy link', onSelect: noop },
+            { label: 'Delete', onSelect: noop, destructive: true },
+          ]}
+        />
+      )}
+    />
+  ),
+  'bottom-sheet': () => (
+    <OverlayDemo
+      label="Open filters"
+      render={(open, setOpen) => (
+        <BottomSheet open={open} onOpenChange={setOpen} title="Filters">
+          <p>Drag the handle to resize.</p>
+        </BottomSheet>
+      )}
+    />
+  ),
+  drawer: () => (
+    <OverlayDemo
+      label="Open drawer"
+      render={(open, setOpen) => (
+        <Drawer open={open} onOpenChange={setOpen} title="Settings">
+          <p>Configure your preferences here.</p>
+        </Drawer>
+      )}
+    />
+  ),
+  'app-shell': () => (
+    <AppShell
+      style={{ blockSize: '18rem', border: '1px solid var(--cascivo-border-subtle)' }}
+      header={<Header brand="Acme" links={[{ label: 'Docs', href: '#' }]} />}
+      nav={
+        <SideNav
+          items={[
+            { label: 'Home', href: '#', icon: <Home size={16} />, active: true },
+            { label: 'Users', href: '#', icon: <Users size={16} /> },
+          ]}
+        />
+      }
+    >
+      <h3>Dashboard</h3>
+    </AppShell>
+  ),
+  comparison: () => (
+    <Comparison
+      label="Reveal edited"
+      before={<div style={{ blockSize: '10rem', background: 'var(--cascivo-color-accent)' }} />}
+      after={<div style={{ blockSize: '10rem', background: 'var(--cascivo-color-surface)' }} />}
+    />
+  ),
+  // position: fixed in the stylesheet; a transformed ancestor contains it inside the preview.
+  fab: () => (
+    <div style={{ position: 'relative', transform: 'translateZ(0)', blockSize: '14rem' }}>
+      <Fab
+        label="Create"
+        actions={[
+          { label: 'New note', icon: <Home size={16} />, onSelect: noop },
+          { label: 'New folder', icon: <Server size={16} />, onSelect: noop },
+        ]}
+      >
+        <Plus size={20} />
+      </Fab>
+    </div>
+  ),
+  header: () => (
+    <Header
+      brand="cascivo"
+      links={[
+        { label: 'Docs', href: '#' },
+        { label: 'Components', href: '#' },
+      ]}
+      actions={<Button size="sm">Sign in</Button>}
+    />
+  ),
+  image: () => (
+    <Image
+      src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='160'%3E%3Crect width='320' height='160' fill='%23888'/%3E%3C/svg%3E"
+      alt="Grey placeholder"
+      width={320}
+      height={160}
+      radius="md"
+      zoom
+    />
+  ),
+  menubar: () => (
+    <Menubar
+      aria-label="Editor"
+      menus={[
+        {
+          id: 'file',
+          label: 'File',
+          items: [
+            { id: 'new', label: 'New', onSelect: noop },
+            { id: 'open', label: 'Open…', onSelect: noop },
+          ],
+        },
+        { id: 'edit', label: 'Edit', items: [{ id: 'undo', label: 'Undo', onSelect: noop }] },
+      ]}
+    />
+  ),
+  'navigation-menu': () => (
+    <NavigationMenu
+      aria-label="Main"
+      items={[
+        { id: 'home', label: 'Home', href: '#' },
+        {
+          id: 'products',
+          label: 'Products',
+          content: (
+            <ul style={{ margin: 0, padding: '0.5rem 1rem', listStyle: 'none' }}>
+              <li>
+                <a href="#">Analytics</a>
+              </li>
+              <li>
+                <a href="#">Automation</a>
+              </li>
+            </ul>
+          ),
+        },
+      ]}
+    />
+  ),
+  'pull-to-refresh': () => (
+    <PullToRefresh onRefresh={() => new Promise((resolve) => setTimeout(resolve, 800))}>
+      <p>Pull down on a touch screen to refresh.</p>
+    </PullToRefresh>
+  ),
+  resizable: () => (
+    <div style={{ blockSize: '10rem' }}>
+      <Resizable>
+        <div style={{ padding: '1rem' }}>Editor</div>
+        <div style={{ padding: '1rem' }}>Preview</div>
+      </Resizable>
+    </div>
+  ),
+  // The link is only visible while focused, so show it plus its target in a bounded box.
+  'skip-nav': () => (
+    <div>
+      <SkipNavLink />
+      <p class="muted">Press Tab to reveal the skip link.</p>
+      <SkipNavTarget />
+    </div>
+  ),
+  'swipe-item': () => (
+    <SwipeItem
+      trailingActions={[
+        { label: 'Archive', onSelect: noop },
+        { label: 'Delete', onSelect: noop, destructive: true },
+      ]}
+    >
+      <div style={{ padding: '1rem' }}>Swipe this row (touch) for actions</div>
+    </SwipeItem>
+  ),
+  'visually-hidden': () => (
+    <Button variant="ghost" size="sm">
+      <Plus size={16} />
+      <VisuallyHidden>Add item</VisuallyHidden>
+    </Button>
+  ),
   modal: () => <ModalDemo />,
   spinner: () => (
     <Row>
@@ -1999,6 +2182,27 @@ function SheetDemo() {
     </>
   )
 }
+
+/** A trigger button plus an overlay opened by it; the overlays are modal, so none is open on load. */
+function OverlayDemo({
+  label,
+  render,
+}: {
+  label: string
+  render: (open: boolean, setOpen: (open: boolean) => void) => JSX.Element
+}) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
+        {label}
+      </Button>
+      {render(open, setOpen)}
+    </>
+  )
+}
+
+const noop = () => {}
 
 function FileUploaderDemo() {
   const [files, setFiles] = useState<UploaderFile[]>([

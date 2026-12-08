@@ -178,7 +178,7 @@ export const SCENARIOS: Scenario[] = [
     persona: "You're building UIs with an AI agent",
     situation: 'Your agent writes components and you need them correct, not just plausible.',
     why: 'Machine-readable manifests, an MCP server, and audit --ai keep generated code on-system — invented values and props become detectable errors.',
-    receipt: { label: 'See the context layer', href: '/context' },
+    receipt: { label: 'See the context layer', href: '/docs/context' },
   },
   {
     persona: "You're shipping a multi-brand product",
@@ -251,7 +251,7 @@ export const FAQ: FaqEntry[] = [
     id: 'agent-correct',
     q: 'Will my AI agent generate correct cascivo code?',
     a: 'That is the point of the context layer. Every component ships a machine-readable manifest, an MCP server exposes them to agents, and audit --ai flags hardcoded values, invented props, and missing i18n in the output.',
-    next: { label: 'See the context layer', href: '/context' },
+    next: { label: 'See the context layer', href: '/docs/context' },
   },
   {
     id: 'extend',
@@ -280,7 +280,7 @@ export const GUIDES_CTA = {
   title: 'Pick your next move.',
   sub: 'You have the path, the brand controls, the fit, and the answers. Now ship.',
   primary: { label: 'Browse components', href: '/docs' },
-  secondary: { label: 'Read the why', href: '/why' },
+  secondary: { label: 'Read the why', href: '/docs/why' },
   install: 'npx cascivo init',
 } as const
 

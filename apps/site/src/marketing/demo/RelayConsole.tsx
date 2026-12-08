@@ -13,7 +13,6 @@ import { Card } from '@cascivo/components/card'
 import { Menu, MenuItem, MenuSeparator, MenuTrigger } from '@cascivo/components/menu'
 import { SideNav } from '@cascivo/components/side-nav'
 import { ToastProvider, useToast } from '@cascivo/components/toast'
-import registry from '../../../../../registry.json'
 import { DeploysRegion } from './DeploysRegion'
 import { FlagsRegion } from './FlagsRegion'
 import { KpiRow } from './KpiRow'
@@ -21,7 +20,7 @@ import { SideRegion } from './SideRegion'
 import { TrafficRegion } from './TrafficRegion'
 import { NAV } from './data'
 
-const componentCount = (registry as { components: unknown[] }).components.length
+const componentCount = __CASCIVO_COMPONENT_COUNT__
 
 const NAV_ICONS: Record<(typeof NAV)[number], React.ReactNode> = {
   Overview: <Dashboard />,
