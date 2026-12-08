@@ -1,12 +1,10 @@
 import { CATEGORY_INTRO, CATEGORY_LABELS, isCategory } from '../category-head'
-import { components } from '../data'
+import { docsIndex } from '../docs-index'
 
 export function CategoryPage({ category }: { category?: string }) {
   const key = category ?? ''
   const items = isCategory(key)
-    ? components
-        .filter((c) => c.category === key)
-        .sort((a, b) => a.meta.name.localeCompare(b.meta.name))
+    ? docsIndex.filter((c) => c.category === key).sort((a, b) => a.title.localeCompare(b.title))
     : []
 
   if (!isCategory(key) || items.length === 0) {
@@ -36,7 +34,7 @@ export function CategoryPage({ category }: { category?: string }) {
         <ul>
           {items.map((c) => (
             <li key={c.name}>
-              <a href={`/docs/components/${c.name}`}>{c.meta.name}</a> — {c.meta.description}
+              <a href={`/docs/components/${c.name}`}>{c.title}</a> — {c.description}
             </li>
           ))}
         </ul>

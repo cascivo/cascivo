@@ -1,58 +1,24 @@
-import registry from '../../../../../registry.json'
 import { SearchIndex, type SearchItem } from '@cascivo/search'
+import { keywords } from 'virtual:cascivo-docs-keywords'
+import { docsIndex } from '../../docs-index'
 
-interface RegEntry {
-  name: string
-  category: string
-  description?: string
-  meta: {
-    name: string
-    description?: string
-    props?: { name: string }[]
-    variants?: string[]
-    sizes?: string[]
+// Built from the slim docs index plus the search-only keywords (prop names, variants, sizes and
+// naming aliases, precomputed at build time by src/docs-index-build.ts), not registry.json.
+const componentItems: SearchItem[] = docsIndex.map((e) => {
+  const terms = keywords[e.name]
+  return {
+    // e.name is the kebab-case registry slug (e.g. "shell-header"); title is the PascalCase
+    // display name. Docs URLs use the kebab slug.
+    id: `component-${e.name}`,
+    title: e.title,
+    section: e.category,
+    ...(e.description ? { description: e.description } : {}),
+    href: `/docs/components/${e.name}`,
+    type: 'component' as const,
+    category: e.category,
+    ...(terms ? { keywords: terms } : {}),
   }
-}
-
-/**
- * Naming aliases → registry slug: queries for names other libraries use surface
- * the cascivo equivalent (e.g. "flex"/"box" → Flex). Keyed by registry slug.
- */
-const ALIASES: Record<string, string> = {
-  'layout/flex': 'flex hstack vstack row column inline cluster',
-  'layout/columns': 'flex grid columns',
-  'layout/auto-grid': 'grid responsive autogrid masonry',
-  'layout/grid': 'grid flex',
-  'layout/section': 'box container wrapper',
-  'layout/center': 'box container center',
-  'layout/spacer': 'gap space spacing divider',
-}
-
-const componentItems: SearchItem[] = (registry as { components: RegEntry[] }).components.map(
-  (e) => {
-    const description = e.meta.description ?? e.description
-    const terms = [
-      ...(e.meta.props ?? []).map((p) => p.name),
-      ...(e.meta.variants ?? []),
-      ...(e.meta.sizes ?? []),
-      ALIASES[e.name] ?? '',
-    ]
-      .filter(Boolean)
-      .join(' ')
-    return {
-      // e.name is the kebab-case registry slug (e.g. "shell-header"); meta.name
-      // is the PascalCase display name. Docs URLs use the kebab slug.
-      id: `component-${e.name}`,
-      title: e.meta.name,
-      section: e.category,
-      ...(description ? { description } : {}),
-      href: `/docs/components/${e.name}`,
-      type: 'component' as const,
-      category: e.category,
-      ...(terms ? { keywords: terms } : {}),
-    }
-  },
-)
+})
 
 const PAGE_SECTIONS: SearchItem[] = [
   { id: 'page-home', title: 'Home', section: 'Landing', href: '/', type: 'page' },

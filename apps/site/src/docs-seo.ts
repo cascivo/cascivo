@@ -1,6 +1,6 @@
 import { CATEGORY_LABELS, categoryDescription, categoryTitle, isCategory } from './category-head'
 import { componentOgImage, componentTitle } from './component-head'
-import { components, getComponent } from './data'
+import { docsIndex, findIndexEntry } from './docs-index'
 import { THEME_LABELS, isThemeName, themeDescription, themeTitle } from './theme-head'
 import { graph as guideGraph } from 'virtual:cascivo-guides'
 import { DEFAULT_DESCRIPTION, ROUTE_HEAD, type RouteHead, SITE_URL, SUFFIX } from './seo'
@@ -69,14 +69,14 @@ function headFor(path: string): { head: RouteHead; index: boolean } {
   // `layout/flex`), so match the full remainder, not just one path segment.
   const componentMatch = rel.match(/^\/components\/(.+)$/)
   if (componentMatch) {
-    const entry = getComponent(decodeURIComponent(componentMatch[1] ?? ''))
+    const entry = findIndexEntry(decodeURIComponent(componentMatch[1] ?? ''))
     if (entry) {
       return {
         head: {
-          title: componentTitle(entry.meta),
-          description: entry.meta.description,
+          title: componentTitle({ name: entry.title }),
+          description: entry.description,
           ogImage: componentOgImage(entry.name),
-          crumbLabel: entry.meta.name,
+          crumbLabel: entry.title,
         },
         index: true,
       }
@@ -103,7 +103,7 @@ function headFor(path: string): { head: RouteHead; index: boolean } {
   if (categoryMatch) {
     const key = decodeURIComponent(categoryMatch[1] ?? '')
     if (isCategory(key)) {
-      const count = components.filter((c) => c.category === key).length
+      const count = docsIndex.filter((c) => c.category === key).length
       if (count > 0) {
         return {
           head: {
