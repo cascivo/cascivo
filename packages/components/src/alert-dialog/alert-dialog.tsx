@@ -15,7 +15,12 @@ export interface AlertDialogProps {
   title: string
   description: string
   onConfirm: () => void
-  onCancel: () => void
+  onCancel?: () => void
+  /**
+   * Called with the next open state when it changes. Fires `false` after `onConfirm` or
+   * `onCancel`, since either choice ends the dialog.
+   */
+  onOpenChange?: (open: boolean) => void
   labels?: AlertDialogLabels
   /**
    * `destructive` styles the confirm button as a danger action; `default` styles it as the
@@ -33,6 +38,7 @@ export function AlertDialog({
   description,
   onConfirm,
   onCancel,
+  onOpenChange,
   labels,
   variant = 'default',
 }: AlertDialogProps) {
@@ -46,6 +52,8 @@ export function AlertDialog({
   onCancelRef.current = onCancel
   const onConfirmRef = useRef(onConfirm)
   onConfirmRef.current = onConfirm
+  const onOpenChangeRef = useRef(onOpenChange)
+  onOpenChangeRef.current = onOpenChange
 
   useSignalEffect(() => {
     const el = dialogRef.current
@@ -91,11 +99,21 @@ export function AlertDialog({
             ref={cancelRef}
             type="button"
             className={styles.cancel}
-            onClick={() => onCancelRef.current()}
+            onClick={() => {
+              onCancelRef.current?.()
+              onOpenChangeRef.current?.(false)
+            }}
           >
             {labels?.cancel ?? t(builtin.alertDialog.cancel)}
           </button>
-          <button type="button" className={styles.confirm} onClick={() => onConfirmRef.current()}>
+          <button
+            type="button"
+            className={styles.confirm}
+            onClick={() => {
+              onConfirmRef.current()
+              onOpenChangeRef.current?.(false)
+            }}
+          >
             {labels?.confirm ?? t(builtin.alertDialog.confirm)}
           </button>
         </div>

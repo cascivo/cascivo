@@ -56,7 +56,14 @@ export const meta: ComponentMeta = {
       name: 'onCancel',
       description: 'Called when the cancel button is activated.',
       type: '() => void',
-      required: true,
+      required: false,
+    },
+    {
+      name: 'onOpenChange',
+      description:
+        'Called with the next open state when it changes; fires `false` after onConfirm or onCancel.',
+      type: '(open: boolean) => void',
+      required: false,
     },
     {
       name: 'labels',

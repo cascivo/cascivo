@@ -11,7 +11,12 @@ export interface HeaderPanelLabels {
 
 export interface HeaderPanelProps {
   open: boolean
-  onClose: () => void
+  onClose?: () => void
+  /**
+   * Called with the next open state when it changes. Fires `false` on every path that also
+   * calls `onClose`.
+   */
+  onOpenChange?: (open: boolean) => void
   label: string
   children: ReactNode
   labels?: HeaderPanelLabels
@@ -21,6 +26,7 @@ export interface HeaderPanelProps {
 export function HeaderPanel({
   open,
   onClose,
+  onOpenChange,
   label,
   children,
   labels,
@@ -32,6 +38,12 @@ export function HeaderPanel({
   const isOpen = useEffectPropSignal(open)
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
+  const onOpenChangeRef = useRef(onOpenChange)
+  onOpenChangeRef.current = onOpenChange
+  const close = () => {
+    onCloseRef.current?.()
+    onOpenChangeRef.current?.(false)
+  }
 
   useSignalEffect(() => {
     const el = panelRef.current
@@ -60,7 +72,7 @@ export function HeaderPanel({
     if (!el) return
     const handler = (e: Event) => {
       const isClosing = 'newState' in e ? (e as ToggleEvent).newState === 'closed' : true
-      if (isOpen.peek() && isClosing) onCloseRef.current()
+      if (isOpen.peek() && isClosing) close()
     }
     el.addEventListener('toggle', handler)
     return () => el.removeEventListener('toggle', handler)
@@ -82,7 +94,7 @@ export function HeaderPanel({
           type="button"
           aria-label={labels?.close ?? t(builtin.headerPanel.close)}
           className={styles['close']}
-          onClick={() => onCloseRef.current()}
+          onClick={close}
         >
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
             <path

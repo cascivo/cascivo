@@ -194,3 +194,53 @@ describe('Modal ai presence', () => {
     expect(dialog()).not.toHaveAttribute('data-ai')
   })
 })
+
+describe('Modal onOpenChange', () => {
+  const dialog = () => document.querySelector('dialog') as HTMLDialogElement
+
+  it('fires onOpenChange(false) alongside onClose from the close button', async () => {
+    const onClose = vi.fn()
+    const onOpenChange = vi.fn()
+    render(<Modal open onClose={onClose} onOpenChange={onOpenChange} title="Test" />)
+    await userEvent.click(screen.getByRole('button', { name: /close/i }))
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(onOpenChange).toHaveBeenCalledOnce()
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
+
+  it('fires onOpenChange(false) alongside onClose on a backdrop click', async () => {
+    const onClose = vi.fn()
+    const onOpenChange = vi.fn()
+    render(<Modal open onClose={onClose} onOpenChange={onOpenChange} title="Test" />)
+    await userEvent.click(dialog())
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
+
+  it('fires onOpenChange(false) alongside onClose on Escape (the native close event)', () => {
+    const onClose = vi.fn()
+    const onOpenChange = vi.fn()
+    render(<Modal open onClose={onClose} onOpenChange={onOpenChange} title="Test" />)
+    // Escape on a showModal() dialog closes it natively and fires `close`.
+    act(() => {
+      dialog().dispatchEvent(new Event('close'))
+    })
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(onOpenChange).toHaveBeenCalledOnce()
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
+
+  it('renders the close button with only onOpenChange', async () => {
+    const onOpenChange = vi.fn()
+    render(<Modal open onOpenChange={onOpenChange} title="Test" />)
+    await userEvent.click(screen.getByRole('button', { name: /close/i }))
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
+
+  it('still calls onClose alone when onOpenChange is not given', async () => {
+    const onClose = vi.fn()
+    render(<Modal open onClose={onClose} title="Test" />)
+    await userEvent.click(screen.getByRole('button', { name: /close/i }))
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+})
