@@ -11,89 +11,21 @@ import {
   type LiteralFinding,
   type PropFinding,
 } from 'cascivo/audit-ai'
-
-// ---------------------------------------------------------------------------
-// Artifact shapes (subset of the generated JSON we render).
-// ---------------------------------------------------------------------------
-
-interface AntiPattern {
-  bad: string
-  good: string
-  why: string
-}
-
-interface RelatedEdge {
-  name: string
-  relationship: string
-  reason: string
-}
-
-interface FlexibilityEntry {
-  area: string
-  level: 'strict' | 'flexible'
-  note: string
-}
-
-interface Intent {
-  whenToUse?: string[]
-  whenNotToUse?: string[]
-  antiPatterns?: AntiPattern[]
-  related?: RelatedEdge[]
-  a11yRationale?: string
-  flexibility?: FlexibilityEntry[]
-  content?: { tone?: string; notes?: string }
-}
-
-interface ContextComponent {
-  name: string
-  category: string
-  description: string
-  intent?: Intent
-}
-
-interface ContextFile {
-  components: ContextComponent[]
-}
-
-interface BoundaryEntry {
-  area: string
-  note: string
-}
-
-interface BoundariesFile {
-  global: { strict: BoundaryEntry[]; flexible: BoundaryEntry[] }
-  perComponent: Record<string, FlexibilityEntry[]>
-}
-
-interface SpecEntry {
-  id: string
-  title: string
-  summary?: string
-}
-
-interface SpecsFile {
-  specs: SpecEntry[]
-}
-
-interface CatalogToken {
-  name: string
-  layer: 'primitive' | 'semantic' | 'component'
-  group: string
-  resolvedDefault: string | null
-}
-
-interface CatalogFile {
-  count: number
-  tokens: CatalogToken[]
-}
-
-interface RegistryItem {
-  meta?: { name: string; props?: { name: string; type?: string; required?: boolean }[] }
-}
-
-interface RegistryV2 {
-  items: RegistryItem[]
-}
+import {
+  isBoundariesFile,
+  isContextFile,
+  isRegistryV2,
+  isSpecsFile,
+  isTokensCatalog,
+  parseWith,
+  type BoundariesFile,
+  type BoundaryEntry,
+  type ContextFile,
+  type Guard,
+  type RegistryV2,
+  type SpecsFile,
+  type TokensCatalog,
+} from '../validate-json'
 
 // ---------------------------------------------------------------------------
 // Shared cell styles (kept inline to match the docs' token-driven convention).
@@ -159,7 +91,7 @@ export function ContextExplorerPage() {
   const context = useSignal<ContextFile | null>(null)
   const boundaries = useSignal<BoundariesFile | null>(null)
   const specs = useSignal<SpecsFile | null>(null)
-  const catalog = useSignal<CatalogFile | null>(null)
+  const catalog = useSignal<TokensCatalog | null>(null)
   const registry = useSignal<RegistryV2 | null>(null)
   const sizes = useSignal<{ context: number; catalog: number } | null>(null)
 
@@ -179,11 +111,13 @@ export function ContextExplorerPage() {
   // --- Fetch all four artifacts + the registry prop index. ---
   useSignalEffect(() => {
     Promise.all([
-      fetch('/context.json').then((r) => bodyOrThrow<ContextFile>(r, 'context.json')),
-      fetch('/boundaries.json').then((r) => bodyOrThrow<BoundariesFile>(r, 'boundaries.json')),
-      fetch('/specs.json').then((r) => bodyOrThrow<SpecsFile>(r, 'specs.json')),
-      fetch('/tokens.catalog.json').then((r) => bodyOrThrow<CatalogFile>(r, 'tokens.catalog.json')),
-      fetch('/r/registry.json').then((r) => bodyOrThrow<RegistryV2>(r, 'registry.json')),
+      fetch('/context.json').then((r) => bodyOrThrow(r, 'context.json', isContextFile)),
+      fetch('/boundaries.json').then((r) => bodyOrThrow(r, 'boundaries.json', isBoundariesFile)),
+      fetch('/specs.json').then((r) => bodyOrThrow(r, 'specs.json', isSpecsFile)),
+      fetch('/tokens.catalog.json').then((r) =>
+        bodyOrThrow(r, 'tokens.catalog.json', isTokensCatalog),
+      ),
+      fetch('/r/registry.json').then((r) => bodyOrThrow(r, 'registry.json', isRegistryV2)),
       sizeOf('/context.json'),
       sizeOf('/tokens.catalog.json'),
     ])
@@ -741,9 +675,10 @@ function FindingRow({
 // Fetch utilities.
 // ---------------------------------------------------------------------------
 
-async function bodyOrThrow<T>(res: Response, name: string): Promise<T> {
+async function bodyOrThrow<T>(res: Response, name: string, guard: Guard<T>): Promise<T> {
   if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`)
-  return (await res.json()) as T
+  const raw: unknown = await res.json()
+  return parseWith(raw, guard, name)
 }
 
 /** Rounded KB size of a public asset via a HEAD request (content-length). */

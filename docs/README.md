@@ -32,6 +32,9 @@ for pasting into an agent's context window.
 | Guide | What it covers |
 | ----- | -------------- |
 | [GETTING-STARTED.md](GETTING-STARTED.md) | Zero to a rendered button — both the copy-paste CLI path and the prebuilt `@cascivo/react` path. |
+| [FORMS.md](FORMS.md) | `createForm` / `useForm` / `Form` / `Field`: schema validation, async submit, server errors, accessible wiring. |
+| [I18N.md](I18N.md) | Locale store, typed catalogues, per-instance `labels`, `Intl` formatting, direction. |
+| [DATA-TABLE-SERVER.md](DATA-TABLE-SERVER.md) | `DataTable` `server` mode: paging, sort, filter, loading and error handling against an API. |
 | [ENTERPRISE-READINESS.md](ENTERPRISE-READINESS.md) | Common enterprise frictions (signal↔state, layout, theming, signal lifecycles, typed tokens, forms) mapped to the shipped primitive that solves each. |
 | [HEADLESS.md](HEADLESS.md) | The `@cascivo/core` behavior + state primitives, and the "React hook → cascivo primitive" mapping (useState/useContext/useEffect and their replacements). |
 | [COMPATIBILITY.md](COMPATIBILITY.md) | Supported React versions, browsers, frameworks, and the support matrix. |
@@ -63,7 +66,7 @@ for pasting into an agent's context window.
 | Guide | What it covers |
 | ----- | -------------- |
 | [BENCHMARKS.md](BENCHMARKS.md) | **Bundle size** (JS + CSS, min+gzip) against shadcn/ui and Carbon, per-component incremental cost, and runtime benchmarks. The answer to "how big is it?". |
-| [TESTING.md](TESTING.md) | How components are tested — unit, a11y, and visual regression. |
+| [TESTING.md](TESTING.md) | Unit and interaction tests with Vitest + Testing Library: setup, the `useSignals` gotcha, fake timers. Accessibility audits and visual regression are not covered. |
 | [TROUBLESHOOTING.md](TROUBLESHOOTING.md) | Symptom → cause → fix for the common failure modes (unstyled UI, frozen signals). |
 | [UPGRADING.md](UPGRADING.md) | Upgrade guidance and `cascivo update` for owned component code. |
 | [GOVERNANCE.md](GOVERNANCE.md) | Who maintains cascivo, release cadence, support windows, provenance and SBOMs — what an adopter can rely on. |

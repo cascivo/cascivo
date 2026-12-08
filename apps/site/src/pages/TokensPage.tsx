@@ -7,21 +7,7 @@ import type { JSX } from 'preact'
 import { Input } from '@cascivo/components/input'
 import { Select } from '@cascivo/components/select'
 import { THEME_LABELS, THEME_ORDER, THEME_TAGLINES } from '../theme-head'
-
-interface CatalogToken {
-  name: string
-  value: string
-  layer: 'primitive' | 'semantic' | 'component'
-  group: string
-  resolvedDefault: string | null
-  resolvesPerTheme: boolean
-}
-
-interface CatalogFile {
-  generatedAt: string
-  count: number
-  tokens: CatalogToken[]
-}
+import { isTokensCatalog, parseWith, type CatalogToken, type TokensCatalog } from '../validate-json'
 
 type Kind = 'color' | 'type' | 'size' | 'radius' | 'shadow' | 'value'
 
@@ -134,7 +120,7 @@ export function TokensPage() {
   useSignals()
   const loading = useSignal(true)
   const error = useSignal<string | null>(null)
-  const catalog = useSignal<CatalogFile | null>(null)
+  const catalog = useSignal<TokensCatalog | null>(null)
   const layerFilter = useSignal<string>('all')
   const query = useSignal<string>('')
 
@@ -142,10 +128,10 @@ export function TokensPage() {
     fetch('/tokens.catalog.json')
       .then((r) => {
         if (!r.ok) throw new Error(`tokens.catalog.json: ${r.status}`)
-        return r.json() as Promise<CatalogFile>
+        return r.json()
       })
-      .then((c) => {
-        catalog.value = c
+      .then((raw: unknown) => {
+        catalog.value = parseWith(raw, isTokensCatalog, 'tokens.catalog.json')
         loading.value = false
       })
       .catch((e: unknown) => {
