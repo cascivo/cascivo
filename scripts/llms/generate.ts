@@ -625,7 +625,11 @@ function generateLlmsTxt(registry: Registry, entries: RegistryEntry[]): string {
 
   const chartCount = entries.filter((e) => e.type === 'chart').length
   const overlayCount = entries.filter((e) => e.category === 'overlay').length
-  const blockCount = entries.filter((e) => e.type === 'block').length
+  // Two different sets share the word "block": registry components of type block (whole-screen
+  // compositions such as `block/login-page`) and the top-level page blocks a blueprint renders.
+  // One combined count read as a contradiction against the index's "N page blocks".
+  const pageBlockCount = registry.blocks?.length ?? 0
+  const blockComponentCount = entries.filter((e) => e.type === 'block').length - pageBlockCount
 
   lines.push('# cascivo — The CSS-native, signal-driven, AI-first React design system')
   lines.push('')
@@ -680,7 +684,7 @@ function generateLlmsTxt(registry: Registry, entries: RegistryEntry[]): string {
     `chart types (\`@cascivo/charts\` — line, area, bar, sparkline, KPI, heatmap, and more) and`,
   )
   lines.push(
-    `${blockCount} pre-built page blocks (dashboards, stats cards, app shells) so a request like`,
+    `${blockComponentCount} block components and ${pageBlockCount} page blocks (dashboards, stats cards, app shells) so a request like`,
   )
   lines.push(
     '"build a dashboard with usage sparklines and a project switcher" maps to existing parts —',

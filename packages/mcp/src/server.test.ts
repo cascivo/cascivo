@@ -124,3 +124,122 @@ describe('blueprint tools', () => {
     expect(result.isError).toBe(true)
   })
 })
+
+describe('discovery tools stay readable by an agent', () => {
+  it('list_components {} returns slim rows under 60KB', async () => {
+    const out = textOf(await (await connect()).callTool({ name: 'list_components', arguments: {} }))
+    expect(out.length).toBeLessThan(60_000)
+    const rows = JSON.parse(out) as Record<string, unknown>[]
+    expect(rows.length).toBeGreaterThan(200)
+    for (const row of rows) {
+      expect(
+        Object.keys(row).every((k) =>
+          ['name', 'category', 'type', 'description', 'aliases'].includes(k),
+        ),
+      ).toBe(true)
+    }
+  })
+
+  it('list_components verbose:true returns the full manifests', async () => {
+    const out = textOf(
+      await (
+        await connect()
+      ).callTool({
+        name: 'list_components',
+        arguments: { category: 'inputs', verbose: true },
+      }),
+    )
+    const rows = JSON.parse(out) as { props?: unknown }[]
+    expect(rows[0]?.props).toEqual(expect.any(Array))
+  })
+
+  it('accepts every registry category, including layout', async () => {
+    const result = await (
+      await connect()
+    ).callTool({
+      name: 'list_components',
+      arguments: { category: 'layout' },
+    })
+    expect(result.isError).toBeFalsy()
+    expect(JSON.parse(textOf(result))).toHaveLength(27)
+  })
+
+  it('search_components "date" is slim, under 5KB, and ranks name matches first', async () => {
+    const out = textOf(
+      await (await connect()).callTool({ name: 'search_components', arguments: { query: 'date' } }),
+    )
+    expect(out.length).toBeLessThan(5_000)
+    const rows = JSON.parse(out) as { name: string }[]
+    expect(rows[0]?.name.toLowerCase()).toMatch(/^date/)
+  })
+
+  it('search_components "button" ranks Button before MenuButton', async () => {
+    const out = textOf(
+      await (
+        await connect()
+      ).callTool({ name: 'search_components', arguments: { query: 'button' } }),
+    )
+    const names = (JSON.parse(out) as { name: string }[]).map((r) => r.name)
+    expect(names[0]).toBe('Button')
+  })
+
+  it('search_components "switch" finds Toggle through its alias', async () => {
+    const out = textOf(
+      await (
+        await connect()
+      ).callTool({ name: 'search_components', arguments: { query: 'switch' } }),
+    )
+    expect((JSON.parse(out) as { name: string }[])[0]?.name).toBe('Toggle')
+  })
+
+  it('get_component suggests near names when the name is unknown', async () => {
+    const result = await (
+      await connect()
+    ).callTool({
+      name: 'get_component',
+      arguments: { name: 'buton' },
+    })
+    expect(result.isError).toBe(true)
+    expect(textOf(result)).toMatch(/Did you mean.*Button/)
+  })
+
+  it('get_tokens summary:true returns the group index, not the tokens', async () => {
+    const client = await connect()
+    const full = textOf(await client.callTool({ name: 'get_tokens', arguments: {} }))
+    const summary = textOf(
+      await client.callTool({ name: 'get_tokens', arguments: { summary: true } }),
+    )
+    expect(summary.length).toBeLessThan(full.length / 5)
+    const parsed = JSON.parse(summary) as { groups: Record<string, number> }
+    expect(parsed.groups['color']).toBeGreaterThan(0)
+  })
+
+  it('get_variant_matrix summary:true returns the role index, not the values', async () => {
+    const client = await connect()
+    const full = textOf(await client.callTool({ name: 'get_variant_matrix', arguments: {} }))
+    const summary = textOf(
+      await client.callTool({ name: 'get_variant_matrix', arguments: { summary: true } }),
+    )
+    expect(summary.length).toBeLessThan(full.length / 5)
+    const parsed = JSON.parse(summary) as { themes: string[]; roles: Record<string, number> }
+    expect(parsed.themes.length).toBeGreaterThan(1)
+    expect(parsed.roles['accent']).toBeGreaterThan(0)
+  })
+
+  it('tool descriptions say cascivo, not cascade', async () => {
+    const { tools } = await (await connect()).listTools()
+    expect(JSON.stringify(tools)).not.toMatch(/\bcascade (component|directory|CLI|token|theme)/)
+    expect(JSON.stringify(tools)).not.toMatch(/CASCADE_REGISTRIES/)
+  })
+})
+
+describe('select_component', () => {
+  it('ranks by the registry names an agent uses', async () => {
+    const out = textOf(
+      await (
+        await connect()
+      ).callTool({ name: 'select_component', arguments: { need: 'toggle switch' } }),
+    )
+    expect((JSON.parse(out) as { results: { name: string }[] }).results[0]?.name).toBe('Toggle')
+  })
+})

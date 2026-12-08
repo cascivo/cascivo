@@ -78,7 +78,7 @@ describe('selectComponent', () => {
     const results = selectComponent('transient success notification', FIXTURE_COMPONENTS)
     const names = results.map((r) => r.name)
     expect(names[0]).toBe('Toast')
-    // Alert is penalized because 'transient' appears in its whenNotToUse
+    // Toast matches all three words in whenToUse; Alert only 'success'
     const alertResult = results.find((r) => r.name === 'Alert')
     const toastResult = results.find((r) => r.name === 'Toast')
     expect(toastResult).toBeDefined()
@@ -132,5 +132,37 @@ describe('selectComponent', () => {
     const first = selectComponent(need, FIXTURE_COMPONENTS)
     const second = selectComponent(need, FIXTURE_COMPONENTS)
     expect(first).toEqual(second)
+  })
+})
+
+describe('selectComponent golden queries (real context + registry)', () => {
+  it.each([
+    ['pick a date range', 'DateRangePicker'],
+    ['toggle switch', 'Toggle'],
+    ['sortable paginated table', 'DataTable'],
+    ['toast after save', 'Toast'],
+  ])('"%s" → %s', async (need, expected) => {
+    const { loadContext } = await import('./context.js')
+    const { loadRegistry } = await import('./registry.js')
+    const { withRegistryHints } = await import('./select.js')
+    const components = withRegistryHints((await loadContext()).components, loadRegistry())
+    expect(selectComponent(need, components)[0]?.name).toBe(expected)
+  })
+
+  it('weights a name match above a whenToUse mention', () => {
+    const results = selectComponent('combobox', FIXTURE_COMPONENTS)
+    expect(results[0]?.name).toBe('Combobox')
+  })
+
+  it('ignores stopwords', () => {
+    expect(selectComponent('the and for with', FIXTURE_COMPONENTS)).toEqual([])
+  })
+
+  it('uses whenNotToUse only to break ties', () => {
+    const a = makeComponent('Aaa', 'picker', ['picker'], ['picker is wrong here'])
+    const b = makeComponent('Bbb', 'picker', ['picker'])
+    const results = selectComponent('picker', [a, b])
+    expect(results.map((r) => r.name)).toEqual(['Bbb', 'Aaa'])
+    expect(results[0]?.score).toBe(results[1]?.score)
   })
 })

@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RegistryComponent } from '../utils/registry.js'
-import { formatList } from './list.js'
+import { formatList, list, listRows } from './list.js'
 
 const components: RegistryComponent[] = [
   {
@@ -103,5 +106,133 @@ describe('formatList', () => {
     const out = formatList(components)
     expect(out).not.toContain('Components')
     expect(out).not.toContain('Layouts')
+  })
+})
+
+describe('formatList width', () => {
+  const long: RegistryComponent[] = [
+    {
+      name: 'button',
+      description: 'A very long description that goes on and on well past any terminal edge',
+      category: 'inputs',
+      version: '0.0.0',
+      files: [],
+      dependencies: [],
+      tags: [],
+      meta: { name: 'Button' },
+      deprecated: { since: '1.0.0', replacement: 'action' },
+    },
+  ]
+
+  it('truncates the description column to the given width with an ellipsis', () => {
+    const lines = formatList(long, { width: 60 }).split('\n')
+    for (const line of lines) expect(line.length).toBeLessThanOrEqual(60)
+    const row = lines.find((l) => l.startsWith('button'))!
+    expect(row).toContain('…')
+    // The deprecation marker is what the row is for; it survives truncation.
+    expect(row).toContain('deprecated → action')
+  })
+
+  it('leaves rows whole without a width', () => {
+    expect(formatList(long)).toContain('past any terminal edge')
+  })
+})
+
+describe('list (registry mocked)', () => {
+  let dir: string
+  let out: string[]
+  const REGISTRY = {
+    version: '1.0.0',
+    generatedAt: '',
+    components: [
+      {
+        name: 'button',
+        type: 'component',
+        description: 'Triggers an action',
+        category: 'inputs',
+        version: '1.2.0',
+        tags: [],
+        aliases: ['Btn'],
+      },
+      {
+        name: 'chart/area-chart',
+        type: 'chart',
+        description: 'Area chart',
+        category: 'charts',
+        version: '1.0.0',
+        tags: [],
+        install: '@cascivo/charts',
+      },
+    ],
+  }
+
+  beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), 'cascivo-list-test-'))
+    vi.stubEnv('CASCIVO_CACHE_DIR', dir)
+    out = []
+    vi.spyOn(console, 'log').mockImplementation((...a: unknown[]) => {
+      out.push(a.join(' '))
+    })
+    vi.spyOn(globalThis, 'fetch').mockImplementation(
+      async () => new Response(JSON.stringify(REGISTRY)),
+    )
+  })
+
+  afterEach(async () => {
+    vi.restoreAllMocks()
+    vi.unstubAllEnvs()
+    await rm(dir, { recursive: true, force: true })
+  })
+
+  const config = {
+    registry: 'https://example.com/registry.json',
+    outputDir: 'src/components',
+    theme: 'light' as const,
+  }
+
+  it('--json prints only machine-readable rows', async () => {
+    await list(config, { json: true })
+    const rows = JSON.parse(out.join('\n')) as unknown
+    expect(rows).toEqual([
+      {
+        name: 'button',
+        type: 'component',
+        category: 'inputs',
+        version: '1.2.0',
+        description: 'Triggers an action',
+        aliases: ['Btn'],
+      },
+      {
+        name: 'chart/area-chart',
+        type: 'chart',
+        category: 'charts',
+        version: '1.0.0',
+        description: 'Area chart',
+        install: '@cascivo/charts',
+      },
+    ])
+  })
+
+  it('reads the registry once across two runs (disk cache)', async () => {
+    await list(config, { json: true })
+    await list(config)
+    expect(vi.mocked(globalThis.fetch)).toHaveBeenCalledTimes(1)
+    expect(out.join('\n')).toContain('Tip:')
+  })
+
+  it('listRows keeps optional fields off rows that lack them', () => {
+    const [row] = listRows([
+      {
+        name: 'x',
+        description: '',
+        category: '',
+        version: '0.0.0',
+        files: [],
+        dependencies: [],
+        tags: [],
+        meta: { name: 'X' },
+      },
+    ])
+    expect(row).toEqual({ name: 'x', category: '', version: '0.0.0', description: '' })
   })
 })

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { getComponent, listComponents, searchComponents, type Registry } from './registry.js'
+import {
+  getComponent,
+  listComponents,
+  rankComponents,
+  searchComponents,
+  suggestComponentNames,
+  summarizeComponent,
+  type Registry,
+} from './registry.js'
 
 const registry: Registry = {
   version: '0.0.0',
@@ -136,5 +144,42 @@ describe('searchComponents', () => {
   it('returns empty for blank or unmatched queries', () => {
     expect(searchComponents(registry, '   ')).toEqual([])
     expect(searchComponents(registry, 'zzz')).toEqual([])
+  })
+})
+
+describe('rankComponents', () => {
+  it('ranks a name match above a tag or description match', () => {
+    expect(rankComponents(registry, 'button').map((c) => c.meta.name)).toEqual(['Button'])
+    expect(rankComponents(registry, 'action').map((c) => c.meta.name)).toEqual(['Button'])
+  })
+
+  it('matches on word boundaries only', () => {
+    expect(rankComponents(registry, 'ction')).toEqual([])
+  })
+
+  it('returns nothing for a blank query', () => {
+    expect(rankComponents(registry, '  ')).toEqual([])
+  })
+})
+
+describe('suggestComponentNames', () => {
+  it('suggests the closest names for a typo', () => {
+    expect(suggestComponentNames(registry, 'buton')).toEqual(['Button'])
+  })
+
+  it('suggests nothing for a name far from every entry', () => {
+    expect(suggestComponentNames(registry, 'zzzzzzzzzz')).toEqual([])
+  })
+})
+
+describe('summarizeComponent', () => {
+  it('keeps only the discovery fields', () => {
+    const [button] = registry.components
+    expect(Object.keys(summarizeComponent(button!)).sort()).toEqual([
+      'category',
+      'description',
+      'name',
+      'type',
+    ])
   })
 })

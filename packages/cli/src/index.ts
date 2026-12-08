@@ -34,7 +34,7 @@ Commands:
                            app upgrade: change an app the way create would have made it
   init                     Set up cascivo in the current project
   add <component...>       Add components or a template to your project
-  list [--installed]       List available components
+  list [--installed]       List available components (--json: machine-readable)
   update [component]       Update installed components (--check: list outdated)
   search <query>           Search components across registries
   view <spec>              View a component before installing
@@ -182,10 +182,13 @@ Options:
   --yes, -y                 Skip confirmation prompts`,
   list: `Usage: cascivo list [options]
 
-List components available in the configured registry.
+List components available in the configured registry. The registry is cached
+for 10 minutes (then revalidated) in $CASCIVO_CACHE_DIR, else
+$XDG_CACHE_HOME/cascivo, else ~/.cache/cascivo.
 
 Options:
-  --installed  Only list components already installed in this project`,
+  --installed  Only list components already installed in this project
+  --json       Print the rows as a JSON array instead of a table`,
   update: `Usage: cascivo update [component] [options]
 
 Update installed components to the current registry version. Without a
@@ -196,14 +199,17 @@ Options:
   --yes, -y  Skip confirmation prompts`,
   search: `Usage: cascivo search <query> [options]
 
-Search components across the configured registries.
+Search components across the configured registries. The registry index is
+cached like \`cascivo list\`.
 
 Options:
-  --registry <@ns>  Restrict the search to one registry namespace`,
+  --registry <@ns>  Restrict the search to one registry namespace
+  --json            Print the results as a JSON array`,
   view: `Usage: cascivo view <spec>
 
 Preview a component or template (files, dependencies, description) before
-installing. <spec> is a bare name, @ns/name, or owner/repo/name.`,
+installing. <spec> is a bare name, @ns/name, or owner/repo/name. Responses are
+cached like \`cascivo list\`.`,
   theme: `Usage: cascivo theme add <name>
        cascivo theme create <name> --from <hash> [--out <path>]
 
@@ -296,7 +302,8 @@ Build a static registry (registry.json + file payloads) from a
 cascivo-registry.json manifest, ready to host on any static file server.
 
 Options:
-  --in <file>  The registry manifest (default cascade-registry.json)
+  --in <file>  The registry manifest (default cascivo-registry.json, else the
+               legacy cascade-registry.json)
   --out <dir>  Output directory (default public/r)`,
   template: `Usage: cascivo template init <name> [options]
 
@@ -356,7 +363,10 @@ export async function run(args: string[]): Promise<void> {
       break
     }
     case 'list':
-      await list(await loadConfig(), { installed: rest.includes('--installed') })
+      await list(await loadConfig(), {
+        installed: rest.includes('--installed'),
+        json: rest.includes('--json'),
+      })
       break
     case 'update':
       await update(rest.filter((r) => !r.startsWith('--'))[0], await loadConfig(), {

@@ -3,9 +3,18 @@
  * command. Network I/O is not exercised here — those paths are covered by e2e
  * tests.
  */
-import { describe, expect, it } from 'vitest'
-import { resolveBareClosure, resolveTemplateTarget } from './add.js'
+import { existsSync } from 'node:fs'
+import { mkdtemp, readdir, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { add, resolveBareClosure, resolveTemplateTarget } from './add.js'
+import { installPackages } from '../utils/exec.js'
 import type { Registry, RegistryComponent } from '../utils/registry.js'
+
+vi.mock('../utils/exec.js', () => ({
+  installPackages: vi.fn().mockReturnValue(true),
+}))
 
 /**
  * Mirrors the outputName computation in add.ts so we can assert it without
@@ -128,4 +137,121 @@ describe('resolveTemplateTarget', () => {
       expect(() => resolveTemplateTarget('/proj', target)).toThrow(/Refusing to write outside/)
     },
   )
+})
+
+describe('add (bare-name path, network mocked)', () => {
+  const REGISTRY = {
+    version: '0.0.0',
+    generatedAt: '',
+    components: [
+      {
+        name: 'button',
+        description: 'Triggers an action',
+        category: 'inputs',
+        version: '1.0.0',
+        files: [
+          'https://example.com/button/button.tsx',
+          'https://example.com/button/button.module.css',
+        ],
+        dependencies: ['clsx'],
+        peerVersions: { '@cascivo/i18n': '>=99.0.0' },
+        tags: [],
+        meta: { name: 'Button' },
+      },
+      {
+        name: 'badge',
+        description: 'A label',
+        category: 'display',
+        version: '1.0.0',
+        files: ['https://example.com/badge/badge.tsx'],
+        dependencies: [],
+        tags: [],
+        meta: { name: 'Badge' },
+      },
+    ],
+    blocks: [],
+    templates: [],
+  }
+
+  let dir: string
+  let originalCwd: string
+  let logs: string[]
+  let errors: string[]
+  let fetchedUrls: string[]
+
+  beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), 'cascivo-add-test-'))
+    originalCwd = process.cwd()
+    process.chdir(dir)
+    process.exitCode = undefined
+    logs = []
+    errors = []
+    fetchedUrls = []
+    vi.mocked(installPackages).mockClear()
+    vi.spyOn(console, 'log').mockImplementation((...a: unknown[]) => {
+      logs.push(a.join(' '))
+    })
+    vi.spyOn(console, 'error').mockImplementation((...a: unknown[]) => {
+      errors.push(a.join(' '))
+    })
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : (input as Request).url
+      fetchedUrls.push(url)
+      if (url.endsWith('registry.json')) return new Response(JSON.stringify(REGISTRY))
+      return new Response('// source')
+    })
+  })
+
+  afterEach(async () => {
+    vi.restoreAllMocks()
+    process.chdir(originalCwd)
+    process.exitCode = undefined
+    await rm(dir, { recursive: true, force: true })
+  })
+
+  const config = () => ({
+    registry: 'https://example.com/registry.json',
+    outputDir: join(dir, 'components'),
+    theme: 'light' as const,
+  })
+
+  it('--dry-run prints the paths it would write and touches nothing', async () => {
+    await add(['button'], config(), { dryRun: true })
+
+    expect(existsSync(join(dir, 'components'))).toBe(false)
+    expect(existsSync(join(dir, 'cascivo.lock'))).toBe(false)
+    expect(await readdir(dir)).toEqual([])
+    expect(vi.mocked(installPackages)).not.toHaveBeenCalled()
+    // Only the registry index is read; component sources are not downloaded.
+    expect(fetchedUrls.every((u) => u.endsWith('registry.json'))).toBe(true)
+    expect(process.exitCode ?? 0).toBe(0)
+
+    const out = logs.join('\n')
+    expect(out).toContain(`would write ${join(dir, 'components', 'button', 'button.tsx')}`)
+    expect(out).toContain(`would write ${join(dir, 'components', 'button', 'button.module.css')}`)
+    expect(out).not.toMatch(/^Added /m)
+    // The theme hint is a post-install side effect, not part of a preview.
+    expect(out).not.toContain('Styling:')
+  })
+
+  it('exits 1 for an unknown name and suggests the nearest ones', async () => {
+    await add(['buton'], config())
+
+    expect(process.exitCode).toBe(1)
+    const err = errors.join('\n')
+    expect(err).toContain('Component "buton" not found')
+    expect(err).toContain('Did you mean: button?')
+    expect(existsSync(join(dir, 'cascivo.lock'))).toBe(false)
+    expect(logs.join('\n')).not.toContain('Styling:')
+  })
+
+  it('still installs the known names when one is unknown, but exits 1', async () => {
+    await add(['badge', 'zzzzzz'], config())
+
+    expect(existsSync(join(dir, 'components', 'badge', 'badge.tsx'))).toBe(true)
+    expect(process.exitCode).toBe(1)
+    expect(errors.join('\n')).toContain('Component "zzzzzz" not found')
+    expect(errors.join('\n')).not.toContain('Did you mean')
+  })
 })

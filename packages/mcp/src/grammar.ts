@@ -2,7 +2,7 @@
 //
 // OpenUI's anti-hallucination mechanism is a system prompt generated from the
 // component library so a model can only emit registered components/props. This
-// module derives that bound vocabulary from the cascade manifests
+// module derives that bound vocabulary from the cascivo manifests
 // (component.meta.ts → registry.json): per component → its props (name, type,
 // allowed enum values, required) plus variants/sizes. Because it is *derived*,
 // it can never drift from the components (grammar.test.ts asserts every name it

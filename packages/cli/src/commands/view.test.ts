@@ -1,6 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RegistryItem } from '@cascivo/registry'
-import { formatItem } from './view.js'
+import { CACHE_TTL_MS } from '../utils/http.js'
+import { formatItem, view } from './view.js'
 
 const TEMPLATE: RegistryItem = {
   schemaVersion: 2,
@@ -94,5 +98,58 @@ describe('formatItem (distribution channel)', () => {
       tags: [],
     })
     expect(out).toContain('Distribution: copy-paste — npx cascivo add button')
+  })
+})
+
+describe('view (network mocked)', () => {
+  let dir: string
+  let out: string[]
+  let body: string
+
+  beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), 'cascivo-view-test-'))
+    vi.stubEnv('CASCIVO_CACHE_DIR', dir)
+    out = []
+    body = JSON.stringify(TEMPLATE)
+    vi.spyOn(console, 'log').mockImplementation((...a: unknown[]) => {
+      out.push(a.join(' '))
+    })
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(body))
+  })
+
+  afterEach(async () => {
+    vi.restoreAllMocks()
+    vi.unstubAllEnvs()
+    await rm(dir, { recursive: true, force: true })
+  })
+
+  const config = {
+    registry: 'https://example.com/registry.json',
+    outputDir: 'src/components',
+    theme: 'light' as const,
+  }
+
+  it('serves a repeat view from the disk cache', async () => {
+    await view(['dashboard'], config)
+    await view(['dashboard'], config)
+    expect(vi.mocked(globalThis.fetch)).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(globalThis.fetch).mock.calls[0]?.[0]).toBe(
+      'https://example.com/r/dashboard.json',
+    )
+    expect(out.join('\n')).toContain('Template: Analytics dashboard')
+  })
+
+  it('revalidates after the TTL rather than trusting the copy forever', async () => {
+    let now = 5_000_000
+    vi.spyOn(Date, 'now').mockImplementation(() => now)
+    await view(['dashboard'], config)
+    now += CACHE_TTL_MS + 1
+    await view(['dashboard'], config)
+    expect(vi.mocked(globalThis.fetch)).toHaveBeenCalledTimes(2)
+  })
+
+  it('rejects an item that fails validation', async () => {
+    body = '{"name":"x"}'
+    await expect(view(['x'], config)).rejects.toThrow()
   })
 })

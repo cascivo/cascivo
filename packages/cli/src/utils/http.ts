@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { isAbsolute, join } from 'node:path'
 
 const CACHE_DIR = join(homedir(), '.cascivo', 'cache')
 const MAX_SIZE = 10 * 1024 * 1024 // 10 MB
@@ -172,6 +172,164 @@ export async function fetchJsonFresh(url: string): Promise<unknown> {
     }
     throw e
   }
+}
+
+/** How long a read-only command trusts a cached response before revalidating it. */
+export const CACHE_TTL_MS = 10 * 60 * 1000
+
+/**
+ * Where read-only commands cache responses: `CASCIVO_CACHE_DIR`, else
+ * `$XDG_CACHE_HOME/cascivo`, else `~/.cache/cascivo`.
+ */
+export function cacheDir(env: NodeJS.ProcessEnv = process.env): string {
+  const own = env['CASCIVO_CACHE_DIR']
+  if (own) return own
+  const xdg = env['XDG_CACHE_HOME']
+  // The XDG spec: a relative path is invalid and must be ignored.
+  return join(xdg && isAbsolute(xdg) ? xdg : join(homedir(), '.cache'), 'cascivo')
+}
+
+interface CacheEntry {
+  fetchedAt: number
+  etag?: string
+  /** The response text exactly as received; parsed and validated on every read. */
+  body: string
+}
+
+/**
+ * Read a cache entry. The file is untrusted input (another process, a crash
+ * mid-write, a hand edit), so anything malformed is a miss, never an error.
+ */
+async function readEntry(file: string): Promise<CacheEntry | null> {
+  let raw: unknown
+  try {
+    raw = JSON.parse(await readFile(file, 'utf8'))
+  } catch {
+    return null
+  }
+  if (typeof raw !== 'object' || raw === null) return null
+  const fetchedAt: unknown = Reflect.get(raw, 'fetchedAt')
+  const body: unknown = Reflect.get(raw, 'body')
+  const etag: unknown = Reflect.get(raw, 'etag')
+  if (typeof fetchedAt !== 'number' || !Number.isFinite(fetchedAt)) return null
+  if (typeof body !== 'string') return null
+  return typeof etag === 'string' ? { fetchedAt, etag, body } : { fetchedAt, body }
+}
+
+async function writeEntry(file: string, entry: CacheEntry): Promise<void> {
+  try {
+    await mkdir(join(file, '..'), { recursive: true })
+    // Write-then-rename so a concurrent reader never sees half a file.
+    const tmp = `${file}.${process.pid}.tmp`
+    await writeFile(tmp, JSON.stringify(entry))
+    await rename(tmp, file)
+  } catch {
+    // A cache that cannot be written only costs the next run a fetch.
+  }
+}
+
+/** Parse cached or fetched text, or null when it is not valid for `parse`. */
+function tryParse<T>(text: string, parse: (raw: unknown) => T): T | null {
+  try {
+    const raw: unknown = JSON.parse(text)
+    return parse(raw)
+  } catch {
+    return null
+  }
+}
+
+/** GET with the same retry/backoff/timeout/size limits as fetchTextRetry; 304 is a success. */
+async function conditionalGet(
+  url: string,
+  headers: Record<string, string>,
+): Promise<{ status: number; etag: string | null; text: string }> {
+  let lastError: unknown
+  for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
+    if (attempt > 0) {
+      await new Promise((r) => setTimeout(r, 1000 * 2 ** (attempt - 1)))
+    }
+    try {
+      const controller = new AbortController()
+      const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
+      let res: Response
+      try {
+        res = await currentFetch()(url, { headers, signal: controller.signal })
+      } finally {
+        clearTimeout(timer)
+      }
+      if (res.status === 304) return { status: 304, etag: res.headers.get('etag'), text: '' }
+      if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${url}`)
+      const len = Number(res.headers.get('content-length') ?? 0)
+      if (len > MAX_SIZE) throw new Error(`Response too large (${len} bytes) from ${url}`)
+      const text = await res.text()
+      if (text.length > MAX_SIZE) throw new Error(`Response too large from ${url}`)
+      return { status: res.status, etag: res.headers.get('etag'), text }
+    } catch (e) {
+      lastError = e
+      if (e instanceof Error && /HTTP 4\d\d/.test(e.message)) break
+    }
+  }
+  const msg = lastError instanceof Error ? lastError.message : String(lastError)
+  throw new Error(
+    `Network error fetching ${url}: ${msg}\n(Check your internet connection or registry URL)`,
+  )
+}
+
+/**
+ * Disk-cached JSON GET for read-only commands (`list`, `search`, `view`).
+ *
+ * Within `CACHE_TTL_MS` the cached body is served with no network. After it,
+ * the request is revalidated with `If-None-Match`, and a 304 reuses the body.
+ * Unreachable network → the stale copy, with a notice. `parse` receives the
+ * JSON as `unknown` on every read, cached or fresh: cached bytes are as
+ * untrusted as fetched ones, and a body `parse` rejects is never stored.
+ * Commands that write files (`add`, `update`) must not use this: they stay
+ * network-fresh.
+ */
+export async function fetchCached<T>(
+  url: string,
+  parse: (raw: unknown) => T,
+  opts: { headers?: Record<string, string>; params?: Record<string, string> } = {},
+): Promise<T> {
+  const fullUrl = opts.params ? `${url}?${new URLSearchParams(opts.params).toString()}` : url
+  // Keyed by URL and headers, so two tokens for one URL never share an entry.
+  const key = createHash('sha256')
+    .update(JSON.stringify([fullUrl, opts.headers ?? {}]))
+    .digest('hex')
+  const file = join(cacheDir(), 'http', `${key}.json`)
+
+  const entry = await readEntry(file)
+  const cached = entry ? tryParse(entry.body, parse) : null
+  if (entry && cached !== null && Date.now() - entry.fetchedAt < CACHE_TTL_MS) return cached
+
+  const headers: Record<string, string> = { Accept: 'application/json', ...opts.headers }
+  if (entry?.etag && cached !== null) headers['If-None-Match'] = entry.etag
+
+  let res: Awaited<ReturnType<typeof conditionalGet>>
+  try {
+    res = await conditionalGet(fullUrl, headers)
+  } catch (e) {
+    if (entry && cached !== null) {
+      console.warn(`Could not reach ${url} — using the cached copy.`)
+      return cached
+    }
+    throw e
+  }
+
+  if (res.status === 304 && entry && cached !== null) {
+    await writeEntry(file, { ...entry, fetchedAt: Date.now() })
+    return cached
+  }
+
+  // Throws for an invalid body, which therefore never reaches the cache.
+  const raw: unknown = JSON.parse(res.text)
+  const value = parse(raw)
+  await writeEntry(file, {
+    fetchedAt: Date.now(),
+    ...(res.etag ? { etag: res.etag } : {}),
+    body: res.text,
+  })
+  return value
 }
 
 export { existsSync }

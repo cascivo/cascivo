@@ -198,7 +198,7 @@ async function fetchWithGuards(url: string, fetchFn: FetchFn = fetch): Promise<s
   }
 }
 
-/** Fetch the central cascade registry directory. Returns empty array on failure. */
+/** Fetch the central cascivo registry directory. Returns empty array on failure. */
 export async function fetchDirectory(fetchFn?: FetchFn): Promise<RegistryDirectoryEntry[]> {
   const raw = await fetchWithGuards(DIRECTORY_URL, fetchFn)
   if (!raw) return []
@@ -231,9 +231,12 @@ export async function fetchRegistryIndex(
   }
 }
 
-/** Parse CASCADE_REGISTRIES env var — returns empty array on failure. */
+/**
+ * Parse the `CASCIVO_REGISTRIES` env var (falling back to the pre-rename `CASCADE_REGISTRIES`,
+ * so existing configs keep working) — returns empty array on failure.
+ */
 export function getEnvRegistries(): RegistryDirectoryEntry[] {
-  const raw = process.env['CASCADE_REGISTRIES']
+  const raw = process.env['CASCIVO_REGISTRIES'] || process.env['CASCADE_REGISTRIES']
   if (!raw) return []
   try {
     const parsed = JSON.parse(raw) as unknown
@@ -270,4 +273,117 @@ export function searchComponents(registry: Registry, query: string): ComponentMa
         (c.aliases ?? []).some((a) => a.toLowerCase() === q),
     )
     .map((c) => c.meta)
+}
+
+// ---------------------------------------------------------------------------
+// Agent-sized discovery rows
+// ---------------------------------------------------------------------------
+
+/**
+ * One line of discovery: enough to pick a component, small enough that the whole registry fits
+ * an agent's context (full manifests for every entry were ~1.2MB). `get_component` has the rest.
+ */
+export interface ComponentSummary {
+  name: string
+  category: string
+  type: NonNullable<RegistryComponent['type']>
+  description: string
+  aliases?: string[]
+}
+
+export function summarizeComponent(c: RegistryComponent): ComponentSummary {
+  return {
+    name: c.meta.name,
+    category: c.category,
+    type: c.type ?? 'component',
+    description: c.description,
+    ...(c.aliases && c.aliases.length > 0 ? { aliases: c.aliases } : {}),
+  }
+}
+
+/** The categories the registry actually uses, so a tool schema cannot drift from the data. */
+export function registryCategories(registry: Registry): string[] {
+  return [...new Set(registry.components.map((c) => c.category))].sort()
+}
+
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+/** Split `DateRangePicker` / `date-range-picker` into words so "date" matches at a boundary. */
+function nameWords(name: string): string {
+  return name
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/[-_]/g, ' ')
+    .toLowerCase()
+}
+
+/**
+ * Relevance of one entry to a query: name > alias > tag > description, each tier only on a
+ * word-boundary match so "date" does not rank "update" or "validated" text. Zero means no match.
+ */
+function relevance(c: RegistryComponent, q: string): number {
+  const word = new RegExp(`\\b${escapeRegExp(q)}`)
+  const names = [c.name.toLowerCase(), c.meta.name.toLowerCase()]
+  const aliases = (c.aliases ?? []).map((a) => a.toLowerCase())
+  if (names.includes(q)) return 100
+  if (aliases.includes(q)) return 90
+  if (names.some((n) => n.startsWith(q))) return 80
+  if (word.test(nameWords(c.meta.name))) return 70
+  if (aliases.some((a) => word.test(nameWords(a)))) return 60
+  if (c.tags.some((t) => t.toLowerCase() === q)) return 50
+  if (c.tags.some((t) => word.test(t.toLowerCase()))) return 40
+  if (word.test(c.description.toLowerCase())) return 20
+  return 0
+}
+
+/**
+ * Ranked search (best first, then by name) over name, aliases, tags and description.
+ * `searchComponents` keeps its unranked substring contract for existing callers.
+ */
+export function rankComponents(registry: Registry, query: string): RegistryComponent[] {
+  const q = query.toLowerCase().trim()
+  if (q === '') return []
+  return registry.components
+    .map((c) => ({ c, score: relevance(c, q) }))
+    .filter((r) => r.score > 0)
+    .sort((a, b) => b.score - a.score || a.c.meta.name.localeCompare(b.c.meta.name))
+    .map((r) => r.c)
+}
+
+function levenshtein(a: string, b: string): number {
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j)
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i]
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1
+      row[j] = Math.min((prev[j] ?? 0) + 1, (row[j - 1] ?? 0) + 1, (prev[j - 1] ?? 0) + cost)
+    }
+    prev = row
+  }
+  return prev[b.length] ?? 0
+}
+
+/** Up to `limit` display names within edit distance 3 of `name` (closest first). */
+export function suggestComponentNames(registry: Registry, name: string, limit = 3): string[] {
+  const target = name.toLowerCase()
+  const scored: { name: string; d: number }[] = []
+  for (const c of registry.components) {
+    const candidates = [c.name, c.meta.name, ...(c.aliases ?? [])].map((n) => n.toLowerCase())
+    const d = Math.min(...candidates.map((n) => levenshtein(target, n)))
+    if (d <= 3) scored.push({ name: c.meta.name, d })
+  }
+  return scored
+    .sort((a, b) => a.d - b.d || a.name.localeCompare(b.name))
+    .slice(0, limit)
+    .map((s) => s.name)
+}
+
+export function notFoundMessage(registry: Registry, name: string, where = ''): string {
+  const suggestions = suggestComponentNames(registry, name)
+  const hint =
+    suggestions.length > 0
+      ? ` Did you mean: ${suggestions.join(', ')}?`
+      : ' Use search_components to find it.'
+  return `Component "${name}" not found${where}.${hint}`
 }

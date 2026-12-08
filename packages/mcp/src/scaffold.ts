@@ -30,7 +30,7 @@ function usage(component: string, Tag: string): string {
 
 /**
  * Generate a JSX page layout string from a natural-language description and an
- * optional list of cascade components to include.
+ * optional list of cascivo components to include.
  */
 export function scaffoldPage(options: ScaffoldOptions): string {
   const components = options.components?.length ? options.components : DEFAULT_COMPONENTS
