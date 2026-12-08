@@ -7233,7 +7233,7 @@
               "title",
               "close"
             ],
-            "when": "title || onClose",
+            "when": "title || onClose || onOpenChange",
             "local": "header",
             "class": "cv-modal-header"
           },
@@ -7254,7 +7254,7 @@
             "children": [
               "$text"
             ],
-            "when": "onClose",
+            "when": "onClose || onOpenChange",
             "local": "close",
             "class": "cv-modal-close"
           },
@@ -12044,6 +12044,7 @@
             "data": {
               "data-variant": [
                 "default",
+                "info",
                 "success",
                 "warning",
                 "destructive"

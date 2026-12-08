@@ -39,3 +39,14 @@ describe('Swap', () => {
     expect(screen.getByRole('switch')).toHaveAttribute('data-mode', 'flip')
   })
 })
+
+describe('Swap uncontrolled', () => {
+  it('starts from defaultChecked, toggles locally and still reports changes', () => {
+    const onValueChange = vi.fn()
+    render(<Swap on="ON" off="OFF" defaultChecked onValueChange={onValueChange} />)
+    expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(screen.getByRole('switch'))
+    expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'false')
+    expect(onValueChange).toHaveBeenCalledWith(false)
+  })
+})

@@ -130,3 +130,15 @@ describe('WheelPicker', () => {
     expect(root.style.getPropertyValue('--_pad')).toBe('40px')
   })
 })
+
+describe('WheelPicker uncontrolled', () => {
+  it('starts from defaultValue, moves on keys and still reports changes', () => {
+    const onValueChange = vi.fn()
+    render(<WheelPicker options={options} defaultValue="10" onValueChange={onValueChange} />)
+    const selected = () => screen.getByRole('option', { selected: true }).textContent
+    expect(selected()).toBe('10')
+    fireEvent.keyDown(wheel(), { key: 'ArrowDown' })
+    expect(selected()).toBe('11')
+    expect(onValueChange).toHaveBeenCalledWith('11')
+  })
+})

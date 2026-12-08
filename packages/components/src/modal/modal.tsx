@@ -21,6 +21,11 @@ export interface ModalProps {
    */
   open?: boolean
   onClose?: () => void
+  /**
+   * Called with the next open state when it changes. Fires `false` on every path that also
+   * calls `onClose`.
+   */
+  onOpenChange?: (open: boolean) => void
   title?: string
   description?: string
   children?: ReactNode
@@ -64,6 +69,7 @@ export interface ModalProps {
 export function Modal({
   open = false,
   onClose,
+  onOpenChange,
   title,
   description,
   children,
@@ -77,6 +83,8 @@ export function Modal({
   const dialogRef = useRef<HTMLDialogElement>(null)
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
+  const onOpenChangeRef = useRef(onOpenChange)
+  onOpenChangeRef.current = onOpenChange
 
   // Unique per instance so multiple modals on one page keep distinct aria targets.
   const titleId = useId('cascivo-modal-title')
@@ -126,7 +134,10 @@ export function Modal({
   useSignalEffect(() => {
     const dialog = dialogRef.current
     if (!dialog) return
-    const handler = () => onCloseRef.current?.()
+    const handler = () => {
+      onCloseRef.current?.()
+      onOpenChangeRef.current?.(false)
+    }
     dialog.addEventListener('close', handler)
     return () => dialog.removeEventListener('close', handler)
   })
@@ -152,7 +163,7 @@ export function Modal({
       aria-describedby={description ? descId : undefined}
     >
       <div className={styles['panel']}>
-        {(title || onClose) && (
+        {(title || onClose || onOpenChange) && (
           <div
             className={styles['header']}
             ref={
@@ -168,7 +179,7 @@ export function Modal({
                 {title}
               </h2>
             )}
-            {onClose && (
+            {(onClose || onOpenChange) && (
               <button
                 type="button"
                 className={styles['close']}

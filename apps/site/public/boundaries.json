@@ -1828,7 +1828,7 @@
       {
         "area": "variant",
         "level": "strict",
-        "note": "Limited to default | success | warning | destructive — drives color and live-region urgency"
+        "note": "The Tone vocabulary (neutral | info | success | warning | danger, plus aliases) — drives color and live-region urgency"
       },
       {
         "area": "duration",

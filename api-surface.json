@@ -679,7 +679,7 @@
             "bySeverity": "Record<AlertSeverity, number>",
             "unackedBySeverity": "Record<AlertSeverity, number>"
           },
-          "AlertDialog": "declare function AlertDialog({ open, title, description, onConfirm, onCancel, labels, variant }: AlertDialogProps): import(\"react\").JSX.Element",
+          "AlertDialog": "declare function AlertDialog({ open, title, description, onConfirm, onCancel, onOpenChange, labels, variant }: AlertDialogProps): import(\"react\").JSX.Element",
           "AlertDialogLabels": {
             "confirm?": "string",
             "cancel?": "string"
@@ -689,7 +689,8 @@
             "title": "string",
             "description": "string",
             "onConfirm": "() => void",
-            "onCancel": "() => void",
+            "onCancel?": "() => void",
+            "onOpenChange?": "(open: boolean) => void",
             "labels?": "AlertDialogLabels",
             "variant?": "'destructive' | 'default'"
           },
@@ -716,7 +717,7 @@
           },
           "AlertProps": {
             "(extends)": "extends Omit<HTMLAttributes<HTMLDivElement>, 'title'>",
-            "variant?": "'default' | 'info' | 'success' | 'warning' | 'destructive'",
+            "variant?": "ToneInput",
             "title?": "string",
             "icon?": "ReactNode",
             "dismissible?": "boolean",
@@ -1463,11 +1464,12 @@
           "DropdownSeparatorItem": {
             "kind": "'separator'"
           },
-          "Editable": "declare function Editable({ value, onValueChange, placeholder, disabled, submitOnBlur, onCancel, className, id, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, 'aria-describedby': ariaDescribedBy, 'aria-invalid': ariaInvalid, tabIndex, ...props }: EditableProps): import(\"react\").JSX.Element",
+          "Editable": "declare function Editable({ value, defaultValue, onValueChange, placeholder, disabled, submitOnBlur, onCancel, className, id, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, 'aria-describedby': ariaDescribedBy, 'aria-invalid': ariaInvalid, tabIndex, ...props }: EditableProps): import(\"react\").JSX.Element",
           "EditableProps": {
             "(extends)": "extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange'>",
-            "value": "string",
-            "onValueChange": "(v: string) => void",
+            "value?": "string",
+            "defaultValue?": "string",
+            "onValueChange?": "(v: string) => void",
             "placeholder?": "string",
             "disabled?": "boolean",
             "submitOnBlur?": "boolean",
@@ -1629,13 +1631,14 @@
             "href": "string",
             "active?": "boolean"
           },
-          "HeaderPanel": "declare function HeaderPanel({ open, onClose, label, children, labels, className }: HeaderPanelProps): import(\"react\").JSX.Element",
+          "HeaderPanel": "declare function HeaderPanel({ open, onClose, onOpenChange, label, children, labels, className }: HeaderPanelProps): import(\"react\").JSX.Element",
           "HeaderPanelLabels": {
             "close?": "string"
           },
           "HeaderPanelProps": {
             "open": "boolean",
-            "onClose": "() => void",
+            "onClose?": "() => void",
+            "onOpenChange?": "(open: boolean) => void",
             "label": "string",
             "children": "ReactNode",
             "labels?": "HeaderPanelLabels",
@@ -1710,10 +1713,10 @@
             "labels?": "{ source?: string }",
             "className?": "string"
           },
-          "InlineLoading": "declare function InlineLoading({ status, label, labels, className, ...props }: InlineLoadingProps): import(\"react\").JSX.Element",
+          "InlineLoading": "declare function InlineLoading({ status: statusInput, label, labels, className, ...props }: InlineLoadingProps): import(\"react\").JSX.Element",
           "InlineLoadingProps": {
             "(extends)": "extends HTMLAttributes<HTMLDivElement>",
-            "status": "InlineLoadingStatus",
+            "status": "InlineLoadingStatus | ProgressInput",
             "label?": "ReactNode",
             "labels?": "{ active?: string; finished?: string; error?: string }"
           },
@@ -1923,10 +1926,11 @@
             "labels?": "{ group?: string; good?: string; bad?: string; regenerate?: string; recorded?: string }"
           },
           "MessageFeedback": "type = 'good' | 'bad'",
-          "Modal": "declare function Modal({ open, onClose, title, description, children, footer, className, size, draggable, ai }: ModalProps): import(\"react\").JSX.Element",
+          "Modal": "declare function Modal({ open, onClose, onOpenChange, title, description, children, footer, className, size, draggable, ai }: ModalProps): import(\"react\").JSX.Element",
           "ModalProps": {
             "open?": "boolean",
             "onClose?": "() => void",
+            "onOpenChange?": "(open: boolean) => void",
             "title?": "string",
             "description?": "string",
             "children?": "ReactNode",
@@ -2048,12 +2052,13 @@
             "incrementLabel?": "string",
             "decrementLabel?": "string"
           },
-          "OtpInput": "declare function OtpInput({ length, value, onValueChange, disabled, type, className, ...props }: OtpInputProps): import(\"react\").JSX.Element",
+          "OtpInput": "declare function OtpInput({ length, value, defaultValue, onValueChange, disabled, type, className, ...props }: OtpInputProps): import(\"react\").JSX.Element",
           "OtpInputProps": {
             "(extends)": "extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange'>",
             "length?": "number",
-            "value": "string",
-            "onValueChange": "(v: string) => void",
+            "value?": "string",
+            "defaultValue?": "string",
+            "onValueChange?": "(v: string) => void",
             "disabled?": "boolean",
             "type?": "'numeric' | 'alphanumeric'"
           },
@@ -2142,7 +2147,7 @@
             "label?": "string",
             "helperText?": "string",
             "size?": "'sm' | 'md'",
-            "status?": "'active' | 'success' | 'error'",
+            "status?": "ProgressInput | 'success'",
             "className?": "string"
           },
           "ProgressCircle": "declare function ProgressCircle({ value, max, size, showValue, label, ariaLabel, className, ...props }: ProgressCircleProps): import(\"react\").JSX.Element",
@@ -2258,13 +2263,14 @@
             "label?": "string",
             "value": "string"
           },
-          "RatingGroup": "declare function RatingGroup({ value, onValueChange, max, size, disabled, readOnly, labels, className, ...props }: RatingGroupProps): import(\"react\").JSX.Element",
+          "RatingGroup": "declare function RatingGroup({ value, defaultValue, onValueChange, max, size, disabled, readOnly, labels, className, ...props }: RatingGroupProps): import(\"react\").JSX.Element",
           "RatingGroupLabels": {
             "rating?": "(value: number, max: number) => string"
           },
           "RatingGroupProps": {
             "(extends)": "extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange'>",
-            "value": "number",
+            "value?": "number",
+            "defaultValue?": "number",
             "onValueChange?": "(v: number) => void",
             "max?": "number",
             "size?": "'sm' | 'md' | 'lg'",
@@ -2294,10 +2300,11 @@
             "label": "ReactNode",
             "name?": "string"
           },
-          "ReorderList": "declare function ReorderList({ value, onValueChange, disabled, labels, className }: ReorderListProps): import(\"react\").JSX.Element",
+          "ReorderList": "declare function ReorderList({ value, defaultValue, onValueChange, disabled, labels, className }: ReorderListProps): import(\"react\").JSX.Element",
           "ReorderListProps": {
-            "value": "ReorderItem[]",
-            "onValueChange": "(value: ReorderItem[]) => void",
+            "value?": "ReorderItem[]",
+            "defaultValue?": "ReorderItem[]",
+            "onValueChange?": "(value: ReorderItem[]) => void",
             "disabled?": "boolean",
             "labels?": "{ handle?: string; grabbed?: string; moved?: string; dropped?: string; cancelled?: string }",
             "className?": "string"
@@ -2353,7 +2360,7 @@
             "id?": "string",
             "className?": "string"
           },
-          "SegmentedControl": "declare function SegmentedControl({ options, value, onValueChange, size, disabled, ariaLabel, label, className, ...props }: SegmentedControlProps): import(\"react\").JSX.Element",
+          "SegmentedControl": "declare function SegmentedControl({ options, value, defaultValue, onValueChange, size, disabled, ariaLabel, label, className, ...props }: SegmentedControlProps): import(\"react\").JSX.Element",
           "SegmentedControlOption": {
             "label": "string",
             "value": "string",
@@ -2362,8 +2369,9 @@
           "SegmentedControlProps": {
             "(extends)": "extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange'>",
             "options": "SegmentedControlOption[]",
-            "value": "string",
-            "onValueChange": "(v: string) => void",
+            "value?": "string",
+            "defaultValue?": "string",
+            "onValueChange?": "(v: string) => void",
             "size?": "'sm' | 'md' | 'lg'",
             "ariaLabel?": "string",
             "label?": "string",
@@ -2417,10 +2425,11 @@
             "className?": "string"
           },
           "ShareNetwork": "type = 'bluesky' | 'mastodon' | 'threads' | 'linkedin' | 'x'",
-          "Sheet": "declare function Sheet({ open, onClose, title, children, side }: SheetProps): import(\"react\").JSX.Element",
+          "Sheet": "declare function Sheet({ open, onClose, onOpenChange, title, children, side }: SheetProps): import(\"react\").JSX.Element",
           "SheetProps": {
             "open": "boolean",
-            "onClose": "() => void",
+            "onClose?": "() => void",
+            "onOpenChange?": "(open: boolean) => void",
             "title?": "ReactNode",
             "children": "ReactNode",
             "side?": "'start' | 'end' | 'top' | 'bottom'"
@@ -2661,12 +2670,13 @@
             "'aria-label'?": "string"
           },
           "SuspenseBoundary": "re-export SuspenseBoundary from \"@cascivo/core\"",
-          "Swap": "declare function Swap({ on, off, checked, onValueChange, mode, className, ariaLabel, label, ...aria }: SwapProps): import(\"react\").JSX.Element",
+          "Swap": "declare function Swap({ on, off, checked, defaultChecked, onValueChange, mode, className, ariaLabel, label, ...aria }: SwapProps): import(\"react\").JSX.Element",
           "SwapMode": "type = 'rotate' | 'flip'",
           "SwapProps": {
             "on": "React.ReactNode",
             "off": "React.ReactNode",
             "checked?": "boolean",
+            "defaultChecked?": "boolean",
             "onValueChange?": "(checked: boolean) => void",
             "mode?": "SwapMode",
             "ariaLabel?": "string",
@@ -2749,11 +2759,12 @@
             "onDismiss?": "() => void",
             "dismissLabel?": "string"
           },
-          "TagsInput": "declare function TagsInput({ value, onValueChange, placeholder, validate, max, disabled, className, id, ariaLabel, label, 'aria-labelledby': ariaLabelledBy, 'aria-describedby': ariaDescribedBy, 'aria-invalid': ariaInvalid, ...props }: TagsInputProps): import(\"react\").JSX.Element",
+          "TagsInput": "declare function TagsInput({ value, defaultValue, onValueChange, placeholder, validate, max, disabled, className, id, ariaLabel, label, 'aria-labelledby': ariaLabelledBy, 'aria-describedby': ariaDescribedBy, 'aria-invalid': ariaInvalid, ...props }: TagsInputProps): import(\"react\").JSX.Element",
           "TagsInputProps": {
             "(extends)": "extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange'>",
-            "value": "string[]",
-            "onValueChange": "(v: string[]) => void",
+            "value?": "string[]",
+            "defaultValue?": "string[]",
+            "onValueChange?": "(v: string[]) => void",
             "placeholder?": "string",
             "validate?": "(tag: string) => boolean",
             "max?": "number",
@@ -2846,11 +2857,11 @@
           "ToastOptions": {
             "title": "string",
             "description?": "string",
-            "variant?": "ToastVariant",
+            "variant?": "ToneInput",
             "duration?": "number"
           },
           "ToastProvider": "declare function ToastProvider({ children }: { children: ReactNode }): import(\"react\").JSX.Element",
-          "ToastVariant": "type = 'default' | 'success' | 'warning' | 'destructive'",
+          "ToastVariant": "type = 'default' | 'info' | 'success' | 'warning' | 'destructive'",
           "Toc": "declare function Toc({ items, activeId, onActiveChange, labels, className }: TocProps): import(\"react\").JSX.Element",
           "TocItem": {
             "id": "string",
@@ -3030,15 +3041,16 @@
           },
           "VisuallyHidden": "re-export VisuallyHidden from \"@cascivo/core\"",
           "VisuallyHiddenProps": "re-export VisuallyHiddenProps from \"@cascivo/core\"",
-          "WheelPicker": "declare function WheelPicker({ options, value, onValueChange, visibleCount, itemHeight, ariaLabel, label, className }: WheelPickerProps): import(\"react\").JSX.Element",
+          "WheelPicker": "declare function WheelPicker({ options, value, defaultValue, onValueChange, visibleCount, itemHeight, ariaLabel, label, className }: WheelPickerProps): import(\"react\").JSX.Element",
           "WheelPickerOption": {
             "value": "string",
             "label": "string"
           },
           "WheelPickerProps": {
             "options": "WheelPickerOption[]",
-            "value": "string",
-            "onValueChange": "(value: string) => void",
+            "value?": "string",
+            "defaultValue?": "string",
+            "onValueChange?": "(value: string) => void",
             "visibleCount?": "number",
             "itemHeight?": "number",
             "ariaLabel?": "string",

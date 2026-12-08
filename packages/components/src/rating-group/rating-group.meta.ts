@@ -31,7 +31,14 @@ export const meta: ComponentMeta = {
   variants: [],
   sizes: ['sm', 'md', 'lg'],
   props: [
-    { name: 'value', description: 'The controlled value.', type: 'number', required: true },
+    { name: 'value', description: 'The controlled value.', type: 'number', required: false },
+    {
+      name: 'defaultValue',
+      description: 'Initial value when uncontrolled (no `value`). Read once, at mount.',
+      type: 'number',
+      required: false,
+      default: '0',
+    },
     {
       name: 'onValueChange',
       description: 'Called with the new value when it changes.',

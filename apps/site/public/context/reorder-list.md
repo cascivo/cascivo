@@ -43,8 +43,9 @@ Every row carries a real button as its drag handle, so the entire interaction is
 
 | Name            | Type                                                                                          | Required | Default | Description                                                        |
 | --------------- | --------------------------------------------------------------------------------------------- | -------- | ------- | ------------------------------------------------------------------ |
-| `value`         | `ReorderItem[]`                                                                               | Yes      | —       | The ordered items; the component is controlled                     |
-| `onValueChange` | `(value: ReorderItem[]) => void`                                                              | Yes      | —       | Called with the new order whenever a row moves                     |
+| `value`         | `ReorderItem[]`                                                                               | No       | —       | The ordered items when controlled                                  |
+| `defaultValue`  | `ReorderItem[]`                                                                               | No       | []      | Initial order when uncontrolled (no `value`). Read once, at mount. |
+| `onValueChange` | `(value: ReorderItem[]) => void`                                                              | No       | —       | Called with the new order whenever a row moves                     |
 | `disabled`      | `boolean`                                                                                     | No       | false   | When true, disables the control and removes it from the tab order. |
 | `labels`        | `{ handle?: string; grabbed?: string; moved?: string; dropped?: string; cancelled?: string }` | No       | —       | Overrides for the component’s user-visible strings (i18n).         |
 | `className`     | `string`                                                                                      | No       | —       | Additional CSS class names merged onto the root element.           |

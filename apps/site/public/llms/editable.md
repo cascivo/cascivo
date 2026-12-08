@@ -30,8 +30,9 @@ import { Editable } from '@cascivo/react'
 
 | Prop               | Type                  | Required | Default | Description                                                                                                                                         |
 | ------------------ | --------------------- | -------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `value`            | `string`              | yes      | —       | The controlled value.                                                                                                                               |
-| `onValueChange`    | `(v: string) => void` | yes      | —       | Called with the new value when it changes.                                                                                                          |
+| `value`            | `string`              | no       | —       | The controlled value.                                                                                                                               |
+| `defaultValue`     | `string`              | no       | `''`    | Initial value when uncontrolled (no `value`). Read once, at mount.                                                                                  |
+| `onValueChange`    | `(v: string) => void` | no       | —       | Called with the new value when it changes.                                                                                                          |
 | `placeholder`      | `string`              | no       | —       | Placeholder text shown when the field is empty.                                                                                                     |
 | `disabled`         | `boolean`             | no       | `false` | When true, disables the control and removes it from the tab order.                                                                                  |
 | `submitOnBlur`     | `boolean`             | no       | `true`  | When true, commits the edit when the field loses focus.                                                                                             |

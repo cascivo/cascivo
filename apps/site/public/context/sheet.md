@@ -33,12 +33,13 @@ Uses popover="manual" with role="dialog" and aria-modal so it is announced as a 
 
 ## Props
 
-| Name      | Type                                    | Required | Default | Description                                                                                       |
-| --------- | --------------------------------------- | -------- | ------- | ------------------------------------------------------------------------------------------------- |
-| `open`    | `boolean`                               | Yes      | —       | Whether the component is open (controlled).                                                       |
-| `onClose` | `() => void`                            | Yes      | —       | Called when the component is closed.                                                              |
-| `title`   | `React.ReactNode`                       | No       | —       | Title text for the component.                                                                     |
-| `side`    | `'start' \| 'end' \| 'top' \| 'bottom'` | No       | end     | Edge the sheet slides in from: `end` (the inline end — right in LTR), `start`, `top` or `bottom`. |
+| Name           | Type                                    | Required | Default | Description                                                                                       |
+| -------------- | --------------------------------------- | -------- | ------- | ------------------------------------------------------------------------------------------------- |
+| `open`         | `boolean`                               | Yes      | —       | Whether the component is open (controlled).                                                       |
+| `onClose`      | `() => void`                            | No       | —       | Called when the component is closed.                                                              |
+| `onOpenChange` | `(open: boolean) => void`               | No       | —       | Called with the next open state when it changes.                                                  |
+| `title`        | `React.ReactNode`                       | No       | —       | Title text for the component.                                                                     |
+| `side`         | `'start' \| 'end' \| 'top' \| 'bottom'` | No       | end     | Edge the sheet slides in from: `end` (the inline end — right in LTR), `start`, `top` or `bottom`. |
 
 ## Tokens
 

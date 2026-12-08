@@ -72,3 +72,41 @@ describe('Sheet', () => {
     expect(screen.getByRole('button', { name: /close/i, hidden: true })).toBeDefined()
   })
 })
+
+describe('Sheet onOpenChange', () => {
+  it('fires onOpenChange(false) alongside onClose from the close button', async () => {
+    const onClose = vi.fn()
+    const onOpenChange = vi.fn()
+    render(
+      <Sheet open onClose={onClose} onOpenChange={onOpenChange} title="Settings">
+        <p>Content</p>
+      </Sheet>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: /close/i, hidden: true }))
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(onOpenChange).toHaveBeenCalledOnce()
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
+
+  it('works with only onOpenChange', async () => {
+    const onOpenChange = vi.fn()
+    render(
+      <Sheet open onOpenChange={onOpenChange} title="Settings">
+        <p>Content</p>
+      </Sheet>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: /close/i, hidden: true }))
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
+
+  it('still calls onClose alone when onOpenChange is not given', async () => {
+    const onClose = vi.fn()
+    render(
+      <Sheet open onClose={onClose} title="Settings">
+        <p>Content</p>
+      </Sheet>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: /close/i, hidden: true }))
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+})

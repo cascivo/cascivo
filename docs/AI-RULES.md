@@ -337,6 +337,8 @@ accepted as an alias — so one domain enum drives the whole catalog with no loo
 | `Tag` | `variant` | `default`→neutral, `error`/`destructive`→danger |
 | `Status` | `status` | `error`/`destructive`→danger, `default`→neutral |
 | `Notification` | `variant` | `error`/`destructive`→danger |
+| `Alert` | `variant` | `default`→neutral, `destructive`/`error`→danger |
+| `Toast` | `variant` (toast options) | `default`→neutral, `destructive`/`error`→danger |
 
 **Position in a sequence — `Progress`** (`@cascivo/core`): `pending | active | complete | error`
 
@@ -345,6 +347,8 @@ accepted as an alias — so one domain enum drives the whole catalog with no loo
 | `Steps` | `Step.state` | `current`→active, `upcoming`→pending |
 | `Timeline` | `TimelineItem.status` | `current`→active, `upcoming`→pending |
 | `ChainOfThought` | `ChainOfThoughtItem.status` | `current`→active, `upcoming`→pending |
+| `ProgressBar` | `status` | `current`→active, `upcoming`→pending, `success`→complete |
+| `InlineLoading` | `status` | `current`→active, `upcoming`→pending, `inactive`→pending, `finished`→complete |
 
 Write the canonical value in new code. `scripts/checks/vocabulary.test.ts` fails a component
 that models either idea with a private union.

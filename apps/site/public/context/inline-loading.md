@@ -34,11 +34,11 @@ role="status" with aria-live="polite" announces the label when the status change
 
 ## Props
 
-| Name     | Type                                                     | Required | Default | Description                                                |
-| -------- | -------------------------------------------------------- | -------- | ------- | ---------------------------------------------------------- |
-| `status` | `'inactive' \| 'active' \| 'finished' \| 'error'`        | Yes      | —       | Status state.                                              |
-| `label`  | `ReactNode`                                              | No       | —       | Text label for the control. Rendered on screen.            |
-| `labels` | `{ active?: string; finished?: string; error?: string }` | No       | —       | Overrides for the component’s user-visible strings (i18n). |
+| Name     | Type                                                                                                    | Required | Default | Description                                                                                                                                                            |
+| -------- | ------------------------------------------------------------------------------------------------------- | -------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `status` | `'pending' \| 'active' \| 'complete' \| 'error' \| 'current' \| 'upcoming' \| 'inactive' \| 'finished'` | Yes      | —       | Where the work is, in the `Progress` vocabulary (`current` → active, `upcoming` → pending); `inactive` (= pending) and `finished` (= complete) are historical aliases. |
+| `label`  | `ReactNode`                                                                                             | No       | —       | Text label for the control. Rendered on screen.                                                                                                                        |
+| `labels` | `{ active?: string; finished?: string; error?: string }`                                                | No       | —       | Overrides for the component’s user-visible strings (i18n).                                                                                                             |
 
 ## Tokens
 

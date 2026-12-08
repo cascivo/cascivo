@@ -105,3 +105,16 @@ describe('DateRangePicker', () => {
     expect(container.firstChild).toHaveAttribute('data-size', 'lg')
   })
 })
+
+describe('DateRangePicker formatter caching', () => {
+  it('does not construct new Intl.DateTimeFormat on rerender', () => {
+    const { rerender } = render(<DateRangePicker defaultValue={JUN_2024} locale="fr-CA" />)
+    const spy = vi.spyOn(Intl, 'DateTimeFormat')
+    try {
+      rerender(<DateRangePicker defaultValue={JUN_2024} locale="fr-CA" />)
+      expect(spy).not.toHaveBeenCalled()
+    } finally {
+      spy.mockRestore()
+    }
+  })
+})

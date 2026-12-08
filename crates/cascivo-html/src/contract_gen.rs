@@ -6323,15 +6323,17 @@ pub mod toast {
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     pub enum ToastVariant {
         Default,
+        Info,
         Success,
         Warning,
         Destructive,
     }
     impl ToastVariant {
-        pub const ALL: &[Self] = &[Self::Default, Self::Success, Self::Warning, Self::Destructive];
+        pub const ALL: &[Self] = &[Self::Default, Self::Info, Self::Success, Self::Warning, Self::Destructive];
         pub const fn as_str(self) -> &'static str {
             match self {
                 Self::Default => "default",
+                Self::Info => "info",
                 Self::Success => "success",
                 Self::Warning => "warning",
                 Self::Destructive => "destructive",

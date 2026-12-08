@@ -28,13 +28,20 @@ export const meta: ComponentMeta = {
     {
       name: 'value',
       type: 'ReorderItem[]',
-      required: true,
-      description: 'The ordered items; the component is controlled',
+      required: false,
+      description: 'The ordered items when controlled',
+    },
+    {
+      name: 'defaultValue',
+      type: 'ReorderItem[]',
+      required: false,
+      default: '[]',
+      description: 'Initial order when uncontrolled (no `value`). Read once, at mount.',
     },
     {
       name: 'onValueChange',
       type: '(value: ReorderItem[]) => void',
-      required: true,
+      required: false,
       description: 'Called with the new order whenever a row moves',
     },
     {

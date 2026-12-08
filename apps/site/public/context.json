@@ -1948,7 +1948,7 @@
         {
           "area": "variant",
           "level": "strict",
-          "note": "Limited to default | success | warning | destructive — drives color and live-region urgency"
+          "note": "The Tone vocabulary (neutral | info | success | warning | danger, plus aliases) — drives color and live-region urgency"
         },
         {
           "area": "duration",
@@ -2698,13 +2698,22 @@
       "props": [
         {
           "name": "variant",
-          "description": "Severity tone: `default` (neutral), `info`, `success`, `warning` or `destructive`. Sets the icon and the accent colour. Unlike Badge/Tag/Notification this is a private union, not `ToneInput` — the canonical `danger`/`neutral` spellings are not accepted here.",
-          "type": "'default' | 'info' | 'success' | 'warning' | 'destructive'",
+          "description": "Severity tone. Accepts the catalog-wide `Tone` vocabulary (`neutral | info | success | warning | danger`) plus the historical spellings `default` (→ neutral) and `destructive`/`error` (→ danger). Sets the icon and the accent colour; `warning` and `danger` use role=\"alert\".",
+          "type": "'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'destructive' | 'error' | 'default'",
           "required": false,
           "default": "default",
           "schema": {
             "kind": "enum",
-            "values": ["default", "info", "success", "warning", "destructive"]
+            "values": [
+              "neutral",
+              "info",
+              "success",
+              "warning",
+              "danger",
+              "destructive",
+              "error",
+              "default"
+            ]
           }
         },
         {
@@ -2915,7 +2924,16 @@
           "name": "onCancel",
           "description": "Called when the cancel button is activated.",
           "type": "() => void",
-          "required": true,
+          "required": false,
+          "schema": {
+            "kind": "function"
+          }
+        },
+        {
+          "name": "onOpenChange",
+          "description": "Called with the next open state when it changes; fires `false` after onConfirm or onCancel.",
+          "type": "(open: boolean) => void",
+          "required": false,
           "schema": {
             "kind": "function"
           }
@@ -12742,7 +12760,17 @@
           "name": "value",
           "description": "The controlled value.",
           "type": "string",
-          "required": true,
+          "required": false,
+          "schema": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "defaultValue",
+          "description": "Initial value when uncontrolled (no `value`). Read once, at mount.",
+          "type": "string",
+          "required": false,
+          "default": "''",
           "schema": {
             "kind": "string"
           }
@@ -12751,7 +12779,7 @@
           "name": "onValueChange",
           "description": "Called with the new value when it changes.",
           "type": "(v: string) => void",
-          "required": true,
+          "required": false,
           "schema": {
             "kind": "function"
           }
@@ -15655,8 +15683,17 @@
         {
           "name": "onClose",
           "type": "() => void",
-          "required": true,
+          "required": false,
           "description": "Called on close button click or light-dismiss",
+          "schema": {
+            "kind": "function"
+          }
+        },
+        {
+          "name": "onOpenChange",
+          "description": "Called with the next open state when it changes.",
+          "type": "(open: boolean) => void",
+          "required": false,
           "schema": {
             "kind": "function"
           }
@@ -16474,12 +16511,21 @@
       "props": [
         {
           "name": "status",
-          "description": "Status state.",
-          "type": "'inactive' | 'active' | 'finished' | 'error'",
+          "description": "Where the work is, in the `Progress` vocabulary (`current` → active, `upcoming` → pending); `inactive` (= pending) and `finished` (= complete) are historical aliases.",
+          "type": "'pending' | 'active' | 'complete' | 'error' | 'current' | 'upcoming' | 'inactive' | 'finished'",
           "required": true,
           "schema": {
             "kind": "enum",
-            "values": ["inactive", "active", "finished", "error"]
+            "values": [
+              "pending",
+              "active",
+              "complete",
+              "error",
+              "current",
+              "upcoming",
+              "inactive",
+              "finished"
+            ]
           }
         },
         {
@@ -19092,6 +19138,15 @@
           }
         },
         {
+          "name": "onOpenChange",
+          "description": "Called with the next open state when it changes.",
+          "type": "(open: boolean) => void",
+          "required": false,
+          "schema": {
+            "kind": "function"
+          }
+        },
+        {
           "name": "title",
           "description": "Title text for the component.",
           "type": "string",
@@ -20165,7 +20220,17 @@
           "name": "value",
           "description": "The controlled value.",
           "type": "string",
-          "required": true,
+          "required": false,
+          "schema": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "defaultValue",
+          "description": "Initial value when uncontrolled (no `value`). Read once, at mount.",
+          "type": "string",
+          "required": false,
+          "default": "''",
           "schema": {
             "kind": "string"
           }
@@ -20174,7 +20239,7 @@
           "name": "onValueChange",
           "description": "Called with the new value when it changes.",
           "type": "(v: string) => void",
-          "required": true,
+          "required": false,
           "schema": {
             "kind": "function"
           }
@@ -20926,13 +20991,13 @@
         },
         {
           "name": "status",
-          "type": "'active' | 'success' | 'error'",
+          "type": "'pending' | 'active' | 'complete' | 'error' | 'current' | 'upcoming' | 'success'",
           "required": false,
           "default": "active",
-          "description": "success/error tint the fill and show a glyph next to the label",
+          "description": "Outcome of the tracked work, in the `Progress` vocabulary (`current` → active, `upcoming` → pending; `success` is a historical alias of `complete`). complete/error tint the fill and show a glyph next to the label.",
           "schema": {
             "kind": "enum",
-            "values": ["active", "success", "error"]
+            "values": ["pending", "active", "complete", "error", "current", "upcoming", "success"]
           }
         }
       ],
@@ -21948,7 +22013,17 @@
           "name": "value",
           "description": "The controlled value.",
           "type": "number",
-          "required": true,
+          "required": false,
+          "schema": {
+            "kind": "number"
+          }
+        },
+        {
+          "name": "defaultValue",
+          "description": "Initial value when uncontrolled (no `value`). Read once, at mount.",
+          "type": "number",
+          "required": false,
+          "default": "0",
           "schema": {
             "kind": "number"
           }
@@ -22274,8 +22349,18 @@
         {
           "name": "value",
           "type": "ReorderItem[]",
-          "required": true,
-          "description": "The ordered items; the component is controlled",
+          "required": false,
+          "description": "The ordered items when controlled",
+          "schema": {
+            "kind": "other"
+          }
+        },
+        {
+          "name": "defaultValue",
+          "type": "ReorderItem[]",
+          "required": false,
+          "default": "[]",
+          "description": "Initial order when uncontrolled (no `value`). Read once, at mount.",
           "schema": {
             "kind": "other"
           }
@@ -22283,7 +22368,7 @@
         {
           "name": "onValueChange",
           "type": "(value: ReorderItem[]) => void",
-          "required": true,
+          "required": false,
           "description": "Called with the new order whenever a row moves",
           "schema": {
             "kind": "function"
@@ -23295,7 +23380,16 @@
           "name": "value",
           "description": "The controlled value.",
           "type": "string",
-          "required": true,
+          "required": false,
+          "schema": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "defaultValue",
+          "description": "Initial value when uncontrolled (no `value`). Read once, at mount.",
+          "type": "string",
+          "required": false,
           "schema": {
             "kind": "string"
           }
@@ -23304,7 +23398,7 @@
           "name": "onValueChange",
           "description": "Called with the new value when it changes.",
           "type": "(v: string) => void",
-          "required": true,
+          "required": false,
           "schema": {
             "kind": "function"
           }
@@ -23757,7 +23851,16 @@
           "name": "onClose",
           "description": "Called when the component is closed.",
           "type": "() => void",
-          "required": true,
+          "required": false,
+          "schema": {
+            "kind": "function"
+          }
+        },
+        {
+          "name": "onOpenChange",
+          "description": "Called with the next open state when it changes.",
+          "type": "(open: boolean) => void",
+          "required": false,
           "schema": {
             "kind": "function"
           }
@@ -25386,6 +25489,15 @@
           "description": "Whether the control is checked (controlled).",
           "type": "boolean",
           "required": false,
+          "schema": {
+            "kind": "boolean"
+          }
+        },
+        {
+          "name": "defaultChecked",
+          "description": "Whether the control is checked on first render (uncontrolled).",
+          "type": "boolean",
+          "required": false,
           "default": "false",
           "schema": {
             "kind": "boolean"
@@ -25861,7 +25973,17 @@
           "name": "value",
           "description": "The controlled value.",
           "type": "string[]",
-          "required": true,
+          "required": false,
+          "schema": {
+            "kind": "other"
+          }
+        },
+        {
+          "name": "defaultValue",
+          "description": "Initial value when uncontrolled (no `value`). Read once, at mount.",
+          "type": "string[]",
+          "required": false,
+          "default": "[]",
           "schema": {
             "kind": "other"
           }
@@ -25870,7 +25992,7 @@
           "name": "onValueChange",
           "description": "Called with the new value when it changes.",
           "type": "(v: string[]) => void",
-          "required": true,
+          "required": false,
           "schema": {
             "kind": "function"
           }
@@ -26764,7 +26886,7 @@
           {
             "area": "variant",
             "level": "strict",
-            "note": "Limited to default | success | warning | destructive — drives color and live-region urgency"
+            "note": "The Tone vocabulary (neutral | info | success | warning | danger, plus aliases) — drives color and live-region urgency"
           },
           {
             "area": "duration",
@@ -26794,13 +26916,22 @@
         },
         {
           "name": "variant",
-          "description": "Severity tone: `default` (neutral), `success`, `warning` or `destructive`. Sets the icon and the accent colour. Unlike Badge/Tag/Notification this is a private union, not `ToneInput` — the canonical `danger`/`neutral` spellings are not accepted here.",
-          "type": "'default' | 'success' | 'warning' | 'destructive'",
+          "description": "Severity tone. Accepts the catalog-wide `Tone` vocabulary (`neutral | info | success | warning | danger`) plus the historical spellings `default` (→ neutral) and `destructive`/`error` (→ danger). Sets the icon and the accent colour; `danger` escalates to role=\"alert\".",
+          "type": "'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'destructive' | 'error' | 'default'",
           "required": false,
           "default": "default",
           "schema": {
             "kind": "enum",
-            "values": ["default", "success", "warning", "destructive"]
+            "values": [
+              "neutral",
+              "info",
+              "success",
+              "warning",
+              "danger",
+              "destructive",
+              "error",
+              "default"
+            ]
           }
         },
         {
@@ -26815,7 +26946,7 @@
         }
       ],
       "contextUrl": "/context/toast.md",
-      "aiPrompt": "I am modifying the cascivo Toast component (overlay). Transient notification surfaced via the useToast hook\n\nArchitecture constraints — follow exactly:\n- Signals only (useSignal/useComputed/useSignalEffect from @cascivo/core). Never useState/useEffect/useContext/useReducer.\n- Style only through --cascivo-* custom properties. No Tailwind, no inline styles, no CSS-in-JS.\n- Responsive via @container queries on the canonical scale (30rem/40rem/64rem/80rem). Do not use global viewport @media breakpoints.\n- @container queries need an ancestor that establishes containment (container-type: inline-size). An element can never be its own query container, so a component whose own rule restyles itself via @container must render an outer wrapper that establishes the container (see Grid/Columns). Section and other layout wrappers already establish one for their descendants.\n- Visual states (hover/focus/active/disabled) via CSS pseudo-classes, not JS.\n- CSS logical properties only (RTL-safe).\n\nToast is strictly bound to these tokens — use only these, do not invent token names:\n  --cascivo-color-surface-overlay, --cascivo-color-success, --cascivo-color-warning, --cascivo-color-destructive, --cascivo-radius-md, --cascivo-z-toast\n\nAccessibility: role \"status\", WCAG 2.2-AA, keyboard: Tab. Keep it AA.\n\nDo not change (strict): variant — Limited to default | success | warning | destructive — drives color and live-region urgency\nFlexible: duration.\n\nDo not invent props, tokens, or global viewport media queries."
+      "aiPrompt": "I am modifying the cascivo Toast component (overlay). Transient notification surfaced via the useToast hook\n\nArchitecture constraints — follow exactly:\n- Signals only (useSignal/useComputed/useSignalEffect from @cascivo/core). Never useState/useEffect/useContext/useReducer.\n- Style only through --cascivo-* custom properties. No Tailwind, no inline styles, no CSS-in-JS.\n- Responsive via @container queries on the canonical scale (30rem/40rem/64rem/80rem). Do not use global viewport @media breakpoints.\n- @container queries need an ancestor that establishes containment (container-type: inline-size). An element can never be its own query container, so a component whose own rule restyles itself via @container must render an outer wrapper that establishes the container (see Grid/Columns). Section and other layout wrappers already establish one for their descendants.\n- Visual states (hover/focus/active/disabled) via CSS pseudo-classes, not JS.\n- CSS logical properties only (RTL-safe).\n\nToast is strictly bound to these tokens — use only these, do not invent token names:\n  --cascivo-color-surface-overlay, --cascivo-color-info, --cascivo-color-success, --cascivo-color-warning, --cascivo-color-destructive, --cascivo-radius-md, --cascivo-z-toast\n\nAccessibility: role \"status\", WCAG 2.2-AA, keyboard: Tab. Keep it AA.\n\nDo not change (strict): variant — The Tone vocabulary (neutral | info | success | warning | danger, plus aliases) — drives color and live-region urgency\nFlexible: duration.\n\nDo not invent props, tokens, or global viewport media queries."
     },
     {
       "name": "Toc",
@@ -28154,8 +28285,17 @@
         {
           "name": "value",
           "type": "string",
-          "required": true,
-          "description": "The selected option value; the component is controlled",
+          "required": false,
+          "description": "The selected option value when controlled",
+          "schema": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "defaultValue",
+          "type": "string",
+          "required": false,
+          "description": "Initial selection when uncontrolled (no `value`). Read once, at mount.",
           "schema": {
             "kind": "string"
           }
@@ -28163,7 +28303,7 @@
         {
           "name": "onValueChange",
           "type": "(value: string) => void",
-          "required": true,
+          "required": false,
           "description": "Called with the new value when the wheel settles or a key moves the selection",
           "schema": {
             "kind": "function"

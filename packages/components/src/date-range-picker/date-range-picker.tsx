@@ -13,6 +13,22 @@ import { Calendar } from '../calendar/calendar'
 import type { CalendarProps } from '../calendar/calendar'
 import styles from './date-range-picker.module.css'
 
+/**
+ * Module-scope formatter cache. `@cascivo/i18n`'s memoised factories key on the active
+ * locale and take no locale argument, so they cannot serve an explicit `locale` prop;
+ * constructing `Intl.DateTimeFormat` per render is the expensive part, so cache here.
+ */
+const dateFormatCache = new Map<string, Intl.DateTimeFormat>()
+function dateFormat(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = `${locale}|${JSON.stringify(options)}`
+  let fmt = dateFormatCache.get(key)
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat(locale, options)
+    dateFormatCache.set(key, fmt)
+  }
+  return fmt
+}
+
 export interface DateRange {
   start: Date
   end: Date
@@ -205,7 +221,7 @@ export function DateRangePicker({
   const isRangeEnd = (date: Date): boolean =>
     sameDay(date, activeEnd) || (highKey !== null && dayMs(date) === highKey)
 
-  const fmt = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'short', day: 'numeric' })
+  const fmt = dateFormat(locale, { year: 'numeric', month: 'short', day: 'numeric' })
   const displayValue = range.value
     ? `${fmt.format(range.value.start)} → ${fmt.format(range.value.end)}`
     : ''

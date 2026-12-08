@@ -21,9 +21,18 @@ export const meta: ComponentMeta = {
     },
     parts: {
       panel: { element: 'div', children: ['header', 'description', 'body', 'footer'] },
-      header: { element: 'div', children: ['title', 'close'], when: 'title || onClose' },
+      header: {
+        element: 'div',
+        children: ['title', 'close'],
+        when: 'title || onClose || onOpenChange',
+      },
       title: { element: 'h2', children: ['$text'], when: 'title' },
-      close: { element: 'button', aria: ['aria-label'], children: ['$text'], when: 'onClose' },
+      close: {
+        element: 'button',
+        aria: ['aria-label'],
+        children: ['$text'],
+        when: 'onClose || onOpenChange',
+      },
       description: { element: 'p', children: ['$text'], when: 'description' },
       body: { element: 'div', data: { 'data-cascivo-modal-body': [''] }, children: ['$slot'] },
       footer: {
@@ -56,6 +65,12 @@ export const meta: ComponentMeta = {
       name: 'onClose',
       description: 'Called when the component is closed.',
       type: '() => void',
+      required: false,
+    },
+    {
+      name: 'onOpenChange',
+      description: 'Called with the next open state when it changes.',
+      type: '(open: boolean) => void',
       required: false,
     },
     {

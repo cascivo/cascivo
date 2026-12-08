@@ -111,8 +111,17 @@
             },
             "variant": {
               "type": "string",
-              "enum": ["default", "info", "success", "warning", "destructive"],
-              "description": "Severity tone: `default` (neutral), `info`, `success`, `warning` or `destructive`. Sets the icon and the accent colour. Unlike Badge/Tag/Notification this is a private union, not `ToneInput` — the canonical `danger`/`neutral` spellings are not accepted here.",
+              "enum": [
+                "neutral",
+                "info",
+                "success",
+                "warning",
+                "danger",
+                "destructive",
+                "error",
+                "default"
+              ],
+              "description": "Severity tone. Accepts the catalog-wide `Tone` vocabulary (`neutral | info | success | warning | danger`) plus the historical spellings `default` (→ neutral) and `destructive`/`error` (→ danger). Sets the icon and the accent colour; `warning` and `danger` use role=\"alert\".",
               "default": "default"
             },
             "children": {
@@ -2249,6 +2258,10 @@
             "onClose": {
               "$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/Action",
               "description": "Called on close button click or light-dismiss"
+            },
+            "onOpenChange": {
+              "$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/Action",
+              "description": "Called with the next open state when it changes."
             }
           },
           "required": ["component", "children", "label", "open"]
@@ -2786,6 +2799,10 @@
             "onClose": {
               "$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/Action",
               "description": "Called when the component is closed."
+            },
+            "onOpenChange": {
+              "$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/Action",
+              "description": "Called with the next open state when it changes."
             }
           },
           "required": ["component"]
@@ -3167,8 +3184,8 @@
             },
             "status": {
               "type": "string",
-              "enum": ["active", "success", "error"],
-              "description": "success/error tint the fill and show a glyph next to the label",
+              "enum": ["pending", "active", "complete", "error", "current", "upcoming", "success"],
+              "description": "Outcome of the tracked work, in the `Progress` vocabulary (`current` → active, `upcoming` → pending; `success` is a historical alias of `complete`). complete/error tint the fill and show a glyph next to the label.",
               "default": "active"
             },
             "value": {
@@ -4593,8 +4610,17 @@
             },
             "variant": {
               "type": "string",
-              "enum": ["default", "success", "warning", "destructive"],
-              "description": "Severity tone: `default` (neutral), `success`, `warning` or `destructive`. Sets the icon and the accent colour. Unlike Badge/Tag/Notification this is a private union, not `ToneInput` — the canonical `danger`/`neutral` spellings are not accepted here.",
+              "enum": [
+                "neutral",
+                "info",
+                "success",
+                "warning",
+                "danger",
+                "destructive",
+                "error",
+                "default"
+              ],
+              "description": "Severity tone. Accepts the catalog-wide `Tone` vocabulary (`neutral | info | success | warning | danger`) plus the historical spellings `default` (→ neutral) and `destructive`/`error` (→ danger). Sets the icon and the accent colour; `danger` escalates to role=\"alert\".",
               "default": "default"
             }
           },

@@ -23,6 +23,7 @@ import { ToastProvider, useToast } from '@cascivo/react'
 ## Variants
 
 - `default`
+- `info`
 - `success`
 - `warning`
 - `destructive`
@@ -35,12 +36,12 @@ import { ToastProvider, useToast } from '@cascivo/react'
 
 ## Props
 
-| Prop          | Type                                                   | Required | Default   | Description                                                                                                                                                                                                                                                |
-| ------------- | ------------------------------------------------------ | -------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `title`       | `string`                                               | yes      | —         | Title text for the component.                                                                                                                                                                                                                              |
-| `description` | `string`                                               | no       | —         | Supporting description text.                                                                                                                                                                                                                               |
-| `variant`     | `'default' \| 'success' \| 'warning' \| 'destructive'` | no       | `default` | Severity tone: `default` (neutral), `success`, `warning` or `destructive`. Sets the icon and the accent colour. Unlike Badge/Tag/Notification this is a private union, not `ToneInput` — the canonical `danger`/`neutral` spellings are not accepted here. |
-| `duration`    | `number`                                               | no       | `5000`    | How long (ms) the toast stays visible before auto-dismiss.                                                                                                                                                                                                 |
+| Prop          | Type                                                                                                 | Required | Default   | Description                                                                                                                                                                                                                                                                      |
+| ------------- | ---------------------------------------------------------------------------------------------------- | -------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`       | `string`                                                                                             | yes      | —         | Title text for the component.                                                                                                                                                                                                                                                    |
+| `description` | `string`                                                                                             | no       | —         | Supporting description text.                                                                                                                                                                                                                                                     |
+| `variant`     | `'neutral' \| 'info' \| 'success' \| 'warning' \| 'danger' \| 'destructive' \| 'error' \| 'default'` | no       | `default` | Severity tone. Accepts the catalog-wide `Tone` vocabulary (`neutral \| info \| success \| warning \| danger`) plus the historical spellings `default` (→ neutral) and `destructive`/`error` (→ danger). Sets the icon and the accent colour; `danger` escalates to role="alert". |
+| `duration`    | `number`                                                                                             | no       | `5000`    | How long (ms) the toast stays visible before auto-dismiss.                                                                                                                                                                                                                       |
 
 ## Examples
 
@@ -58,6 +59,7 @@ Required. The component's primary job needs client JavaScript, so do not render 
 ## Design tokens
 
 - `--cascivo-color-surface-overlay`
+- `--cascivo-color-info`
 - `--cascivo-color-success`
 - `--cascivo-color-warning`
 - `--cascivo-color-destructive`

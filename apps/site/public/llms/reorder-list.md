@@ -30,8 +30,9 @@ import { ReorderList } from '@cascivo/react'
 
 | Prop            | Type                                                                                          | Required | Default | Description                                                        |
 | --------------- | --------------------------------------------------------------------------------------------- | -------- | ------- | ------------------------------------------------------------------ |
-| `value`         | `ReorderItem[]`                                                                               | yes      | —       | The ordered items; the component is controlled                     |
-| `onValueChange` | `(value: ReorderItem[]) => void`                                                              | yes      | —       | Called with the new order whenever a row moves                     |
+| `value`         | `ReorderItem[]`                                                                               | no       | —       | The ordered items when controlled                                  |
+| `defaultValue`  | `ReorderItem[]`                                                                               | no       | `[]`    | Initial order when uncontrolled (no `value`). Read once, at mount. |
+| `onValueChange` | `(value: ReorderItem[]) => void`                                                              | no       | —       | Called with the new order whenever a row moves                     |
 | `disabled`      | `boolean`                                                                                     | no       | `false` | When true, disables the control and removes it from the tab order. |
 | `labels`        | `{ handle?: string; grabbed?: string; moved?: string; dropped?: string; cancelled?: string }` | no       | —       | Overrides for the component’s user-visible strings (i18n).         |
 | `className`     | `string`                                                                                      | no       | —       | Additional CSS class names merged onto the root element.           |

@@ -19,6 +19,22 @@ import {
 } from './calendar-date'
 import styles from './calendar.module.css'
 
+/**
+ * Module-scope formatter cache. `@cascivo/i18n`'s memoised factories key on the active
+ * locale and take no locale argument, so they cannot serve an explicit `locale` prop;
+ * constructing `Intl.DateTimeFormat` per render is the expensive part, so cache here.
+ */
+const dateFormatCache = new Map<string, Intl.DateTimeFormat>()
+function dateFormat(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = `${locale}|${JSON.stringify(options)}`
+  let fmt = dateFormatCache.get(key)
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat(locale, options)
+    dateFormatCache.set(key, fmt)
+  }
+  return fmt
+}
+
 export interface CalendarLabels {
   previousMonth?: string
   nextMonth?: string
@@ -157,19 +173,19 @@ export function Calendar({
   const weekStart = getWeekStart(locale)
   const grid = getMonthGrid(viewYear.value, viewMonth.value, weekStart)
 
-  const weekdayFmt = new Intl.DateTimeFormat(locale, { weekday: 'short' })
+  const weekdayFmt = dateFormat(locale, { weekday: 'short' })
   const weekdays = Array.from({ length: 7 }, (_, i) => {
     const day = new Date(Date.UTC(2024, 0, 7 + weekStart + i)) // Sunday Jan 7 2024 = DOW 0
     return weekdayFmt.format(day)
   })
 
-  const dayLabelFmt = new Intl.DateTimeFormat(locale, {
+  const dayLabelFmt = dateFormat(locale, {
     weekday: 'long',
     year: 'numeric',
     month: 'long',
     day: 'numeric',
   })
-  const monthFmt = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' })
+  const monthFmt = dateFormat(locale, { month: 'long', year: 'numeric' })
   const monthLabel = monthFmt.format(new Date(Date.UTC(viewYear.value, viewMonth.value, 1)))
 
   const isDayDisabled = (date: Date): boolean =>

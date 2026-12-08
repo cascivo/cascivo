@@ -36,7 +36,13 @@ export const meta: ComponentMeta = {
       name: 'onClose',
       description: 'Called when the component is closed.',
       type: '() => void',
-      required: true,
+      required: false,
+    },
+    {
+      name: 'onOpenChange',
+      description: 'Called with the next open state when it changes.',
+      type: '(open: boolean) => void',
+      required: false,
     },
     {
       name: 'title',

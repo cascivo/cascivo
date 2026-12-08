@@ -75,3 +75,25 @@ describe('ProgressBar', () => {
     expect(screen.getByText('Uploading')).not.toHaveTextContent('✓')
   })
 })
+
+describe('ProgressBar progress vocabulary', () => {
+  // Each Progress value (and alias) must render what its historical status renders today.
+  const PAIRS = [
+    ['complete', 'success'],
+    ['error', 'error'],
+    ['active', 'active'],
+    ['current', 'active'],
+    ['pending', 'active'],
+    ['upcoming', 'active'],
+  ] as const
+
+  for (const [canonical, legacy] of PAIRS) {
+    it(`status="${canonical}" renders the same markup as "${legacy}"`, () => {
+      const a = render(<ProgressBar value={50} label="Upload" status={canonical} />)
+      const b = render(<ProgressBar value={50} label="Upload" status={legacy} />)
+      expect(a.container.innerHTML).toBe(b.container.innerHTML)
+      a.unmount()
+      b.unmount()
+    })
+  }
+})

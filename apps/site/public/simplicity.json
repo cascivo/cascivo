@@ -28,7 +28,7 @@
       "name": "modal",
       "label": "Dialog",
       "primitive": "Native <dialog> + showModal()",
-      "loc": 431,
+      "loc": 442,
       "files": 3,
       "deps": 0
     },
@@ -36,7 +36,7 @@
       "name": "popover",
       "label": "Popover",
       "primitive": "Popover API + CSS anchor positioning",
-      "loc": 291,
+      "loc": 292,
       "files": 4,
       "deps": 0
     }

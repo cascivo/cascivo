@@ -59,6 +59,12 @@ export const meta: ComponentMeta = {
       description: 'Whether the control is checked (controlled).',
       type: 'boolean',
       required: false,
+    },
+    {
+      name: 'defaultChecked',
+      description: 'Whether the control is checked on first render (uncontrolled).',
+      type: 'boolean',
+      required: false,
       default: 'false',
     },
     {

@@ -1,12 +1,20 @@
 'use client'
-import { useSignal, useSignals, cn } from '@cascivo/core'
+import { useControllableSignal, useSignal, useSignals, cn } from '@cascivo/core'
 import { useRef } from 'react'
 import type { HTMLAttributes } from 'react'
 import styles from './editable.module.css'
 
 export interface EditableProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> {
-  value: string
-  onValueChange: (v: string) => void
+  /** Controlled value. Omit it (and pass `defaultValue`) to let the component own the text. */
+  value?: string
+  /**
+   * Initial value when uncontrolled (no `value`). Read once, at mount.
+   *
+   * @defaultValue `''`
+   * @see the component manifest
+   */
+  defaultValue?: string
+  onValueChange?: (v: string) => void
   placeholder?: string
   /**
    * When true, disables the control and removes it from the tab order.
@@ -51,6 +59,7 @@ function focusOnMount(el: HTMLInputElement | null) {
 
 export function Editable({
   value,
+  defaultValue = '',
   onValueChange,
   placeholder,
   disabled = false,
@@ -67,11 +76,16 @@ export function Editable({
 }: EditableProps) {
   useSignals()
   const isEditing = useSignal(false)
-  const editValue = useSignal(value)
+  const [committed, setCommitted] = useControllableSignal<string>({
+    value,
+    defaultValue,
+    onChange: onValueChange,
+  })
+  // The draft is seeded when editing starts, not mirrored from the prop every render: the
+  // render-phase mirror this replaced is the shape `render-phase-mirror.test.ts` forbids.
+  const editValue = useSignal(committed.peek())
   const onCancelRef = useRef(onCancel)
   onCancelRef.current = onCancel
-  const onValueChangeRef = useRef(onValueChange)
-  onValueChangeRef.current = onValueChange
 
   /**
    * Identity belongs on whichever element takes focus, not on the wrapper. `Editable` swaps
@@ -88,18 +102,20 @@ export function Editable({
     tabIndex,
   }
 
-  // Sync value into editValue when not editing
-  if (!isEditing.value) {
-    editValue.value = value
-  }
+  /**
+   * Controlled: read the prop, not the signal. A changed controlled value is written into the
+   * signal during render, and a signal read here would subscribe this render to that write —
+   * React then reports a setState-in-render (see `useControllableSignal`).
+   */
+  const shown = value !== undefined ? value : committed.value
 
   function confirm() {
-    onValueChangeRef.current(editValue.value)
+    setCommitted(editValue.value)
     isEditing.value = false
   }
 
   function cancel() {
-    editValue.value = value
+    editValue.value = committed.peek()
     isEditing.value = false
     onCancelRef.current?.()
   }
@@ -148,11 +164,13 @@ export function Editable({
         {...controlAria}
         disabled={disabled}
         onClick={() => {
-          if (!disabled) isEditing.value = true
+          if (disabled) return
+          editValue.value = committed.peek()
+          isEditing.value = true
         }}
       >
         <span className={styles['preview-text']}>
-          {value || <span className={styles['placeholder']}>{placeholder}</span>}
+          {shown || <span className={styles['placeholder']}>{placeholder}</span>}
         </span>
         <span className={styles['edit-icon']} aria-hidden="true" />
       </button>

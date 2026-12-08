@@ -29,11 +29,11 @@ import { InlineLoading } from '@cascivo/react'
 
 ## Props
 
-| Prop     | Type                                                     | Required | Default | Description                                                |
-| -------- | -------------------------------------------------------- | -------- | ------- | ---------------------------------------------------------- |
-| `status` | `'inactive' \| 'active' \| 'finished' \| 'error'`        | yes      | —       | Status state.                                              |
-| `label`  | `ReactNode`                                              | no       | —       | Text label for the control. Rendered on screen.            |
-| `labels` | `{ active?: string; finished?: string; error?: string }` | no       | —       | Overrides for the component’s user-visible strings (i18n). |
+| Prop     | Type                                                                                                    | Required | Default | Description                                                                                                                                                            |
+| -------- | ------------------------------------------------------------------------------------------------------- | -------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `status` | `'pending' \| 'active' \| 'complete' \| 'error' \| 'current' \| 'upcoming' \| 'inactive' \| 'finished'` | yes      | —       | Where the work is, in the `Progress` vocabulary (`current` → active, `upcoming` → pending); `inactive` (= pending) and `finished` (= complete) are historical aliases. |
+| `label`  | `ReactNode`                                                                                             | no       | —       | Text label for the control. Rendered on screen.                                                                                                                        |
+| `labels` | `{ active?: string; finished?: string; error?: string }`                                                | no       | —       | Overrides for the component’s user-visible strings (i18n).                                                                                                             |
 
 ## Examples
 

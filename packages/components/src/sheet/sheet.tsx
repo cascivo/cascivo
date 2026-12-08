@@ -8,7 +8,12 @@ import styles from './sheet.module.css'
 
 export interface SheetProps {
   open: boolean
-  onClose: () => void
+  onClose?: () => void
+  /**
+   * Called with the next open state when it changes. Fires `false` on every path that also
+   * calls `onClose`.
+   */
+  onOpenChange?: (open: boolean) => void
   /** Optional heading. Accepts rich nodes; when present it labels the dialog via `aria-labelledby`. */
   title?: ReactNode
   children: ReactNode
@@ -22,12 +27,14 @@ export interface SheetProps {
   side?: 'start' | 'end' | 'top' | 'bottom'
 }
 
-export function Sheet({ open, onClose, title, children, side = 'end' }: SheetProps) {
+export function Sheet({ open, onClose, onOpenChange, title, children, side = 'end' }: SheetProps) {
   const sheetRef = useRef<HTMLDivElement>(null)
   const titleId = useId()
   const isOpen = useEffectPropSignal(open)
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
+  const onOpenChangeRef = useRef(onOpenChange)
+  onOpenChangeRef.current = onOpenChange
 
   useSignalEffect(() => {
     const el = sheetRef.current
@@ -68,7 +75,10 @@ export function Sheet({ open, onClose, title, children, side = 'end' }: SheetPro
         <button
           type="button"
           aria-label={t(builtin.sheet.close)}
-          onClick={() => onCloseRef.current()}
+          onClick={() => {
+            onCloseRef.current?.()
+            onOpenChangeRef.current?.(false)
+          }}
           className={styles.close}
         >
           ✕

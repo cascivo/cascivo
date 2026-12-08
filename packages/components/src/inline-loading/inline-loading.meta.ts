@@ -30,8 +30,9 @@ export const meta: ComponentMeta = {
   props: [
     {
       name: 'status',
-      description: 'Status state.',
-      type: "'inactive' | 'active' | 'finished' | 'error'",
+      description:
+        'Where the work is, in the `Progress` vocabulary (`current` → active, `upcoming` → pending); `inactive` (= pending) and `finished` (= complete) are historical aliases.',
+      type: "'pending' | 'active' | 'complete' | 'error' | 'current' | 'upcoming' | 'inactive' | 'finished'",
       required: true,
     },
     {

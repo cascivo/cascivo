@@ -118,3 +118,78 @@ describe('AlertDialog', () => {
     expect(screen.getByText('Keep')).toBeDefined()
   })
 })
+
+describe('AlertDialog onOpenChange', () => {
+  it('fires onOpenChange(false) after onCancel on cancel', async () => {
+    const calls: string[] = []
+    const onCancel = vi.fn(() => calls.push('cancel'))
+    const onOpenChange = vi.fn((open: boolean) => calls.push(`open:${open}`))
+    render(
+      <AlertDialog
+        open
+        title="Delete item"
+        description="This cannot be undone."
+        onConfirm={() => {}}
+        onCancel={onCancel}
+        onOpenChange={onOpenChange}
+      />,
+    )
+    await userEvent.click(screen.getByText('Cancel'))
+    expect(onCancel).toHaveBeenCalledOnce()
+    expect(onOpenChange).toHaveBeenCalledOnce()
+    expect(calls).toEqual(['cancel', 'open:false'])
+  })
+
+  it('fires onOpenChange(false) after onConfirm on confirm', async () => {
+    const calls: string[] = []
+    const onConfirm = vi.fn(() => calls.push('confirm'))
+    const onOpenChange = vi.fn((open: boolean) => calls.push(`open:${open}`))
+    render(
+      <AlertDialog
+        open
+        title="Delete item"
+        description="This cannot be undone."
+        onConfirm={onConfirm}
+        onCancel={() => {}}
+        onOpenChange={onOpenChange}
+      />,
+    )
+    await userEvent.click(screen.getByText('Confirm'))
+    expect(onConfirm).toHaveBeenCalledOnce()
+    expect(onOpenChange).toHaveBeenCalledOnce()
+    expect(calls).toEqual(['confirm', 'open:false'])
+  })
+
+  it('cancels with only onOpenChange', async () => {
+    const onOpenChange = vi.fn()
+    render(
+      <AlertDialog
+        open
+        title="Delete item"
+        description="This cannot be undone."
+        onConfirm={() => {}}
+        onOpenChange={onOpenChange}
+      />,
+    )
+    await userEvent.click(screen.getByText('Cancel'))
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
+
+  it('still calls onConfirm and onCancel alone when onOpenChange is not given', async () => {
+    const onConfirm = vi.fn()
+    const onCancel = vi.fn()
+    render(
+      <AlertDialog
+        open
+        title="Delete item"
+        description="This cannot be undone."
+        onConfirm={onConfirm}
+        onCancel={onCancel}
+      />,
+    )
+    await userEvent.click(screen.getByText('Cancel'))
+    await userEvent.click(screen.getByText('Confirm'))
+    expect(onCancel).toHaveBeenCalledOnce()
+    expect(onConfirm).toHaveBeenCalledOnce()
+  })
+})

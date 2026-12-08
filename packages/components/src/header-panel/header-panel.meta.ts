@@ -31,8 +31,14 @@ export const meta: ComponentMeta = {
     {
       name: 'onClose',
       type: '() => void',
-      required: true,
+      required: false,
       description: 'Called on close button click or light-dismiss',
+    },
+    {
+      name: 'onOpenChange',
+      description: 'Called with the next open state when it changes.',
+      type: '(open: boolean) => void',
+      required: false,
     },
     {
       name: 'label',
