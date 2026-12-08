@@ -1,5 +1,11 @@
 # @cascivo/docspack
 
+## 0.3.10
+
+### Patch Changes
+
+- 2127a8e: Bundled registry snapshot now carries the current release version (1.13.0).
+
 ## 0.3.9
 
 ### Patch Changes
