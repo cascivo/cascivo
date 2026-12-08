@@ -205,6 +205,11 @@ Version PR: publish it once by hand from the merged commit with a `publish-new` 
 token. Otherwise `publish` fails with an auth error; fix the setup and re-run the workflow. The
 already-published version is then skipped and `releases`/`binaries` complete.
 
+`scripts/rust-release/first-publish.sh <crate> [<git-ref>]` does the manual publish from a clean
+clone (pass the failed run's head SHA as `<git-ref>`) and prints the follow-up steps. Re-run **all**
+jobs afterwards (`gh run rerun <run-id>`), not only the failed ones: a failed-jobs re-run reuses the
+old plan, and `publish` would try the crates that are already up again.
+
 crates.io trusts workflow filename `rust-release.yml` and environment `crates-io`; renaming either
 breaks publishing until the trusted publisher is reconfigured (the display `name:` is free to change).
 
