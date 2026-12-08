@@ -106,6 +106,32 @@ describe('validate_view targets', () => {
   })
 })
 
+describe('validate_view props (M3)', () => {
+  const validate = async (props: Record<string, unknown>) =>
+    JSON.parse(
+      textOf(
+        await (
+          await connect()
+        ).callTool({
+          name: 'validate_view',
+          arguments: { config: { view: { regions: { main: [{ component: 'Button', props }] } } } },
+        }),
+      ),
+    ) as { valid: boolean; errors: { message: string }[]; warnings?: { message: string }[] }
+
+  it("rejects variant:'bogus' and lists the valid values", async () => {
+    const result = await validate({ variant: 'bogus' })
+    expect(result.valid).toBe(false)
+    expect(result.errors[0]?.message).toMatch(/Valid values: .*primary.*secondary/)
+  })
+
+  it('accepts an unknown prop with a warning', async () => {
+    const result = await validate({ variant: 'primary', bogusProp: 1 })
+    expect(result.valid).toBe(true)
+    expect(result.warnings?.[0]?.message).toContain('Unknown prop "bogusProp"')
+  })
+})
+
 describe('blueprint tools', () => {
   it('lists every block a blueprint page can render, one line each', async () => {
     const listed = textOf(await (await connect()).callTool({ name: 'list_blocks', arguments: {} }))

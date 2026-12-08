@@ -109,6 +109,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
     ...RENDERABLE,
   ])
   const fetchFn = options.fetchFn
+  // Every renderable component's props and enum values: what validate_view checks props against.
+  const viewGrammar = buildGrammar(registry)
   // scaffold_view ranks with select_component's candidates; without the context bundle it falls
   // back to registry names, tags and descriptions rather than failing.
   const scaffoldCandidates = () =>
@@ -693,7 +695,14 @@ export function createServer(options: ServerOptions = {}): McpServer {
       },
     },
     ({ config, target }) =>
-      json(validateView(config, target === 'tsx' ? installableNames : RENDERABLE, registryNames)),
+      json(
+        validateView(
+          config,
+          target === 'tsx' ? installableNames : RENDERABLE,
+          registryNames,
+          viewGrammar,
+        ),
+      ),
   )
 
   server.registerTool(
@@ -711,7 +720,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
       },
     },
     async ({ config, data }) => {
-      const validation = validateView(config, RENDERABLE, registryNames)
+      const validation = validateView(config, RENDERABLE, registryNames, viewGrammar)
       if (!validation.valid) return json(validation)
       const loaded = await loadViewToMarkdown(process.cwd())
       if (!loaded.ok) return error(loaded.reason)

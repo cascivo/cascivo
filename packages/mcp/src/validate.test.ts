@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { ViewGrammar } from './grammar.js'
 import { validateView } from './validate.js'
 
 const NAMES = new Set(['Input', 'Button', 'Badge'])
@@ -74,5 +75,65 @@ describe('mcp validateView — vocabulary', () => {
       NAMES,
     )
     expect(errors[0]?.message).toContain('Did you mean "Button"?')
+  })
+})
+
+// M3: props are checked against the bound vocabulary (buildGrammar) when one is given.
+describe('mcp validateView — props against the grammar', () => {
+  const grammar: ViewGrammar = {
+    components: [
+      {
+        name: 'Button',
+        category: 'inputs',
+        variants: [],
+        sizes: [],
+        props: [
+          { name: 'disabled', required: false, type: 'boolean' },
+          {
+            name: 'variant',
+            required: false,
+            type: "'primary' | 'secondary'",
+            enum: ['primary', 'secondary'],
+          },
+        ],
+      },
+    ],
+  }
+  const check = (props: Record<string, unknown>, component = 'Button') =>
+    validateView({ view: { regions: { main: [{ component, props }] } } }, NAMES, undefined, grammar)
+
+  it('accepts a valid enum value and a known prop', () => {
+    expect(check({ variant: 'secondary', disabled: true })).toEqual({ valid: true, errors: [] })
+  })
+
+  it('rejects a bad enum value and lists the valid ones', () => {
+    const { valid, errors } = check({ variant: 'bogus' })
+    expect(valid).toBe(false)
+    expect(errors).toEqual([
+      {
+        path: 'view.regions.main[0].props.variant',
+        message: 'Invalid value "bogus" for Button.variant. Valid values: primary, secondary.',
+      },
+    ])
+  })
+
+  it('accepts a translation ref for an enum prop', () => {
+    expect(check({ variant: { $t: 'x' } }).valid).toBe(true)
+  })
+
+  it('warns about an unknown prop without failing the view', () => {
+    const result = check({ variantt: 'primary' })
+    expect(result.valid).toBe(true)
+    expect(result.errors).toEqual([])
+    expect(result.warnings).toEqual([
+      {
+        path: 'view.regions.main[0].props.variantt',
+        message: 'Unknown prop "variantt" on Button. Did you mean "variant"?',
+      },
+    ])
+  })
+
+  it('skips components the grammar does not describe', () => {
+    expect(check({ anything: 'x' }, 'Input')).toEqual({ valid: true, errors: [] })
   })
 })
