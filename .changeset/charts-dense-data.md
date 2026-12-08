@@ -1,5 +1,5 @@
 ---
-'@cascivo/charts': patch
+'@cascivo/charts': minor
 ---
 
 Dense data no longer breaks or bloats the charts.
