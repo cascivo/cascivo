@@ -81,7 +81,9 @@ describe('createServer', () => {
 //   than the server's working directory, like the other CLI tools. Budget 26,900.
 // - 2026-12-08 (M14): get_variant_matrix `theme` is the shared 12-theme enum instead of a free
 //   string (26,944 B), so no tool offers a theme another rejects. Budget 26,950.
-const TOOL_LIST_BUDGET = 26_950
+// - 2026-12-08 (T1, round-2 merge): the shared theme enum gains `night`, the theme the CLI
+//   already ships (26,957 B). Every theme tool now accepts it. Budget 27,000.
+const TOOL_LIST_BUDGET = 27_000
 
 // M12: clients decide whether to ask before a call from these hints, so every tool states them.
 describe('tool annotations', () => {
