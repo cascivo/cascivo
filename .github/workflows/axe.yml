@@ -49,6 +49,16 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      - name: Playwright version
+        id: playwright-version
+        run: echo "version=$(pnpm --filter @cascivo/storybook exec playwright --version | awk '{print $NF}')" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+
       - name: Install Chromium
         run: pnpm --filter @cascivo/storybook exec playwright install chromium --with-deps
 
@@ -83,6 +93,16 @@ jobs:
 
       - name: Install
         run: pnpm install --frozen-lockfile
+
+      - name: Playwright version
+        id: playwright-version
+        run: echo "version=$(pnpm --filter @cascivo/workbench exec playwright --version | awk '{print $NF}')" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
 
       - name: Install Chromium
         run: pnpm --filter @cascivo/workbench exec playwright install chromium --with-deps
