@@ -23,17 +23,56 @@ describe('parseToOklch', () => {
   })
 })
 
-describe('generateThemeCss', () => {
-  const css = generateThemeCss({ primary: '#3b82f6', neutral: '#64748b', accent: '#8b5cf6' })
+const COLORS = { primary: '#3b82f6', neutral: '#64748b', accent: '#8b5cf6' }
 
-  it('scopes to the theme selector', () => {
-    expect(css).toContain("[data-theme='custom']")
+/** The static OKLCH lightness a property is first declared with. */
+function lightness(css: string, prop: string): number {
+  const m = new RegExp(`${prop}: oklch\\(([\\d.]+) `).exec(css)
+  if (!m) throw new Error(`${prop} has no static oklch() value`)
+  return Number(m[1])
+}
+
+// M7: create_theme used to emit a light scheme only.
+describe('generateThemeCss schemes', () => {
+  const dark = generateThemeCss(COLORS, 'brand', 'dark')
+
+  it('emits a dark scheme: dark surfaces, light text, hover lifts instead of darkening', () => {
+    expect(dark).toContain("[data-theme='brand']")
+    expect(dark).toContain('color-scheme: dark;')
+    expect(lightness(dark, '--cascivo-color-bg')).toBeLessThan(0.25)
+    expect(lightness(dark, '--cascivo-color-text')).toBeGreaterThan(0.9)
+    expect(lightness(dark, '--cascivo-color-accent-hover')).toBeGreaterThan(
+      lightness(dark, '--cascivo-color-accent'),
+    )
+  })
+
+  it('lifts a dark primary so the accent reads on a dark surface', () => {
+    const navy = generateThemeCss({ ...COLORS, primary: 'navy' }, 'x', 'dark')
+    expect(lightness(navy, '--cascivo-color-accent')).toBeGreaterThanOrEqual(0.65)
+  })
+
+  it('emits both schemes as <name> and <name>-dark', () => {
+    const both = generateThemeCss(COLORS, 'brand', 'both')
+    expect(both).toContain("[data-theme='brand'] {\n    color-scheme: light;")
+    expect(both).toContain("[data-theme='brand-dark'] {\n    color-scheme: dark;")
   })
 
   it('honors a custom theme name', () => {
     expect(
       generateThemeCss({ primary: 'red', neutral: 'gray', accent: 'blue' }, 'brand'),
     ).toContain("[data-theme='brand']")
+  })
+
+  it('keeps the light scheme the default', () => {
+    expect(generateThemeCss(COLORS)).toBe(generateThemeCss(COLORS, 'custom', 'light'))
+  })
+})
+
+describe.each(['light', 'dark', 'both'] as const)('generateThemeCss (%s)', (scheme) => {
+  const css = generateThemeCss(COLORS, 'custom', scheme)
+
+  it('scopes to the theme selector', () => {
+    expect(css).toContain("[data-theme='custom']")
   })
 
   it('emits the accent base as an OKLCH literal', () => {

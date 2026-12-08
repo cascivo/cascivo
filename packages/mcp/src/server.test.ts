@@ -50,7 +50,9 @@ describe('createServer', () => {
 // - 2026-12-08 (M9): get_guide `section` (26,646 B). A large guide now answers with a 1-2 KB
 //   heading index instead of 40-57 KB, so 50 schema bytes save tens of KB per guide read.
 //   Budget 26,650.
-const TOOL_LIST_BUDGET = 26_650
+// - 2026-12-08 (M7): create_theme `scheme` (26,761 B), the only way to get a dark theme from it.
+//   Budget 26,800.
+const TOOL_LIST_BUDGET = 26_800
 
 // M12: clients decide whether to ask before a call from these hints, so every tool states them.
 describe('tool annotations', () => {
@@ -254,6 +256,20 @@ describe('get_guide sections (M9)', () => {
   it('returns a small guide whole', async () => {
     const out = textOf(await guide({ slug: 'contract' }))
     expect(out.length).toBeGreaterThan(4_000)
+  })
+})
+
+describe('create_theme scheme (M7)', () => {
+  it('generates a dark scheme', async () => {
+    const out = textOf(
+      await (
+        await connect()
+      ).callTool({
+        name: 'create_theme',
+        arguments: { primary: '#3b82f6', neutral: '#64748b', accent: '#8b5cf6', scheme: 'dark' },
+      }),
+    )
+    expect(out).toContain('color-scheme: dark;')
   })
 })
 

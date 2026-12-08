@@ -720,10 +720,14 @@ export function createServer(options: ServerOptions = {}): McpServer {
         neutral: z.string().describe('Base neutral color for surfaces and text'),
         accent: z.string().describe('Secondary accent color (info / focus)'),
         name: z.string().optional().describe('Theme name (default: "custom")'),
+        scheme: z
+          .enum(['light', 'dark', 'both'])
+          .optional()
+          .describe('Default light; "both" adds <name>-dark'),
       },
     },
-    ({ primary, neutral, accent, name }) =>
-      text(generateThemeCss({ primary, neutral, accent }, name)),
+    ({ primary, neutral, accent, name, scheme }) =>
+      text(generateThemeCss({ primary, neutral, accent }, name, scheme)),
   )
 
   server.registerTool(

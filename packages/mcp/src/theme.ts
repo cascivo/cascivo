@@ -168,41 +168,77 @@ function onColor(base: Oklch): Oklch {
 }
 
 // In-system OKLCH status constants (the OKLCH equivalents of the previous hex
-// #dc2626 / #16a34a / #f59e0b — computed once, never hex in the output).
-const DESTRUCTIVE: Oklch = { l: 0.577, c: 0.215, h: 27.3 }
-const SUCCESS: Oklch = { l: 0.627, c: 0.176, h: 149.6 }
-const WARNING: Oklch = { l: 0.769, c: 0.166, h: 70.7 }
+// #dc2626 / #16a34a / #f59e0b — computed once, never hex in the output). The dark
+// set is the first-party dark theme's: lighter, slightly less chroma, so it reads on
+// a dark surface.
+const STATUS = {
+  light: {
+    destructive: { l: 0.577, c: 0.215, h: 27.3 },
+    success: { l: 0.627, c: 0.176, h: 149.6 },
+    warning: { l: 0.769, c: 0.166, h: 70.7 },
+  },
+  dark: {
+    destructive: { l: 0.72, c: 0.16, h: 22 },
+    success: { l: 0.72, c: 0.13, h: 145 },
+    warning: { l: 0.82, c: 0.13, h: 75 },
+  },
+} satisfies Record<'light' | 'dark', Record<string, Oklch>>
 
-/**
- * Generate a custom cascivo theme as CSS. Maps the three input colors onto the
- * semantic token layer via OKLCH relative color syntax + contrast-color(), each
- * behind a static OKLCH fallback. Component tokens inherit automatically.
- */
-export function generateThemeCss(colors: ThemeColors, name = 'custom'): string {
-  const primary = parseToOklch(colors.primary)
-  const neutral = parseToOklch(colors.neutral)
-  const accent = parseToOklch(colors.accent)
+export type ThemeScheme = 'light' | 'dark' | 'both'
 
+/** Minimum accent lightness on a dark surface: the dark theme's own accent sits at 0.65. */
+const DARK_ACCENT_MIN_L = 0.65
+
+/** The declarations of one scheme; light and dark differ in surfaces, text and state direction. */
+function schemeBlock(
+  selector: string,
+  mode: 'light' | 'dark',
+  colors: { primary: Oklch; neutral: Oklch; accent: Oklch },
+): string {
+  const dark = mode === 'dark'
+  const { neutral } = colors
+  // A dark primary disappears on a dark surface, so the dark scheme lifts it (hue and chroma kept).
+  const lift = (o: Oklch): Oklch => (dark ? { ...o, l: Math.max(o.l, DARK_ACCENT_MIN_L) } : o)
+  const primary = lift(colors.primary)
+  const accent = lift(colors.accent)
+  const { destructive, success, warning } = STATUS[mode]
   const surface = (l: number, cMul = 0.15): Oklch => ({
     l,
     c: round(neutral.c * cMul, 3),
     h: neutral.h,
   })
+  // On a light surface hover/active darken; on a dark one they lift (as the first-party themes do).
+  const hover = dark ? 0.06 : -0.077
+  const active = dark ? 0.15 : -0.154
   const onAccent = onColor(primary)
-  const onDestructive = onColor(DESTRUCTIVE)
+  const onDestructive = onColor(destructive)
+  const white = (a: number): Oklch => ({ l: 1, c: 0, h: 0, a })
 
-  return `/* cascivo — Generated theme: ${name} */
-/* Built like the first-party themes: OKLCH + relative color syntax + */
-/* contrast-color(), every progressive value behind a static fallback. */
+  const surfaces = dark
+    ? lit('--cascivo-color-bg', surface(0.145, 0.3)) +
+      lit('--cascivo-color-bg-subtle', surface(0.185, 0.3)) +
+      lit('--cascivo-color-surface', surface(0.185, 0.3)) +
+      lit('--cascivo-color-surface-raised', surface(0.22, 0.3)) +
+      lit('--cascivo-color-surface-overlay', surface(0.2, 0.3)) +
+      lit('--cascivo-color-border', white(0.1)) +
+      lit('--cascivo-color-border-strong', white(0.16))
+    : lit('--cascivo-color-bg', surface(0.99)) +
+      lit('--cascivo-color-bg-subtle', surface(0.975)) +
+      lit('--cascivo-color-surface', surface(0.985)) +
+      lit('--cascivo-color-surface-raised', surface(0.97)) +
+      lit('--cascivo-color-surface-overlay', surface(0.99)) +
+      lit('--cascivo-color-border', surface(0.9, 0.25)) +
+      lit('--cascivo-color-border-strong', surface(0.8, 0.3))
+  const textLs = dark ? [0.96, 0.75, 0.62] : [0.22, 0.45, 0.6]
+  const textCs = dark ? [0.1, 0.2, 0.2] : [0.4, 0.35, 0.3]
 
-@layer cascivo.theme {
-  [data-theme='${name}'] {
-    color-scheme: light;
+  return `  ${selector} {
+    color-scheme: ${mode};
 
     /* ── Surface (derived from neutral) ───────────────── */
-${lit('--cascivo-color-bg', surface(0.99))}${lit('--cascivo-color-bg-subtle', surface(0.975))}${lit('--cascivo-color-surface', surface(0.985))}${lit('--cascivo-color-surface-raised', surface(0.97))}${lit('--cascivo-color-surface-overlay', surface(0.99))}${lit('--cascivo-color-border', surface(0.9, 0.25))}${lit('--cascivo-color-border-strong', surface(0.8, 0.3))}
+${surfaces}
     /* ── Text (derived from neutral) ──────────────────── */
-${lit('--cascivo-color-text', surface(0.22, 0.4))}${lit('--cascivo-color-text-subtle', surface(0.45, 0.35))}${lit('--cascivo-color-text-muted', surface(0.6, 0.3))}
+${lit('--cascivo-color-text', surface(textLs[0]!, textCs[0]))}${lit('--cascivo-color-text-subtle', surface(textLs[1]!, textCs[1]))}${lit('--cascivo-color-text-muted', surface(textLs[2]!, textCs[2]))}
     /* on-color: static fallback then auto-contrast (WCAG) */
     --cascivo-color-text-on-accent: ${fmt(onAccent)};
     --cascivo-color-text-on-accent: contrast-color(var(--cascivo-color-accent));
@@ -210,11 +246,43 @@ ${lit('--cascivo-color-text', surface(0.22, 0.4))}${lit('--cascivo-color-text-su
     --cascivo-color-text-on-destructive: contrast-color(var(--cascivo-color-destructive));
 
     /* ── Accent / primary interactive (derived from one base) ── */
-${lit('--cascivo-color-accent', primary)}${derive('--cascivo-color-accent-hover', '--cascivo-color-accent', primary, { dl: -0.077 })}${derive('--cascivo-color-accent-active', '--cascivo-color-accent', primary, { dl: -0.154 })}${derive('--cascivo-color-accent-subtle', '--cascivo-color-accent', primary, { a: 0.1 })}${derive('--cascivo-color-accent-muted', '--cascivo-color-accent', primary, { a: 0.2 })}
+${lit('--cascivo-color-accent', primary)}${derive('--cascivo-color-accent-hover', '--cascivo-color-accent', primary, { dl: hover })}${derive('--cascivo-color-accent-active', '--cascivo-color-accent', primary, { dl: active })}${derive('--cascivo-color-accent-subtle', '--cascivo-color-accent', primary, { a: 0.1 })}${derive('--cascivo-color-accent-muted', '--cascivo-color-accent', primary, { a: 0.2 })}
     /* ── Secondary accent (info / focus) ──────────────── */
 ${lit('--cascivo-color-info', accent)}${derive('--cascivo-color-info-subtle', '--cascivo-color-info', accent, { a: 0.1 })}${lit('--cascivo-color-focus-ring', accent)}
     /* ── Status (in-system OKLCH; no hex) ─────────────── */
-${lit('--cascivo-color-destructive', DESTRUCTIVE)}${derive('--cascivo-color-destructive-hover', '--cascivo-color-destructive', DESTRUCTIVE, { dl: -0.077 })}${derive('--cascivo-color-destructive-subtle', '--cascivo-color-destructive', DESTRUCTIVE, { a: 0.1 })}${lit('--cascivo-color-success', SUCCESS)}${derive('--cascivo-color-success-subtle', '--cascivo-color-success', SUCCESS, { a: 0.1 })}${lit('--cascivo-color-warning', WARNING)}${derive('--cascivo-color-warning-subtle', '--cascivo-color-warning', WARNING, { a: 0.1 })}  }
+${lit('--cascivo-color-destructive', destructive)}${derive('--cascivo-color-destructive-hover', '--cascivo-color-destructive', destructive, { dl: hover })}${derive('--cascivo-color-destructive-subtle', '--cascivo-color-destructive', destructive, { a: 0.1 })}${lit('--cascivo-color-success', success)}${derive('--cascivo-color-success-subtle', '--cascivo-color-success', success, { a: 0.1 })}${lit('--cascivo-color-warning', warning)}${derive('--cascivo-color-warning-subtle', '--cascivo-color-warning', warning, { a: 0.1 })}  }
+`
 }
+
+/**
+ * Generate a custom cascivo theme as CSS. Maps the three input colors onto the
+ * semantic token layer via OKLCH relative color syntax + contrast-color(), each
+ * behind a static OKLCH fallback. Component tokens inherit automatically.
+ * `scheme` "both" emits the light scheme as `<name>` and the dark one as `<name>-dark`.
+ */
+export function generateThemeCss(
+  colors: ThemeColors,
+  name = 'custom',
+  scheme: ThemeScheme = 'light',
+): string {
+  const parsed = {
+    primary: parseToOklch(colors.primary),
+    neutral: parseToOklch(colors.neutral),
+    accent: parseToOklch(colors.accent),
+  }
+  const blocks =
+    scheme === 'both'
+      ? [
+          schemeBlock(`[data-theme='${name}']`, 'light', parsed),
+          schemeBlock(`[data-theme='${name}-dark']`, 'dark', parsed),
+        ]
+      : [schemeBlock(`[data-theme='${name}']`, scheme, parsed)]
+
+  return `/* cascivo — Generated theme: ${name} */
+/* Built like the first-party themes: OKLCH + relative color syntax + */
+/* contrast-color(), every progressive value behind a static fallback. */
+
+@layer cascivo.theme {
+${blocks.join('\n')}}
 `
 }
