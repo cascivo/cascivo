@@ -37,6 +37,10 @@ for (const { name } of registry.components) {
       await page.goto(`/docs/components/${name}`)
       const preview = page.locator('.preview')
       await expect(preview).toBeVisible()
+      // The demo is a lazy chunk behind a Suspense fallback the same size as a one-line demo.
+      // Within the 3% pixel tolerance a capture of the fallback passed against a stale
+      // "No live preview." baseline, so the update run kept those baselines for some themes.
+      await expect(preview.getByText('Loading preview…')).toHaveCount(0)
       await expect(preview).toHaveScreenshot(`${name}-${theme}.png`)
     })
   }
