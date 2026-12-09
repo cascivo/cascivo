@@ -90,6 +90,29 @@ export const GATES = [
 
   // ── pre-build, concurrent: source readers (writes only under os.tmpdir()) ────────────────
   {
+    id: 'breakpoint:check',
+    cmd: 'pnpm breakpoint:check',
+    ...readOnly('pre'),
+    ready: true,
+    inCi: false,
+  },
+  { id: 'screens:check', cmd: 'pnpm screens:check', ...readOnly('pre'), ready: true, inCi: false },
+  { id: 'tone:check', cmd: 'pnpm tone:check', ...readOnly('pre'), ready: true, inCi: false },
+  {
+    id: 'container-preference:check',
+    cmd: 'pnpm container-preference:check',
+    ...readOnly('pre'),
+    ready: true,
+    inCi: false,
+  },
+  {
+    id: 'orphan-checks:check',
+    cmd: 'pnpm orphan-checks:check',
+    ...readOnly('pre'),
+    ready: true,
+    inCi: false,
+  },
+  {
     id: 'lint:host-strict',
     cmd: 'pnpm lint:host-strict',
     ...readOnly('pre'),

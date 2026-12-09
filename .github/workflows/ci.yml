@@ -312,7 +312,7 @@ jobs:
       # smoke test of the CLI path on one task; the full canary pass already ran in the test.
       - name: Eval harness dry run
         run: |
-          EVAL_SLOW=1 pnpm --filter bench-agent test
+          EVAL_SLOW=1 pnpm exec vp run bench-agent#test
           pnpm --filter bench-agent eval dry --tasks admin-console
 
       # Also AFTER the build, and for the same reason: it renders the SHIPPED dist through a
