@@ -275,7 +275,7 @@ export async function init(args: string[] = [], cwd: string = process.cwd()): Pr
   console.log(`  <html data-theme="${theme}">`)
   console.log('\nSwitching themes at runtime? Use a bundle instead of the single theme:')
   console.log("  import '@cascivo/themes/light-dark.css'  // light + dark — the common case")
-  console.log("  import '@cascivo/themes/all.css'         // all twelve themes")
+  console.log("  import '@cascivo/themes/all.css'         // all thirteen themes")
   console.log("  import { ThemeProvider } from '@cascivo/core'")
   // The single most likely first-day bug, and it has no error message: a component that
   // reads `signal.value` in render never re-renders without this, so handlers fire and the

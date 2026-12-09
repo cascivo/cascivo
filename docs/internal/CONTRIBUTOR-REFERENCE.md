@@ -201,7 +201,7 @@ pnpm audit:landing
 
 # A real Ghost (Handlebars) theme: flattens the token/theme CSS past its bare @import
 # specifiers, then validates the theme with Ghost's own gscan.
-pnpm --filter @cascivo/example-ghost-theme run check
+pnpm exec vp run --filter @cascivo/example-ghost-theme check
 
 # Bare page: shipped styles.css and NOTHING else, full viewport, stacked components,
 # real hit-testing (needs a build + Chromium). Catches what computed:check structurally
@@ -216,7 +216,7 @@ pnpm no-js:check
 
 # Astro island CSS probe — one client directive per page; reports (does not gate) whether
 # component CSS survives an SSR'd island. Keeps COMPATIBILITY.md's Astro grade honest.
-pnpm --filter @cascivo/example-astro-islands run build
+pnpm exec vp run --filter @cascivo/example-astro-islands build
 
 # Manifest + docs guards (props-parity, pkg-exports, peer-floors, css-imports, docs-imports, doc-links, …)
 pnpm meta:check

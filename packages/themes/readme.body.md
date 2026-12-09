@@ -12,7 +12,7 @@ First-party themes for cascivo — {{count.themes}} of them, applied with a sing
 
 ```ts
 import '@cascivo/themes/light-dark.css' // tokens (once) + base typography + light & dark
-// swap for '@cascivo/themes/all.css' only if you ship a theme picker (all twelve, ~2x)
+// swap for '@cascivo/themes/all.css' only if you ship a theme picker (all thirteen, ~2x)
 ```
 
 **À la carte** — each theme sheet self-imports `@cascivo/tokens` (deduped by URL, so multiple themes load tokens once). Import only what you ship:
