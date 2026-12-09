@@ -1,5 +1,15 @@
 # @cascivo/editor
 
+## 1.14.0
+
+### Patch Changes
+
+- Updated dependencies [8afc626]
+- Updated dependencies [8afc626]
+- Updated dependencies [8afc626]
+  - @cascivo/i18n@1.14.0
+  - @cascivo/core@1.14.0
+
 ## 1.13.0
 
 ### Patch Changes

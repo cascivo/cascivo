@@ -3,7 +3,7 @@
   "name": "alert-counter",
   "type": "component",
   "description": "Compact per-severity alert tally with one accessible summary label",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "files": [
     {
       "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/alert-counter/alert-counter.tsx"

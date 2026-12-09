@@ -8,7 +8,7 @@
       "name": "accordion",
       "type": "component",
       "description": "Vertically stacked, collapsible content sections",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/accordion/accordion.tsx"
@@ -173,7 +173,7 @@
       "name": "action-sheet",
       "type": "component",
       "description": "Bottom-rising sheet of discrete actions (iOS action-sheet pattern) with a Cancel button",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/action-sheet/action-sheet.tsx"
@@ -379,7 +379,7 @@
       "name": "ai-badge",
       "type": "component",
       "description": "Small \"AI\" marker for AI-generated content; with children it opens a toggletip explaining how AI was involved",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/ai-badge/ai-badge.tsx"
@@ -531,7 +531,7 @@
       "name": "ai-disclaimer",
       "type": "component",
       "description": "A short, quiet note that AI-generated content may be wrong — \"AI-generated content may be incorrect\"",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/ai-disclaimer/ai-disclaimer.tsx"
@@ -649,7 +649,7 @@
       "name": "ai-status",
       "type": "component",
       "description": "Announces what an AI is doing — thinking, generating, done, failed or stopped — with a shimmering label and an optional Stop button",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/ai-status/ai-status.tsx"
@@ -820,7 +820,7 @@
       "name": "alert",
       "type": "component",
       "description": "Highlights a short, important message inline",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/alert/alert.tsx"
@@ -1008,7 +1008,7 @@
       "name": "alert-counter",
       "type": "component",
       "description": "Compact per-severity alert tally with one accessible summary label",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/alert-counter/alert-counter.tsx"
@@ -1158,7 +1158,7 @@
       "name": "alert-dialog",
       "type": "component",
       "description": "Confirmation dialog requiring explicit user action; no light-dismiss",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/alert-dialog/alert-dialog.tsx"
@@ -1360,7 +1360,7 @@
       "name": "alert-list",
       "type": "component",
       "description": "Priority-sorted list of operational alerts with severity, acknowledge action and severity-aware screen-reader announcements",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/alert-list/alert-list.tsx"
@@ -1626,7 +1626,7 @@
       "name": "app-shell",
       "type": "component",
       "description": "Sticky-header + full-height side-nav + single-scroll-container layout with an animated, accessible nav toggle.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/app-shell/app-shell.tsx"
@@ -1822,7 +1822,7 @@
       "name": "aspect-ratio",
       "type": "component",
       "description": "Constrains content to a fixed width-to-height ratio",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/aspect-ratio/aspect-ratio.tsx"
@@ -1932,7 +1932,7 @@
       "name": "avatar",
       "type": "component",
       "description": "Displays a user image with initials fallback",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/avatar/avatar.tsx"
@@ -2088,7 +2088,7 @@
       "name": "avatar-group",
       "type": "component",
       "description": "Overlapping stack of avatars with a max cap and an i18n-labelled +N overflow chip",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/avatar-group/avatar-group.tsx"
@@ -2242,7 +2242,7 @@
       "name": "badge",
       "type": "component",
       "description": "Small status label or category indicator",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/badge/badge.tsx"
@@ -2406,7 +2406,7 @@
       "name": "block/app-shell",
       "type": "block",
       "description": "Two-column layout with collapsible sidebar, nav links, and content area.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/blocks/app-shell/app-shell.tsx"
@@ -2424,7 +2424,7 @@
       "name": "block/auth-login",
       "type": "block",
       "description": "Email + password login with remember-me checkbox and forgot-password link.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/blocks/auth-login/auth-login.tsx"
@@ -2442,7 +2442,7 @@
       "name": "block/auth-signup",
       "type": "block",
       "description": "Full-name, email, password, confirm-password sign-up form with terms checkbox.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/blocks/auth-signup/auth-signup.tsx"
@@ -2460,7 +2460,7 @@
       "name": "block/console-app",
       "type": "block",
       "description": "Carbon-parity console shell: ShellHeader + icon-rail SideNav + HeaderPanel notifications/switcher + collapsible aside + main content.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/layouts/src/blocks/console-app/console-app.tsx"
@@ -2536,7 +2536,7 @@
       "name": "block/dashboard-charts",
       "type": "block",
       "description": "Dashboard layout with KPI tiles, line chart, bar chart, and pie chart.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/layouts/src/blocks/dashboard-charts/dashboard-charts.tsx"
@@ -2607,7 +2607,7 @@
       "name": "block/dashboard-overview",
       "type": "block",
       "description": "Welcome header with four KPI stat cards (revenue, users, orders, conversion).",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/blocks/dashboard-overview/dashboard-overview.tsx"
@@ -2625,7 +2625,7 @@
       "name": "block/dashboard-table",
       "type": "block",
       "description": "Searchable, sortable, paginated data table with export button.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/blocks/dashboard-table/dashboard-table.tsx"
@@ -2643,7 +2643,7 @@
       "name": "block/empty-dashboard",
       "type": "block",
       "description": "Dashboard page showing an empty state with a call-to-action button.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/layouts/src/blocks/empty-dashboard/empty-dashboard.tsx"
@@ -2709,7 +2709,7 @@
       "name": "block/faq",
       "type": "block",
       "description": "Frequently-asked-questions section composed from the Accordion component, with a centered, readable measure.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/blocks/faq/faq.tsx"
@@ -2727,7 +2727,7 @@
       "name": "block/login-page",
       "type": "block",
       "description": "Authentication login page with email and password form.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/layouts/src/blocks/login-page/login-page.tsx"
@@ -2793,7 +2793,7 @@
       "name": "block/marketing-features",
       "type": "block",
       "description": "Three-column responsive feature grid with icon, title, and description per cell.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/blocks/marketing-features/marketing-features.tsx"
@@ -2811,7 +2811,7 @@
       "name": "block/marketing-hero",
       "type": "block",
       "description": "Full-width hero with headline, subtitle, CTA pair, and trust badges.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/blocks/marketing-hero/marketing-hero.tsx"
@@ -2829,7 +2829,7 @@
       "name": "block/notification-center",
       "type": "block",
       "description": "A list of notification alerts with a mark-all-read action.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/layouts/src/blocks/notification-center/notification-center.tsx"
@@ -2902,7 +2902,7 @@
       "name": "block/page-with-breadcrumb",
       "type": "block",
       "description": "A centered content page with a breadcrumb navigation and page header.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/layouts/src/blocks/page-with-breadcrumb/page-with-breadcrumb.tsx"
@@ -2961,7 +2961,7 @@
       "name": "block/pricing",
       "type": "block",
       "description": "Responsive three-tier pricing section composed from Card, Badge, and Button, with a highlighted featured plan.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/blocks/pricing/pricing.tsx"
@@ -2979,7 +2979,7 @@
       "name": "block/settings-form-page",
       "type": "block",
       "description": "Settings page with profile form inside a two-column settings layout.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/layouts/src/blocks/settings-form-page/settings-form-page.tsx"
@@ -3045,7 +3045,7 @@
       "name": "block/settings-profile",
       "type": "block",
       "description": "Two-section settings form: personal info fields + preference toggles.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/blocks/settings-profile/settings-profile.tsx"
@@ -3063,7 +3063,7 @@
       "name": "block/sidebar-app",
       "type": "block",
       "description": "Full app shell with collapsible side navigation and top header.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/layouts/src/blocks/sidebar-app/sidebar-app.tsx"
@@ -3127,7 +3127,7 @@
       "name": "block/site-footer",
       "type": "block",
       "description": "Multi-column site footer composed from Link and Separator, with a brand blurb, link columns, and a legal row.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/blocks/site-footer/site-footer.tsx"
@@ -3145,7 +3145,7 @@
       "name": "block/stats-cards",
       "type": "block",
       "description": "Grid of KPI stat cards with trend badges.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/layouts/src/blocks/stats-cards/stats-cards.tsx"
@@ -3215,7 +3215,7 @@
       "name": "block/testimonials",
       "type": "block",
       "description": "Responsive testimonial grid composed from Card and Avatar, with a quote and attribution per card.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/blocks/testimonials/testimonials.tsx"
@@ -3233,7 +3233,7 @@
       "name": "block/users-table-page",
       "type": "block",
       "description": "Full users management page with table, search, and invite action.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/layouts/src/blocks/users-table-page/users-table-page.tsx"
@@ -3306,7 +3306,7 @@
       "name": "blockquote",
       "type": "component",
       "description": "Quoted passage with optional attribution footer",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/blockquote/blockquote.tsx"
@@ -3429,7 +3429,7 @@
       "name": "bottom-sheet",
       "type": "component",
       "description": "Mobile bottom sheet with drag-to-resize detents, velocity-projected snapping, and drag-to-dismiss",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/bottom-sheet/bottom-sheet.tsx"
@@ -3658,7 +3658,7 @@
       "name": "brand/logo",
       "type": "component",
       "description": "The cascivo mark and its sanctioned lockups, as inline SVG",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/brand/logo/logo.tsx"
@@ -3771,7 +3771,7 @@
       "name": "breadcrumb",
       "type": "component",
       "description": "Shows the current page location within a navigation hierarchy",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/breadcrumb/breadcrumb.tsx"
@@ -3904,7 +3904,7 @@
       "name": "brightness-control",
       "type": "component",
       "description": "Slider that dims the interface in steps for night-vision use, driving data-dim on the document root",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/brightness-control/brightness-control.tsx"
@@ -4030,7 +4030,7 @@
       "name": "button",
       "type": "component",
       "description": "Triggers an action or event",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/button/button.tsx"
@@ -4214,7 +4214,7 @@
       "name": "button-group",
       "type": "component",
       "description": "Visually joins a set of related buttons into a single segmented control",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/button-group/button-group.tsx"
@@ -4359,7 +4359,7 @@
       "name": "calendar",
       "type": "component",
       "description": "An accessible standalone month-grid date picker.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/calendar/calendar.tsx"
@@ -4686,7 +4686,7 @@
       "name": "card",
       "type": "component",
       "description": "Container for grouping related content",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/card/card.tsx"
@@ -4852,7 +4852,7 @@
       "name": "carousel",
       "type": "component",
       "description": "Scroll-snap slide deck with previous/next controls and dot indicators",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/carousel/carousel.tsx"
@@ -5067,7 +5067,7 @@
       "name": "chain-of-thought",
       "type": "component",
       "description": "The steps an AI agent takes — searching, reading, calling tools — each with its status, and optional collapsible detail",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/chain-of-thought/chain-of-thought.tsx"
@@ -5297,7 +5297,7 @@
       "name": "chart/area-chart",
       "type": "chart",
       "description": "Area chart with optional stacking, multi-series support, and hover tooltip.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/charts"],
       "tags": ["chart", "area", "data-viz"],
@@ -5594,7 +5594,7 @@
       "name": "chart/bar-chart",
       "type": "chart",
       "description": "Bar chart with vertical/horizontal orientation, grouped or stacked modes, and multi-series support.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/charts"],
       "tags": ["chart", "bar", "data-viz"],
@@ -5915,7 +5915,7 @@
       "name": "chart/boxplot",
       "type": "chart",
       "description": "Box-and-whisker plot with five-number summary and outlier dots per series.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/charts"],
       "tags": ["chart", "boxplot", "box-whisker", "statistics", "data-viz"],
@@ -6055,7 +6055,7 @@
       "name": "chart/bubble-chart",
       "type": "chart",
       "description": "Bubble chart mapping x, y, and size dimensions; radius is area-proportional via sqrt scale.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/charts"],
       "tags": ["chart", "bubble", "scatter", "three-dimensional", "data-viz"],
@@ -6202,7 +6202,7 @@
       "name": "chart/bullet",
       "type": "chart",
       "description": "Bullet chart with background range bands, measure bar, and target tick.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/charts"],
       "tags": ["chart", "bullet", "kpi", "progress", "data-viz"],
@@ -6362,7 +6362,7 @@
       "name": "chart/calendar",
       "type": "chart",
       "description": "Calendar heatmap — a week-column grid of day cells colored by value (GitHub-style).",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/charts"],
       "tags": ["chart", "calendar", "heatmap", "time", "data-viz"],
@@ -6559,7 +6559,7 @@
       "name": "chart/candlestick",
       "type": "chart",
       "description": "OHLC financial chart — each period a high–low wick and an open↔close body, coloured up/down.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/charts"],
       "tags": ["chart", "candlestick", "ohlc", "financial", "data-viz"],
@@ -6778,7 +6778,7 @@
       "name": "chart/combo-chart",
       "type": "chart",
       "description": "Combination bar + line chart on shared or dual y-axes.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/charts"],
       "tags": ["chart", "combo", "bar", "line", "dual-axis", "data-viz"],
@@ -6977,7 +6977,7 @@
       "name": "chart/compass-rose",
       "type": "chart",
       "description": "A heading compass rose — a rotating card under a fixed lubber line (or a north-up card with a heading pointer), with degree ticks, an optional setpoint and recommended sectors.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/charts"],
       "tags": ["chart", "compass", "heading", "instrument", "maritime", "data-viz"],
@@ -7192,7 +7192,7 @@
       "name": "chart/funnel",
       "type": "chart",
       "description": "Vertical conversion funnel — each stage is a trapezoid narrowing toward the next, with optional conversion labels.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/charts"],
       "tags": ["chart", "funnel", "conversion", "flow", "data-viz"],
@@ -7344,7 +7344,7 @@
       "name": "chart/gauge",
       "type": "chart",
       "description": "A speedometer gauge — a value arc over a min–max sweep with threshold zones, ticks, and a needle.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/charts"],
       "tags": ["chart", "gauge", "speedometer", "kpi", "data-viz"],
@@ -7553,7 +7553,7 @@
       "name": "chart/heatmap",
       "type": "chart",
       "description": "Two-dimensional heatmap with band scales and color-mix cell interpolation.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/charts"],
       "tags": ["chart", "heatmap", "matrix", "data-viz"],
@@ -7739,7 +7739,7 @@
       "name": "chart/histogram",
       "type": "chart",
       "description": "Frequency histogram using Freedman–Diaconis binning with hover tooltips.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/charts"],
       "tags": ["chart", "histogram", "distribution", "frequency", "data-viz"],
@@ -7860,7 +7860,7 @@
       "name": "chart/kpi",
       "type": "chart",
       "description": "KPI card showing a primary metric with optional delta indicator, icon, and sparkline.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/charts"],
       "tags": ["chart", "kpi", "metric", "dashboard", "data-viz"],
@@ -7975,7 +7975,7 @@
       "name": "chart/line-chart",
       "type": "chart",
       "description": "Time-series or numeric line chart with multi-series support, hover tooltip, and legend.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/charts"],
       "tags": ["chart", "line", "time-series", "data-viz"],
@@ -8284,7 +8284,7 @@
       "name": "chart/meter",
       "type": "chart",
       "description": "Progress meter in bar or gauge variant with threshold coloring.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/charts"],
       "tags": ["chart", "meter", "gauge", "progress", "data-viz"],
@@ -8454,7 +8454,7 @@
       "name": "chart/pie-chart",
       "type": "chart",
       "description": "Pie or donut chart with hover segments and optional legend.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/charts"],
       "tags": ["chart", "pie", "donut", "data-viz"],
@@ -8704,7 +8704,7 @@
       "name": "chart/polar",
       "type": "chart",
       "description": "A polar coordinate plot — categories around the circle, value as radius. Bars (a rose), or a polar line/area.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/charts"],
       "tags": ["chart", "polar", "rose", "radial", "data-viz"],
@@ -8869,7 +8869,7 @@
       "name": "chart/radar",
       "type": "chart",
       "description": "Radar / spider chart with polar grid rings, spokes, and multi-series polygon overlays.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/charts"],
       "tags": ["chart", "radar", "spider", "polar", "data-viz"],
@@ -9010,7 +9010,7 @@
       "name": "chart/radial-bar",
       "type": "chart",
       "description": "Concentric radial bars (a circular gauge family) — each datum is a ring whose sweep is proportional to its value.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/charts"],
       "tags": ["chart", "radial", "gauge", "progress", "data-viz"],
@@ -9204,7 +9204,7 @@
       "name": "chart/sankey",
       "type": "chart",
       "description": "Flow diagram — ranked nodes connected by throughput-sized link ribbons.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/charts"],
       "tags": ["chart", "sankey", "flow", "network", "data-viz"],
@@ -9370,7 +9370,7 @@
       "name": "chart/scatter-chart",
       "type": "chart",
       "description": "Scatter plot with variable point radius, multi-series, and hover tooltip.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/charts"],
       "tags": ["chart", "scatter", "plot", "data-viz"],
@@ -9638,7 +9638,7 @@
       "name": "chart/sparkline",
       "type": "chart",
       "description": "Compact inline sparkline for embedding trend data in dashboards or KPI cards.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/charts"],
       "tags": ["chart", "sparkline", "inline", "trend", "data-viz"],
@@ -9744,7 +9744,7 @@
       "name": "chart/stream",
       "type": "chart",
       "description": "Streamgraph — stacked areas on a centered (silhouette) flowing baseline.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/charts"],
       "tags": ["chart", "stream", "streamgraph", "area", "data-viz"],
@@ -9921,7 +9921,7 @@
       "name": "chart/sunburst",
       "type": "chart",
       "description": "Radial hierarchy — concentric rings where each node is an annular segment sized by value.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/charts"],
       "tags": ["chart", "sunburst", "hierarchy", "radial", "data-viz"],
@@ -10076,7 +10076,7 @@
       "name": "chart/treemap",
       "type": "chart",
       "description": "Squarified treemap for visualizing part-to-whole hierarchical data.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/charts"],
       "tags": ["chart", "treemap", "hierarchy", "part-to-whole", "data-viz"],
@@ -10210,7 +10210,7 @@
       "name": "chat-bubble",
       "type": "component",
       "description": "Message bubble for chat and messaging UIs with avatar, name, and timestamp support",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/chat-bubble/chat-bubble.tsx"
@@ -10386,7 +10386,7 @@
       "name": "checkbox",
       "type": "component",
       "description": "Binary toggle for forms, with indeterminate support",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/checkbox/checkbox.tsx"
@@ -10570,7 +10570,7 @@
       "name": "checkbox-card",
       "type": "component",
       "description": "Multi-selectable card backed by a native checkbox. Use multiple independent CheckboxCards for multi-select scenarios.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/checkbox-card/checkbox-card.tsx"
@@ -10738,7 +10738,7 @@
       "name": "code",
       "type": "component",
       "description": "Inline code span for identifiers, commands, and short snippets",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/code/code.tsx"
@@ -10856,7 +10856,7 @@
       "name": "code-snippet",
       "type": "component",
       "description": "Displays code (inline, single-line, or multi-line) with an optional copy button, lightweight built-in syntax highlighting for bash/css/js/ts, and an optional terminal-window look",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/code-snippet/code-snippet.tsx"
@@ -11107,7 +11107,7 @@
       "name": "collapsible",
       "type": "component",
       "description": "A single disclosure region toggled open and closed by its trigger",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/collapsible/collapsible.tsx"
@@ -11268,7 +11268,7 @@
       "name": "color-picker",
       "type": "component",
       "description": "Interactive color selection widget with saturation/lightness area, hue and alpha sliders",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/color-picker/color-picker.tsx"
@@ -11564,7 +11564,7 @@
       "name": "combobox",
       "type": "component",
       "description": "Filterable single-select with an animated custom listbox, built on the dropdown open/close machine",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/combobox/combobox.tsx"
@@ -12017,7 +12017,7 @@
       "name": "command-menu",
       "type": "component",
       "description": "Cmd+K command palette with fuzzy search over grouped commands",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/command-menu/command-menu.tsx"
@@ -12399,7 +12399,7 @@
       "name": "comparison",
       "type": "component",
       "description": "Reveals the difference between two layers with a draggable divider",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/comparison/comparison.tsx"
@@ -12601,7 +12601,7 @@
       "name": "contained-list",
       "type": "component",
       "description": "Labelled list of rows inside a bordered container",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/contained-list/contained-list.tsx"
@@ -12756,7 +12756,7 @@
       "name": "context-menu",
       "type": "component",
       "description": "Right-click context menu anchored at pointer coordinates via CSS custom properties",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/context-menu/context-menu.tsx"
@@ -12880,7 +12880,7 @@
       "name": "context-meter",
       "type": "component",
       "description": "How much of a model’s context window a conversation has used — \"12K / 200K\" with a bar that warns as it fills",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/context-meter/context-meter.tsx"
@@ -13040,7 +13040,7 @@
       "name": "copy-button",
       "type": "component",
       "description": "Icon button that copies a value to the clipboard with copied feedback",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/copy-button/copy-button.tsx"
@@ -13179,7 +13179,7 @@
       "name": "data-list",
       "type": "component",
       "description": "Key-value pairs rendered as a description list",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/data-list/data-list.tsx"
@@ -13328,7 +13328,7 @@
       "name": "data-table",
       "type": "component",
       "description": "Signal-driven data table with client/server sort, filter, pagination, multi-selection, expandable rows, and CSS content-visibility row containment for large datasets",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/data-table/data-table.tsx"
@@ -14305,7 +14305,7 @@
       "name": "date-picker",
       "type": "component",
       "description": "An accessible date-picker with a calendar popover.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/date-picker/date-picker.tsx"
@@ -14673,7 +14673,7 @@
       "name": "date-range-picker",
       "type": "component",
       "description": "A dual-calendar picker for selecting a contiguous date range.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/date-range-picker/date-range-picker.tsx"
@@ -14924,7 +14924,7 @@
       "name": "dock",
       "type": "component",
       "description": "Fixed bottom navigation bar for mobile app shells with up to 5 items",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/dock/dock.tsx"
@@ -15081,7 +15081,7 @@
       "name": "drawer",
       "type": "component",
       "description": "Edge-anchored dialog panel that slides in from a screen edge with CSS-only enter/exit motion",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/drawer/drawer.tsx"
@@ -15309,7 +15309,7 @@
       "name": "dropdown",
       "type": "component",
       "description": "Menu of actions revealed from a trigger",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/dropdown/dropdown.tsx"
@@ -15529,7 +15529,7 @@
       "name": "editable",
       "type": "component",
       "description": "Inline click-to-edit text field",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/editable/editable.tsx"
@@ -15736,7 +15736,7 @@
       "name": "editor/code-editor",
       "type": "editor",
       "description": "Lightweight code editor — a native textarea overlaid on a syntax-highlighted layer, with line numbers and Tab indent.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/core", "@cascivo/i18n"],
       "tags": ["editor", "code", "syntax-highlighting", "textarea", "inputs"],
@@ -16027,7 +16027,7 @@
       "name": "editor/highlight",
       "type": "editor",
       "description": "Read-only syntax-highlighted code block — the same owned tokenizer as CodeEditor, without the textarea.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/core", "@cascivo/i18n"],
       "tags": ["editor", "code", "syntax-highlighting", "display", "read-only"],
@@ -16154,7 +16154,7 @@
       "name": "empty-state",
       "type": "component",
       "description": "Placeholder for views that have no data to display",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/empty-state/empty-state.tsx"
@@ -16315,7 +16315,7 @@
       "name": "fab",
       "type": "component",
       "description": "Floating action button anchored to a screen corner, with an optional speed-dial of secondary actions",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/fab/fab.tsx"
@@ -16537,7 +16537,7 @@
       "name": "field",
       "type": "component",
       "description": "Form-field wrapper composing label, control, description, and error",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/field/field.tsx"
@@ -16723,7 +16723,7 @@
       "name": "file-uploader",
       "type": "component",
       "description": "Drag-and-drop file upload zone with file list and status indicators.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/file-uploader/file-uploader.tsx"
@@ -16997,7 +16997,7 @@
       "name": "filter",
       "type": "component",
       "description": "A group of toggleable pill or outline buttons for filtering content by category",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/filter/filter.tsx"
@@ -17189,7 +17189,7 @@
       "name": "flow/flow",
       "type": "flow",
       "description": "The declarative, AI-first flow surface — render a node/edge graph from plain serializable data.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/core"],
       "tags": ["flow", "graph", "declarative", "diagram", "ai-first"],
@@ -17495,7 +17495,7 @@
       "name": "flow/flow-background",
       "type": "flow",
       "description": "Decorative dots / grid / cross canvas background, drawn purely in CSS gradients.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/core"],
       "tags": ["flow", "background", "grid", "dots", "canvas"],
@@ -17592,7 +17592,7 @@
       "name": "flow/flow-canvas",
       "type": "flow",
       "description": "The pan/zoom canvas pane — a single CSS-transformed layer driven by the viewport signal.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/core"],
       "tags": ["flow", "canvas", "viewport", "pan", "zoom"],
@@ -17858,7 +17858,7 @@
       "name": "flow/flow-controls",
       "type": "flow",
       "description": "Zoom in / out / fit-view controls for a flow canvas — real, i18n-labeled buttons.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/core"],
       "tags": ["flow", "controls", "zoom", "chrome"],
@@ -17976,7 +17976,7 @@
       "name": "flow/flow-edge",
       "type": "flow",
       "description": "An SVG edge with bezier/straight/smoothstep paths, an arrowhead, an optional label, and animation.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/core"],
       "tags": ["flow", "edge", "connector", "animated", "svg"],
@@ -18160,7 +18160,7 @@
       "name": "flow/flow-handle",
       "type": "flow",
       "description": "A connection port on a node edge — where edges attach and interactive connect starts.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/core"],
       "tags": ["flow", "handle", "port", "connect"],
@@ -18256,7 +18256,7 @@
       "name": "flow/flow-minimap",
       "type": "flow",
       "description": "A scaled SVG overview of the graph with a draggable viewport rectangle.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/core"],
       "tags": ["flow", "minimap", "overview", "chrome"],
@@ -18459,7 +18459,7 @@
       "name": "flow/flow-node",
       "type": "flow",
       "description": "An HTML node box positioned in the viewport pane — draggable, selectable, with arbitrary children.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/core"],
       "tags": ["flow", "node", "draggable", "graph"],
@@ -18631,7 +18631,7 @@
       "name": "flow/flow-panel",
       "type": "flow",
       "description": "An absolutely-positioned slot for custom flow-canvas UI (legend, toolbar).",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/core"],
       "tags": ["flow", "panel", "slot", "chrome"],
@@ -18703,7 +18703,7 @@
       "name": "flow/flow-story",
       "type": "flow",
       "description": "A scripted, sequenced, looping flow animation — walks a graph step by step with fade-in captions.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [],
       "dependencies": ["@cascivo/core"],
       "tags": ["flow", "animation", "storyline", "walkthrough", "sequence"],
@@ -19011,7 +19011,7 @@
       "name": "form",
       "type": "component",
       "description": "Typed signal-based form store (createForm/useForm) with sync/async validation and a thin Form element wrapper",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/form/form.tsx"
@@ -19143,7 +19143,7 @@
       "name": "header",
       "type": "component",
       "description": "App top bar with brand, primary navigation links, and an actions slot",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/header/header.tsx"
@@ -19316,7 +19316,7 @@
       "name": "header-panel",
       "type": "component",
       "description": "Non-modal panel anchored below the shell header at the inline-end edge — hosts notifications, app switcher, user settings",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/header-panel/header-panel.tsx"
@@ -19484,7 +19484,7 @@
       "name": "heading",
       "type": "component",
       "description": "Section heading with semantic level decoupled from visual size",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/heading/heading.tsx"
@@ -19617,7 +19617,7 @@
       "name": "hover-card",
       "type": "component",
       "description": "Hover-triggered popover with configurable open/close delay",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/hover-card/hover-card.tsx"
@@ -19757,7 +19757,7 @@
       "name": "icon-button",
       "type": "component",
       "description": "Square, icon-only button with a required accessible label",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/icon-button/icon-button.tsx"
@@ -19929,7 +19929,7 @@
       "name": "image",
       "type": "component",
       "description": "Image with load state, blur-up placeholder, graceful fallback, and optional zoom",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/image/image.tsx"
@@ -20118,7 +20118,7 @@
       "name": "indicator",
       "type": "component",
       "description": "Positions an overlay element (badge, dot, count) at a corner of its child",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/indicator/indicator.tsx"
@@ -20233,7 +20233,7 @@
       "name": "infinite-scroll",
       "type": "component",
       "description": "Loads the next page when the end of a list scrolls into view",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/infinite-scroll/infinite-scroll.tsx"
@@ -20400,7 +20400,7 @@
       "name": "inline-citation",
       "type": "component",
       "description": "A numbered citation marker inside AI-generated text that links to its source and previews it in a hover card",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/inline-citation/inline-citation.tsx"
@@ -20575,7 +20575,7 @@
       "name": "inline-loading",
       "type": "component",
       "description": "Compact inline status indicator that pairs a label with a loading, success, or error state",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/inline-loading/inline-loading.tsx"
@@ -20729,7 +20729,7 @@
       "name": "input",
       "type": "component",
       "description": "Text input field with optional label, hint, and error state",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/input/input.tsx"
@@ -20960,7 +20960,7 @@
       "name": "input-group",
       "type": "component",
       "description": "Prefix/suffix addon wrapper for Input; InputGroupAddon renders inline icons/units inside the field border; InputGroupButtons collapses adjacent button borders",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/input-group/input-group.tsx"
@@ -21115,7 +21115,7 @@
       "name": "item",
       "type": "component",
       "description": "Generic content row primitive with media, content, and action regions",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/item/item.tsx"
@@ -21263,7 +21263,7 @@
       "name": "join",
       "type": "component",
       "description": "Groups adjacent children into a seamless joined element by removing interior borders and radii",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/join/join.tsx"
@@ -21368,7 +21368,7 @@
       "name": "kbd",
       "type": "component",
       "description": "Displays a keyboard key or shortcut",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/kbd/kbd.tsx"
@@ -21479,7 +21479,7 @@
       "name": "label",
       "type": "component",
       "description": "Accessible caption for a form control",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/label/label.tsx"
@@ -21648,7 +21648,7 @@
       "name": "large-title-header",
       "type": "component",
       "description": "Scrolling region whose large title collapses into a compact sticky bar as it scrolls",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/large-title-header/large-title-header.tsx"
@@ -21838,7 +21838,7 @@
       "name": "layout/app-shell",
       "type": "layout",
       "description": "Full-page application shell with persisted collapsible sidebar. Includes a signal-driven top progress bar with determinate progress, error state, and dismissible error strip.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/layouts/src/app-shell/app-shell.tsx"
@@ -21979,7 +21979,7 @@
       "name": "layout/auth-layout",
       "type": "layout",
       "description": "Centered card layout for authentication pages (login, register, forgot password).",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/layouts/src/auth-layout/auth-layout.tsx"
@@ -22087,7 +22087,7 @@
       "name": "layout/auto-grid",
       "type": "layout",
       "description": "Media-query-free responsive grid — columns auto-fill based on available space.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/layouts/src/auto-grid/auto-grid.tsx"
@@ -22181,7 +22181,7 @@
       "name": "layout/center",
       "type": "layout",
       "description": "Horizontally centered container with a configurable max-width.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/layouts/src/center/center.tsx"
@@ -22273,7 +22273,7 @@
       "name": "layout/columns",
       "type": "layout",
       "description": "Equal-width multi-column layout that collapses to single column on narrow viewports.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/layouts/src/columns/columns.tsx"
@@ -22377,7 +22377,7 @@
       "name": "layout/dashboard-layout",
       "type": "layout",
       "description": "Dashboard page layout with stats strip, main content area, and optional aside.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/layouts/src/dashboard-layout/dashboard-layout.tsx"
@@ -22491,7 +22491,7 @@
       "name": "layout/flex",
       "type": "layout",
       "description": "Flex layout primitive for vertical or horizontal stacking with gap control. ⚠ Unlike CSS `flex-direction`, `direction` defaults to `vertical` — pass `direction=\"horizontal\"` for a row.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/layouts/src/flex/flex.tsx"
@@ -22654,7 +22654,7 @@
       "name": "layout/grid",
       "type": "layout",
       "description": "CSS grid layout primitive with responsive column collapsing. Establishes its own containment, so responsive `cols` adapt to the grid’s own slot width with no wrapper or container ancestor required.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/layouts/src/grid/grid.tsx"
@@ -22794,7 +22794,7 @@
       "name": "layout/masonry",
       "type": "layout",
       "description": "Masonry layout — native CSS masonry where supported, multi-column fallback elsewhere (fallback orders items top-to-bottom per column).",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/layouts/src/masonry/masonry.tsx"
@@ -22887,7 +22887,7 @@
       "name": "layout/page-header",
       "type": "layout",
       "description": "Page-level header with title, description, breadcrumb, and actions slots.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/layouts/src/page-header/page-header.tsx"
@@ -23025,7 +23025,7 @@
       "name": "layout/section",
       "type": "layout",
       "description": "Page-section shell with block padding, centered inner width, and stack gap.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/layouts/src/section/section.tsx"
@@ -23123,7 +23123,7 @@
       "name": "layout/settings-layout",
       "type": "layout",
       "description": "Two-column settings page layout with a fixed-width menu and fluid content area.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/layouts/src/settings-layout/settings-layout.tsx"
@@ -23227,7 +23227,7 @@
       "name": "layout/spacer",
       "type": "layout",
       "description": "Fixed-height spacing block using design token steps.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/layouts/src/spacer/spacer.tsx"
@@ -23307,7 +23307,7 @@
       "name": "layout/split-view",
       "type": "layout",
       "description": "Resizable two-pane split layout with keyboard and pointer drag support.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/layouts/src/split-view/split-view.tsx"
@@ -23447,7 +23447,7 @@
       "name": "link",
       "type": "component",
       "description": "Styled anchor for navigation, standalone or inline within prose",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/link/link.tsx"
@@ -23592,7 +23592,7 @@
       "name": "list",
       "type": "component",
       "description": "Styled unordered or ordered list with ListItem",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/list/list.tsx"
@@ -23718,7 +23718,7 @@
       "name": "log-viewer",
       "type": "component",
       "description": "Virtualized monospace console for high-frequency log and stream output",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/log-viewer/log-viewer.tsx"
@@ -23958,7 +23958,7 @@
       "name": "menu",
       "type": "component",
       "description": "Dropdown menu with keyboard navigation, built on usePopover",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/menu/menu.tsx"
@@ -24101,7 +24101,7 @@
       "name": "menu-button",
       "type": "component",
       "description": "A button that opens an anchored action menu of one-shot commands",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/menu-button/menu-button.tsx"
@@ -24310,7 +24310,7 @@
       "name": "menubar",
       "type": "component",
       "description": "Horizontal application menu bar with keyboard-navigable dropdown menus",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/menubar/menubar.tsx"
@@ -24475,7 +24475,7 @@
       "name": "message-actions",
       "type": "component",
       "description": "The action row under an AI reply — copy, good / bad feedback as toggle buttons, and regenerate",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/message-actions/message-actions.tsx"
@@ -24623,7 +24623,7 @@
       "name": "modal",
       "type": "component",
       "description": "Accessible dialog overlay using native <dialog> element",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/modal/modal.tsx"
@@ -24868,7 +24868,7 @@
       "name": "multi-select",
       "type": "component",
       "description": "Searchable multi-value select with a popover listbox, chips and grouping",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/multi-select/multi-select.tsx"
@@ -25356,7 +25356,7 @@
       "name": "native-select",
       "type": "component",
       "description": "A styled native <select> that keeps platform form/keyboard behavior with a custom chevron and focus ring",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/native-select/native-select.tsx"
@@ -25544,7 +25544,7 @@
       "name": "navigation-menu",
       "type": "component",
       "description": "Site navigation bar with links and dropdown flyout panels",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/navigation-menu/navigation-menu.tsx"
@@ -25720,7 +25720,7 @@
       "name": "notification",
       "type": "component",
       "description": "Inline, actionable notification banner that surfaces a titled message with an optional recovery action",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/notification/notification.tsx"
@@ -25921,7 +25921,7 @@
       "name": "number-input",
       "type": "component",
       "description": "Numeric input with stepper buttons, clamping, precision, and locale formatting",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/number-input/number-input.tsx"
@@ -26181,7 +26181,7 @@
       "name": "otp-input",
       "type": "component",
       "description": "Segmented one-time code input",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/otp-input/otp-input.tsx"
@@ -26335,7 +26335,7 @@
       "name": "overflow-menu",
       "type": "component",
       "description": "Kebab icon button revealing a menu of row-level actions",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/overflow-menu/overflow-menu.tsx"
@@ -26528,7 +26528,7 @@
       "name": "pagination",
       "type": "component",
       "description": "Controls for navigating paged data sets, with page size selection",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/pagination/pagination.tsx"
@@ -26712,7 +26712,7 @@
       "name": "password-input",
       "type": "component",
       "description": "Password input with reveal toggle and optional strength meter",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/password-input/password-input.tsx"
@@ -26903,7 +26903,7 @@
       "name": "popover",
       "type": "component",
       "description": "Anchored floating panel built on CSS Anchor Positioning + Popover API",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/popover/popover.tsx"
@@ -27056,7 +27056,7 @@
       "name": "progress",
       "type": "component",
       "description": "Horizontal bar showing the completion progress of a tracked operation",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/progress/progress.tsx"
@@ -27212,7 +27212,7 @@
       "name": "progress-bar",
       "type": "component",
       "description": "Shows determinate or indeterminate progress of a task",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/progress-bar/progress-bar.tsx"
@@ -27390,7 +27390,7 @@
       "name": "progress-circle",
       "type": "component",
       "description": "Circular determinate progress indicator rendered as an SVG arc",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/progress-circle/progress-circle.tsx"
@@ -27551,7 +27551,7 @@
       "name": "progress-indicator",
       "type": "component",
       "description": "Shows progress through the steps of a multi-step flow",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/progress-indicator/progress-indicator.tsx"
@@ -27713,7 +27713,7 @@
       "name": "prompt-suggestions",
       "type": "component",
       "description": "Starter prompts as a wrap of pill buttons — the \"Try asking…\" row of an empty AI chat",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/prompt-suggestions/prompt-suggestions.tsx"
@@ -27845,7 +27845,7 @@
       "name": "prose",
       "type": "component",
       "description": "Wrapper that styles raw descendant HTML — headings, lists, code, quotes, tables",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/prose/prose.tsx"
@@ -27974,7 +27974,7 @@
       "name": "pull-to-refresh",
       "type": "component",
       "description": "Wraps a scrollable region and triggers a refresh when pulled down past a threshold at the top",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/pull-to-refresh/pull-to-refresh.tsx"
@@ -28139,7 +28139,7 @@
       "name": "qr-code",
       "type": "component",
       "description": "Encodes a URL or short text into a scannable SVG QR code",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/qr-code/qr-code.tsx"
@@ -28294,7 +28294,7 @@
       "name": "radial-progress",
       "type": "component",
       "description": "Circular progress indicator using conic-gradient, with percentage label and variant colors",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/radial-progress/radial-progress.tsx"
@@ -28476,7 +28476,7 @@
       "name": "radio",
       "type": "component",
       "description": "Single choice from a set, grouped with RadioGroup",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/radio/radio.tsx"
@@ -28646,7 +28646,7 @@
       "name": "radio-card",
       "type": "component",
       "description": "Selectable card backed by a native radio input. Use RadioCardGroup for single-select groups.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/radio-card/radio-card.tsx"
@@ -28826,7 +28826,7 @@
       "name": "rating-group",
       "type": "component",
       "description": "Star rating input with accessible radio group pattern",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/rating-group/rating-group.tsx"
@@ -28995,7 +28995,7 @@
       "name": "reasoning",
       "type": "component",
       "description": "Collapsible panel for a model’s reasoning — opens and shimmers \"Thinking…\" while it streams, then settles to \"Thought for N seconds\"",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/reasoning/reasoning.tsx"
@@ -29165,7 +29165,7 @@
       "name": "relative-time",
       "type": "component",
       "description": "Displays a date as a localized phrase relative to now, auto-updating",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/relative-time/relative-time.tsx"
@@ -29281,7 +29281,7 @@
       "name": "reorder-list",
       "type": "component",
       "description": "List whose rows can be reordered by pointer drag or entirely by keyboard",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/reorder-list/reorder-list.tsx"
@@ -29500,7 +29500,7 @@
       "name": "resizable",
       "type": "component",
       "description": "Two-pane splitter whose divider can be dragged or keyboard-nudged to reallocate space",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/resizable/resizable.tsx"
@@ -29681,7 +29681,7 @@
       "name": "scroll-area",
       "type": "component",
       "description": "A scroll container with styled, slim scrollbars and overflow shadows",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/scroll-area/scroll-area.tsx"
@@ -29820,7 +29820,7 @@
       "name": "search",
       "type": "component",
       "description": "Search input with debounced search callback and clear button",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/search/search.tsx"
@@ -30061,7 +30061,7 @@
       "name": "section/cta",
       "type": "section",
       "description": "Call-to-action band — quiet hairline-bordered section with title, description, and centered actions. Replace demo content before shipping.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/layouts/src/sections/cta/cta.tsx"
@@ -30162,7 +30162,7 @@
       "name": "section/feature-grid",
       "type": "section",
       "description": "Feature section — AutoGrid of items with optional title, description, and icon slots. Icons are optional; the grid works text-only. Replace demo content before shipping.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/layouts/src/sections/feature-grid/feature-grid.tsx"
@@ -30272,7 +30272,7 @@
       "name": "section/hero",
       "type": "section",
       "description": "Page hero section — centered or split layout with eyebrow, title, description, actions and media slots. Replace demo content before shipping.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/layouts/src/sections/hero/hero.tsx"
@@ -30392,7 +30392,7 @@
       "name": "section/media-masonry",
       "type": "section",
       "description": "Masonry gallery section — native CSS masonry where supported, multi-column fallback elsewhere (fallback orders tiles top-to-bottom per column). Tiles style themselves; section provides only the layout shell.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/layouts/src/sections/media-masonry/media-masonry.tsx"
@@ -30500,7 +30500,7 @@
       "name": "section/page-footer",
       "type": "section",
       "description": "Site footer — AutoGrid of link groups with a brand/meta bottom row. Renders a <footer> element with a <nav aria-label=\"Footer\"> wrapping the link columns.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/layouts/src/sections/page-footer/page-footer.tsx"
@@ -30590,7 +30590,7 @@
       "name": "section/stats-band",
       "type": "section",
       "description": "KPI strip — horizontal band of stats with optional delta and inline sparkline trend. Wraps via AutoGrid on narrow containers. No visible heading; provide aria-label for accessibility.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/layouts/src/sections/stats-band/stats-band.tsx"
@@ -30694,7 +30694,7 @@
       "name": "segmented-control",
       "type": "component",
       "description": "Mutually exclusive toggle group",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/segmented-control/segmented-control.tsx"
@@ -30872,7 +30872,7 @@
       "name": "select",
       "type": "component",
       "description": "Native select menu styled to match the design system",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/select/select.tsx"
@@ -31096,7 +31096,7 @@
       "name": "separator",
       "type": "component",
       "description": "Visual or semantic divider between content",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/separator/separator.tsx"
@@ -31204,7 +31204,7 @@
       "name": "share-menu",
       "type": "component",
       "description": "A Share button opening intent links for Bluesky, Mastodon, Threads, LinkedIn and X, plus copy link and the system share sheet",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/share-menu/share-menu.tsx"
@@ -31426,7 +31426,7 @@
       "name": "sheet",
       "type": "component",
       "description": "Slide-in panel from any edge, using popover=manual and @starting-style animations",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/sheet/sheet.tsx"
@@ -31589,7 +31589,7 @@
       "name": "shell-header",
       "type": "component",
       "description": "Console application header: brand with prefix, dropdown nav menus, global icon actions, hamburger, skip-to-content",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/shell-header/shell-header.tsx"
@@ -31965,7 +31965,7 @@
       "name": "shimmer-text",
       "type": "component",
       "description": "Text with a bright band sweeping through it — the \"Thinking…\" look for a label that marks work in progress",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/shimmer-text/shimmer-text.tsx"
@@ -32090,7 +32090,7 @@
       "name": "side-nav",
       "type": "component",
       "description": "Collapsible sidebar navigation with optional icons and one level of grouping",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/side-nav/side-nav.tsx"
@@ -32429,7 +32429,7 @@
       "name": "skeleton",
       "type": "component",
       "description": "Animated loading placeholder that mirrors the shape of pending content",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/skeleton/skeleton.tsx"
@@ -32577,7 +32577,7 @@
       "name": "skip-nav",
       "type": "component",
       "description": "Skip link that jumps keyboard users past the navigation to the main content",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/skip-nav/skip-nav.tsx"
@@ -32699,7 +32699,7 @@
       "name": "slider",
       "type": "component",
       "description": "Range input for selecting a value within bounds",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/slider/slider.tsx"
@@ -32877,7 +32877,7 @@
       "name": "sources",
       "type": "component",
       "description": "Collapsible, numbered list of the sources an AI answer drew on — \"Used 3 sources\" — whose numbers match InlineCitation",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/sources/sources.tsx"
@@ -33051,7 +33051,7 @@
       "name": "spinner",
       "type": "component",
       "description": "Indeterminate loading indicator",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/spinner/spinner.tsx"
@@ -33173,7 +33173,7 @@
       "name": "stack",
       "type": "component",
       "description": "Overlaps children in a CSS grid stack with a configurable offset to create a card-pile effect",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/stack/stack.tsx"
@@ -33293,7 +33293,7 @@
       "name": "stat",
       "type": "component",
       "description": "Displays a key metric with optional delta, trend direction and help text",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/stat/stat.tsx"
@@ -33482,7 +33482,7 @@
       "name": "status",
       "type": "component",
       "description": "Colored dot with a label communicating the state of a system or entity",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/status/status.tsx"
@@ -33619,7 +33619,7 @@
       "name": "steps",
       "type": "component",
       "description": "Visual progress indicator for multi-step flows with horizontal and vertical orientations",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/steps/steps.tsx"
@@ -33823,7 +33823,7 @@
       "name": "streaming-text",
       "type": "component",
       "description": "Reveals text character by character with a blinking cursor, catching up as a streamed reply grows",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/streaming-text/streaming-text.tsx"
@@ -33942,7 +33942,7 @@
       "name": "structured-list",
       "type": "component",
       "description": "Tabular row list for scannable data, optionally single-selectable",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/structured-list/structured-list.tsx"
@@ -34140,7 +34140,7 @@
       "name": "swap",
       "type": "component",
       "description": "Animated toggle between two icon/content states with rotate or flip transition",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/swap/swap.tsx"
@@ -34323,7 +34323,7 @@
       "name": "swipe-item",
       "type": "component",
       "description": "List row whose leading/trailing actions are revealed by a horizontal swipe, with keyboard parity",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/swipe-item/swipe-item.tsx"
@@ -34489,7 +34489,7 @@
       "name": "switcher",
       "type": "component",
       "description": "Always-visible app/product switcher LIST — every entry is rendered at once, it does not collapse. Lives inside HeaderPanel; renders links with an active indicator and optional dividers. For a collapsed trigger with a menu, use Dropdown.",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/switcher/switcher.tsx"
@@ -34636,7 +34636,7 @@
       "name": "tabs",
       "type": "component",
       "description": "Switch between related panels of content",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/tabs/tabs.tsx"
@@ -34798,7 +34798,7 @@
       "name": "tag",
       "type": "component",
       "description": "Compact chip for labeling, categorizing, or filtering content",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/tag/tag.tsx"
@@ -34955,7 +34955,7 @@
       "name": "tags-input",
       "type": "component",
       "description": "Free-form multi-value chip input",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/tags-input/tags-input.tsx"
@@ -35148,7 +35148,7 @@
       "name": "terminal",
       "type": "component",
       "description": "An animated terminal that types out a script of commands and output — for demos, onboarding and agent transcripts",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/terminal/terminal.tsx"
@@ -35337,7 +35337,7 @@
       "name": "text",
       "type": "component",
       "description": "Body text with size, weight, and muted variants",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/text/text.tsx"
@@ -35482,7 +35482,7 @@
       "name": "textarea",
       "type": "component",
       "description": "Multi-line text input with optional label, hint, and error state",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/textarea/textarea.tsx"
@@ -35705,7 +35705,7 @@
       "name": "tile",
       "type": "component",
       "description": "A selectable card with radio (single) or checkbox (multi) semantics, toggled by click or keyboard",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/tile/tile.tsx"
@@ -35893,7 +35893,7 @@
       "name": "time-picker",
       "type": "component",
       "description": "Native time input wrapper with label, hint, error, and size variants",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/time-picker/time-picker.tsx"
@@ -36103,7 +36103,7 @@
       "name": "timeline",
       "type": "component",
       "description": "Ordered sequence of events with status markers and a connector line",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/timeline/timeline.tsx"
@@ -36259,7 +36259,7 @@
       "name": "toast",
       "type": "component",
       "description": "Transient notification surfaced via the useToast hook",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/toast/toast.tsx"
@@ -36433,7 +36433,7 @@
       "name": "toc",
       "type": "component",
       "description": "Table of contents with scroll-spy highlighting of the active section",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/toc/toc.tsx"
@@ -36572,7 +36572,7 @@
       "name": "toggle",
       "type": "component",
       "description": "On/off switch built as an accessible button",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/toggle/toggle.tsx"
@@ -36757,7 +36757,7 @@
       "name": "toggle-group",
       "type": "component",
       "description": "A set of toggle buttons for single or multiple selection",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/toggle-group/toggle-group.tsx"
@@ -36943,7 +36943,7 @@
       "name": "toggletip",
       "type": "component",
       "description": "A click-triggered info popover for supplementary, selectable content",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/toggletip/toggletip.tsx"
@@ -37128,7 +37128,7 @@
       "name": "tool-call",
       "type": "component",
       "description": "Card for one AI tool invocation — the tool name, its lifecycle status, collapsible input/output, and approval actions",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/tool-call/tool-call.tsx"
@@ -37348,7 +37348,7 @@
       "name": "tooltip",
       "type": "component",
       "description": "Contextual label shown on hover or focus",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/tooltip/tooltip.tsx"
@@ -37499,7 +37499,7 @@
       "name": "tree-view",
       "type": "component",
       "description": "Hierarchical, expandable tree of nodes with keyboard navigation and selection",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/tree-view/tree-view.tsx"
@@ -37758,7 +37758,7 @@
       "name": "typing-indicator",
       "type": "component",
       "description": "Three bouncing dots that hold a chat message slot while an assistant (or a person) is composing a reply",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/typing-indicator/typing-indicator.tsx"
@@ -37894,7 +37894,7 @@
       "name": "user",
       "type": "component",
       "description": "Identity composite: an avatar with a name, description, and optional action slot",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/user/user.tsx"
@@ -38036,7 +38036,7 @@
       "name": "virtual-list",
       "type": "component",
       "description": "Renders only the rows inside the viewport, so list length costs no extra DOM",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/virtual-list/virtual-list.tsx"
@@ -38212,7 +38212,7 @@
       "name": "visually-hidden",
       "type": "component",
       "description": "Hides content visually while keeping it available to screen readers",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/visually-hidden/visually-hidden.tsx"
@@ -38314,7 +38314,7 @@
       "name": "wheel-picker",
       "type": "component",
       "description": "iOS-style drum picker — a column of options that scrolls and snaps to a selection",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/wheel-picker/wheel-picker.tsx"

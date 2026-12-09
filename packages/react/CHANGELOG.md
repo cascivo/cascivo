@@ -1,5 +1,48 @@
 # @cascivo/react
 
+## 1.14.0
+
+### Minor Changes
+
+- 8afc626: Component API consistency (additive):
+
+  - Modal, Sheet, HeaderPanel and AlertDialog accept `onOpenChange(open)` alongside their existing `onClose` / `onConfirm` / `onCancel`.
+  - `defaultValue` for Editable, OtpInput, RatingGroup, ReorderList, SegmentedControl, TagsInput and WheelPicker; `defaultChecked` for Swap (matching Toggle).
+  - Alert and Toast accept the canonical `Tone` vocabulary (`destructive` still works); Toast gains an `info` look. ProgressBar and InlineLoading `status` accept the `Progress` vocabulary (legacy values still work).
+  - PasswordInput, Editable, OtpInput, LogViewer and Popover no longer write controlled props into signals during render.
+  - Calendar, DateRangePicker and NumberInput reuse cached `Intl` formatters instead of building new ones every render; NumberInput now formats in the active cascivo locale.
+
+- 8afc626: New `isDev()` and `devWarn(message)` in `@cascivo/core` (and `@cascivo/core/pure`): the guard
+  reads `process.env.NODE_ENV` literally, so webpack 5 and esbuild fold it like Vite does and
+  production bundles no longer ship the dev warnings of `Field`, `DataTable`, `CodeSnippet` and
+  `ThemeProvider`. `@cascivo/i18n` warns once per unknown key in `translateKey()` and once when
+  `t()` receives an undefined message (a version-skewed install), in development only.
+
+  `DataTable` dev-warns above 1000 rows with neither `pagination` nor `virtualized`; its
+  virtualized `aria-rowindex`/`aria-rowcount` now count the header rows; `labels.selectRow`
+  also takes `(row) => string` to name each row checkbox. Body-row checkboxes no longer
+  animate, which halves select-all on large tables.
+
+  `Combobox` and `MultiSelect` render their options only while open (5k options: 20k DOM nodes
+  and a 191ms mount while closed); the listbox stays mounted as the `aria-controls` target.
+  `Combobox` now scrolls the listbox instead of the popup, which clears axe
+  `scrollable-region-focusable`.
+
+  `CommandMenu` scores and sorts only when the query changes, not on every ArrowDown.
+  `formatDate(value, options, locale?)` takes an explicit locale (cached per locale and
+  options); `Calendar` and `DateRangePicker` use it instead of their own formatter caches.
+
+### Patch Changes
+
+- 8afc626: Keyboard and a11y fixes. `Menu` focuses its first enabled item once the popover is open, opens on ArrowDown from the trigger and returns focus to the trigger on close. Nested `TreeView` items no longer pass keydown to their ancestors (ArrowDown from a deep item, Enter on a leaf). `AlertDialog` is a modal `<dialog>` (`showModal()`): Tab stays inside, the page behind is inert, Escape stays blocked and focus returns to the opener; the props API is unchanged. A keyboard open of `DatePicker` focuses the selected day, else today. `DateRangePicker` leaves layout while closed, becomes a full-width sheet below 40rem with its months stacked, names its dialog and wires `aria-controls`. `Menubar` moves between menus with ArrowLeft/ArrowRight. `Tooltip` and `HoverCard` write `position-visibility: anchor-visible` with the deprecated `anchors-visible` as fallback.
+- Updated dependencies [8afc626]
+- Updated dependencies [8afc626]
+- Updated dependencies [8afc626]
+- Updated dependencies [8afc626]
+  - @cascivo/themes@1.1.1
+  - @cascivo/i18n@1.14.0
+  - @cascivo/core@1.14.0
+
 ## 1.13.0
 
 ### Minor Changes

@@ -3,7 +3,7 @@
   "name": "chart/combo-chart",
   "type": "chart",
   "description": "Combination bar + line chart on shared or dual y-axes.",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "files": [],
   "dependencies": ["@cascivo/charts"],
   "tags": ["chart", "combo", "bar", "line", "dual-axis", "data-viz"],

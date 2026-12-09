@@ -1,7 +1,7 @@
 <!--
   Generated from docs/ — do not edit here; run `pnpm regen`.
   Canonical: https://cascivo.com/docs/third-party-css.md
-  registry v1.13.0 · generated 2026-12-06
+  registry v1.14.0 · generated 2026-12-09
 -->
 
 # Taming third-party CSS

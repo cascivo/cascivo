@@ -1,5 +1,11 @@
 # @cascivo/docspack
 
+## 0.3.11
+
+### Patch Changes
+
+- 8afc626: Docs: say thirteen web themes (night was added) and fix the docspack build command in the README.
+
 ## 0.3.10
 
 ### Patch Changes

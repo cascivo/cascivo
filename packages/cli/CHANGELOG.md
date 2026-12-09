@@ -1,5 +1,28 @@
 # cascivo
 
+## 1.10.0
+
+### Minor Changes
+
+- 8afc626: `cascivo add <name> --dry-run` now previews the bare-name path ("would write …") with no writes, no lock and exit 0. An unknown `add` name exits 1 with "Did you mean: …?". `list` and `search` take `--json`, and `list` truncates descriptions to the terminal width. `list`, `search` and `view` read the registry through a 10-minute disk cache revalidated with ETags (`CASCIVO_CACHE_DIR`, else `$XDG_CACHE_HOME/cascivo`, else `~/.cache/cascivo`); `add` and `update` always fetch fresh. `registry build` defaults to `cascivo-registry.json`, falling back to `cascade-registry.json`.
+
+### Patch Changes
+
+- 8afc626: Docs: say thirteen web themes (night was added) and fix the docspack build command in the README.
+- 8afc626: Tag, Notification and Status manifests now list the canonical tone vocabulary (`neutral | info | success | warning | danger` plus the `destructive`/`error`/`default` aliases), matching their `ToneInput` prop types.
+- 8afc626: Error paths exit 1: `add` with no component, `update` with neither a component nor `--check`, `search` and `view` with no argument, `audit` without `--ai`, and unknown subcommands. Unknown flags are rejected per command (with the nearest real flag), and `--theme` is checked against the shipped themes for `create` and `init`. A 404 now reads "not found" (with nearest names for `view`) instead of "check your internet connection", and a registry that answers with something other than JSON names the URL and what was expected. `search` suggests the nearest names when nothing matches. `update`'s usage and help now agree, `add`/`update` accept `-y`, and the unimplemented `tokens import` is hidden from `--help` and exits 1.
+- 8afc626: `cascivo.lock` now records file keys as project-relative POSIX paths, so a committed lock keeps
+  working after a clone or a move (`doctor --drift` no longer reports every file missing). Older
+  locks with absolute keys are read and rewritten as relative on the next write. `cascivo update`
+  now refreshes the lock hashes of the files it writes, keeps the recorded version when it skips a
+  conflicted file, records the lock on the two-way fallback path too, and exits with code 1 for a
+  missing or unknown component.
+- 8afc626: `theme add night` and `init --theme night` accept the shipped `night` theme; the CLI theme list is now guarded against the themes `@cascivo/themes` actually ships. `theme create` writes an overlay that carries its base surface and text tokens, so it works on a dark base and on `<html>`, and its header names the written file; the `--from` hash is validated and clamped. `eject` prints an import path relative to `src/`. `theme add nope`, `theme add` without a name and `theme create` usage errors exit with code 1.
+
+  `@cascivo/mcp`: `create_app` accepts the `night` theme, matching the CLI.
+
+- 8afc626: `doctor --ci` no longer requires `@cascivo/tokens` as a direct dependency of a hybrid app (a `create` scaffold plus `add`): `@cascivo/themes` brings it, and copied source never imports it. `create → add → doctor --ci` now passes on a fresh scaffold.
+
 ## 1.9.1
 
 ### Patch Changes

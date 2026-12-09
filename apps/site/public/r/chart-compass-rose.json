@@ -3,7 +3,7 @@
   "name": "chart/compass-rose",
   "type": "chart",
   "description": "A heading compass rose — a rotating card under a fixed lubber line (or a north-up card with a heading pointer), with degree ticks, an optional setpoint and recommended sectors.",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "files": [],
   "dependencies": ["@cascivo/charts"],
   "tags": ["chart", "compass", "heading", "instrument", "maritime", "data-viz"],

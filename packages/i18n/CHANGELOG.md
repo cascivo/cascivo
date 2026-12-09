@@ -1,5 +1,40 @@
 # @cascivo/i18n
 
+## 1.14.0
+
+### Minor Changes
+
+- 8afc626: New `isDev()` and `devWarn(message)` in `@cascivo/core` (and `@cascivo/core/pure`): the guard
+  reads `process.env.NODE_ENV` literally, so webpack 5 and esbuild fold it like Vite does and
+  production bundles no longer ship the dev warnings of `Field`, `DataTable`, `CodeSnippet` and
+  `ThemeProvider`. `@cascivo/i18n` warns once per unknown key in `translateKey()` and once when
+  `t()` receives an undefined message (a version-skewed install), in development only.
+
+  `DataTable` dev-warns above 1000 rows with neither `pagination` nor `virtualized`; its
+  virtualized `aria-rowindex`/`aria-rowcount` now count the header rows; `labels.selectRow`
+  also takes `(row) => string` to name each row checkbox. Body-row checkboxes no longer
+  animate, which halves select-all on large tables.
+
+  `Combobox` and `MultiSelect` render their options only while open (5k options: 20k DOM nodes
+  and a 191ms mount while closed); the listbox stays mounted as the `aria-controls` target.
+  `Combobox` now scrolls the listbox instead of the popup, which clears axe
+  `scrollable-region-focusable`.
+
+  `CommandMenu` scores and sorts only when the query changes, not on every ArrowDown.
+  `formatDate(value, options, locale?)` takes an explicit locale (cached per locale and
+  options); `Calendar` and `DateRangePicker` use it instead of their own formatter caches.
+
+### Patch Changes
+
+- 8afc626: The built-in catalogue now tree-shakes per component. `builtin` is a namespace re-export of
+  one `@__PURE__` export per component namespace, each registering its own `de` strings, so
+  an app ships only the namespaces its components read: `Spinner` alone went from 7.9 KB to
+  1.3 KB gzip, `Button` from 8.2 KB to 1.5 KB, `LineChart` from 21.5 KB to 14.9 KB.
+  `t(builtin.<component>.<key>)`, `defineCatalog(builtin.<component>, …)` and `de` working
+  with no opt-in are unchanged. `builtin` is now a module namespace object, so it is read-only
+  at runtime as its type always said. `translateKey('cascade.<component>.<key>')` resolves only
+  the namespaces your bundle includes.
+
 ## 1.13.0
 
 ### Minor Changes

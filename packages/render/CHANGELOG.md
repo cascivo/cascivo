@@ -1,5 +1,20 @@
 # @cascivo/render
 
+## 1.14.0
+
+### Patch Changes
+
+- 8afc626: Tag, Notification and Status manifests now list the canonical tone vocabulary (`neutral | info | success | warning | danger` plus the `destructive`/`error`/`default` aliases), matching their `ToneInput` prop types.
+- Updated dependencies [8afc626]
+- Updated dependencies [8afc626]
+- Updated dependencies [8afc626]
+- Updated dependencies [8afc626]
+- Updated dependencies [8afc626]
+  - @cascivo/i18n@1.14.0
+  - @cascivo/core@1.14.0
+  - @cascivo/react@1.14.0
+  - @cascivo/text@1.14.0
+
 ## 1.13.0
 
 ### Patch Changes

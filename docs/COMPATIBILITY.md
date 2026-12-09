@@ -112,18 +112,18 @@ CI's drift check — it cannot go stale. (It once sat thirteen minors behind, cl
 
 | Package | Version | Peer requirements |
 | ------- | ------- | ----------------- |
-| `@cascivo/core` | 1.13.x | `@preact/signals-react >=3.0.0`, `@types/react >=18.0.0` _(optional)_, `react >=18.0.0`, `react-dom >=18.0.0` |
+| `@cascivo/core` | 1.14.x | `@preact/signals-react >=3.0.0`, `@types/react >=18.0.0` _(optional)_, `react >=18.0.0`, `react-dom >=18.0.0` |
 | `@cascivo/tokens` | 1.4.x | none (CSS only) |
 | `@cascivo/themes` | 1.1.x | `@cascivo/tokens` (direct dep) — themes `@import` it |
-| `@cascivo/react` | 1.13.x | `@preact/signals-react >=3.0.0`, `@types/react >=18.0.0` _(optional)_, `react >=18.0.0`, `react-dom >=18.0.0` |
-| `@cascivo/astro` | 1.13.x | `@cascivo/themes >=1.0.0`, `astro >=7.0.0` |
+| `@cascivo/react` | 1.14.x | `@preact/signals-react >=3.0.0`, `@types/react >=18.0.0` _(optional)_, `react >=18.0.0`, `react-dom >=18.0.0` |
+| `@cascivo/astro` | 1.14.x | `@cascivo/themes >=1.0.0`, `astro >=7.0.0` |
 | `@cascivo/icons` | 1.1.x | `@types/react >=18.0.0` _(optional)_, `react >=18.0.0` |
-| `@cascivo/charts` | 1.13.x | `@preact/signals-react >=3.0.0`, `@types/react >=18.0.0` _(optional)_, `react >=18.0.0`, `react-dom >=18.0.0` |
-| `@cascivo/i18n` | 1.13.x | `@preact/signals-react >=3.0.0` |
-| `@cascivo/storage` | 1.13.x | `@preact/signals-react >=3.0.0` |
+| `@cascivo/charts` | 1.14.x | `@preact/signals-react >=3.0.0`, `@types/react >=18.0.0` _(optional)_, `react >=18.0.0`, `react-dom >=18.0.0` |
+| `@cascivo/i18n` | 1.14.x | `@preact/signals-react >=3.0.0` |
+| `@cascivo/storage` | 1.14.x | `@preact/signals-react >=3.0.0` |
 | `@cascivo/data` | 0.1.x | none |
-| `@cascivo/app` | 1.13.x | `@preact/signals-react >=3.0.0`, `@types/react >=18.0.0` _(optional)_, `react >=18.0.0` |
-| `@cascivo/mcp` | 0.12.x | (server; run via `npx`) |
+| `@cascivo/app` | 1.14.x | `@preact/signals-react >=3.0.0`, `@types/react >=18.0.0` _(optional)_, `react >=18.0.0` |
+| `@cascivo/mcp` | 0.13.x | (server; run via `npx`) |
 
 <!-- END GENERATED: package-compatibility -->
 
