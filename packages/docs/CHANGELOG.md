@@ -1,5 +1,11 @@
 # @cascivo/docs
 
+## 0.2.24
+
+### Patch Changes
+
+- 2127a8e: Bundled registry snapshot now carries the current release version (1.13.0).
+
 ## 0.2.23
 
 ### Patch Changes

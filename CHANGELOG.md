@@ -19,8 +19,8 @@ history: [breaking-changes.json](https://cascivo.com/breaking-changes.json).
 | `@cascivo/css`           | 0.2.0   | 0.2.0 — Night theme and alerts. New `night` theme (`data-theme="night"`, `data-dim` 100   | [CHANGELOG](packages/css/CHANGELOG.md)            |
 | `@cascivo/data`          | 0.1.1   | 0.1.0 — New package: `@cascivo/data`, client data primitives with zero dependencies. The  | [CHANGELOG](packages/data/CHANGELOG.md)           |
 | `@cascivo/design`        | 0.1.1   | 0.1.0 — `@cascivo/design`: `check()`, `see()` and `theme()` are implemented, and the pac  | [CHANGELOG](packages/design/CHANGELOG.md)         |
-| `@cascivo/docs`          | 0.2.23  | 0.2.0 — Ship the entire docs surface as an npm package so it's reachable with no website  | [CHANGELOG](packages/docs/CHANGELOG.md)           |
-| `@cascivo/docspack`      | 0.3.9   | 0.3.0 — The CLI ships a machine-readable description of every command (`dist/cmdspec.jso  | [CHANGELOG](packages/docspack/CHANGELOG.md)       |
+| `@cascivo/docs`          | 0.2.24  | 0.2.0 — Ship the entire docs surface as an npm package so it's reachable with no website  | [CHANGELOG](packages/docs/CHANGELOG.md)           |
+| `@cascivo/docspack`      | 0.3.10  | 0.3.0 — The CLI ships a machine-readable description of every command (`dist/cmdspec.jso  | [CHANGELOG](packages/docspack/CHANGELOG.md)       |
 | `@cascivo/editor`        | 1.13.0  | 1.3.0 — Editor: line numbers, the current-line highlight and the left gutter all survive  | [CHANGELOG](packages/editor/CHANGELOG.md)         |
 | `@cascivo/elements`      | 0.2.0   | 0.2.0 — Night theme and alerts. New `night` theme (`data-theme="night"`, `data-dim` 100   | [CHANGELOG](packages/elements/CHANGELOG.md)       |
 | `@cascivo/email`         | 0.7.0   | 0.7.0 — Night theme and alerts. New `night` theme (`data-theme="night"`, `data-dim` 100   | [CHANGELOG](packages/email/CHANGELOG.md)          |
