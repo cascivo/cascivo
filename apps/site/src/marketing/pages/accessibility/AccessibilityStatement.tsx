@@ -128,7 +128,7 @@ export function AccessibilityStatement() {
           {AT_GENERATED_AT ? (
             <>
               The automated NVDA and VoiceOver run ({AT_COMPONENTS.length} components ×{' '}
-              {AT_STACKS.length} stacks, last run {AT_GENERATED_AT}) reports {AT_PASS} pass,{' '}
+              {AT_STACKS.length} stacks, recorded {AT_GENERATED_AT}) reports {AT_PASS} pass,{' '}
               {AT_PARTIAL} partial and {AT_FAIL} fail — &quot;partial&quot; means one noted
               announcement or key quirk.
             </>

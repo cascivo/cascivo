@@ -70,12 +70,23 @@ function plainText(markdown: string): string {
 }
 
 /**
+ * Sheaf finds no headings in a CRLF source, so every in-page link (`#path-a--…`) then fails the
+ * build. A Windows checkout with `core.autocrlf` is exactly that: the AT sweep's NVDA job built
+ * nothing from 2026-11-24, when GETTING-STARTED.md gained its first in-page anchor.
+ */
+export function graphFromGuideSources(
+  sources: readonly { path: string; source: string }[],
+): ContentGraph {
+  return graphFromSources(sources.map((s) => ({ ...s, source: s.source.replace(/\r\n?/g, '\n') })))
+}
+
+/**
  * Builds the graph from the curated list. Sheaf orders pages by filename, so the result is put
  * back into curated order, and each page takes its served slug from the list so the URL never
  * depends on how a filename happens to slugify.
  */
 function buildGuideGraph(): ContentGraph {
-  const graph = graphFromSources(
+  const graph = graphFromGuideSources(
     GUIDES.map((g) => ({ path: g.src, source: readFileSync(resolve(DOCS_DIR, g.src), 'utf8') })),
   )
   const order = new Map(GUIDES.map((g, index) => [g.src, index]))

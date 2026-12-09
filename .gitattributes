@@ -1,0 +1,3 @@
+# Check text out as LF everywhere. Windows runners (the AT sweep's NVDA job) default to
+# core.autocrlf=true, and CRLF sources broke Markdown parsing in the site build there.
+* text=auto eol=lf
