@@ -71,7 +71,7 @@ export function AtMatrix() {
 
       <p className="a11y-disclosure">
         {AT_GENERATED_AT ? (
-          <>Last run {AT_GENERATED_AT}. </>
+          <>Results recorded {AT_GENERATED_AT}. </>
         ) : (
           <>No automated run has landed yet. </>
         )}

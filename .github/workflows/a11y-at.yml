@@ -7,8 +7,8 @@ name: AT sweep (screen readers)
 #
 # Each OS job writes its own stack column into at-results.json and uploads it as
 # an artifact. The `publish` job then merges the columns, stamps the date, and
-# opens a PR — the accessibility page renders real results instead of "pending"
-# once that PR merges. Not PR-blocking; announcement grading is a first pass a
+# opens a PR when a grade changed (at-merge.mjs leaves the file alone otherwise, so
+# the action closes a stale PR) — the page renders the new grades once it merges. Not PR-blocking; announcement grading is a first pass a
 # human confirms from the logged phrases, which is what the PR is for.
 #
 # The merge used to be a manual step, and across ~20 green runs between
@@ -183,7 +183,8 @@ jobs:
             against the phrases logged in the sweep step of each OS job — that
             judgement is the reason this is a PR and not a direct push.
 
-            Merging publishes these on the accessibility page in place of
-            "pending".
+            The bot only opens this PR when a grade changed; the date is
+            stamped only when every stack produced results. Merging publishes
+            the new grades on the accessibility page.
           add-paths: apps/site/src/marketing/pages/accessibility/at-results.json
           delete-branch: true

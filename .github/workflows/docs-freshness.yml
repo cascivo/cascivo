@@ -84,3 +84,25 @@ jobs:
                 owner, repo, title, body, labels: ['docs-freshness'],
               })
             }
+
+      # The alert only ever opened: #276 (two failures on 2026-10-10/11) stayed open through
+      # two months of green probes, so an open alert stopped meaning "production is stale".
+      - name: Close the docs-freshness alert issue once the probe passes
+        if: success()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo
+            const open = await github.rest.issues.listForRepo({
+              owner, repo, state: 'open', labels: 'docs-freshness',
+            })
+            const run = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`
+            for (const issue of open.data) {
+              await github.rest.issues.createComment({
+                owner, repo, issue_number: issue.number,
+                body: `The docs-freshness probe passes again: ${run}`,
+              })
+              await github.rest.issues.update({
+                owner, repo, issue_number: issue.number, state: 'closed', state_reason: 'completed',
+              })
+            }
