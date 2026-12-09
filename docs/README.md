@@ -94,6 +94,12 @@ for pasting into an agent's context window.
 | [RECIPE-SOCIAL.md](RECIPE-SOCIAL.md) | Sign in with GitHub, Google or LinkedIn; connect Bluesky, Mastodon, LinkedIn, Threads and Buffer; post now or scheduled; a Share button for readers. |
 | [RECIPE-EMAIL.md](RECIPE-EMAIL.md) | Send transactional email with `@cascivo/email` — themed, table-based, plain-text part included. |
 | [EMAIL-PRIMITIVES.md](EMAIL-PRIMITIVES.md) | Every `@cascivo/email` component — props, defaults, and a worked example each. Generated from the source. |
+| [RECIPE-DASHBOARD.md](RECIPE-DASHBOARD.md) | Building a console/dashboard page. |
+| [RECIPE-PAYMENTS.md](RECIPE-PAYMENTS.md) | Payments, billing and email on Cloudflare. |
+| [USING-WITH-STRICT-ESLINT.md](USING-WITH-STRICT-ESLINT.md) | Using cascivo with a strict host ESLint config. |
+| [COMPARED-TO-STYLEX.md](COMPARED-TO-STYLEX.md) | cascivo compared to StyleX. |
+| [STYLING-INTERNALS.md](STYLING-INTERNALS.md) | Styling a component's internals. |
+| [CLOUDFLARE-AI-ACCESS.md](CLOUDFLARE-AI-ACCESS.md) | Cloudflare: let AI crawlers reach the docs. |
 | [EMAIL-CLIENT-SUPPORT.md](EMAIL-CLIENT-SUPPORT.md) | What email clients support, generated from the vendored Can I email matrix. |
 
 ## Cookbooks

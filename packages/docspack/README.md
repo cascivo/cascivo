@@ -83,7 +83,7 @@ The payload is a build artifact, generated from the same `apps/site/public/` sur
 `pnpm regen` produces, so it cannot lag the source:
 
 ```sh
-pnpm --filter @cascivo/docspack build     # write .llms/ and llms.txt
+pnpm exec vp run @cascivo/docspack#build     # write .llms/ and llms.txt
 pnpm --filter @cascivo/docspack doctor    # docspack doctor --strict
 pnpm --filter @cascivo/docspack test      # doctor + a retrieval eval
 ```

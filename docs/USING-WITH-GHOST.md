@@ -188,7 +188,7 @@ apps/examples/ghost-theme/
 
 ## Verification status
 
-`pnpm --filter @cascivo/example-ghost-theme run check` runs in CI and asserts:
+`pnpm exec vp run --filter @cascivo/example-ghost-theme check` runs in CI and asserts:
 
 - **The flatten resolves every bare `@import`.** ~27 KB out, no surviving specifier. A
   survivor would be a silent 404 in Ghost and every `--cascivo-*` undefined.

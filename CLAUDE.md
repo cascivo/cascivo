@@ -12,7 +12,7 @@ Turborepo). TypeScript 5 strict with `noUncheckedIndexedAccess` + `exactOptional
 
 - `packages/components/`: registry source (TSX + CSS module + `<name>.meta.ts` + tests), not on npm;
   copied by the CLI. `packages/react/` is the prebuilt npm distribution.
-- `packages/core` (micro-FSM + signals primitives), `tokens`, `themes` (twelve themes), `i18n`,
+- `packages/core` (micro-FSM + signals primitives), `tokens`, `themes` (thirteen themes), `i18n`,
   `storage`, `icons`, `charts`, `render`, `cli` (`cascivo`), `mcp`, `css` (`cv-*` markup contract,
   `docs/CONTRACT.md`), `elements` (light-DOM custom elements + `/htmx` glue), `solid` (Solid islands),
   `design` (`cascivo design`: plan a page, audit the render; guide `docs/USING-CASCIVO-DESIGN.md`, skill

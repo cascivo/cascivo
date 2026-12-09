@@ -596,7 +596,7 @@ applyTheme('midnight')
 **Cause:** that theme's CSS is not loaded. `@cascivo/themes/light-dark.css` carries light
 and dark only; `@cascivo/react/styles.css` bundles the same two.
 
-**Fix:** import `@cascivo/themes/all.css` (all twelve themes) or the single theme file you
+**Fix:** import `@cascivo/themes/all.css` (all thirteen themes) or the single theme file you
 need. Before 0.14.0, `all.css` itself contained only light and dark despite the name — if
 you are on an older version, import `@cascivo/themes/cyberpunk.css` explicitly.
 
@@ -643,7 +643,7 @@ loader throws `Unknown file extension ".css"` (see the entry above). You do not 
 Full recipe: [USING-WITH-VITE-SSR.md](/docs/using-with-vite-ssr.md).
 
 **How is this different from shadcn/ui?** Same ownership model (you own copied
-source), plus signal reactivity, a closed token system, twelve themes, built-in
+source), plus signal reactivity, a closed token system, thirteen themes, built-in
 WCAG 2.2 AA, and a machine-readable AI layer. Mapping in
 [MIGRATING-FROM-SHADCN.md](/docs/migrating-from-shadcn.md).
 
