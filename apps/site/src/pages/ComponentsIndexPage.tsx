@@ -1,5 +1,5 @@
 import { buildNav } from '../nav'
-import { components } from '../data'
+import { docsIndex } from '../docs-index'
 
 /**
  * `/docs/components` — the index of every component, grouped by category. This is
@@ -16,7 +16,7 @@ export function ComponentsIndexPage() {
         <div class="doc-eyebrow">Components</div>
         <h1>All components</h1>
         <p class="doc-lede">
-          {components.length} components, grouped by category. Building with an agent? The
+          {docsIndex.length} components, grouped by category. Building with an agent? The
           machine-readable index is <a href="/docs/components.md">/docs/components.md</a> and{' '}
           <a href="/llms.txt">/llms.txt</a>.
         </p>

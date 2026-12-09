@@ -1,3 +1,5 @@
+//! End-to-end rendering of `.cv` source to HTML.
+
 use cascivo_html::{Options, render};
 
 fn doc(src: &str) -> String {

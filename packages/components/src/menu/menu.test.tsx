@@ -129,3 +129,18 @@ describe('Menu', () => {
     expect(onSelect).not.toHaveBeenCalled()
   })
 })
+
+describe('Menu trigger keyboard (K1)', () => {
+  it('ArrowDown on the closed trigger opens the menu', async () => {
+    render(
+      <Menu>
+        <MenuTrigger>Actions</MenuTrigger>
+        <MenuItem onSelect={() => {}}>Edit</MenuItem>
+      </Menu>,
+    )
+    const trigger = screen.getByRole('button', { name: 'Actions' })
+    trigger.focus()
+    await userEvent.keyboard('{ArrowDown}')
+    expect(trigger).toHaveAttribute('aria-expanded', 'true')
+  })
+})

@@ -50,6 +50,30 @@ Six `static` units have no emitter yet and are listed with a reason in
 `packages/components/test/html-conformance/parity-coverage-allowlist.json`: `code-snippet`,
 `indicator`, `inline-citation`, `input-group`, `qr-code`, `relative-time`.
 
+## Scope
+
+`contract.json` has **162 units**, out of the **218** entries in `registry.json`:
+
+| Tier        | Units | Where the behaviour comes from                                                                                                               |
+| ----------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `static`    | 79    | none; markup and CSS only                                                                                                                    |
+| `native`    | 21    | the browser (`<details>`, `<dialog>`, form controls)                                                                                         |
+| `behaviour` | 62    | JS: [`@cascivo/elements`](https://github.com/cascivo/cascivo/blob/main/packages/elements/README.md) for 13 of them, nothing for the other 49 |
+
+The 162 are 149 of the 150 `component` entries (`brand/logo` has no unit) and 13 layout primitives.
+The other 56 registry entries are not in the contract: the 26 charts, 10 flow nodes, 10 blocks, 6
+sections, 2 editor entries and one layout. They are React-only today, and a gap there is not a contract
+violation.
+
+A `behaviour` unit in the contract means the markup and class names are stable, not that something
+drives them. Without an element the menu, the dialog or the picker renders and does not open. The 13
+that have one are `menu`, `tabs`, `form`, `combobox`, `date-picker`, `modal`, `toast`, `data-table`,
+`drawer`, `command-menu`, `tooltip`, `multi-select` and `tags-input`.
+
+The Solid wrappers in [`@cascivo/solid`](https://github.com/cascivo/cascivo/blob/main/packages/solid/README.md) cover 8 units: `button`,
+`badge`, `card`, `alert`, `field`, `input`, `textarea` and `select`. They are all `static` or
+`native`; behaviour comes from the elements, not from Solid.
+
 ## Where it comes from (gate G2)
 
 Each component's `<name>.meta.ts` declares `contractTier` (`static`, `native` or `behaviour`, see

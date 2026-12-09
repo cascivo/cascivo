@@ -1,15 +1,17 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   applyEnvOverrides,
+  ConfigError,
   DEFAULT_CONFIG,
   detectPackageManager,
   installCommand,
   installHint,
   isPackageManager,
   loadConfig,
+  parseConfig,
   resolveConfig,
 } from './config.js'
 
@@ -268,5 +270,71 @@ describe('loadConfig', () => {
     expect(config.outputDir).toBe('lib/ui')
     expect(config.theme).toBe('warm')
     expect(config.registry).toBe(DEFAULT_CONFIG.registry)
+  })
+
+  it.each([
+    ['a config that throws', `throw new Error('boom')\n`, /cascivo\.config\.mjs.*boom/s],
+    ['a syntax error', `export default {\n`, /Could not load .*cascivo\.config\.mjs/],
+    ['a default export that is not an object', `export default 42\n`, /must export an object/],
+    [
+      'a non-string outputDir',
+      `export default { outputDir: 42 }\n`,
+      /"outputDir" must be a string/,
+    ],
+    ['an unknown theme', `export default { theme: 'nope' }\n`, /"theme" must be one of/],
+    ['a non-boolean tests', `export default { tests: 'yes' }\n`, /"tests" must be a boolean/],
+    [
+      'a registry namespace without a url',
+      `export default { registries: { '@acme': { headers: {} } } }\n`,
+      /"registries\.@acme"/,
+    ],
+    [
+      'a non-string header',
+      `export default { registries: { '@acme': { url: 'https://a/{name}', headers: { a: 1 } } } }\n`,
+      /"registries\.@acme\.headers\.a" must be a string/,
+    ],
+  ])('fails loudly on %s instead of silently using the defaults', async (_, source, message) => {
+    // A broken config used to fall back to the default outputDir and write files there.
+    await writeFile(join(dir, 'cascivo.config.mjs'), source)
+    await expect(loadConfig(dir)).rejects.toThrow(ConfigError)
+    await expect(loadConfig(dir)).rejects.toThrow(message)
+  })
+
+  it('warns on unknown keys but still loads the known ones', async () => {
+    await writeFile(
+      join(dir, 'cascivo.config.mjs'),
+      `export default { outputDir: 'lib/ui', outDir: 'typo', registries: { '@a': 'https://a/{name}.json' } }\n`,
+    )
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const config = await loadConfig(dir)
+      expect(config.outputDir).toBe('lib/ui')
+      expect(config.registries).toEqual({ '@a': 'https://a/{name}.json' })
+      expect(warn.mock.calls.join('\n')).toMatch(/Unknown key "outDir".*ignored/)
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
+  it('falls back to defaults, with a warning, when Node cannot load a .ts config at all', async () => {
+    // Node < 22.18 has no type stripping; that is the runtime, not a broken config.
+    await writeFile(join(dir, 'cascivo.config.ts'), `export default { outputDir: 'lib/ui' }\n`)
+    const unsupported = Object.assign(new TypeError('Unknown file extension ".ts"'), {
+      code: 'ERR_UNKNOWN_FILE_EXTENSION',
+    })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const config = await loadConfig(dir, () => Promise.reject(unsupported))
+      expect(config).toEqual(DEFAULT_CONFIG)
+      expect(warn.mock.calls.join('\n')).toMatch(/cannot load cascivo\.config\.ts/)
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
+  it('parseConfig validates without importing anything', () => {
+    expect(parseConfig({ theme: 'dark' }, 'x').config).toEqual({ theme: 'dark' })
+    expect(parseConfig({ extra: 1 }, 'x').warnings[0]).toContain('"extra"')
+    expect(() => parseConfig(null, 'x')).toThrow(ConfigError)
   })
 })

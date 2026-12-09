@@ -9,6 +9,7 @@ use axum::http::{HeaderMap, HeaderName, HeaderValue, header};
 pub struct Nonce(String);
 
 impl Nonce {
+    /// A fresh random 128-bit nonce; errors only if the OS random source fails.
     pub fn generate() -> Result<Self, getrandom::Error> {
         let mut b = [0u8; 16];
         getrandom::fill(&mut b)?;
@@ -19,6 +20,7 @@ impl Nonce {
         Ok(Self(s))
     }
 
+    /// The nonce as written into a CSP header and a `nonce` attribute.
     pub fn as_str(&self) -> &str {
         &self.0
     }
@@ -32,10 +34,13 @@ impl Nonce {
 /// post to the same origin. htmx then needs `allowEval: false` and no `hx-on`/`js:` values.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Headers {
+    /// `Content-Security-Policy`; `None` omits the header. The nonce is substituted per request.
     pub csp: Option<String>,
     /// `Strict-Transport-Security`; remove it for plain-HTTP development hosts other than localhost.
     pub hsts: Option<String>,
+    /// `Referrer-Policy`.
     pub referrer_policy: Option<String>,
+    /// `Permissions-Policy`.
     pub permissions_policy: Option<String>,
     /// `X-Frame-Options`, for browsers without CSP `frame-ancestors`.
     pub frame_options: Option<String>,

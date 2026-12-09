@@ -625,7 +625,11 @@ function generateLlmsTxt(registry: Registry, entries: RegistryEntry[]): string {
 
   const chartCount = entries.filter((e) => e.type === 'chart').length
   const overlayCount = entries.filter((e) => e.category === 'overlay').length
-  const blockCount = entries.filter((e) => e.type === 'block').length
+  // Two different sets share the word "block": registry components of type block (whole-screen
+  // compositions such as `block/login-page`) and the top-level page blocks a blueprint renders.
+  // One combined count read as a contradiction against the index's "N page blocks".
+  const pageBlockCount = registry.blocks?.length ?? 0
+  const blockComponentCount = entries.filter((e) => e.type === 'block').length - pageBlockCount
 
   lines.push('# cascivo — The CSS-native, signal-driven, AI-first React design system')
   lines.push('')
@@ -680,7 +684,7 @@ function generateLlmsTxt(registry: Registry, entries: RegistryEntry[]): string {
     `chart types (\`@cascivo/charts\` — line, area, bar, sparkline, KPI, heatmap, and more) and`,
   )
   lines.push(
-    `${blockCount} pre-built page blocks (dashboards, stats cards, app shells) so a request like`,
+    `${blockComponentCount} block components and ${pageBlockCount} page blocks (dashboards, stats cards, app shells) so a request like`,
   )
   lines.push(
     '"build a dashboard with usage sparklines and a project switcher" maps to existing parts —',
@@ -904,7 +908,7 @@ function generateLlmsTxt(registry: Registry, entries: RegistryEntry[]): string {
   lines.push("import '@cascivo/react/styles.css' // component styles (structure only)")
   lines.push(
     "import '@cascivo/themes/light-dark.css'  // tokens (once) + base typography + light & dark",
-    '                                       // swap for all.css only if you ship a theme picker (all twelve, ~2x)',
+    '                                       // swap for all.css only if you ship a theme picker (all thirteen, ~2x)',
   )
   lines.push("import { Button, Card } from '@cascivo/react'")
   lines.push('```')
@@ -943,7 +947,7 @@ function generateLlmsTxt(registry: Registry, entries: RegistryEntry[]): string {
   lines.push('   (~41 KB / ~9 KB gzip). Shipping ONE theme? Import `@cascivo/themes/base` +')
   lines.push('   `@cascivo/themes/<name>` instead (~28 KB / ~7 KB gzip). The export name IS the')
   lines.push(
-    '   attribute value: import `@cascivo/themes/dark` and set `data-theme="dark"`. Twelve',
+    '   attribute value: import `@cascivo/themes/dark` and set `data-theme="dark"`. Thirteen',
   )
   lines.push(
     '   first-party themes: light, dark, warm, flat, minimal, midnight, pastel, brutalist,',
@@ -1195,7 +1199,7 @@ function generateLlmsTxt(registry: Registry, entries: RegistryEntry[]): string {
     '- Forms -> `createForm` / `useForm` / `<Form>` / `field()` (`@cascivo/react`): a signal-backed store with sync/async + Standard Schema (zod/valibot) validation and optional `validateOnChange` — keystroke validation, zero re-renders.',
   )
   lines.push(
-    "- Theming -> `<ThemeProvider>` + `useTheme()` / `setTheme()` + `themePreloadScript()` — import from **`@cascivo/core`** on BOTH install paths (`@cascivo/react` re-exports the same names; before 0.17.0 it shipped only from `@cascivo/react`, which told copy-paste adopters to install all 197 components to get a theme signal): persists the choice and drives `data-theme`, SSR no-FOUC. `useTheme()` returns a TUPLE `[string, setTheme]` — the first element is the current theme **name** (a plain string; the component re-renders on change, no signal handling). Do NOT destructure `{ theme, setTheme }` (that is next-themes’ shape). Signal-native code (computed/effect/Preact) can grab the underlying signal via `themeSignal()`. ThemeProvider warns in dev if it sets a `data-theme` for which no `--cascivo-color-*` token resolves (you forgot the `@cascivo/themes` CSS import → grayscale app). `setTheme()` writes the SIGNAL; the mounted `<ThemeProvider>` writes the `data-theme` attribute — with no provider mounted the signal updates, `useTheme()` reports the new value, and nothing restyles (dev warns). Outside React (imperative shell, pre-hydration script) use `applyTheme(theme, target?)`, which writes the attribute directly and keeps the signal in sync. CSS bundles: `@cascivo/themes/light-dark.css` = light + dark (the common case); `@cascivo/themes/all.css` = all twelve themes; `@cascivo/themes/<name>.css` = one theme. Initial-theme precedence: persisted > `defaultTheme` (if passed) > OS `prefers-color-scheme` > light; pass `defaultTheme` to override the OS. Controlled `<ThemeProvider value=…>` is SSR-safe by itself (emits an inline attribute setter); for the persisted flow add `suppressHydrationWarning` to the `<html>` the preload script writes to. During SSR and the hydration render `useTheme()` returns `'light'` (the real theme arrives one render later, so islands hydrate without #418): put theme-dependent visuals in CSS (`[data-theme='dark'] &`), not in a branch on `theme`. Astro `<ClientRouter>`: `themePreloadScript({ reapplyOn: 'astro:after-swap' })` keeps the theme across soft navigations. Never write a `useEffect` that toggles a `.dark` class.",
+    "- Theming -> `<ThemeProvider>` + `useTheme()` / `setTheme()` + `themePreloadScript()` — import from **`@cascivo/core`** on BOTH install paths (`@cascivo/react` re-exports the same names; before 0.17.0 it shipped only from `@cascivo/react`, which told copy-paste adopters to install all 197 components to get a theme signal): persists the choice and drives `data-theme`, SSR no-FOUC. `useTheme()` returns a TUPLE `[string, setTheme]` — the first element is the current theme **name** (a plain string; the component re-renders on change, no signal handling). Do NOT destructure `{ theme, setTheme }` (that is next-themes’ shape). Signal-native code (computed/effect/Preact) can grab the underlying signal via `themeSignal()`. ThemeProvider warns in dev if it sets a `data-theme` for which no `--cascivo-color-*` token resolves (you forgot the `@cascivo/themes` CSS import → grayscale app). `setTheme()` writes the SIGNAL; the mounted `<ThemeProvider>` writes the `data-theme` attribute — with no provider mounted the signal updates, `useTheme()` reports the new value, and nothing restyles (dev warns). Outside React (imperative shell, pre-hydration script) use `applyTheme(theme, target?)`, which writes the attribute directly and keeps the signal in sync. CSS bundles: `@cascivo/themes/light-dark.css` = light + dark (the common case); `@cascivo/themes/all.css` = all thirteen themes; `@cascivo/themes/<name>.css` = one theme. Initial-theme precedence: persisted > `defaultTheme` (if passed) > OS `prefers-color-scheme` > light; pass `defaultTheme` to override the OS. Controlled `<ThemeProvider value=…>` is SSR-safe by itself (emits an inline attribute setter); for the persisted flow add `suppressHydrationWarning` to the `<html>` the preload script writes to. During SSR and the hydration render `useTheme()` returns `'light'` (the real theme arrives one render later, so islands hydrate without #418): put theme-dependent visuals in CSS (`[data-theme='dark'] &`), not in a branch on `theme`. Astro `<ClientRouter>`: `themePreloadScript({ reapplyOn: 'astro:after-swap' })` keeps the theme across soft navigations. Never write a `useEffect` that toggles a `.dark` class.",
   )
   lines.push(
     "- Token names in TypeScript -> `import type { CascivoToken, CascivoColorToken } from '@cascivo/tokens/tokens'` (generated union of every `--cascivo-*` property — no CSS-file lookup).",

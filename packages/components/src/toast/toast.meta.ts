@@ -24,7 +24,7 @@ export const meta: ComponentMeta = {
         // `alert`/`status` follow the assertive variants.
         role: 'status',
         data: {
-          'data-variant': ['default', 'success', 'warning', 'destructive'],
+          'data-variant': ['default', 'info', 'success', 'warning', 'destructive'],
           'data-state': ['visible', 'dismissing', 'gone'],
         },
         aria: ['aria-live'],
@@ -44,7 +44,7 @@ export const meta: ComponentMeta = {
     },
   },
   states: ['visible', 'dismissing', 'gone'],
-  variants: ['default', 'success', 'warning', 'destructive'],
+  variants: ['default', 'info', 'success', 'warning', 'destructive'],
   sizes: [],
   props: [
     { name: 'title', description: 'Title text for the component.', type: 'string', required: true },
@@ -57,8 +57,8 @@ export const meta: ComponentMeta = {
     {
       name: 'variant',
       description:
-        'Severity tone: `default` (neutral), `success`, `warning` or `destructive`. Sets the icon and the accent colour. Unlike Badge/Tag/Notification this is a private union, not `ToneInput` — the canonical `danger`/`neutral` spellings are not accepted here.',
-      type: "'default' | 'success' | 'warning' | 'destructive'",
+        'Severity tone. Accepts the catalog-wide `Tone` vocabulary (`neutral | info | success | warning | danger`) plus the historical spellings `default` (→ neutral) and `destructive`/`error` (→ danger). Sets the icon and the accent colour; `danger` escalates to role="alert".',
+      type: "'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'destructive' | 'error' | 'default'",
       required: false,
       default: 'default',
     },
@@ -72,6 +72,7 @@ export const meta: ComponentMeta = {
   ],
   tokens: [
     '--cascivo-color-surface-overlay',
+    '--cascivo-color-info',
     '--cascivo-color-success',
     '--cascivo-color-warning',
     '--cascivo-color-destructive',
@@ -133,7 +134,7 @@ export const meta: ComponentMeta = {
       {
         area: 'variant',
         level: 'strict',
-        note: 'Limited to default | success | warning | destructive — drives color and live-region urgency',
+        note: 'The Tone vocabulary (neutral | info | success | warning | danger, plus aliases) — drives color and live-region urgency',
       },
       {
         area: 'duration',

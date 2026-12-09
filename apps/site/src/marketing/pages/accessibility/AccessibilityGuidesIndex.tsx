@@ -1,9 +1,9 @@
 import { CATEGORY_LABELS, CATEGORY_ORDER } from '../../../category-head'
-import { components } from '../../../data'
+import { docsIndex } from '../../../docs-index'
 
 /** Per-component accessibility guides (/accessibility/<name>), grouped by category. */
 export function AccessibilityGuidesIndex() {
-  const guides = components.filter((c) => (c.type ?? 'component') === 'component')
+  const guides = docsIndex.filter((c) => c.type === 'component')
 
   return (
     <section className="guides-section" id="component-guides">
@@ -15,7 +15,7 @@ export function AccessibilityGuidesIndex() {
       {CATEGORY_ORDER.map((category) => {
         const items = guides
           .filter((c) => c.category === category)
-          .sort((a, b) => a.meta.name.localeCompare(b.meta.name))
+          .sort((a, b) => a.title.localeCompare(b.title))
         if (items.length === 0) return null
         return (
           <div key={category}>
@@ -23,7 +23,7 @@ export function AccessibilityGuidesIndex() {
             <ul>
               {items.map((c) => (
                 <li key={c.name}>
-                  <a href={`/accessibility/${c.name}`}>{c.meta.name}</a>
+                  <a href={`/accessibility/${c.name}`}>{c.title}</a>
                 </li>
               ))}
             </ul>

@@ -1,69 +1,22 @@
 ---
 name: cascivo-add
-description: Add cascivo components to the current project. Resolves component names against the registry (fuzzy match), runs the CLI, and verifies imports compile.
+description: Add cascivo components to the current project with the CLI (`npx cascivo add`), finding the right name first with `list`, `search` and `view`, then checking with `doctor --ci`. Use when the user asks to add, install or find a cascivo component (e.g. "add a Button and a Modal", "I need a data table").
 ---
 
 # cascivo-add
 
-## When to use
-
-The user wants to add one or more cascivo components to their project (e.g. "add a Button and a Modal", "I need a data table").
+Components are owned code copied into the project. Never fetch or read the full `registry.json` (about 1.6 MB); ask the CLI.
 
 ## Procedure
 
-### 1. Detect project config
+1. **Check setup.** A project is initialised when `cascivo.config.ts`, `.js` or `.mjs` exists in the root. If none does, run `npx cascivo init` first (or tell the user to), then continue.
+2. **Resolve names.** If the user gave an exact name, skip ahead. Otherwise:
+   - `npx cascivo search "<query>"` for a fuzzy find (`--registry <@ns>` limits it to one registry).
+   - `npx cascivo list --json` to browse everything as compact rows (name, category, description); `--installed` shows what the project already has.
+   - `npx cascivo view <name>` to preview files, dependencies and description before installing.
 
-Look for `cascivo.config.ts`, `cascivo.config.js`, or `cascivo.config.json` in the project root.
+   One close match: confirm it with the user. Several: list them and ask. None: say so.
 
-If none exists, tell the user:
-
-> No cascivo config found. Run `npx cascivo init` first to initialise cascivo in this project, then re-run this skill.
-
-Stop until they confirm init is done or the config exists.
-
-### 2. Read the registry
-
-Fetch the component list at runtime — do NOT use a hardcoded list.
-
-- If a local `registry.json` exists at the repo root, read it.
-- Otherwise fetch: `https://cascivo.com/registry.json`
-
-Extract `components[].name` for the full list.
-
-### 3. Resolve requested names (fuzzy)
-
-For each name the user requested:
-
-- Exact match → use it.
-- No exact match → find the closest entries (Levenshtein distance ≤ 2, or name contains the requested string as a substring).
-- If one close match: ask "Did you mean `<match>`?"
-- If multiple close matches: list them and ask the user to confirm.
-- If no match: tell the user the name wasn't found and suggest they run `npx cascivo list` to browse available components.
-
-### 4. Run the CLI
-
-```bash
-npx cascivo add <resolved-names-space-separated>
-```
-
-Show the output to the user. If it exits non-zero, report the error and stop.
-
-### 5. Verify imports compile
-
-After the CLI succeeds, check whether TypeScript is available:
-
-```bash
-npx tsc --version
-```
-
-If available, run a no-emit type check:
-
-```bash
-npx tsc --noEmit
-```
-
-Report any type errors to the user. If the project doesn't use TypeScript, skip this step.
-
-### 6. Confirm
-
-Tell the user which components were added, where the files landed (from CLI output), and remind them to import from the generated path shown in the CLI output.
+3. **Install.** `npx cascivo add <name...>` (space-separated; `@ns/name` for a namespaced registry). Show the output; on a non-zero exit report the error and stop.
+4. **Verify.** `npx cascivo doctor --ci` exits non-zero on rule violations or missing runtime dependencies (`@cascivo/core`, `@cascivo/tokens`, `@cascivo/themes`, `@preact/signals-react`). Fix what it reports, for example by installing the missing packages. If the project uses TypeScript, also run `npx tsc --noEmit`.
+5. **Report** which components were added, where the files landed (from the CLI output), and the import path to use. To refresh later: `npx cascivo update --check`.

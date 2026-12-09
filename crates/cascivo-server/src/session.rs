@@ -32,6 +32,7 @@ impl fmt::Debug for SessionId {
 }
 
 impl SessionId {
+    /// A fresh random id; errors only if the OS random source fails.
     pub fn generate() -> Result<Self, getrandom::Error> {
         token().map(Self)
     }
@@ -44,6 +45,7 @@ impl SessionId {
         .then(|| Self(s.to_owned()))
     }
 
+    /// The id as sent in the cookie.
     pub fn as_str(&self) -> &str {
         &self.0
     }
@@ -61,6 +63,7 @@ impl SessionId {
 /// What a store persists for one session (serde: JSON in every built-in store).
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Record {
+    /// Application values by key; always JSON.
     #[serde(default)]
     pub data: serde_json::Map<String, serde_json::Value>,
     /// The synchronizer CSRF token; a new one on every id rotation.
@@ -70,10 +73,12 @@ pub struct Record {
     pub flash: Vec<Flash>,
     /// Unix seconds: creation (absolute TTL) and last save (idle TTL).
     pub created: u64,
+    /// Unix seconds of the last save, for the idle timeout.
     pub touched: u64,
 }
 
 impl Record {
+    /// A new empty record created at Unix time `now` (seconds) with a random CSRF token; errors if the OS random source fails.
     pub fn new(now: u64) -> Result<Self, getrandom::Error> {
         Ok(Self {
             data: serde_json::Map::new(),
@@ -108,6 +113,7 @@ impl From<StoreError> for AppError {
 /// `SqliteStore` (`sqlite`). A Workers KV store implements this with `MaybeSend` futures,
 /// keyed by [`SessionId::storage_key`] with `ttl` as the KV expiration.
 pub trait SessionStore: MaybeSend + Sync + 'static {
+    /// Returns the record for `id`, or `None` if unknown or expired.
     fn load(
         &self,
         id: &SessionId,
@@ -119,6 +125,7 @@ pub trait SessionStore: MaybeSend + Sync + 'static {
         r: &Record,
         ttl: Duration,
     ) -> impl Future<Output = Result<(), StoreError>> + MaybeSend;
+    /// Removes the record for `id`; absent ids are not an error.
     fn delete(&self, id: &SessionId) -> impl Future<Output = Result<(), StoreError>> + MaybeSend;
     /// Stateless stores only: the record travels sealed in the cookie. Leave the default.
     fn cookie_store(&self) -> Option<&CookieStore> {
@@ -126,9 +133,12 @@ pub trait SessionStore: MaybeSend + Sync + 'static {
     }
 }
 
+/// Cookie `SameSite` attribute.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SameSite {
+    /// Sent on top-level navigations from other sites as well as same-site requests.
     Lax,
+    /// Sent only on same-site requests.
     Strict,
 }
 
@@ -137,7 +147,9 @@ pub enum SameSite {
 /// off for plain-HTTP development.
 #[derive(Debug, Clone)]
 pub struct SessionConfig {
+    /// Cookie name.
     pub cookie: &'static str,
+    /// Sets the cookie's `Secure` attribute; keep on except for plain-HTTP development.
     pub secure: bool,
     /// Defence in depth only; CSRF protection is the token and the origin check.
     pub same_site: SameSite,
@@ -247,12 +259,14 @@ impl Session {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
+    /// The value under `key`, or `None` if absent or not a `T`.
     pub fn get<T: DeserializeOwned>(&self, key: &str) -> Option<T> {
         let i = self.lock();
         let v = i.record.data.get(key)?;
         serde_json::from_value(v.clone()).ok()
     }
 
+    /// Stores `value` under `key`; errors if it cannot be serialized to JSON.
     pub fn insert(&self, key: &str, value: impl Serialize) -> Result<(), AppError> {
         let v = serde_json::to_value(value).map_err(AppError::internal)?;
         let mut i = self.lock();
@@ -264,6 +278,7 @@ impl Session {
         Ok(())
     }
 
+    /// Removes `key` and returns its old value, if any.
     pub fn remove(&self, key: &str) -> Option<serde_json::Value> {
         let mut i = self.lock();
         let v = i.record.data.remove(key)?;
@@ -409,19 +424,19 @@ async fn run<St: SessionStore>(
     if let Some(v) = raw.as_deref() {
         if let Some(c) = codec {
             loaded = c.open(v, &rt.name).map(|r| (None, r));
-        } else if let Some(id) = SessionId::parse(v) {
-            if let Some(r) = rt.store.load(&id).await.map_err(fail)? {
-                loaded = Some((Some(id), r));
-            }
+        } else if let Some(id) = SessionId::parse(v)
+            && let Some(r) = rt.store.load(&id).await.map_err(fail)?
+        {
+            loaded = Some((Some(id), r));
         }
     }
-    if let Some((id, r)) = &loaded {
-        if rt.cfg.expired(r, now) {
-            if let Some(id) = id {
-                rt.store.delete(id).await.map_err(fail)?;
-            }
-            loaded = None;
+    if let Some((id, r)) = &loaded
+        && rt.cfg.expired(r, now)
+    {
+        if let Some(id) = id {
+            rt.store.delete(id).await.map_err(fail)?;
         }
+        loaded = None;
     }
     let session = Session::new(loaded, now);
     req.extensions_mut().insert(session.clone());
@@ -462,10 +477,10 @@ async fn run<St: SessionStore>(
             i.live,
         )
     };
-    if codec.is_none() {
-        if let Some(old) = old {
-            rt.store.delete(&old).await.map_err(fail)?;
-        }
+    if codec.is_none()
+        && let Some(old) = old
+    {
+        rt.store.delete(&old).await.map_err(fail)?;
     }
     let h = res.headers_mut();
     if let Some((id, rec)) = save {

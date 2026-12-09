@@ -1,3 +1,5 @@
+//! `@brand` parsing, oklch derivation and theme CSS.
+
 use cascivo_html::brand::{Brand, Mode, brand_css, document_brand, hex_to_oklch, parse_brand};
 use cascivo_html::render::Options;
 use cascivo_html::{BrandItem, parse};

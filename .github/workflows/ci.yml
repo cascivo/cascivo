@@ -163,9 +163,6 @@ jobs:
       - name: Story audit (orphan stories)
         run: pnpm run audit:stories
 
-      - name: Landing link check (no broken internal routes)
-        run: pnpm run links:check
-
   # Everything that reads the BUILT output. Each step below kept the comment explaining
   # why it cannot run before the build.
   build-guards:
@@ -211,6 +208,27 @@ jobs:
       - name: Sparkline-subpath size budget (the lite entry stays engine-free)
         run: pnpm run sparkline:size:check
 
+      # Bundles one-line adopter entries against the built dist: a barrel import that drags
+      # every icon, or Spinner carrying the whole i18n catalogue, passes every whole-tree gate.
+      - name: Single-import size budget (one import costs one import)
+        run: pnpm run single-import:size:check
+
+      # The solid-htmx example imports per-unit CSS (55.6 KB → 15.3 KB gzip); a convenience
+      # import of cascivo.css would undo it with every other gate green.
+      - name: solid-htmx CSS budget (per-unit imports stay under 25 KB gzip)
+        run: pnpm run solid-htmx:size:check
+
+      # The three below read apps/site/dist: the docs route weight, every sitemap <loc>
+      # having a prerendered file, and every internal href resolving against routes + dist.
+      - name: Docs-site size budget (docs route weight, registry emitted once)
+        run: pnpm run site:size:check
+
+      - name: Sitemap-dist guard (every sitemap loc has a dist file)
+        run: pnpm run site:sitemap:check
+
+      - name: Link check (no broken internal routes, resolved against dist)
+        run: pnpm run links:check
+
       # Reads the published module graph, so it also has to run after the build. Catches the
       # transitive shape a per-file lint cannot: a clientJs:'none' component whose imports
       # reach a 'use client' module, which crashes an RSC build at "Collecting page data".
@@ -253,8 +271,37 @@ jobs:
       - name: Isolated-install canary (published tarballs type-check for a real consumer)
         run: pnpm run isolated:check
 
+      # The Chromium download is the slow part of the install below; --with-deps still has to
+      # run (apt packages are not part of the cache) but skips a browser that is already there.
+      # Keyed by the resolved Playwright version, so a bump re-downloads. Browsers only: no
+      # build artifacts are shared between jobs (see the header comment).
+      - name: Playwright version
+        id: playwright-version
+        run: echo "version=$(pnpm --filter @cascivo/site exec playwright --version | awk '{print $NF}')" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+
       - name: Install Chromium (for the computed-style canary)
         run: pnpm --filter @cascivo/site exec playwright install chromium --with-deps
+
+      # The dynamic-app gates below compile cascivo-server and the starter app with cargo. The
+      # registry and target/ are what a cold runner re-downloads and re-compiles every time.
+      # Keyed on Cargo.lock with a prefix fallback, so an unrelated lockfile change still starts
+      # from a warm target/ (cargo rebuilds only what changed).
+      - name: Cache cargo (registry + target for the dynamic gates)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-dynamic-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            cargo-dynamic-${{ runner.os }}-
 
       # The published LLM eval (evals.yml) runs rarely and costs money, so a harness that broke
       # in between would only show up mid-run. This is the model-free half: 24 canary apps
@@ -265,7 +312,7 @@ jobs:
       # smoke test of the CLI path on one task; the full canary pass already ran in the test.
       - name: Eval harness dry run
         run: |
-          EVAL_SLOW=1 pnpm --filter bench-agent test
+          EVAL_SLOW=1 pnpm exec vp run bench-agent#test
           pnpm --filter bench-agent eval dry --tasks admin-console
 
       # Also AFTER the build, and for the same reason: it renders the SHIPPED dist through a
@@ -293,6 +340,12 @@ jobs:
       # 320–414px coarse-target sweep and idiomorph-morph survival, in real Chromium.
       - name: Elements pilot gate (size, a11y, touch, morph)
         run: pnpm run elements:check
+
+      # jsdom focuses hidden nodes and has no top layer, so the Menu, AlertDialog and date
+      # picker keyboard bugs (sprint 2026-12 K1–K4, L1) passed their unit tests while broken
+      # in every browser. Bundles components from src and drives them in real Chromium.
+      - name: Component keyboard canary (real browser, axe, narrow widths)
+        run: pnpm run keyboard:check
 
       # Phase 3 workstream T: the dynamic-app conformance harness. Builds and spawns the
       # solid-htmx example (cascivo-server) and drives form 422, dialog, toast, server island,
@@ -330,7 +383,7 @@ jobs:
       # externalizes a linked package — so it covers only the export-condition half. The
       # adopter-shaped half is framework:check below. See docs/USING-WITH-ASTRO.md.
       - name: Astro island CSS regression test (workspace-linked half)
-        run: pnpm --filter @cascivo/example-astro-islands run build
+        run: pnpm exec vp run --filter @cascivo/example-astro-islands build
 
       # The adopter-shaped half: packs the tarballs, runs the real `cascivo create`
       # scaffolder for each framework, installs OUTSIDE the monorepo, builds, and asserts
@@ -344,13 +397,18 @@ jobs:
       - name: Framework-install canary (scaffolded apps render styled from tarballs)
         run: pnpm run framework:check
 
+      # The adopter's first five minutes: `cascivo create`, npm install, `cascivo add button`,
+      # `cascivo doctor --ci` in a temp dir, against the registry in apps/site/public.
+      - name: Onboarding smoke test (create → add → doctor --ci)
+        run: pnpm run onboarding:smoke
+
       # Ghost themes are Handlebars with no React and no build step, so the components can
       # never apply — but the token/theme CSS does, once flattened past its bare @import
       # specifiers. This builds that flatten and runs GSCAN, Ghost's own theme validator,
       # so docs/USING-WITH-GHOST.md is a tested contract rather than plausible-looking
       # snippets. gscan caught two required Koenig classes the hand-written guide missed.
       - name: Ghost theme canary (tokens flatten + gscan validates the theme)
-        run: pnpm --filter @cascivo/example-ghost-theme run check
+        run: pnpm exec vp run --filter @cascivo/example-ghost-theme check
 
       - name: Bundle budgets
         run: pnpm run audit:bundle

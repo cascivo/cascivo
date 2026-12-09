@@ -14,16 +14,21 @@ use image::{DynamicImage, ImageFormat};
 use crate::assets::{hash8, split_name};
 use crate::web::{Args, WebState};
 
+/// Parameter names of the template function `img()`, in positional order.
 pub const PARAMS: &[&str] = &[
     "src", "alt", "widths", "sizes", "class", "loading", "format", "priority",
 ];
 const DEFAULT_WIDTHS: &[u32] = &[480, 960, 1440];
 const JPEG_QUALITY: u8 = 82;
 
+/// Output image format of a generated variant.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Out {
+    /// WebP (lossless encoder).
     Webp,
+    /// JPEG.
     Jpeg,
+    /// PNG.
     Png,
 }
 
@@ -117,6 +122,7 @@ fn scaled_h(src_w: u32, src_h: u32, w: u32) -> u32 {
     u32::try_from(h).unwrap_or(u32::MAX).max(1)
 }
 
+/// Renders `img()`: resizes the source to each requested width, writes the variants under `_cw/` and returns an `<img>` with `srcset`, `sizes` and intrinsic dimensions.
 pub fn render(state: &WebState, a: &Args) -> Result<String, String> {
     let e = |m: minijinja::Error| m.to_string();
     let src_arg = a.req("src").map_err(e)?;

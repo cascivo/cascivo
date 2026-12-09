@@ -1,6 +1,6 @@
 ---
 name: cascivo-add-template
-description: Install a cascivo marketplace template — a whole-page composition (page + its components + fixtures) the user owns and adapts. Browses the catalog, installs via the CLI, and verifies it compiles.
+description: Install a cascivo marketplace template — a whole-page composition (page + its components + fixtures) the user owns and adapts. Browses the catalog, installs via the CLI, and verifies it compiles. Use when the user wants a whole working page (dashboard, auth screen, landing page) or asks what templates exist.
 ---
 
 # cascivo-add-template

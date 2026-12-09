@@ -71,10 +71,11 @@ export const meta: ComponentMeta = {
     },
     {
       name: 'status',
-      type: "'active' | 'success' | 'error'",
+      type: "'pending' | 'active' | 'complete' | 'error' | 'current' | 'upcoming' | 'success'",
       required: false,
       default: 'active',
-      description: 'success/error tint the fill and show a glyph next to the label',
+      description:
+        'Outcome of the tracked work, in the `Progress` vocabulary (`current` → active, `upcoming` → pending; `success` is a historical alias of `complete`). complete/error tint the fill and show a glyph next to the label.',
     },
   ],
   tokens: [

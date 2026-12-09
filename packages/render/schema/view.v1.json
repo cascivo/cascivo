@@ -802,7 +802,16 @@
                     "anyOf": [
                       {
                         "type": "string",
-                        "enum": ["default", "info", "success", "warning", "destructive"]
+                        "enum": [
+                          "neutral",
+                          "info",
+                          "success",
+                          "warning",
+                          "danger",
+                          "destructive",
+                          "error",
+                          "default"
+                        ]
                       },
                       {
                         "$ref": "#/$defs/TranslationRef"
@@ -4858,6 +4867,16 @@
                       }
                     ]
                   },
+                  "defaultValue": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "$ref": "#/$defs/TranslationRef"
+                      }
+                    ]
+                  },
                   "placeholder": {
                     "anyOf": [
                       {
@@ -4930,29 +4949,7 @@
                   }
                 }
               }
-            },
-            "allOf": [
-              {
-                "anyOf": [
-                  {
-                    "properties": {
-                      "props": {
-                        "required": ["value"]
-                      }
-                    },
-                    "required": ["props"]
-                  },
-                  {
-                    "properties": {
-                      "bind": {
-                        "required": ["value"]
-                      }
-                    },
-                    "required": ["bind"]
-                  }
-                ]
-              }
-            ]
+            }
           }
         },
         {
@@ -6147,7 +6144,16 @@
                     "anyOf": [
                       {
                         "type": "string",
-                        "enum": ["inactive", "active", "finished", "error"]
+                        "enum": [
+                          "pending",
+                          "active",
+                          "complete",
+                          "error",
+                          "current",
+                          "upcoming",
+                          "inactive",
+                          "finished"
+                        ]
                       },
                       {
                         "$ref": "#/$defs/TranslationRef"
@@ -7641,7 +7647,16 @@
                     "anyOf": [
                       {
                         "type": "string",
-                        "enum": ["info", "success", "warning", "error"]
+                        "enum": [
+                          "neutral",
+                          "info",
+                          "success",
+                          "warning",
+                          "danger",
+                          "destructive",
+                          "error",
+                          "default"
+                        ]
                       },
                       {
                         "$ref": "#/$defs/TranslationRef"
@@ -7886,6 +7901,16 @@
                       }
                     ]
                   },
+                  "defaultValue": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "$ref": "#/$defs/TranslationRef"
+                      }
+                    ]
+                  },
                   "disabled": {
                     "anyOf": [
                       {
@@ -7909,29 +7934,7 @@
                   }
                 }
               }
-            },
-            "allOf": [
-              {
-                "anyOf": [
-                  {
-                    "properties": {
-                      "props": {
-                        "required": ["value"]
-                      }
-                    },
-                    "required": ["props"]
-                  },
-                  {
-                    "properties": {
-                      "bind": {
-                        "required": ["value"]
-                      }
-                    },
-                    "required": ["bind"]
-                  }
-                ]
-              }
-            ]
+            }
           }
         },
         {
@@ -8530,7 +8533,15 @@
                     "anyOf": [
                       {
                         "type": "string",
-                        "enum": ["active", "success", "error"]
+                        "enum": [
+                          "pending",
+                          "active",
+                          "complete",
+                          "error",
+                          "current",
+                          "upcoming",
+                          "success"
+                        ]
                       },
                       {
                         "$ref": "#/$defs/TranslationRef"
@@ -9428,6 +9439,16 @@
                       }
                     ]
                   },
+                  "defaultValue": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/TranslationRef"
+                      }
+                    ]
+                  },
                   "max": {
                     "anyOf": [
                       {
@@ -9471,29 +9492,7 @@
                   }
                 }
               }
-            },
-            "allOf": [
-              {
-                "anyOf": [
-                  {
-                    "properties": {
-                      "props": {
-                        "required": ["value"]
-                      }
-                    },
-                    "required": ["props"]
-                  },
-                  {
-                    "properties": {
-                      "bind": {
-                        "required": ["value"]
-                      }
-                    },
-                    "required": ["bind"]
-                  }
-                ]
-              }
-            ]
+            }
           }
         },
         {
@@ -9686,6 +9685,62 @@
                       }
                     ]
                   },
+                  "defaultValue": {
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "Stable identity for the row"
+                                },
+                                {
+                                  "$ref": "#/$defs/TranslationRef"
+                                }
+                              ]
+                            },
+                            "label": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "$ref": "#/$defs/TranslationRef"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "number"
+                                }
+                              ],
+                              "description": "Row content"
+                            },
+                            "name": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "description": "Plain-text name used in announcements when label is not a string"
+                                },
+                                {
+                                  "$ref": "#/$defs/TranslationRef"
+                                }
+                              ]
+                            }
+                          },
+                          "required": ["id", "label"]
+                        }
+                      },
+                      {
+                        "$ref": "#/$defs/TranslationRef"
+                      }
+                    ]
+                  },
                   "disabled": {
                     "anyOf": [
                       {
@@ -9770,29 +9825,7 @@
                   }
                 }
               }
-            },
-            "allOf": [
-              {
-                "anyOf": [
-                  {
-                    "properties": {
-                      "props": {
-                        "required": ["value"]
-                      }
-                    },
-                    "required": ["props"]
-                  },
-                  {
-                    "properties": {
-                      "bind": {
-                        "required": ["value"]
-                      }
-                    },
-                    "required": ["bind"]
-                  }
-                ]
-              }
-            ]
+            }
           }
         },
         {
@@ -10130,6 +10163,16 @@
                       }
                     ]
                   },
+                  "defaultValue": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "$ref": "#/$defs/TranslationRef"
+                      }
+                    ]
+                  },
                   "size": {
                     "anyOf": [
                       {
@@ -10173,29 +10216,7 @@
                   }
                 }
               }
-            },
-            "allOf": [
-              {
-                "anyOf": [
-                  {
-                    "properties": {
-                      "props": {
-                        "required": ["value"]
-                      }
-                    },
-                    "required": ["props"]
-                  },
-                  {
-                    "properties": {
-                      "bind": {
-                        "required": ["value"]
-                      }
-                    },
-                    "required": ["bind"]
-                  }
-                ]
-              }
-            ]
+            }
           }
         },
         {
@@ -11569,7 +11590,16 @@
                     "anyOf": [
                       {
                         "type": "string",
-                        "enum": ["success", "warning", "error", "info", "neutral"]
+                        "enum": [
+                          "neutral",
+                          "info",
+                          "success",
+                          "warning",
+                          "danger",
+                          "destructive",
+                          "error",
+                          "default"
+                        ]
                       },
                       {
                         "$ref": "#/$defs/TranslationRef"
@@ -12021,6 +12051,16 @@
                       }
                     ]
                   },
+                  "defaultChecked": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "$ref": "#/$defs/TranslationRef"
+                      }
+                    ]
+                  },
                   "mode": {
                     "anyOf": [
                       {
@@ -12192,7 +12232,16 @@
                     "anyOf": [
                       {
                         "type": "string",
-                        "enum": ["default", "info", "success", "warning", "error"]
+                        "enum": [
+                          "neutral",
+                          "info",
+                          "success",
+                          "warning",
+                          "danger",
+                          "destructive",
+                          "error",
+                          "default"
+                        ]
                       },
                       {
                         "$ref": "#/$defs/TranslationRef"
@@ -12240,6 +12289,26 @@
                 "type": "object",
                 "properties": {
                   "value": {
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "$ref": "#/$defs/TranslationRef"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "$ref": "#/$defs/TranslationRef"
+                      }
+                    ]
+                  },
+                  "defaultValue": {
                     "anyOf": [
                       {
                         "type": "array",
@@ -12321,29 +12390,7 @@
                   }
                 }
               }
-            },
-            "allOf": [
-              {
-                "anyOf": [
-                  {
-                    "properties": {
-                      "props": {
-                        "required": ["value"]
-                      }
-                    },
-                    "required": ["props"]
-                  },
-                  {
-                    "properties": {
-                      "bind": {
-                        "required": ["value"]
-                      }
-                    },
-                    "required": ["bind"]
-                  }
-                ]
-              }
-            ]
+            }
           }
         },
         {
@@ -13130,7 +13177,16 @@
                     "anyOf": [
                       {
                         "type": "string",
-                        "enum": ["default", "success", "warning", "destructive"]
+                        "enum": [
+                          "neutral",
+                          "info",
+                          "success",
+                          "warning",
+                          "danger",
+                          "destructive",
+                          "error",
+                          "default"
+                        ]
                       },
                       {
                         "$ref": "#/$defs/TranslationRef"
@@ -14424,6 +14480,16 @@
                       }
                     ]
                   },
+                  "defaultValue": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "$ref": "#/$defs/TranslationRef"
+                      }
+                    ]
+                  },
                   "visibleCount": {
                     "anyOf": [
                       {
@@ -14492,26 +14558,6 @@
                     "properties": {
                       "bind": {
                         "required": ["options"]
-                      }
-                    },
-                    "required": ["bind"]
-                  }
-                ]
-              },
-              {
-                "anyOf": [
-                  {
-                    "properties": {
-                      "props": {
-                        "required": ["value"]
-                      }
-                    },
-                    "required": ["props"]
-                  },
-                  {
-                    "properties": {
-                      "bind": {
-                        "required": ["value"]
                       }
                     },
                     "required": ["bind"]

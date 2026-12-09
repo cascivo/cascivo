@@ -16,7 +16,7 @@ This is not a layout-only system: it includes 17 overlay/menu components
 navigation, focus management, and outside-click dismissal already implemented — do not
 hand-roll that behavior or reach for a separate headless library. It also ships 26
 chart types (`@cascivo/charts` — line, area, bar, sparkline, KPI, heatmap, and more) and
-22 pre-built page blocks (dashboards, stats cards, app shells) so a request like
+10 block components and 12 page blocks (dashboards, stats cards, app shells) so a request like
 "build a dashboard with usage sparklines and a project switcher" maps to existing parts —
 see `select_component`/`list_components` below before generating custom SVG or ARIA code.
 
@@ -137,7 +137,7 @@ pnpm add @cascivo/react @cascivo/themes @preact/signals-react
 ```tsx
 import '@cascivo/react/styles.css' // component styles (structure only)
 import '@cascivo/themes/light-dark.css'  // tokens (once) + base typography + light & dark
-                                       // swap for all.css only if you ship a theme picker (all twelve, ~2x)
+                                       // swap for all.css only if you ship a theme picker (all thirteen, ~2x)
 import { Button, Card } from '@cascivo/react'
 ```
 
@@ -158,7 +158,7 @@ import { Button, Card } from '@cascivo/react'
    Themes: two recipes. `@cascivo/themes/all` = tokens + base + light + dark
    (~41 KB / ~9 KB gzip). Shipping ONE theme? Import `@cascivo/themes/base` +
    `@cascivo/themes/<name>` instead (~28 KB / ~7 KB gzip). The export name IS the
-   attribute value: import `@cascivo/themes/dark` and set `data-theme="dark"`. Twelve
+   attribute value: import `@cascivo/themes/dark` and set `data-theme="dark"`. Thirteen
    first-party themes: light, dark, warm, flat, minimal, midnight, pastel, brutalist,
    corporate, terminal, cyberpunk, arcade (`base` = required scaffold, not a theme;
    `tailwind` = a bridge stylesheet). For a user-switchable theme use `<ThemeProvider>`
@@ -298,7 +298,7 @@ statement, or it never re-renders. When you do own reactive state, use these:
 - Per-route / per-tenant effect disposal -> `useScope()` / `createScope()` (disposes on unmount; prevents signal leaks across navigation).
 - Genuine internal state machine -> `createMachine` / `useMachine`.
 - Forms -> `createForm` / `useForm` / `<Form>` / `field()` (`@cascivo/react`): a signal-backed store with sync/async + Standard Schema (zod/valibot) validation and optional `validateOnChange` — keystroke validation, zero re-renders.
-- Theming -> `<ThemeProvider>` + `useTheme()` / `setTheme()` + `themePreloadScript()` — import from **`@cascivo/core`** on BOTH install paths (`@cascivo/react` re-exports the same names; before 0.17.0 it shipped only from `@cascivo/react`, which told copy-paste adopters to install all 197 components to get a theme signal): persists the choice and drives `data-theme`, SSR no-FOUC. `useTheme()` returns a TUPLE `[string, setTheme]` — the first element is the current theme **name** (a plain string; the component re-renders on change, no signal handling). Do NOT destructure `{ theme, setTheme }` (that is next-themes’ shape). Signal-native code (computed/effect/Preact) can grab the underlying signal via `themeSignal()`. ThemeProvider warns in dev if it sets a `data-theme` for which no `--cascivo-color-*` token resolves (you forgot the `@cascivo/themes` CSS import → grayscale app). `setTheme()` writes the SIGNAL; the mounted `<ThemeProvider>` writes the `data-theme` attribute — with no provider mounted the signal updates, `useTheme()` reports the new value, and nothing restyles (dev warns). Outside React (imperative shell, pre-hydration script) use `applyTheme(theme, target?)`, which writes the attribute directly and keeps the signal in sync. CSS bundles: `@cascivo/themes/light-dark.css` = light + dark (the common case); `@cascivo/themes/all.css` = all twelve themes; `@cascivo/themes/<name>.css` = one theme. Initial-theme precedence: persisted > `defaultTheme` (if passed) > OS `prefers-color-scheme` > light; pass `defaultTheme` to override the OS. Controlled `<ThemeProvider value=…>` is SSR-safe by itself (emits an inline attribute setter); for the persisted flow add `suppressHydrationWarning` to the `<html>` the preload script writes to. During SSR and the hydration render `useTheme()` returns `'light'` (the real theme arrives one render later, so islands hydrate without #418): put theme-dependent visuals in CSS (`[data-theme='dark'] &`), not in a branch on `theme`. Astro `<ClientRouter>`: `themePreloadScript({ reapplyOn: 'astro:after-swap' })` keeps the theme across soft navigations. Never write a `useEffect` that toggles a `.dark` class.
+- Theming -> `<ThemeProvider>` + `useTheme()` / `setTheme()` + `themePreloadScript()` — import from **`@cascivo/core`** on BOTH install paths (`@cascivo/react` re-exports the same names; before 0.17.0 it shipped only from `@cascivo/react`, which told copy-paste adopters to install all 197 components to get a theme signal): persists the choice and drives `data-theme`, SSR no-FOUC. `useTheme()` returns a TUPLE `[string, setTheme]` — the first element is the current theme **name** (a plain string; the component re-renders on change, no signal handling). Do NOT destructure `{ theme, setTheme }` (that is next-themes’ shape). Signal-native code (computed/effect/Preact) can grab the underlying signal via `themeSignal()`. ThemeProvider warns in dev if it sets a `data-theme` for which no `--cascivo-color-*` token resolves (you forgot the `@cascivo/themes` CSS import → grayscale app). `setTheme()` writes the SIGNAL; the mounted `<ThemeProvider>` writes the `data-theme` attribute — with no provider mounted the signal updates, `useTheme()` reports the new value, and nothing restyles (dev warns). Outside React (imperative shell, pre-hydration script) use `applyTheme(theme, target?)`, which writes the attribute directly and keeps the signal in sync. CSS bundles: `@cascivo/themes/light-dark.css` = light + dark (the common case); `@cascivo/themes/all.css` = all thirteen themes; `@cascivo/themes/<name>.css` = one theme. Initial-theme precedence: persisted > `defaultTheme` (if passed) > OS `prefers-color-scheme` > light; pass `defaultTheme` to override the OS. Controlled `<ThemeProvider value=…>` is SSR-safe by itself (emits an inline attribute setter); for the persisted flow add `suppressHydrationWarning` to the `<html>` the preload script writes to. During SSR and the hydration render `useTheme()` returns `'light'` (the real theme arrives one render later, so islands hydrate without #418): put theme-dependent visuals in CSS (`[data-theme='dark'] &`), not in a branch on `theme`. Astro `<ClientRouter>`: `themePreloadScript({ reapplyOn: 'astro:after-swap' })` keeps the theme across soft navigations. Never write a `useEffect` that toggles a `.dark` class.
 - Token names in TypeScript -> `import type { CascivoToken, CascivoColorToken } from '@cascivo/tokens/tokens'` (generated union of every `--cascivo-*` property — no CSS-file lookup).
 - Router links in config-driven navs (SideNav/ShellHeader/Breadcrumb/Dock/…) -> `setLinkComponent(YourLink)` once at startup. Import it (and the `LinkComponentProps` contract type) from `@cascivo/react` (re-exported there, so prebuilt-package users need NOT add `@cascivo/core`); copied source can import from `@cascivo/core`. Adapter: `setLinkComponent(({ href, ...rest }: LinkComponentProps) => <Link to={href} {...rest} />)` — spread the bag; the link stays a real `<a>` so middle-click/new-tab work.
 - Event-handler naming (predict the prop from what it receives): a **value** -> `onValueChange(value)` (Tabs, SegmentedControl, Combobox, MultiSelect, Toggle, Search, NumberInput, DatePicker, …); a raw DOM `ChangeEvent` -> `onChange(event)` (Checkbox, NativeSelect, PasswordInput, **Select**, **Slider** — these two wrap a real element and have NO `onValueChange`); activating an item -> `onSelect(value)` (Dropdown, OverflowMenu, chart points; on `Menu`/`ContextMenu` the `onSelect` lives on the *Item*, not the root). A few components keep a deprecated value-carrying `onChange` alias — prefer `onValueChange`.
@@ -1427,7 +1427,7 @@ import { Alert } from '@cascivo/react'
 
 | Prop | Type | Required | Default | Description |
 |------|------|----------|---------|-------------|
-| `variant` | `'default' \| 'info' \| 'success' \| 'warning' \| 'destructive'` | no | `default` | Severity tone: `default` (neutral), `info`, `success`, `warning` or `destructive`. Sets the icon and the accent colour. Unlike Badge/Tag/Notification this is a private union, not `ToneInput` — the canonical `danger`/`neutral` spellings are not accepted here. |
+| `variant` | `'neutral' \| 'info' \| 'success' \| 'warning' \| 'danger' \| 'destructive' \| 'error' \| 'default'` | no | `default` | Severity tone. Accepts the catalog-wide `Tone` vocabulary (`neutral \| info \| success \| warning \| danger`) plus the historical spellings `default` (→ neutral) and `destructive`/`error` (→ danger). Sets the icon and the accent colour; `warning` and `danger` use role="alert". |
 | `title` | `string` | no | — | Title text for the component. |
 | `icon` | `ReactNode` | no | — | Icon element rendered in the component. |
 | `dismissible` | `boolean` | no | `false` | When true, shows a control to dismiss the component. |
@@ -1614,7 +1614,8 @@ import { AlertDialog } from '@cascivo/react'
 | `title` | `string` | yes | — | Title text for the component. |
 | `description` | `string` | yes | — | Supporting description text. |
 | `onConfirm` | `() => void` | yes | — | Called when the confirm button is activated. |
-| `onCancel` | `() => void` | yes | — | Called when the cancel button is activated. |
+| `onCancel` | `() => void` | no | — | Called when the cancel button is activated. |
+| `onOpenChange` | `(open: boolean) => void` | no | — | Called with the next open state when it changes; fires `false` after onConfirm or onCancel. |
 | `labels` | `AlertDialogLabels` | no | — | Overrides for the component’s user-visible strings (i18n). |
 | `variant` | `'destructive' \| 'default'` | no | `default` | `destructive` styles the confirm button as a danger action; `default` styles it as the primary action. Use `destructive` for anything that deletes. |
 
@@ -5936,7 +5937,7 @@ import '@cascivo/charts/styles.css' // bundler: automatic. Needed only for no-bu
 | `zoom` | `boolean` | no | `false` | Enable in-plot wheel/drag/keyboard zoom-pan (+/-/0) over the series index window, with a reset control and re-ticked axes. |
 | `syncId` | `string` | no | — | Connect this chart to others sharing the same id — they mirror the zoom window and hovered x. |
 | `tooltipMode` | `'item' \| 'axis'` | no | `item` | Tooltip trigger — item (nearest point) or axis (a crosshair + a shared tooltip listing every series at the hovered x). |
-| `decimate` | `boolean \| { method?: 'lttb' \| 'minmax'; threshold?: number }` | no | — | Downsample dense series before drawing (LTTB or min-max). Visual only — the fallback table keeps the full data. |
+| `decimate` | `boolean \| { method?: 'lttb' \| 'minmax'; threshold?: number }` | no | — | Downsample dense series before drawing (LTTB or min-max). The fallback table lists the same kept points, captioned "N of M points". |
 | `toolbox` | `boolean \| ToolboxOptions` | no | — | Render a keyboard-reachable toolbox — PNG/SVG export, a data-view table toggle, and restore (reset zoom). |
 | `transition` | `boolean \| { duration?: number; easing?: string; properties?: string[] }` | no | — | Tune the reduced-motion-gated enter/update transitions (false disables). Always suppressed under prefers-reduced-motion. |
 | `onBeforeDraw` | `(ctx: { width: number; height: number }) => ReactNode` | no | — | Render custom SVG behind the marks (watermark/region) — a lightweight extension seam. |
@@ -8739,7 +8740,7 @@ import { DataTable } from '@cascivo/react'
 
 | Prop | Type | Required | Default | Description |
 |------|------|----------|---------|-------------|
-| `virtualized` | `boolean` | no | `false` | Render only the visible row window for large datasets. |
+| `virtualized` | `boolean` | no | `false` | Render only the visible row window for large datasets. Above 1000 rows pass this or `pagination`: a plain table renders every row (10k rows: about 2s per sort), and it dev-warns there. |
 | `rowHeight` | `number` | no | — | Row height in px for the virtualized window. Measured from the first rendered row when omitted, so the density presets stay correct; set it only for custom-sized rows. |
 | `windowSize` | `number` | no | — | Rows rendered per window. Derived from the scroller height when omitted; set it only to render a fixed count regardless of height. |
 | `overscan` | `number` | no | `3` | Extra rows rendered above/below the window to smooth scrolling. |
@@ -8783,7 +8784,7 @@ import { DataTable } from '@cascivo/react'
 | `ariaLabel` | `string` | no | — | Invisible accessible name for the table, used when there is no visible `title`. A table with neither is an unnamed landmark; dev-warns. Not rendered — screen readers only. |
 | `title` | `string` | no | — | Visible caption above the table; it also becomes the table's accessible name. |
 | `description` | `string` | no | — | Supporting description text. |
-| `labels` | `DataTableLabels` | no | — | Overrides for the component’s user-visible strings (i18n). |
+| `labels` | `DataTableLabels<Row>` | no | — | Overrides for the component’s user-visible strings (i18n). `selectRow` also takes `(row) => string`, so each row checkbox gets its own name. |
 | `className` | `string` | no | — | Additional CSS class names merged onto the root element. |
 
 ## Object types
@@ -9661,8 +9662,9 @@ import { Editable } from '@cascivo/react'
 
 | Prop | Type | Required | Default | Description |
 |------|------|----------|---------|-------------|
-| `value` | `string` | yes | — | The controlled value. |
-| `onValueChange` | `(v: string) => void` | yes | — | Called with the new value when it changes. |
+| `value` | `string` | no | — | The controlled value. |
+| `defaultValue` | `string` | no | `''` | Initial value when uncontrolled (no `value`). Read once, at mount. |
+| `onValueChange` | `(v: string) => void` | no | — | Called with the new value when it changes. |
 | `placeholder` | `string` | no | — | Placeholder text shown when the field is empty. |
 | `disabled` | `boolean` | no | `false` | When true, disables the control and removes it from the tab order. |
 | `submitOnBlur` | `boolean` | no | `true` | When true, commits the edit when the field loses focus. |
@@ -11801,7 +11803,8 @@ import { HeaderPanel } from '@cascivo/react'
 | Prop | Type | Required | Default | Description |
 |------|------|----------|---------|-------------|
 | `open` | `boolean` | yes | — | Controlled open state |
-| `onClose` | `() => void` | yes | — | Called on close button click or light-dismiss |
+| `onClose` | `() => void` | no | — | Called on close button click or light-dismiss |
+| `onOpenChange` | `(open: boolean) => void` | no | — | Called with the next open state when it changes. |
 | `label` | `string` | yes | — | Accessible label for the region (shown as header title). Rendered on screen. |
 | `children` | `ReactNode` | yes | — | Content rendered inside the component. |
 | `labels` | `HeaderPanelLabels` | no | — | i18n overrides |
@@ -12548,7 +12551,7 @@ import { InlineLoading } from '@cascivo/react'
 
 | Prop | Type | Required | Default | Description |
 |------|------|----------|---------|-------------|
-| `status` | `'inactive' \| 'active' \| 'finished' \| 'error'` | yes | — | Status state. |
+| `status` | `'pending' \| 'active' \| 'complete' \| 'error' \| 'current' \| 'upcoming' \| 'inactive' \| 'finished'` | yes | — | Where the work is, in the `Progress` vocabulary (`current` → active, `upcoming` → pending); `inactive` (= pending) and `finished` (= complete) are historical aliases. |
 | `label` | `ReactNode` | no | — | Text label for the control. Rendered on screen. |
 | `labels` | `{ active?: string; finished?: string; error?: string }` | no | — | Overrides for the component’s user-visible strings (i18n). |
 
@@ -15001,6 +15004,7 @@ import { Modal } from '@cascivo/react'
 |------|------|----------|---------|-------------|
 | `open` | `boolean` | no | `false` | Whether the component is open (controlled). |
 | `onClose` | `() => void` | no | — | Called when the component is closed. |
+| `onOpenChange` | `(open: boolean) => void` | no | — | Called with the next open state when it changes. |
 | `title` | `string` | no | — | Title text for the component. |
 | `description` | `string` | no | — | Supporting description text. |
 | `size` | `'sm' \| 'md' \| 'lg'` | no | `md` | Visual size of the component (e.g. 'sm', 'md', 'lg'). |
@@ -15448,7 +15452,7 @@ import { Notification } from '@cascivo/react'
 |------|------|----------|---------|-------------|
 | `title` | `ReactNode` | yes | — | Title text for the component. |
 | `description` | `ReactNode` | no | — | Supporting description text. |
-| `variant` | `'info' \| 'success' \| 'warning' \| 'error'` | no | `info` | Severity tone. Accepts the catalog-wide `Tone` vocabulary (`neutral \| info \| success \| warning \| danger`) plus Notification's historical spellings (`error`, `destructive` → danger). |
+| `variant` | `'neutral' \| 'info' \| 'success' \| 'warning' \| 'danger' \| 'destructive' \| 'error' \| 'default'` | no | `info` | Severity tone. Accepts the catalog-wide `Tone` vocabulary (`neutral \| info \| success \| warning \| danger`) plus Notification's historical spellings (`error`, `destructive` → danger). |
 | `dismissible` | `boolean` | no | `false` | When true, shows a control to dismiss the component. |
 | `onDismiss` | `() => void` | no | — | Called when the component is dismissed. |
 | `actions` | `ReactNode` | no | — | Action elements shown in the notification. |
@@ -15656,8 +15660,9 @@ import { OtpInput } from '@cascivo/react'
 | Prop | Type | Required | Default | Description |
 |------|------|----------|---------|-------------|
 | `length` | `number` | no | `6` | Number of input cells. |
-| `value` | `string` | yes | — | The controlled value. |
-| `onValueChange` | `(v: string) => void` | yes | — | Called with the new value when it changes. |
+| `value` | `string` | no | — | The controlled value. |
+| `defaultValue` | `string` | no | `''` | Initial value when uncontrolled (no `value`). Read once, at mount. |
+| `onValueChange` | `(v: string) => void` | no | — | Called with the new value when it changes. |
 | `disabled` | `boolean` | no | `false` | When true, disables the control and removes it from the tab order. |
 | `type` | `'numeric' \| 'alphanumeric'` | no | `numeric` | Accepted characters ('numeric' \| 'alphanumeric'). |
 
@@ -16241,7 +16246,7 @@ import { ProgressBar } from '@cascivo/react'
 | `label` | `string` | no | — | Visible label above the track, wired via aria-labelledby. Rendered on screen. |
 | `helperText` | `string` | no | — | Supplementary text shown with the progress bar. |
 | `size` | `'sm' \| 'md'` | no | `md` | Visual size of the component (e.g. 'sm', 'md', 'lg'). |
-| `status` | `'active' \| 'success' \| 'error'` | no | `active` | success/error tint the fill and show a glyph next to the label |
+| `status` | `'pending' \| 'active' \| 'complete' \| 'error' \| 'current' \| 'upcoming' \| 'success'` | no | `active` | Outcome of the tracked work, in the `Progress` vocabulary (`current` → active, `upcoming` → pending; `success` is a historical alias of `complete`). complete/error tint the fill and show a glyph next to the label. |
 
 ## Examples
 
@@ -17124,7 +17129,8 @@ import { RatingGroup } from '@cascivo/react'
 
 | Prop | Type | Required | Default | Description |
 |------|------|----------|---------|-------------|
-| `value` | `number` | yes | — | The controlled value. |
+| `value` | `number` | no | — | The controlled value. |
+| `defaultValue` | `number` | no | `0` | Initial value when uncontrolled (no `value`). Read once, at mount. |
 | `onValueChange` | `(v: number) => void` | no | — | Called with the new value when it changes. |
 | `max` | `number` | no | `5` | Maximum allowed value. |
 | `size` | `'sm' \| 'md' \| 'lg'` | no | `md` | Visual size of the component (e.g. 'sm', 'md', 'lg'). |
@@ -17382,8 +17388,9 @@ import { ReorderList } from '@cascivo/react'
 
 | Prop | Type | Required | Default | Description |
 |------|------|----------|---------|-------------|
-| `value` | `ReorderItem[]` | yes | — | The ordered items; the component is controlled |
-| `onValueChange` | `(value: ReorderItem[]) => void` | yes | — | Called with the new order whenever a row moves |
+| `value` | `ReorderItem[]` | no | — | The ordered items when controlled |
+| `defaultValue` | `ReorderItem[]` | no | `[]` | Initial order when uncontrolled (no `value`). Read once, at mount. |
+| `onValueChange` | `(value: ReorderItem[]) => void` | no | — | Called with the new order whenever a row moves |
 | `disabled` | `boolean` | no | `false` | When true, disables the control and removes it from the tab order. |
 | `labels` | `{ handle?: string; grabbed?: string; moved?: string; dropped?: string; cancelled?: string }` | no | — | Overrides for the component’s user-visible strings (i18n). |
 | `className` | `string` | no | — | Additional CSS class names merged onto the root element. |
@@ -18247,8 +18254,9 @@ import { SegmentedControl } from '@cascivo/react'
 | Prop | Type | Required | Default | Description |
 |------|------|----------|---------|-------------|
 | `options` | `SegmentedControlOption[]` | yes | — | The selectable options. |
-| `value` | `string` | yes | — | The controlled value. |
-| `onValueChange` | `(v: string) => void` | yes | — | Called with the new value when it changes. |
+| `value` | `string` | no | — | The controlled value. |
+| `defaultValue` | `string` | no | — | Initial value when uncontrolled (no `value`). Read once, at mount. |
+| `onValueChange` | `(v: string) => void` | no | — | Called with the new value when it changes. |
 | `size` | `'sm' \| 'md' \| 'lg'` | no | `md` | Visual size of the component (e.g. 'sm', 'md', 'lg'). |
 | `disabled` | `boolean` | no | `false` | When true, disables the control and removes it from the tab order. |
 | `ariaLabel` | `string` | no | — | Accessible name for the group. Invisible — it names the role="group" and renders nothing. The raw DOM `aria-label` still wins over this. Not rendered — screen readers only. |
@@ -18621,7 +18629,8 @@ import { Sheet } from '@cascivo/react'
 | Prop | Type | Required | Default | Description |
 |------|------|----------|---------|-------------|
 | `open` | `boolean` | yes | — | Whether the component is open (controlled). |
-| `onClose` | `() => void` | yes | — | Called when the component is closed. |
+| `onClose` | `() => void` | no | — | Called when the component is closed. |
+| `onOpenChange` | `(open: boolean) => void` | no | — | Called with the next open state when it changes. |
 | `title` | `React.ReactNode` | no | — | Title text for the component. |
 | `side` | `'start' \| 'end' \| 'top' \| 'bottom'` | no | `end` | Edge the sheet slides in from: `end` (the inline end — right in LTR), `start`, `top` or `bottom`. |
 
@@ -19640,7 +19649,7 @@ import { Status } from '@cascivo/react'
 
 | Prop | Type | Required | Default | Description |
 |------|------|----------|---------|-------------|
-| `status` | `'success' \| 'warning' \| 'error' \| 'info' \| 'neutral'` | no | `neutral` | Status state. |
+| `status` | `'neutral' \| 'info' \| 'success' \| 'warning' \| 'danger' \| 'destructive' \| 'error' \| 'default'` | no | `neutral` | Status state. |
 | `pulse` | `boolean` | no | `false` | Pulses the dot — gated behind prefers-reduced-motion: no-preference |
 | `children` | `ReactNode` | no | — | Status label |
 
@@ -20040,7 +20049,8 @@ import { Swap } from '@cascivo/react'
 | `ariaLabel` | `string` | no | — | Invisible accessible name. The catalog convention; `aria-label` is accepted as an alias for the DOM spelling. Not rendered — screen readers only. |
 | `on` | `React.ReactNode` | yes | — | Content shown in the active (on) state. |
 | `off` | `React.ReactNode` | yes | — | Content shown in the inactive (off) state. |
-| `checked` | `boolean` | no | `false` | Whether the control is checked (controlled). |
+| `checked` | `boolean` | no | — | Whether the control is checked (controlled). |
+| `defaultChecked` | `boolean` | no | `false` | Whether the control is checked on first render (uncontrolled). |
 | `onValueChange` | `(checked: boolean) => void` | no | — | Called with the new checked state when the swap is toggled. |
 | `mode` | `'rotate' \| 'flip'` | no | `rotate` | Transition between states ('rotate' \| 'flip'). |
 | `aria-label` | `string` | no | — | Accessible label used when no visible label is present. |
@@ -20397,7 +20407,7 @@ import { Tag } from '@cascivo/react'
 
 | Prop | Type | Required | Default | Description |
 |------|------|----------|---------|-------------|
-| `variant` | `'default' \| 'info' \| 'success' \| 'warning' \| 'error'` | no | `default` | Severity tone. Accepts the catalog-wide `Tone` vocabulary (`neutral \| info \| success \| warning \| danger`) plus Tag's historical spellings (`default` → neutral, `error`/`destructive` → danger). |
+| `variant` | `'neutral' \| 'info' \| 'success' \| 'warning' \| 'danger' \| 'destructive' \| 'error' \| 'default'` | no | `default` | Severity tone. Accepts the catalog-wide `Tone` vocabulary (`neutral \| info \| success \| warning \| danger`) plus Tag's historical spellings (`default` → neutral, `error`/`destructive` → danger). |
 | `size` | `'sm' \| 'md'` | no | `md` | Visual size of the component (e.g. 'sm', 'md', 'lg'). |
 | `onDismiss` | `() => void` | no | — | When provided, renders a trailing remove button inside the chip |
 | `dismissLabel` | `string` | no | `Remove` | Accessible label for the dismiss button. |
@@ -20497,8 +20507,9 @@ import { TagsInput } from '@cascivo/react'
 
 | Prop | Type | Required | Default | Description |
 |------|------|----------|---------|-------------|
-| `value` | `string[]` | yes | — | The controlled value. |
-| `onValueChange` | `(v: string[]) => void` | yes | — | Called with the new value when it changes. |
+| `value` | `string[]` | no | — | The controlled value. |
+| `defaultValue` | `string[]` | no | `[]` | Initial value when uncontrolled (no `value`). Read once, at mount. |
+| `onValueChange` | `(v: string[]) => void` | no | — | Called with the new value when it changes. |
 | `placeholder` | `string` | no | — | Placeholder text shown when the field is empty. |
 | `validate` | `(tag: string) => boolean` | no | — | Returns whether a candidate tag is allowed. |
 | `max` | `number` | no | — | Maximum allowed value. |
@@ -21185,6 +21196,7 @@ import { ToastProvider, useToast } from '@cascivo/react'
 ## Variants
 
 - `default`
+- `info`
 - `success`
 - `warning`
 - `destructive`
@@ -21201,7 +21213,7 @@ import { ToastProvider, useToast } from '@cascivo/react'
 |------|------|----------|---------|-------------|
 | `title` | `string` | yes | — | Title text for the component. |
 | `description` | `string` | no | — | Supporting description text. |
-| `variant` | `'default' \| 'success' \| 'warning' \| 'destructive'` | no | `default` | Severity tone: `default` (neutral), `success`, `warning` or `destructive`. Sets the icon and the accent colour. Unlike Badge/Tag/Notification this is a private union, not `ToneInput` — the canonical `danger`/`neutral` spellings are not accepted here. |
+| `variant` | `'neutral' \| 'info' \| 'success' \| 'warning' \| 'danger' \| 'destructive' \| 'error' \| 'default'` | no | `default` | Severity tone. Accepts the catalog-wide `Tone` vocabulary (`neutral \| info \| success \| warning \| danger`) plus the historical spellings `default` (→ neutral) and `destructive`/`error` (→ danger). Sets the icon and the accent colour; `danger` escalates to role="alert". |
 | `duration` | `number` | no | `5000` | How long (ms) the toast stays visible before auto-dismiss. |
 
 ## Examples
@@ -21220,6 +21232,7 @@ Required. The component's primary job needs client JavaScript, so do not render 
 ## Design tokens
 
 - `--cascivo-color-surface-overlay`
+- `--cascivo-color-info`
 - `--cascivo-color-success`
 - `--cascivo-color-warning`
 - `--cascivo-color-destructive`
@@ -22282,8 +22295,9 @@ import { WheelPicker } from '@cascivo/react'
 | Prop | Type | Required | Default | Description |
 |------|------|----------|---------|-------------|
 | `options` | `WheelPickerOption[]` | yes | — | The rows of the wheel, in order |
-| `value` | `string` | yes | — | The selected option value; the component is controlled |
-| `onValueChange` | `(value: string) => void` | yes | — | Called with the new value when the wheel settles or a key moves the selection |
+| `value` | `string` | no | — | The selected option value when controlled |
+| `defaultValue` | `string` | no | — | Initial selection when uncontrolled (no `value`). Read once, at mount. |
+| `onValueChange` | `(value: string) => void` | no | — | Called with the new value when the wheel settles or a key moves the selection |
 | `visibleCount` | `number` | no | `5` | How many rows are visible. Odd numbers keep the selection centred. |
 | `itemHeight` | `number` | no | `36` | Row height in px. |
 | `label` | `string` | no | — | Alias of `ariaLabel` — the same invisible accessible name under the other spelling. Neither is deprecated. Not rendered — screen readers only. |

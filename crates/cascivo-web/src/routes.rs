@@ -9,6 +9,7 @@ use crate::content::valid_slug;
 #[cfg(feature = "fs")]
 use crate::error::{Error, Errors, Result};
 
+/// How a route's source file becomes a page.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Kind {
     /// Markdown page rendered into its front-matter `layout`.
@@ -19,12 +20,14 @@ pub enum Kind {
     Dynamic(String),
 }
 
+/// One URL pattern and the page file that serves it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Route {
     /// Path relative to `pages/`, `/`-separated.
     pub file: String,
     /// `/`, `/about/`, or for dynamic routes the prefix before the slug (`/blog/`).
     pub url: String,
+    /// How the file is rendered.
     pub kind: Kind,
 }
 

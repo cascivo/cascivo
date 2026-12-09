@@ -19,10 +19,15 @@ const RUNTIME = ['@cascivo/core', '@cascivo/tokens', '@cascivo/themes', '@preact
 describe('init', () => {
   let dir: string
   let logs: string[]
+  let warnings: string[]
 
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), 'cascade-init-'))
     logs = []
+    warnings = []
+    vi.spyOn(console, 'warn').mockImplementation((...a: unknown[]) => {
+      warnings.push(a.join(' '))
+    })
     installPackages.mockClear()
     vi.spyOn(console, 'log').mockImplementation((...a: unknown[]) => {
       logs.push(a.join(' '))
@@ -60,6 +65,27 @@ describe('init', () => {
     expect(out).toContain('Dependencies')
     expect(out).toContain('@preact/signals-react')
     expect(out).toContain("import '@cascivo/themes/light.css'")
+  })
+
+  it('does not print a separate @cascivo/tokens import (every theme imports it)', async () => {
+    // The bare import is redundant and fails `tsc` (TS2882) on the create-vite template.
+    await init(['--yes', '--theme', 'dark'], dir)
+    const out = logs.join('\n')
+    expect(out).not.toContain("import '@cascivo/tokens'")
+    expect(out).toContain("import '@cascivo/themes/dark.css'")
+  })
+
+  it('warns, but still runs, when there is no package.json', async () => {
+    await init(['--yes', '--no-install'], dir)
+    expect(warnings.join('\n')).toContain('No package.json')
+    expect(process.exitCode).not.toBe(1)
+    expect(existsSync(join(dir, 'cascivo.config.ts'))).toBe(true)
+  })
+
+  it('does not warn when package.json is present', async () => {
+    await writeFile(join(dir, 'package.json'), '{"name":"app"}')
+    await init(['--yes', '--no-install'], dir)
+    expect(warnings.join('\n')).not.toContain('No package.json')
   })
 
   it('--no-install writes files, installs nothing, and prints the commands', async () => {

@@ -3,6 +3,7 @@ import { useSignals } from '@cascivo/core'
 import { ChartFrame } from '../../core/chart-frame'
 import type { ChartPoint, TooltipModel } from '../../core/data-point'
 import { quantize } from '../../engine/shape'
+import { extent } from '../../engine/stats'
 
 export interface RadarSeries {
   id: string
@@ -80,7 +81,7 @@ export function Radar({
   const resolvedHeight = height ?? (plain ? 48 : 320)
   useSignals()
 
-  const maxVal = max ?? Math.max(1, ...series.flatMap((s) => s.values))
+  const maxVal = max ?? Math.max(1, extent(series.flatMap((s) => s.values))[1])
   const n = axes.length
 
   const fallback = (

@@ -21,11 +21,11 @@
 **Good:** `Use Modal for content; reserve AlertDialog for a title + description + confirm/cancel decision`  
 **Why:** AlertDialog only renders a title, description, and two action buttons, and is role="alertdialog" with no light-dismiss — it is built to demand a yes/no answer, not host content
 
-### It uses popover="manual" so it cannot be light-dismissed by design — closing must go through onConfirm/onCancel so the decision is always explicit
+### It is a modal <dialog> whose Escape/cancel request is prevented on purpose, so it cannot be dismissed without choosing — closing must go through onConfirm/onCancel so the decision is always explicit
 
 **Bad:** `Adding a backdrop/Escape close to dismiss the dialog without choosing`  
 **Good:** `undefined`  
-**Why:** It uses popover="manual" so it cannot be light-dismissed by design — closing must go through onConfirm/onCancel so the decision is always explicit
+**Why:** It is a modal <dialog> whose Escape/cancel request is prevented on purpose, so it cannot be dismissed without choosing — closing must go through onConfirm/onCancel so the decision is always explicit
 
 ## Related components
 
@@ -35,19 +35,20 @@
 
 ## Accessibility rationale
 
-Uses role="alertdialog" with aria-modal and labelled/described-by wiring so assistive tech announces it as an interruptive decision; focus moves to the cancel button on open so the safe default is selected, and popover="manual" prevents accidental dismissal that would skip the decision
+A native <dialog> opened with showModal() and role="alertdialog", with labelled/described-by wiring so assistive tech announces it as an interruptive decision; the browser traps Tab inside it and makes the page behind it inert, focus moves to the cancel button on open so the safe default is selected, Escape is prevented so the decision cannot be skipped, and focus returns to the opener on close
 
 ## Props
 
-| Name          | Type                         | Required | Default | Description                                                                                                                                         |
-| ------------- | ---------------------------- | -------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `open`        | `boolean`                    | Yes      | —       | Whether the component is open (controlled).                                                                                                         |
-| `title`       | `string`                     | Yes      | —       | Title text for the component.                                                                                                                       |
-| `description` | `string`                     | Yes      | —       | Supporting description text.                                                                                                                        |
-| `onConfirm`   | `() => void`                 | Yes      | —       | Called when the confirm button is activated.                                                                                                        |
-| `onCancel`    | `() => void`                 | Yes      | —       | Called when the cancel button is activated.                                                                                                         |
-| `labels`      | `AlertDialogLabels`          | No       | —       | Overrides for the component’s user-visible strings (i18n).                                                                                          |
-| `variant`     | `'destructive' \| 'default'` | No       | default | `destructive` styles the confirm button as a danger action; `default` styles it as the primary action. Use `destructive` for anything that deletes. |
+| Name           | Type                         | Required | Default | Description                                                                                                                                         |
+| -------------- | ---------------------------- | -------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `open`         | `boolean`                    | Yes      | —       | Whether the component is open (controlled).                                                                                                         |
+| `title`        | `string`                     | Yes      | —       | Title text for the component.                                                                                                                       |
+| `description`  | `string`                     | Yes      | —       | Supporting description text.                                                                                                                        |
+| `onConfirm`    | `() => void`                 | Yes      | —       | Called when the confirm button is activated.                                                                                                        |
+| `onCancel`     | `() => void`                 | No       | —       | Called when the cancel button is activated.                                                                                                         |
+| `onOpenChange` | `(open: boolean) => void`    | No       | —       | Called with the next open state when it changes; fires `false` after onConfirm or onCancel.                                                         |
+| `labels`       | `AlertDialogLabels`          | No       | —       | Overrides for the component’s user-visible strings (i18n).                                                                                          |
+| `variant`      | `'destructive' \| 'default'` | No       | default | `destructive` styles the confirm button as a danger action; `default` styles it as the primary action. Use `destructive` for anything that deletes. |
 
 ## Tokens
 

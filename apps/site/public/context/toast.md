@@ -33,16 +33,17 @@ Toasts render into a labelled region; non-critical ones use role="status" with a
 
 ## Props
 
-| Name          | Type                                                   | Required | Default | Description                                                                                                                                                                                                                                                |
-| ------------- | ------------------------------------------------------ | -------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `title`       | `string`                                               | Yes      | —       | Title text for the component.                                                                                                                                                                                                                              |
-| `description` | `string`                                               | No       | —       | Supporting description text.                                                                                                                                                                                                                               |
-| `variant`     | `'default' \| 'success' \| 'warning' \| 'destructive'` | No       | default | Severity tone: `default` (neutral), `success`, `warning` or `destructive`. Sets the icon and the accent colour. Unlike Badge/Tag/Notification this is a private union, not `ToneInput` — the canonical `danger`/`neutral` spellings are not accepted here. |
-| `duration`    | `number`                                               | No       | 5000    | How long (ms) the toast stays visible before auto-dismiss.                                                                                                                                                                                                 |
+| Name          | Type                                                                                                 | Required | Default | Description                                                                                                                                                                                                                                                                      |
+| ------------- | ---------------------------------------------------------------------------------------------------- | -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`       | `string`                                                                                             | Yes      | —       | Title text for the component.                                                                                                                                                                                                                                                    |
+| `description` | `string`                                                                                             | No       | —       | Supporting description text.                                                                                                                                                                                                                                                     |
+| `variant`     | `'neutral' \| 'info' \| 'success' \| 'warning' \| 'danger' \| 'destructive' \| 'error' \| 'default'` | No       | default | Severity tone. Accepts the catalog-wide `Tone` vocabulary (`neutral \| info \| success \| warning \| danger`) plus the historical spellings `default` (→ neutral) and `destructive`/`error` (→ danger). Sets the icon and the accent colour; `danger` escalates to role="alert". |
+| `duration`    | `number`                                                                                             | No       | 5000    | How long (ms) the toast stays visible before auto-dismiss.                                                                                                                                                                                                                       |
 
 ## Tokens
 
 - `--cascivo-color-surface-overlay`
+- `--cascivo-color-info`
 - `--cascivo-color-success`
 - `--cascivo-color-warning`
 - `--cascivo-color-destructive`
@@ -60,10 +61,10 @@ toast({ title: 'Saved', variant: 'success' })
 
 ## Boundaries
 
-| Area     | Level    | Note                                                                                           |
-| -------- | -------- | ---------------------------------------------------------------------------------------------- |
-| variant  | strict   | Limited to default \| success \| warning \| destructive — drives color and live-region urgency |
-| duration | flexible | Consumer can tune auto-dismiss timing (default 5000ms)                                         |
+| Area     | Level    | Note                                                                                                                       |
+| -------- | -------- | -------------------------------------------------------------------------------------------------------------------------- |
+| variant  | strict   | The Tone vocabulary (neutral \| info \| success \| warning \| danger, plus aliases) — drives color and live-region urgency |
+| duration | flexible | Consumer can tune auto-dismiss timing (default 5000ms)                                                                     |
 
 ## AI context prompt
 
@@ -81,11 +82,11 @@ Architecture constraints — follow exactly:
 - CSS logical properties only (RTL-safe).
 
 Toast is strictly bound to these tokens — use only these, do not invent token names:
-  --cascivo-color-surface-overlay, --cascivo-color-success, --cascivo-color-warning, --cascivo-color-destructive, --cascivo-radius-md, --cascivo-z-toast
+  --cascivo-color-surface-overlay, --cascivo-color-info, --cascivo-color-success, --cascivo-color-warning, --cascivo-color-destructive, --cascivo-radius-md, --cascivo-z-toast
 
 Accessibility: role "status", WCAG 2.2-AA, keyboard: Tab. Keep it AA.
 
-Do not change (strict): variant — Limited to default | success | warning | destructive — drives color and live-region urgency
+Do not change (strict): variant — The Tone vocabulary (neutral | info | success | warning | danger, plus aliases) — drives color and live-region urgency
 Flexible: duration.
 
 Do not invent props, tokens, or global viewport media queries.

@@ -19,6 +19,7 @@ use crate::{assets, bundle, data, head, highlight, islands, theme, vite};
 
 pub(crate) type FnResult = std::result::Result<Value, minijinja::Error>;
 
+/// A template error that aborts the render with `msg`.
 pub fn err(msg: impl Into<String>) -> minijinja::Error {
     minijinja::Error::new(ErrorKind::InvalidOperation, msg.into())
 }
@@ -33,6 +34,7 @@ pub struct Args {
 }
 
 impl Args {
+    /// Binds `pos` and `kw` to `names`; errors on too many positionals, unknown keywords or a name given twice.
     pub fn parse(
         fname: &str,
         names: &[&'static str],
@@ -69,10 +71,12 @@ impl Args {
         Ok(Self { vals })
     }
 
+    /// The raw value of argument `n`, if given.
     pub fn value(&self, n: &str) -> Option<&Value> {
         self.vals.get(n)
     }
 
+    /// Argument `n` as text; `None` if absent, an error if it is not a string or number.
     pub fn str(&self, n: &str) -> std::result::Result<Option<String>, minijinja::Error> {
         match self.vals.get(n) {
             None => Ok(None),
@@ -84,15 +88,18 @@ impl Args {
         }
     }
 
+    /// Like `str`, but a missing argument is an error.
     pub fn req(&self, n: &str) -> std::result::Result<String, minijinja::Error> {
         self.str(n)?
             .ok_or_else(|| err(format!("missing required argument `{n}`")))
     }
 
+    /// Like `str`, with default `d` when absent.
     pub fn or(&self, n: &str, d: &str) -> std::result::Result<String, minijinja::Error> {
         Ok(self.str(n)?.unwrap_or_else(|| d.to_string()))
     }
 
+    /// Argument `n` as a list of strings; a single string counts as a one-item list.
     pub fn strings(&self, n: &str) -> std::result::Result<Option<Vec<String>>, minijinja::Error> {
         let Some(v) = self.vals.get(n) else {
             return Ok(None);
@@ -105,6 +112,7 @@ impl Args {
             .map(Some)
     }
 
+    /// Argument `n` as a list of non-negative integers; a single integer counts as a one-item list.
     pub fn ints(&self, n: &str) -> std::result::Result<Option<Vec<u32>>, minijinja::Error> {
         let Some(v) = self.vals.get(n) else {
             return Ok(None);
@@ -197,6 +205,7 @@ impl WebState {
         Self::new(PathBuf::new(), cfg, vite)
     }
 
+    /// Drains and returns the files (path to bytes) that template functions wrote during this render.
     pub fn take_files(&self) -> BTreeMap<String, Vec<u8>> {
         std::mem::take(&mut *self.files.lock().unwrap_or_else(PoisonError::into_inner))
     }

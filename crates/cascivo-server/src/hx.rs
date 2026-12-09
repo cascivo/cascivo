@@ -14,14 +14,18 @@ pub struct Hx {
     pub boosted: bool,
     /// `HX-History-Restore-Request: true` (a cache miss on back/forward: wants the full page).
     pub history_restore: bool,
+    /// `HX-Target`: id of the element that receives the swap.
     pub target: Option<String>,
+    /// `HX-Trigger`: id of the element that triggered the request.
     pub trigger: Option<String>,
+    /// `HX-Current-URL`: the page URL the request came from, if it parses.
     pub current_url: Option<Uri>,
 }
 
 const MAX: usize = 1024;
 
 impl Hx {
+    /// Reads the `HX-*` request headers; absent, oversized or invalid headers give the default.
     pub fn from_headers(h: &HeaderMap) -> Self {
         let text = |name: &str| {
             h.get(name)

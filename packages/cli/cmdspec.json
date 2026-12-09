@@ -241,6 +241,10 @@
         {
           "name": "--installed",
           "summary": "Only list components already installed in this project"
+        },
+        {
+          "name": "--json",
+          "summary": "Print the rows as a JSON array (name, type, category, version, description) instead of a table"
         }
       ],
       "effects": ["read", "network"],
@@ -250,7 +254,7 @@
     {
       "name": "update",
       "summary": "Update installed components to the current registry version",
-      "description": "Without a component argument, updates everything in the lockfile.",
+      "description": "Updates one installed component, named as the argument; --check lists every outdated component instead. Without either it is a usage error.",
       "arguments": [{ "name": "component", "summary": "The installed component to update" }],
       "options": [
         {
@@ -278,6 +282,10 @@
           "name": "--registry",
           "summary": "Restrict the search to one registry namespace",
           "value": { "name": "@ns" }
+        },
+        {
+          "name": "--json",
+          "summary": "Print the results as a JSON array (name, version, description, registry)"
         }
       ],
       "effects": ["read", "network"],
@@ -748,8 +756,8 @@
           "options": [
             {
               "name": "--in",
-              "summary": "The registry manifest",
-              "value": { "name": "file", "format": "file", "default": "cascade-registry.json" }
+              "summary": "The registry manifest (falls back to the legacy cascade-registry.json)",
+              "value": { "name": "file", "format": "file", "default": "cascivo-registry.json" }
             },
             {
               "name": "--out",
@@ -802,28 +810,6 @@
               "run": "npx cascivo template init sales-dashboard --category dashboard --components card,line-chart"
             }
           ]
-        }
-      ]
-    },
-    {
-      "name": "tokens",
-      "summary": "Design-token interchange",
-      "subcommandRequired": true,
-      "commands": [
-        {
-          "name": "import",
-          "summary": "Import external design tokens as cascivo overrides (not yet implemented)",
-          "description": "Reserved for importing W3C design-tokens JSON. This release prints a notice and changes nothing.",
-          "stability": "experimental",
-          "arguments": [
-            {
-              "name": "file",
-              "required": true,
-              "summary": "A W3C design-tokens JSON file",
-              "value": { "format": "file" }
-            }
-          ],
-          "effects": []
         }
       ]
     },

@@ -105,3 +105,27 @@ describe('DateRangePicker', () => {
     expect(container.firstChild).toHaveAttribute('data-size', 'lg')
   })
 })
+
+describe('DateRangePicker formatter caching', () => {
+  it('does not construct new Intl.DateTimeFormat on rerender', () => {
+    const { rerender } = render(<DateRangePicker defaultValue={JUN_2024} locale="fr-CA" />)
+    const spy = vi.spyOn(Intl, 'DateTimeFormat')
+    try {
+      rerender(<DateRangePicker defaultValue={JUN_2024} locale="fr-CA" />)
+      expect(spy).not.toHaveBeenCalled()
+    } finally {
+      spy.mockRestore()
+    }
+  })
+})
+
+describe('DateRangePicker a11y wiring (axe, L1)', () => {
+  it('the combobox controls a named dialog', () => {
+    render(<DateRangePicker labels={{ label: 'Stay' }} />)
+    const trigger = screen.getByRole('combobox', { name: 'Stay' })
+    const panel = document.getElementById(trigger.getAttribute('aria-controls') ?? '')
+    expect(panel).not.toBeNull()
+    expect(panel).toHaveAttribute('role', 'dialog')
+    expect(panel).toHaveAttribute('aria-label', 'Stay')
+  })
+})

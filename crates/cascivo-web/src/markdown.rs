@@ -11,14 +11,18 @@ use crate::error::{Error, Errors, Result};
 /// HTML plus the cascivo CSS units and scripts it needs.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Rendered {
+    /// Rendered HTML.
     pub html: String,
+    /// Names of the components the HTML uses, so only their CSS is shipped.
     pub used: BTreeSet<&'static str>,
+    /// Names of components whose scripts the page needs.
     pub scripts: BTreeSet<&'static str>,
     /// `[build] inline_styles = false` only: `data-cv-style` rules for `cascivo.css`.
     pub styles: BTreeMap<String, String>,
 }
 
 impl Rendered {
+    /// Merges a component fragment's CSS, script and style needs into this result and returns its HTML.
     pub fn absorb(&mut self, f: cascivo_html::Fragment) -> String {
         self.used.extend(f.used);
         self.scripts.extend(f.scripts);

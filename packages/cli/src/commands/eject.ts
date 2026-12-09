@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { mkdir, writeFile } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { CascadeConfig } from '../utils/config.js'
 import { fetchJson } from '../utils/http.js'
@@ -69,6 +69,16 @@ export function buildOverrideCss(opts: {
   }
   lines.push('}')
   return lines.join('\n') + '\n'
+}
+
+/**
+ * The specifier to import `out` with from the app entry (`src/main.tsx` and the
+ * like). Printing `./src/styles/…` (relative to the project root) only resolves
+ * from a file at the root, and an absolute `--out` came out as `.//abs/…`.
+ */
+export function entryImportSpecifier(out: string, cwd: string = process.cwd()): string {
+  const rel = relative(join(cwd, 'src'), resolve(cwd, out)).split(sep).join('/')
+  return rel.startsWith('../') ? rel : `./${rel}`
 }
 
 /** Walk up from a start dir looking for a file/dir match. */
@@ -213,7 +223,7 @@ export async function eject(
   await mkdir(dirname(out), { recursive: true })
   await writeFile(out, css)
   console.log(`Ejected ${tokens.length} token(s) for "${component}" → ${out}`)
-  console.log(`Import it after your theme CSS, then add the scope:`)
-  console.log(`  import './${out.replace(/\\/g, '/')}'`)
+  console.log(`Import it from your entry file in src/ after your theme CSS, then add the scope:`)
+  console.log(`  import '${entryImportSpecifier(out)}'`)
   console.log(`  <div data-cascivo-eject="${component}">…</div>`)
 }

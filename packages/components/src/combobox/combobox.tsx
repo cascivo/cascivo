@@ -508,25 +508,28 @@ export function Combobox({
             aria-label={ariaLabel ?? label ?? resolvedPlaceholder}
             aria-busy={loading || undefined}
           >
-            {groups.map((group) =>
-              group.label === undefined ? (
-                group.entries.map(({ option, index }) => renderOption(option, index))
-              ) : (
-                <div
-                  key={group.label}
-                  role="group"
-                  aria-label={group.label}
-                  className={styles['group']}
-                >
-                  <span className={styles['groupLabel']} aria-hidden="true">
-                    {group.label}
-                  </span>
-                  {group.entries.map(({ option, index }) => renderOption(option, index))}
-                </div>
-              ),
-            )}
+            {/* Options render only while open: 5k of them cost 20k nodes on every closed mount.
+                The listbox itself stays, as the input's aria-controls target. */}
+            {opened &&
+              groups.map((group) =>
+                group.label === undefined ? (
+                  group.entries.map(({ option, index }) => renderOption(option, index))
+                ) : (
+                  <div
+                    key={group.label}
+                    role="group"
+                    aria-label={group.label}
+                    className={styles['group']}
+                  >
+                    <span className={styles['groupLabel']} aria-hidden="true">
+                      {group.label}
+                    </span>
+                    {group.entries.map(({ option, index }) => renderOption(option, index))}
+                  </div>
+                ),
+              )}
 
-            {showCreate && (
+            {opened && showCreate && (
               <div
                 id={optionId(createIndex)}
                 role="option"

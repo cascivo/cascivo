@@ -37,42 +37,51 @@ Or add it to your MCP client configuration by hand:
 }
 ```
 
-The server speaks the MCP stdio transport. It is **self-contained**: the registry, token catalog, variant matrix, component context, and marketplace catalog are all bundled with the package, so discovery, token, and validation tools work offline — hosted data is only fetched as a fallback. Override the registry with the `CASCIVO_REGISTRY_PATH` environment variable; add extra registries via `CASCADE_REGISTRIES`.
+The server speaks the MCP stdio transport. It is **self-contained**: the registry, token catalog, variant matrix, component context, and marketplace catalog are all bundled with the package, so discovery, token, and validation tools work offline — hosted data is only fetched as a fallback. Override the registry with the `CASCIVO_REGISTRY_PATH` environment variable; add extra registries via `CASCIVO_REGISTRIES` (the older `CASCADE_REGISTRIES` is still read as a fallback).
 
 ## Tools
 
 ### Discovery
 
-| Tool                | Input                           | Returns                                                                                                                                              |
-| ------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `list_registries`   | `{}`                            | Available registries: the cascivo directory plus any configured via `CASCADE_REGISTRIES`                                                             |
-| `list_components`   | `{ category?, type? }`          | All component manifests, filterable by category and entry type (`component`, `layout`, `block`, …)                                                   |
-| `get_component`     | `{ name, registry?, compact? }` | The full manifest (props, states, tokens, a11y, examples) — optionally from an external registry; `compact` returns props, one example and a11y only |
-| `search_components` | `{ query, registry? }`          | Fuzzy search by name, tags, or description                                                                                                           |
-| `get_context`       | `{ name }`                      | Intent, whenToUse/whenNotToUse, and authoring guidance for one component                                                                             |
-| `select_component`  | `{ need }`                      | Heuristic ranking of components for a natural-language need, with scores and reasons                                                                 |
+| Tool                | Input                                    | Returns                                                                                                                                                                                                                                                                                       |
+| ------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list_registries`   | `{}`                                     | Available registries: the cascivo directory plus any configured via `CASCIVO_REGISTRIES`                                                                                                                                                                                                      |
+| `list_components`   | `{ category?, type?, verbose? }`         | One row per entry (`name, category, type, description, aliases`), filterable by category and entry type; `verbose` returns full manifests                                                                                                                                                     |
+| `get_component`     | `{ name, registry?, compact?, target? }` | The full manifest (props, states, tokens, a11y, examples) — optionally from an external registry; `compact` returns props, one example and a11y only; `target: "html"` returns the `cv-*` contract classes and anatomy and, where one exists, the custom element's tag, attributes and events |
+| `search_components` | `{ query, registry?, verbose? }`         | Ranked search (name > alias > tag > description, word boundaries), same slim rows; `verbose` returns full manifests                                                                                                                                                                           |
+| `get_context`       | `{ name }`                               | Intent, whenToUse/whenNotToUse, and authoring guidance for one component                                                                                                                                                                                                                      |
+| `select_component`  | `{ need }`                               | Heuristic ranking of components for a natural-language need, with scores and reasons                                                                                                                                                                                                          |
+| `list_guides`       | `{}`                                     | The concept-guide slugs `get_guide` reads                                                                                                                                                                                                                                                     |
+| `get_guide`         | `{ slug, section? }`                     | One guide. A guide over 12 KB returns its intro and heading index; `section` (heading text or anchor, case-insensitive) returns that part                                                                                                                                                     |
 
-`category` is one of `inputs`, `display`, `overlay`, `navigation`, `feedback`, `chart`.
+`category` is any category in the registry: `chart`, `display`, `feedback`, `inputs`, `layout`, `navigation`, `overlay`.
+
+`list_components` and `search_components` return slim rows by default since 0.13: the full manifests for every entry were about 1.2 MB, more than an agent can read. Pass `verbose: true` for the old shape, or call `get_component` for the one you picked. Every tool that takes a component name resolves it the same way (`data-table`, `DataTable`, `charts/line-chart`, an alias), and a miss lists the nearest names.
+
+An input outside its valid set is an error that lists the valid values, never an empty result: an unknown `get_tokens` group, `list_templates` category or tag, `get_guide` section, or `get_view_grammar` component, and a `validate_component` call with no source.
 
 ### Tokens & theming
 
-| Tool                 | Input                                 | Returns                                                                                      |
-| -------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `get_tokens`         | `{ group?, layer?, includeAliases? }` | The closed token catalog — canonical names only by default, so agents never hard-code values |
-| `get_variant_matrix` | `{ role?, theme? }`                   | Deterministic intent→token map (colour role + state slot) + every token resolved per theme   |
-| `create_theme`       | `{ primary, neutral, accent, name? }` | A custom theme as CSS (semantic token layer) generated from three colors                     |
+| Tool                 | Input                                           | Returns                                                                                                                                                 |
+| -------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_tokens`         | `{ group?, layer?, includeAliases?, summary? }` | The closed token catalog — canonical names only by default, so agents never hard-code values; `summary` returns counts per group and layer              |
+| `get_variant_matrix` | `{ role?, theme?, summary? }`                   | Deterministic intent→token map (colour role + state slot) + every token resolved per theme; `summary` returns the themes and counts per role            |
+| `create_theme`       | `{ primary, neutral, accent, name?, scheme? }`  | A custom theme as CSS (semantic token layer) generated from three colors; `scheme` is `light` (default), `dark`, or `both` (`<name>` and `<name>-dark`) |
+| `search_icons`       | `{ query?, limit? }`                            | `@cascivo/icons` exports ranked by concept, foreign (Lucide/Radix) name or intent; omit `query` to list all, so agents never guess an import name       |
+
+Every tool that takes a theme (`create_app`, `compose_app`, `get_variant_matrix`) offers the same twelve first-party themes.
 
 ### Scaffold & validate
 
-| Tool                      | Input                              | Returns                                                                                                                                 |
-| ------------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `scaffold_view`           | `{ description, components? }`     | A validated starter `ViewConfig` + the bound-vocabulary `grammar` for its components                                                    |
-| `validate_view`           | `{ config }`                       | Validation errors (renderable component, prop type/enum, refs) with exact paths                                                         |
-| `render_view_as_markdown` | `{ config, data? }`                | What the view says, as Markdown — rendered by the real components (needs `@cascivo/render` installed in the project)                    |
-| `get_view_grammar`        | `{ components?, detail? }`         | Generation prompt (format rules + bound vocabulary) for valid `ViewConfig` JSON; `detail` adds the vocabulary as JSON                   |
-| `validate_component`      | `{ tsx?, css?, name? }`            | Static structural-invariant check of generated source (banned hooks, off-scale breakpoints, missing CSS fallbacks, hallucinated tokens) |
-| `scaffold_flow`           | `{ description, steps?, layout? }` | Starter nodes/edges + ready-to-paste `<Flow />` JSX (from `@cascivo/flow`) for a diagram                                                |
-| `scaffold_page`           | `{ description, components? }`     | **Deprecated** — use `scaffold_view`; still returns a JSX scaffold plus the `scaffold_view` output                                      |
+| Tool                      | Input                              | Returns                                                                                                                                                                          |
+| ------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scaffold_view`           | `{ description, components? }`     | A validated starter `ViewConfig` + the bound-vocabulary `grammar` for its components, picked with `select_component`'s ranking; a `hint` instead of a guess when nothing matches |
+| `validate_view`           | `{ config, target? }`              | Validation errors (renderable component, prop type, a bad enum value, refs) with exact paths, and a warning per unknown prop                                                     |
+| `render_view_as_markdown` | `{ config, data? }`                | What the view says, as Markdown — rendered by the real components (needs `@cascivo/render` installed in the project)                                                             |
+| `get_view_grammar`        | `{ components?, detail? }`         | Generation prompt (format rules + bound vocabulary) for valid `ViewConfig` JSON; `detail` adds the vocabulary as JSON                                                            |
+| `validate_component`      | `{ tsx?, css?, name? }`            | Static structural-invariant check of generated source (banned hooks, off-scale breakpoints, missing CSS fallbacks, hallucinated tokens)                                          |
+| `scaffold_flow`           | `{ description, steps?, layout? }` | Starter nodes/edges + ready-to-paste `<Flow />` JSX (from `@cascivo/flow`) for a diagram                                                                                         |
+| `scaffold_page`           | `{ description, components? }`     | **Deprecated** — use `scaffold_view`; still returns a JSX scaffold plus the `scaffold_view` output                                                                               |
 
 ### Templates
 
@@ -86,7 +95,7 @@ The server speaks the MCP stdio transport. It is **self-contained**: the registr
 
 | Tool             | Input                                                                                                    | Returns                                                                                                                                                                         |
 | ---------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `add_to_project` | `{ names?, name?, outputDir? }`                                                                          | Runs one `cascivo add <names…>` as a child process                                                                                                                              |
+| `add_to_project` | `{ names?, name?, outputDir?, cwd? }`                                                                    | Runs one `cascivo add <names…>` as a child process                                                                                                                              |
 | `create_app`     | `{ name, framework?, runtime?, examples?, auth?, theme?, sections?, template?, workspace?, cwd? }`       | Scaffolds a full app (shell + side nav + any first-party theme) via `cascivo create`: `react-vite` (default), `astro`, or `cloudflare` (client app + API on one Worker)         |
 | `compose_app`    | `{ name, pages: [{ title, block? }], framework?, theme?, runtime?, examples?, auth?, workspace?, cwd? }` | Writes a whole app from a blueprint via `cascivo create --from`: each page renders a registry block, wired into the routes and side nav                                         |
 | `list_blocks`    | `{}`                                                                                                     | The blocks a `compose_app` page can render, one line each                                                                                                                       |
@@ -94,6 +103,10 @@ The server speaks the MCP stdio transport. It is **self-contained**: the registr
 | `design_plan`    | `{ brief, format?, cwd? }`                                                                               | Runs `cascivo design plan`: one page archetype with slots, components, states and rules, as `.cv` text or ViewConfig JSON. Needs `@cascivo/design` in `cwd`                     |
 | `design_check`   | `{ target, max?, cwd? }`                                                                                 | Runs `cascivo design check` on a URL or `.html` file: 0-100 score and one line per finding with its fix. Needs `@cascivo/design` and `playwright` in `cwd`                      |
 | `deploy_preview` | `{ cwd }`                                                                                                | Publishes a `cloudflare` app to a temporary Cloudflare account with no sign-up. Returns a public URL and a claim URL; the deployment is deleted after 60 minutes unless claimed |
+
+The tools that run the CLI (`add_to_project`, `add_template`, `create_app`, `compose_app`) run `npx -y cascivo@<version>`, pinned to the CLI version this server was built with. They run asynchronously, so a long install does not block other tool calls, and stop a run after 5 minutes (10 for `create`) with an error saying so. Every `cwd` must be an absolute path to an existing directory; anything else is refused before the CLI starts.
+
+Every tool carries MCP annotations (`readOnlyHint`, `destructiveHint`, `openWorldHint`). Only these four and `deploy_preview` are not read-only; `add_to_project` and `add_template` are marked destructive because `cascivo add` overwrites a file that is already there.
 
 ### Bound-vocabulary generation (anti-hallucination)
 

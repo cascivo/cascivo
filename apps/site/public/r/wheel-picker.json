@@ -65,13 +65,19 @@
       {
         "name": "value",
         "type": "string",
-        "required": true,
-        "description": "The selected option value; the component is controlled"
+        "required": false,
+        "description": "The selected option value when controlled"
+      },
+      {
+        "name": "defaultValue",
+        "type": "string",
+        "required": false,
+        "description": "Initial selection when uncontrolled (no `value`). Read once, at mount."
       },
       {
         "name": "onValueChange",
         "type": "(value: string) => void",
-        "required": true,
+        "required": false,
         "description": "Called with the new value when the wheel settles or a key moves the selection"
       },
       {

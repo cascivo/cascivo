@@ -1,6 +1,6 @@
 'use client'
 import { cn, createMachine, useMachine, useSignal, useSignals } from '@cascivo/core'
-import { builtin, t } from '@cascivo/i18n'
+import { builtin, formatNumber, t } from '@cascivo/i18n'
 import { forwardRef } from 'react'
 import type { InputHTMLAttributes, KeyboardEvent } from 'react'
 import styles from './number-input.module.css'
@@ -159,9 +159,9 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
 
   const format = (next: number | null): string => {
     if (next == null) return ''
-    return formatOptions
-      ? new Intl.NumberFormat(undefined, formatOptions).format(next)
-      : String(next)
+    // Memoised per locale+options by @cascivo/i18n. Keys on the active cascivo locale
+    // rather than the runtime default, consistent with the rest of the system.
+    return formatOptions ? formatNumber(next, formatOptions) : String(next)
   }
 
   const display = state.value === 'focused' ? text.value : format(current)

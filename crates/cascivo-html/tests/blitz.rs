@@ -1,3 +1,5 @@
+//! Blitz target: CSS/SVG lowering and lint.
+
 use cascivo_html::{Options, Target, lint, render, render_parts, stylesheet};
 
 fn blitz() -> Options {

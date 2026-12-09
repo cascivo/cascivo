@@ -1,3 +1,5 @@
+import { extentBy } from './stats'
+
 export interface SankeyNode {
   id: string
   label: string
@@ -77,7 +79,7 @@ export function sankeyLayout(
       }
     }
   }
-  const maxRank = nodes.length ? Math.max(...[...byId.values()].map((n) => n.rank)) : 0
+  const maxRank = nodes.length ? extentBy(byId.values(), (n) => n.rank)[1] : 0
 
   // Node throughput = max(sum in, sum out).
   for (const n of byId.values()) {

@@ -10,6 +10,15 @@ How to test UIs built with cascivo using Vitest + Testing Library. cascivo's
 own component suite (218 components, `packages/components/src/*/[name].test.tsx`)
 uses exactly this stack; the patterns below are lifted from it.
 
+## Scope
+
+This guide covers unit and interaction tests in Vitest + jsdom, the layer every cascivo component
+suite uses. It does not cover accessibility audits (axe) or visual regression: cascivo's own
+browser-level checks run in CI and are not a pattern you can copy from here. Next.js projects, on
+either the App Router or the Pages Router, test components the same way: render the component
+directly, not through a route. Only server-component and routing behaviour need a framework harness
+([USING-WITH-NEXTJS.md](/docs/using-with-nextjs.md)).
+
 ## Setup
 
 ```sh

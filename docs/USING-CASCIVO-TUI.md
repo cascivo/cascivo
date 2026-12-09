@@ -7,7 +7,7 @@ paints it with one of twelve cascivo **themes**. Apps follow one pattern: state,
 and `update` for messages. Class strings are validated, so a typo is an error with a suggestion,
 not a silent no-op.
 
-MSRV: Rust 1.88 (ratatui 0.30 requires it; the workspace default is lower).
+MSRV: Rust 1.88 (ratatui 0.30 requires it).
 
 ## Quickstart
 

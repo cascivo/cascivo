@@ -1,5 +1,6 @@
 'use client'
 import { useSignal, useSignalEffect, useSignals } from '@cascivo/core'
+import { formatNumber, t } from '@cascivo/i18n'
 import { useRef } from 'react'
 import { ChartFrame } from '../../core/chart-frame'
 import { warnEpochMilliseconds, warnNonFinite } from '../../core/dev-warn'
@@ -22,10 +23,17 @@ import type { ToolboxOptions } from '../../chrome/toolbox'
 import { linearScale } from '../../engine/scale'
 import { timeScale } from '../../engine/scale-time'
 import { linePath, splitDefined } from '../../engine/shape'
-import { decimate as decimatePoints, type DecimateMethod, type Pt } from '../../engine/decimate'
+import {
+  decimate as decimatePoints,
+  decimateIndices,
+  type DecimateMethod,
+  type Pt,
+} from '../../engine/decimate'
+import { chartMessages } from '../../core/messages'
 import type { Point, Curve } from '../../engine/shape'
 import type { ChartPoint, TooltipModel } from '../../core/data-point'
 import type { ReactNode } from 'react'
+import { extent, extentBy } from '../../engine/stats'
 
 export interface DecimateOptions {
   method?: DecimateMethod
@@ -192,7 +200,10 @@ export interface LineChartProps<
   tooltipMode?: 'item' | 'axis'
   /** Add a right-hand y-axis for series with `axis: 'right'` (e.g. bandwidth vs requests/sec). */
   secondAxis?: { label?: string; format?: (value: number) => string }
-  /** Downsample dense series before drawing (LTTB/min-max). The fallback table keeps full data. */
+  /**
+   * Downsample dense series before drawing (LTTB/min-max). The fallback table lists the
+   * same kept points, with an "N of M points" caption.
+   */
   decimate?: boolean | DecimateOptions
   /** Render a toolbox (PNG/SVG export, data-view toggle, restore). `true` enables all tools. */
   toolbox?: boolean | ToolboxOptions
@@ -208,7 +219,51 @@ const COLORS = Array.from({ length: 8 }, (_, i) => `var(--cascivo-chart-${i + 1}
 
 /** y-domain anchored at 0, like the single-axis default. */
 function yDomain(ys: readonly number[]): [number, number] {
-  return [Math.min(0, ...ys), Math.max(...ys)]
+  const [lo, hi] = extent(ys)
+  return [Math.min(0, lo), hi]
+}
+
+/**
+ * Row indices the fallback table lists when decimation is on: the union of the points each
+ * series keeps (a series that fits the threshold keeps all of them), in x order. Without it
+ * the hidden table mounted every row whatever the plot drew: 10k points were 30k nodes and
+ * 100k points took 2.2s to mount. `null` when no series is dense, so every row is listed.
+ * Decimating in data space keeps the plot's points: LTTB's triangle areas and min-max's
+ * extremes are unchanged by the per-axis linear map to pixels.
+ */
+function decimatedRows<Datum>(
+  series: readonly LineChartSeries<Datum>[],
+  x: (d: Datum) => number | Date,
+  yFor: (s: LineChartSeries<Datum>) => (d: Datum) => number,
+  conf: { method: DecimateMethod; threshold: number },
+  len: number,
+): number[] | null {
+  if (!series.some((s) => s.data.length > conf.threshold)) return null
+  const keep = new Set<number>()
+  for (const s of series) {
+    if (s.data.length <= conf.threshold) {
+      for (let i = 0; i < s.data.length; i++) keep.add(i)
+      continue
+    }
+    const pts: Pt[] = []
+    const at: number[] = []
+    const yOf = yFor(s)
+    s.data.forEach((d, i) => {
+      const yv = yOf(d)
+      if (!Number.isFinite(yv)) return
+      const xv = x(d)
+      pts.push([xv instanceof Date ? xv.getTime() : xv, yv])
+      at.push(i)
+    })
+    for (const k of decimateIndices(pts, conf.threshold, conf.method)) keep.add(at[k]!)
+  }
+  const rows = [...keep].filter((i) => i < len).sort((a, b) => a - b)
+  return rows.length < len ? rows : null
+}
+
+/** x-domain in epoch ms (dates) or raw numbers, in one pass over the values. */
+function xExtent(xs: readonly (number | Date)[]): [number, number] {
+  return extentBy(xs, (v) => (v instanceof Date ? v.getTime() : v))
 }
 
 export function LineChart<
@@ -329,21 +384,15 @@ export function LineChart<
         .ticks(yTicks)
         .map((v) => (secondAxis?.format ? secondAxis.format(v) : v.toLocaleString()))
     : []
-  const numericX = allX.filter((v): v is number => typeof v === 'number')
-  const dateX = allX.filter((v): v is Date => v instanceof Date)
+  // One pass over x serves the axis labels, the tooltip and the plot (epoch ms for dates).
+  const [xMin, xMax] = xExtent(allX)
   const bottomAxisLabels = !hasData
     ? []
     : usesDate
-      ? timeScale(
-          [
-            new Date(Math.min(...dateX.map((d) => d.getTime()))),
-            new Date(Math.max(...dateX.map((d) => d.getTime()))),
-          ],
-          [0, 1],
-        )
+      ? timeScale([new Date(xMin), new Date(xMax)], [0, 1])
           .ticks(xTicks)
           .map((d) => d.toLocaleDateString())
-      : linearScale([Math.min(...numericX), Math.max(...numericX)], [0, 1])
+      : linearScale([xMin, xMax], [0, 1])
           .ticks(xTicks)
           .map((v) => v.toLocaleString())
   const margins = plain
@@ -359,9 +408,18 @@ export function LineChart<
         }),
       }
 
+  const tableLen = series[0]?.data.length ?? 0
+  const tableRows = decConf ? decimatedRows(series, x, yFor, decConf, tableLen) : null
   const fallback = (
     <table>
-      <caption>{title}</caption>
+      <caption>
+        {tableRows
+          ? `${title} (${t(chartMessages.decimatedRows, {
+              shown: formatNumber(tableRows.length),
+              total: formatNumber(tableLen),
+            })})`
+          : title}
+      </caption>
       <thead>
         <tr>
           <th>X</th>
@@ -371,7 +429,7 @@ export function LineChart<
         </tr>
       </thead>
       <tbody>
-        {(series[0]?.data ?? []).map((_, i) => (
+        {(tableRows ?? (series[0]?.data ?? []).map((_, i) => i)).map((i) => (
           <tr key={i}>
             <td>{String(series[0] ? x(series[0].data[i]!) : '')}</td>
             {series.map((s) => (
@@ -396,12 +454,6 @@ export function LineChart<
     const innerW = w - margins.left - margins.right
     const innerH = h - margins.top - margins.bottom
 
-    const xMin = usesDate
-      ? Math.min(...(allX as Date[]).map((d) => d.getTime()))
-      : Math.min(...(allX as number[]))
-    const xMax = usesDate
-      ? Math.max(...(allX as Date[]).map((d) => d.getTime()))
-      : Math.max(...(allX as number[]))
     const xScale = usesDate
       ? timeScale([new Date(xMin), new Date(xMax)], [0, innerW])
       : linearScale([xMin, xMax], [0, innerW])
@@ -523,12 +575,6 @@ export function LineChart<
           const innerW = w - margins.left - margins.right
           const innerH = h - margins.top - margins.bottom
 
-          const xMin = usesDate
-            ? Math.min(...(allX as Date[]).map((d) => d.getTime()))
-            : Math.min(...(allX as number[]))
-          const xMax = usesDate
-            ? Math.max(...(allX as Date[]).map((d) => d.getTime()))
-            : Math.max(...(allX as number[]))
           const xScale = usesDate
             ? timeScale([new Date(xMin), new Date(xMax)], [0, innerW])
             : linearScale([xMin, xMax], [0, innerW])

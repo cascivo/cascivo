@@ -97,6 +97,18 @@
       "@cascivo/components/input-group": ["./src/shims/input-group.d.ts"],
       "@cascivo/components/rating-group": ["./src/shims/rating-group.d.ts"],
       "@cascivo/components/editable": ["./src/shims/editable.d.ts"],
+      "@cascivo/components/action-sheet": ["./src/shims/action-sheet.d.ts"],
+      "@cascivo/components/app-shell": ["./src/shims/app-shell.d.ts"],
+      "@cascivo/components/bottom-sheet": ["./src/shims/bottom-sheet.d.ts"],
+      "@cascivo/components/comparison": ["./src/shims/comparison.d.ts"],
+      "@cascivo/components/drawer": ["./src/shims/drawer.d.ts"],
+      "@cascivo/components/fab": ["./src/shims/fab.d.ts"],
+      "@cascivo/components/image": ["./src/shims/image.d.ts"],
+      "@cascivo/components/menubar": ["./src/shims/menubar.d.ts"],
+      "@cascivo/components/navigation-menu": ["./src/shims/navigation-menu.d.ts"],
+      "@cascivo/components/pull-to-refresh": ["./src/shims/pull-to-refresh.d.ts"],
+      "@cascivo/components/resizable": ["./src/shims/resizable.d.ts"],
+      "@cascivo/components/swipe-item": ["./src/shims/swipe-item.d.ts"],
       "@cascivo/charts": ["./src/shims/charts.d.ts"],
       "@cascivo/editor": ["./src/shims/editor.d.ts"]
     }

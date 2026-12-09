@@ -39,7 +39,6 @@ const norm = (a) => {
 const leftNormal = (d) => [-d[1], d[0]]
 
 const pct = (v) => `${+((v / BOX) * 100).toFixed(3)}%`
-const P = (p) => `${pct(p[0])} ${pct(p[1])}`
 
 /** Offset one side of an open polyline, mitering interior vertices. */
 function offsetChain(pts, sideNormals, r) {

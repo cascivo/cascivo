@@ -54,6 +54,19 @@ describe('configToCSS', () => {
     })
   })
 
+  it('names the overlay file it is imported as in the header', () => {
+    expect(configToCSS(DEFAULT_CONFIG)).toContain("@import './theme.css';")
+    const css = configToCSS(DEFAULT_CONFIG, { themeName: 'acme', fileName: 'acme.theme.css' })
+    expect(css).toContain("@import './acme.theme.css';")
+    expect(css).not.toContain("'./theme.css'")
+  })
+
+  it('includeBase inlines the base tokens, like previewMode', () => {
+    const css = configToCSS({ ...DEFAULT_CONFIG, baseMode: 'dark' }, { includeBase: true })
+    expect(css).toContain('color-scheme: dark')
+    expect(css).toContain('--cascivo-color-surface:')
+  })
+
   it('emits font-sans only for a non-system font', () => {
     expect(configToCSS({ ...DEFAULT_CONFIG, fontFamily: 'geometric' })).toContain(
       '--cascivo-font-sans:',

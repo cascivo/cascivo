@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks'
-import { components } from '../data'
+import { docsIndex } from '../docs-index'
 import { layoutPreviews } from '../layout-previews'
 
 type GroupKey = 'layout' | 'section' | 'block'
@@ -44,14 +44,15 @@ function CopyButton({ text }: { text: string }) {
 }
 
 export function LayoutsPage() {
-  const entries = components.filter(
+  const entries = docsIndex.filter(
     (c) => c.type === 'layout' || c.type === 'section' || c.type === 'block',
   )
 
   const groups = new Map<GroupKey, typeof entries>()
   for (const key of GROUP_ORDER) groups.set(key, [])
   for (const entry of entries) {
-    const key = (entry.type ?? 'layout') as GroupKey
+    // The filter above admits only the three group types.
+    const key = entry.type as GroupKey
     groups.get(key)?.push(entry)
   }
 

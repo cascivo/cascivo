@@ -12,7 +12,7 @@ Turborepo). TypeScript 5 strict with `noUncheckedIndexedAccess` + `exactOptional
 
 - `packages/components/`: registry source (TSX + CSS module + `<name>.meta.ts` + tests), not on npm;
   copied by the CLI. `packages/react/` is the prebuilt npm distribution.
-- `packages/core` (micro-FSM + signals primitives), `tokens`, `themes` (twelve themes), `i18n`,
+- `packages/core` (micro-FSM + signals primitives), `tokens`, `themes` (thirteen themes), `i18n`,
   `storage`, `icons`, `charts`, `render`, `cli` (`cascivo`), `mcp`, `css` (`cv-*` markup contract,
   `docs/CONTRACT.md`), `elements` (light-DOM custom elements + `/htmx` glue), `solid` (Solid islands),
   `design` (`cascivo design`: plan a page, audit the render; guide `docs/USING-CASCIVO-DESIGN.md`, skill
@@ -104,7 +104,7 @@ the write. Narrow, then cast, never the reverse.
   `onSelect(value)` for item activation (`docs/AI-RULES.md`).
 - **Prop vocabulary:** collections `items` (form choices `options`, chart points `data`, never
   `entries`); visual style `variant` (type named after the prop); union tag `kind`; space steps are
-  numeric (`gap={4}`); rich slots `actions: ReactNode`; feedback body text `description`
+  numeric (`gap={4}`); rich slots `actions: ReactNode`; feedback body text `description` (`Alert`: `children`)
   (`docs/AI-RULES.md` "Data and shape props", `scripts/checks/vocabulary.test.ts`).
 - **Before committing a component:** every signature default has a matching manifest `default`;
   `vp run @cascivo/components#test` passes; exported from `packages/react/src/index.ts`;

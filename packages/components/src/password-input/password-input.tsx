@@ -1,5 +1,5 @@
 'use client'
-import { useSignal, useSignals, cn } from '@cascivo/core'
+import { useControllableSignal, useSignal, useSignals, cn } from '@cascivo/core'
 import { forwardRef, useId } from 'react'
 import type { InputHTMLAttributes } from 'react'
 import { t, builtin } from '@cascivo/i18n'
@@ -65,19 +65,20 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
   ) {
     useSignals()
     const isRevealed = useSignal(false)
-    const inputValue = useSignal(
-      typeof value === 'string' ? value : typeof defaultValue === 'string' ? defaultValue : '',
-    )
-
-    // Sync controlled value during render
-    if (typeof value === 'string') {
-      inputValue.value = value
-    }
+    // Only a string `value` makes the strength meter controlled; a number or array is passed
+    // through to the `<input>` untouched, exactly as before.
+    const [inputValue, setInputValue] = useControllableSignal<string>({
+      value: typeof value === 'string' ? value : undefined,
+      defaultValue: typeof defaultValue === 'string' ? defaultValue : '',
+    })
 
     const generatedId = useId()
     const inputId = id ?? `cascade-password-${generatedId}`
 
-    const strength = showStrengthMeter ? getStrengthLevel(inputValue.value) : null
+    // Controlled: read the prop, not the signal, so this render never subscribes to the
+    // signal's render-phase mirror write (see `useControllableSignal`).
+    const current = typeof value === 'string' ? value : inputValue.value
+    const strength = showStrengthMeter ? getStrengthLevel(current) : null
 
     const revealLabel = isRevealed.value
       ? (labels?.hide ?? t(builtin.passwordInput.hide))
@@ -105,9 +106,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
             value={value}
             defaultValue={defaultValue}
             onChange={(e) => {
-              if (typeof value !== 'string') {
-                inputValue.value = e.currentTarget.value
-              }
+              setInputValue(e.currentTarget.value)
               onChange?.(e)
             }}
           />

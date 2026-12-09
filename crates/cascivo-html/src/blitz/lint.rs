@@ -8,7 +8,7 @@ use crate::parse::parse;
 
 /// Warnings for features of `src` that degrade on `target`, in document order.
 /// `Err` holds the parse errors; the lint needs a valid document. [`Target::Browser`] never
-/// warns. These are warnings: [`crate::render`] still succeeds.
+/// warns. These are warnings: [`crate::render()`] still succeeds.
 ///
 /// ```
 /// use cascivo_html::{lint, Target};

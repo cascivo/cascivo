@@ -8,7 +8,7 @@ export const meta: ComponentMeta = {
   contractTier: 'behaviour',
   anatomy: {
     root: {
-      element: 'div',
+      element: 'dialog',
       local: 'dialog',
       role: 'alertdialog',
       data: { 'data-state': ['open', 'closed'], 'data-variant': ['default', 'destructive'] },
@@ -56,7 +56,14 @@ export const meta: ComponentMeta = {
       name: 'onCancel',
       description: 'Called when the cancel button is activated.',
       type: '() => void',
-      required: true,
+      required: false,
+    },
+    {
+      name: 'onOpenChange',
+      description:
+        'Called with the next open state when it changes; fires `false` after onConfirm or onCancel.',
+      type: '(open: boolean) => void',
+      required: false,
     },
     {
       name: 'labels',
@@ -131,7 +138,7 @@ export const meta: ComponentMeta = {
       },
       {
         bad: 'Adding a backdrop/Escape close to dismiss the dialog without choosing',
-        why: 'It uses popover="manual" so it cannot be light-dismissed by design — closing must go through onConfirm/onCancel so the decision is always explicit',
+        why: 'It is a modal <dialog> whose Escape/cancel request is prevented on purpose, so it cannot be dismissed without choosing — closing must go through onConfirm/onCancel so the decision is always explicit',
       },
     ],
     related: [
@@ -154,7 +161,7 @@ export const meta: ComponentMeta = {
       },
     ],
     a11yRationale:
-      'Uses role="alertdialog" with aria-modal and labelled/described-by wiring so assistive tech announces it as an interruptive decision; focus moves to the cancel button on open so the safe default is selected, and popover="manual" prevents accidental dismissal that would skip the decision',
+      'A native <dialog> opened with showModal() and role="alertdialog", with labelled/described-by wiring so assistive tech announces it as an interruptive decision; the browser traps Tab inside it and makes the page behind it inert, focus moves to the cancel button on open so the safe default is selected, Escape is prevented so the decision cannot be skipped, and focus returns to the opener on close',
     content: {
       tone: 'Direct and specific — name the exact consequence',
       notes:

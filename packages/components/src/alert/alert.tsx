@@ -1,19 +1,21 @@
 'use client'
-import { cn, useSignal, useSignals } from '@cascivo/core'
+import { cn, normalizeTone, useSignal, useSignals } from '@cascivo/core'
+import type { ToneInput } from '@cascivo/core'
 import { builtin, t } from '@cascivo/i18n'
 import type { HTMLAttributes, ReactNode } from 'react'
 import styles from './alert.module.css'
 
 export interface AlertProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
   /**
-   * Severity tone: `default` (neutral), `info`, `success`, `warning` or `destructive`. Sets
-   * the icon and the accent colour. Unlike Badge/Tag/Notification this is a private union,
-   * not `ToneInput` — the canonical `danger`/`neutral` spellings are not accepted here.
+   * Severity tone. Accepts the catalog-wide `Tone` vocabulary (`neutral | info | success |
+   * warning | danger`) plus the historical spellings `default` (→ neutral) and
+   * `destructive`/`error` (→ danger). Sets the icon and the accent colour; `warning` and
+   * `danger` use role="alert".
    *
    * @defaultValue `default`
    * @see the component manifest
    */
-  variant?: 'default' | 'info' | 'success' | 'warning' | 'destructive'
+  variant?: ToneInput
   title?: string
   icon?: ReactNode
   /**
@@ -25,6 +27,18 @@ export interface AlertProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'
   dismissible?: boolean
   onDismiss?: () => void
   action?: { label: string; onClick: () => void }
+}
+
+/**
+ * Canonical tone → the value Alert's stylesheet keys on. The stylesheet keeps its historical
+ * names so the markup of every existing call site is unchanged.
+ */
+const TONE_CLASS: Record<string, string> = {
+  neutral: 'default',
+  info: 'info',
+  success: 'success',
+  warning: 'warning',
+  danger: 'destructive',
 }
 
 const assertiveVariants = new Set(['warning', 'destructive'])
@@ -43,11 +57,12 @@ export function Alert({
   useSignals()
   const dismissed = useSignal(false)
   if (dismissed.value) return null
+  const look = TONE_CLASS[normalizeTone(variant)] ?? variant
 
   return (
     <div
-      role={assertiveVariants.has(variant) ? 'alert' : 'status'}
-      data-variant={variant}
+      role={assertiveVariants.has(look) ? 'alert' : 'status'}
+      data-variant={look}
       className={cn(styles['alert'], className)}
       {...props}
     >

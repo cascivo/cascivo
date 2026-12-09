@@ -62,7 +62,7 @@ pub static CATALOG: &[CompSpec] = &[
             ArgSpec { name: "title", kind: ArgKind::Str, required: false },
         ],
         props: &[
-            PropSpec { name: "variant", kind: PropKind::Enum(&["default", "info", "success", "warning", "destructive"]), default: Some("default"), summary: "Severity tone: default (neutral), info, success, warning or destructive" },
+            PropSpec { name: "variant", kind: PropKind::Enum(&["neutral", "info", "success", "warning", "danger", "destructive", "error", "default"]), default: Some("default"), summary: "Severity tone" },
             PropSpec { name: "icon", kind: PropKind::Str, default: None, summary: "Icon element rendered in the component" },
             PropSpec { name: "dismissible", kind: PropKind::Bool, default: Some("false"), summary: "When true, shows a control to dismiss the component" },
             PropSpec { name: "role", kind: PropKind::Enum(&["note", "status", "alert"]), default: None, summary: "ARIA role (default note); status or alert make it a live region" },
@@ -785,7 +785,7 @@ pub static CATALOG: &[CompSpec] = &[
         aliases: &[],
         args: &[],
         props: &[
-            PropSpec { name: "status", kind: PropKind::Enum(&["inactive", "active", "finished", "error"]), default: None, summary: "Status state" },
+            PropSpec { name: "status", kind: PropKind::Enum(&["pending", "active", "complete", "error", "current", "upcoming", "inactive", "finished"]), default: None, summary: "Where the work is, in the Progress vocabulary (current → active, upcoming → pen…" },
             PropSpec { name: "label", kind: PropKind::Str, default: None, summary: "Text label for the control" },
         ],
         children: Children::None,
@@ -1041,7 +1041,7 @@ pub static CATALOG: &[CompSpec] = &[
         ],
         props: &[
             PropSpec { name: "description", kind: PropKind::Str, default: None, summary: "Supporting description text" },
-            PropSpec { name: "variant", kind: PropKind::Enum(&["info", "success", "warning", "error"]), default: Some("info"), summary: "Severity tone" },
+            PropSpec { name: "variant", kind: PropKind::Enum(&["neutral", "info", "success", "warning", "danger", "destructive", "error", "default"]), default: Some("info"), summary: "Severity tone" },
             PropSpec { name: "dismissible", kind: PropKind::Bool, default: Some("false"), summary: "When true, shows a control to dismiss the component" },
             PropSpec { name: "actions", kind: PropKind::Str, default: None, summary: "Action elements shown in the notification" },
             PropSpec { name: "icon", kind: PropKind::Str, default: None, summary: "Icon element rendered in the component" },
@@ -1177,7 +1177,7 @@ pub static CATALOG: &[CompSpec] = &[
             PropSpec { name: "label", kind: PropKind::Str, default: None, summary: "Visible label above the track, wired via aria-labelledby" },
             PropSpec { name: "helperText", kind: PropKind::Str, default: None, summary: "Supplementary text shown with the progress bar" },
             PropSpec { name: "size", kind: PropKind::Enum(&["sm", "md"]), default: Some("md"), summary: "Visual size of the component (e.g 'sm', 'md', 'lg')" },
-            PropSpec { name: "status", kind: PropKind::Enum(&["active", "success", "error"]), default: Some("active"), summary: "success/error tint the fill and show a glyph next to the label" },
+            PropSpec { name: "status", kind: PropKind::Enum(&["pending", "active", "complete", "error", "current", "upcoming", "success"]), default: Some("active"), summary: "Outcome of the tracked work, in the Progress vocabulary (current → active, upco…" },
         ],
         children: Children::None,
         client_js: ClientJs::None,
@@ -1333,6 +1333,7 @@ pub static CATALOG: &[CompSpec] = &[
             ArgSpec { name: "value", kind: ArgKind::Num, required: true },
         ],
         props: &[
+            PropSpec { name: "defaultValue", kind: PropKind::Num, default: Some("0"), summary: "Initial value when uncontrolled (no value)" },
             PropSpec { name: "max", kind: PropKind::Num, default: Some("5"), summary: "Maximum allowed value" },
             PropSpec { name: "size", kind: PropKind::Enum(&["sm", "md", "lg"]), default: Some("md"), summary: "Visual size of the component (e.g 'sm', 'md', 'lg')" },
             PropSpec { name: "disabled", kind: PropKind::Bool, default: Some("false"), summary: "When true, disables the control and removes it from the tab order" },
@@ -1661,7 +1662,7 @@ pub static CATALOG: &[CompSpec] = &[
         aliases: &[],
         args: &[],
         props: &[
-            PropSpec { name: "status", kind: PropKind::Enum(&["success", "warning", "error", "info", "neutral"]), default: Some("neutral"), summary: "Status state" },
+            PropSpec { name: "status", kind: PropKind::Enum(&["neutral", "info", "success", "warning", "danger", "destructive", "error", "default"]), default: Some("neutral"), summary: "Status state" },
             PropSpec { name: "pulse", kind: PropKind::Bool, default: Some("false"), summary: "Pulses the dot — gated behind prefers-reduced-motion: no-preference" },
         ],
         children: Children::Text,
@@ -1797,7 +1798,7 @@ pub static CATALOG: &[CompSpec] = &[
         aliases: &[],
         args: &[],
         props: &[
-            PropSpec { name: "variant", kind: PropKind::Enum(&["default", "info", "success", "warning", "error"]), default: Some("default"), summary: "Severity tone" },
+            PropSpec { name: "variant", kind: PropKind::Enum(&["neutral", "info", "success", "warning", "danger", "destructive", "error", "default"]), default: Some("default"), summary: "Severity tone" },
             PropSpec { name: "size", kind: PropKind::Enum(&["sm", "md"]), default: Some("md"), summary: "Visual size of the component (e.g 'sm', 'md', 'lg')" },
             PropSpec { name: "dismissLabel", kind: PropKind::Str, default: Some("Remove"), summary: "Accessible label for the dismiss button" },
         ],

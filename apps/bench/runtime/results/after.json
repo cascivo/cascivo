@@ -1,0 +1,385 @@
+{
+  "label": "after",
+  "date": "2026-12-08T23:27:55.485Z",
+  "commit": "627aa5e4",
+  "environment": {
+    "browser": "Chromium 158.0.8127.88 (headless)",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "cpus": 4,
+    "node": "v22.23.5",
+    "runs": 3
+  },
+  "results": [
+    {
+      "scenario": "table-1k",
+      "measure": "mount",
+      "samples": [
+        {
+          "ms": 113.9000000001397,
+          "nodes": 9036,
+          "source": "mount"
+        },
+        {
+          "ms": 135.5,
+          "nodes": 9036,
+          "source": "mount"
+        },
+        {
+          "ms": 129.69999999995343,
+          "nodes": 9036,
+          "source": "mount"
+        }
+      ],
+      "medianMs": 129.69999999995343,
+      "medianNodes": 9036
+    },
+    {
+      "scenario": "table-1k",
+      "measure": "sort",
+      "samples": [
+        {
+          "ms": 136,
+          "nodes": 9036,
+          "source": "event"
+        },
+        {
+          "ms": 136,
+          "nodes": 9036,
+          "source": "event"
+        },
+        {
+          "ms": 160,
+          "nodes": 9036,
+          "source": "event"
+        }
+      ],
+      "medianMs": 136,
+      "medianNodes": 9036
+    },
+    {
+      "scenario": "table-1k",
+      "measure": "select-all",
+      "samples": [
+        {
+          "ms": 104,
+          "nodes": 9036,
+          "source": "event"
+        },
+        {
+          "ms": 152,
+          "nodes": 9036,
+          "source": "event"
+        },
+        {
+          "ms": 96,
+          "nodes": 9036,
+          "source": "event"
+        }
+      ],
+      "medianMs": 104,
+      "medianNodes": 9036
+    },
+    {
+      "scenario": "table-1k",
+      "measure": "select-one",
+      "samples": [
+        {
+          "ms": 56,
+          "nodes": 9036,
+          "source": "event"
+        },
+        {
+          "ms": 48,
+          "nodes": 9036,
+          "source": "event"
+        },
+        {
+          "ms": 64,
+          "nodes": 9036,
+          "source": "event"
+        }
+      ],
+      "medianMs": 56,
+      "medianNodes": 9036
+    },
+    {
+      "scenario": "table-10k",
+      "measure": "mount",
+      "samples": [
+        {
+          "ms": 225.69999999995343,
+          "nodes": 90036,
+          "source": "mount"
+        },
+        {
+          "ms": 223.89999999990687,
+          "nodes": 90036,
+          "source": "mount"
+        },
+        {
+          "ms": 195.19999999995343,
+          "nodes": 90036,
+          "source": "mount"
+        }
+      ],
+      "medianMs": 223.89999999990687,
+      "medianNodes": 90036
+    },
+    {
+      "scenario": "table-10k",
+      "measure": "sort",
+      "samples": [
+        {
+          "ms": 1880,
+          "nodes": 90036,
+          "source": "event"
+        },
+        {
+          "ms": 1920,
+          "nodes": 90036,
+          "source": "event"
+        },
+        {
+          "ms": 1824,
+          "nodes": 90036,
+          "source": "event"
+        }
+      ],
+      "medianMs": 1880,
+      "medianNodes": 90036
+    },
+    {
+      "scenario": "table-10k",
+      "measure": "select-all",
+      "samples": [
+        {
+          "ms": 776,
+          "nodes": 90036,
+          "source": "event"
+        },
+        {
+          "ms": 848,
+          "nodes": 90036,
+          "source": "event"
+        },
+        {
+          "ms": 984,
+          "nodes": 90036,
+          "source": "event"
+        }
+      ],
+      "medianMs": 848,
+      "medianNodes": 90036
+    },
+    {
+      "scenario": "table-10k",
+      "measure": "select-one",
+      "samples": [
+        {
+          "ms": 360,
+          "nodes": 90036,
+          "source": "event"
+        },
+        {
+          "ms": 392,
+          "nodes": 90036,
+          "source": "event"
+        },
+        {
+          "ms": 392,
+          "nodes": 90036,
+          "source": "event"
+        }
+      ],
+      "medianMs": 392,
+      "medianNodes": 90036
+    },
+    {
+      "scenario": "combobox-5k",
+      "measure": "mount",
+      "samples": [
+        {
+          "ms": 20.299999999813735,
+          "nodes": 17,
+          "source": "mount"
+        },
+        {
+          "ms": 23.09999999962747,
+          "nodes": 17,
+          "source": "mount"
+        },
+        {
+          "ms": 19.899999999906868,
+          "nodes": 17,
+          "source": "mount"
+        }
+      ],
+      "medianMs": 20.299999999813735,
+      "medianNodes": 17
+    },
+    {
+      "scenario": "combobox-5k",
+      "measure": "type",
+      "samples": [
+        {
+          "ms": 120,
+          "nodes": 12197,
+          "source": "event"
+        },
+        {
+          "ms": 136,
+          "nodes": 12197,
+          "source": "event"
+        },
+        {
+          "ms": 128,
+          "nodes": 12197,
+          "source": "event"
+        }
+      ],
+      "medianMs": 128,
+      "medianNodes": 12197
+    },
+    {
+      "scenario": "combobox-5k",
+      "measure": "arrow-down",
+      "samples": [
+        {
+          "ms": 32,
+          "nodes": 20017,
+          "source": "event"
+        },
+        {
+          "ms": 32,
+          "nodes": 20017,
+          "source": "event"
+        },
+        {
+          "ms": 32,
+          "nodes": 20017,
+          "source": "event"
+        }
+      ],
+      "medianMs": 32,
+      "medianNodes": 20017
+    },
+    {
+      "scenario": "command-menu-5k",
+      "measure": "mount",
+      "samples": [
+        {
+          "ms": 142,
+          "nodes": 15029,
+          "source": "mount"
+        },
+        {
+          "ms": 48.200000000186265,
+          "nodes": 15029,
+          "source": "mount"
+        },
+        {
+          "ms": 143.8000000002794,
+          "nodes": 15029,
+          "source": "mount"
+        }
+      ],
+      "medianMs": 142,
+      "medianNodes": 15029
+    },
+    {
+      "scenario": "command-menu-5k",
+      "measure": "type",
+      "samples": [
+        {
+          "ms": 136,
+          "nodes": 8366,
+          "source": "event"
+        },
+        {
+          "ms": 136,
+          "nodes": 8366,
+          "source": "event"
+        },
+        {
+          "ms": 152,
+          "nodes": 8366,
+          "source": "event"
+        }
+      ],
+      "medianMs": 136,
+      "medianNodes": 8366
+    },
+    {
+      "scenario": "command-menu-5k",
+      "measure": "arrow-down",
+      "samples": [
+        {
+          "ms": 64,
+          "nodes": 15029,
+          "source": "event"
+        },
+        {
+          "ms": 64,
+          "nodes": 15029,
+          "source": "event"
+        },
+        {
+          "ms": 72,
+          "nodes": 15029,
+          "source": "event"
+        }
+      ],
+      "medianMs": 64,
+      "medianNodes": 15029
+    },
+    {
+      "scenario": "line-10k",
+      "measure": "mount",
+      "samples": [
+        {
+          "ms": 226.79999999981374,
+          "nodes": 30066,
+          "source": "mount"
+        },
+        {
+          "ms": 218.8000000002794,
+          "nodes": 30066,
+          "source": "mount"
+        },
+        {
+          "ms": 222.60000000009313,
+          "nodes": 30066,
+          "source": "mount"
+        }
+      ],
+      "medianMs": 222.60000000009313,
+      "medianNodes": 30066
+    },
+    {
+      "scenario": "line-150k",
+      "measure": "mount",
+      "samples": [
+        {
+          "ms": 3686.5,
+          "nodes": 450056,
+          "source": "mount"
+        },
+        {
+          "ms": 842.1000000000931,
+          "nodes": 450056,
+          "source": "mount"
+        },
+        {
+          "ms": 3994.600000000093,
+          "nodes": 450056,
+          "source": "mount"
+        }
+      ],
+      "medianMs": 3686.5,
+      "medianNodes": 450056
+    }
+  ]
+}

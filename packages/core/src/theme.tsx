@@ -7,19 +7,11 @@ import { useRef, useSyncExternalStore, type ReactNode, type RefObject } from 're
 import { persistedSignal } from './persisted-signal.ts'
 
 import { DEFAULT_ATTR, DEFAULT_KEY } from './theme-script.ts'
+import { devWarn, isDev } from './dev.ts'
 
 // Lives in a dependency-free module so `@cascivo/core/pure` can serve it without react-dom or
 // the signals runtime.
 export { themePreloadScript } from './theme-script.ts'
-
-/** True unless the build's NODE_ENV is 'production'. Read via `globalThis` so the
- * browser-facing source needs no `@types/node`, and it's safe where `process` is
- * absent (bundlers replace `process.env.NODE_ENV` in app builds). Mirrors the
- * dev-warn idiom in `field.tsx`. */
-function isDev(): boolean {
-  const env = (globalThis as { process?: { env?: { NODE_ENV?: string } } }).process?.env
-  return env?.NODE_ENV !== 'production'
-}
 
 const warnedUnstyled = new Set<string>()
 
@@ -47,7 +39,7 @@ function warnIfThemeUnstyled(el: HTMLElement | null, theme: string): void {
     const accent = getComputedStyle(el).getPropertyValue('--cascivo-color-accent').trim()
     if (accent !== '') return
     warnedUnstyled.add(theme)
-    console.warn(
+    devWarn(
       `cascivo ThemeProvider: data-theme=${JSON.stringify(theme)} was set, but no ` +
         `cascivo theme CSS defines it — every --cascivo-color-* token is unresolved, ` +
         `so components render grayscale. Import '@cascivo/themes/all.css' once in your ` +
@@ -121,7 +113,7 @@ function warnIfNoProvider(next: string): void {
   requestAnimationFrame(() => {
     if (providerMounted || warnedNoProvider) return
     warnedNoProvider = true
-    console.warn(
+    devWarn(
       `cascivo setTheme(${JSON.stringify(next)}): no <ThemeProvider> is mounted, so the ` +
         `theme signal updated but the ${DEFAULT_ATTR} attribute was never written — nothing ` +
         `on the page will restyle. Wrap your app in <ThemeProvider> (it is SSR-safe and ` +

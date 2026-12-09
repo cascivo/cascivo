@@ -81,6 +81,7 @@ fn first_relative_url(css: &str) -> Option<String> {
     None
 }
 
+/// Template `css_bundle(hrefs, name)`: concatenates the Vite-built stylesheets `hrefs` (deduplicated, in order) into one file named `name` and returns its URL; needs `[vite] manifest`.
 pub fn bundle(state: &WebState, hrefs: &[String], name: &str) -> Result<String, String> {
     if hrefs.is_empty() {
         return Err("css_bundle(): no stylesheets given".into());

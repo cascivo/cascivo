@@ -182,9 +182,9 @@ export const layoutPreviews: Record<string, () => JSX.Element> = {
           {
             title: 'Product',
             links: [
-              { label: 'Components', href: '/components' },
+              { label: 'Components', href: '/docs/components' },
               { label: 'Charts', href: '/charts' },
-              { label: 'Layouts', href: '/layouts' },
+              { label: 'Layouts', href: '/docs/layouts' },
             ],
           },
           {

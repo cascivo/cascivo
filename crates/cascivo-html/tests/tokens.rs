@@ -1,3 +1,5 @@
+//! Theme names and token CSS output.
+
 use cascivo_html::{Target, theme_names, tokens_css};
 
 #[test]

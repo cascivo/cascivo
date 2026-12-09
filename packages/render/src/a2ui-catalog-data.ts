@@ -55,7 +55,10 @@ export const a2uiComponents: Readonly<Record<string, A2uiComponentInfo>> = {
   Grid: { slots: { children: { arity: 'many', text: true } }, events: [] },
   GridItem: { slots: { children: { arity: 'many', text: true } }, events: [] },
   Header: { slots: { actions: { arity: 'one' }, brand: { arity: 'one' } }, events: [] },
-  HeaderPanel: { slots: { children: { arity: 'many', text: true } }, events: ['onClose'] },
+  HeaderPanel: {
+    slots: { children: { arity: 'many', text: true } },
+    events: ['onClose', 'onOpenChange'],
+  },
   Heading: { slots: { children: { arity: 'many', text: true } }, events: [] },
   Image: { slots: {}, events: [] },
   Input: { slots: {}, events: ['onChange'] },
@@ -81,7 +84,7 @@ export const a2uiComponents: Readonly<Record<string, A2uiComponentInfo>> = {
   ListItem: { slots: { children: { arity: 'many', text: true } }, events: [] },
   Modal: {
     slots: { children: { arity: 'many', text: true }, footer: { arity: 'one' } },
-    events: ['onClose'],
+    events: ['onClose', 'onOpenChange'],
   },
   NumberInput: { slots: {}, events: ['onValueChange'] },
   OverflowMenu: { slots: {}, events: ['onSelect'] },

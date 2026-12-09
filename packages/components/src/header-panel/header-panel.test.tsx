@@ -67,3 +67,55 @@ describe('HeaderPanel', () => {
     expect(panel?.getAttribute('aria-label')).toBe('My Panel')
   })
 })
+
+describe('HeaderPanel onOpenChange', () => {
+  it('fires onOpenChange(false) alongside onClose from the close button', async () => {
+    const onClose = vi.fn()
+    const onOpenChange = vi.fn()
+    render(
+      <HeaderPanel open onClose={onClose} onOpenChange={onOpenChange} label="Notifications">
+        <p>x</p>
+      </HeaderPanel>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: /close/i, hidden: true }))
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(onOpenChange).toHaveBeenCalledOnce()
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
+
+  it('fires onOpenChange(false) alongside onClose on light-dismiss (toggle event)', () => {
+    const onClose = vi.fn()
+    const onOpenChange = vi.fn()
+    const { container } = render(
+      <HeaderPanel open onClose={onClose} onOpenChange={onOpenChange} label="Notifications">
+        <p>x</p>
+      </HeaderPanel>,
+    )
+    container.querySelector('[role="region"]')?.dispatchEvent(new Event('toggle'))
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(onOpenChange).toHaveBeenCalledOnce()
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
+
+  it('works with only onOpenChange', async () => {
+    const onOpenChange = vi.fn()
+    render(
+      <HeaderPanel open onOpenChange={onOpenChange} label="Notifications">
+        <p>x</p>
+      </HeaderPanel>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: /close/i, hidden: true }))
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
+
+  it('still calls onClose alone when onOpenChange is not given', async () => {
+    const onClose = vi.fn()
+    render(
+      <HeaderPanel open onClose={onClose} label="Notifications">
+        <p>x</p>
+      </HeaderPanel>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: /close/i, hidden: true }))
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+})

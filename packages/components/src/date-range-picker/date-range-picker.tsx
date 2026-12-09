@@ -4,10 +4,11 @@ import {
   cn,
   useControllableSignal,
   useSignal,
+  useId,
   useSignalEffect,
   useSignals,
 } from '@cascivo/core'
-import { builtin, currentLocale, t } from '@cascivo/i18n'
+import { builtin, currentLocale, formatDate, t } from '@cascivo/i18n'
 import { useRef } from 'react'
 import { Calendar } from '../calendar/calendar'
 import type { CalendarProps } from '../calendar/calendar'
@@ -94,6 +95,8 @@ export function DateRangePicker({
   const locale = localeProp ?? currentLocale()
 
   const resolvedPlaceholder = placeholder ?? t(builtin.dateRangePicker.placeholder)
+  const resolvedLabel = labels?.label ?? t(builtin.dateRangePicker.label)
+  const panelId = useId('cascivo-date-range-panel')
   const resolvedApply = labels?.apply ?? t(builtin.dateRangePicker.apply)
   const resolvedClear = labels?.clear ?? t(builtin.dateRangePicker.clear)
   const resolvedPrev = labels?.previousMonth ?? t(builtin.calendar.previousMonth)
@@ -205,10 +208,9 @@ export function DateRangePicker({
   const isRangeEnd = (date: Date): boolean =>
     sameDay(date, activeEnd) || (highKey !== null && dayMs(date) === highKey)
 
-  const fmt = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'short', day: 'numeric' })
-  const displayValue = range.value
-    ? `${fmt.format(range.value.start)} → ${fmt.format(range.value.end)}`
-    : ''
+  const fmt = (date: Date) =>
+    formatDate(date, { year: 'numeric', month: 'short', day: 'numeric' }, locale)
+  const displayValue = range.value ? `${fmt(range.value.start)} → ${fmt(range.value.end)}` : ''
 
   const right = addMonths(viewYear.value, viewMonth.value, 1)
 
@@ -246,7 +248,8 @@ export function DateRangePicker({
         role="combobox"
         aria-expanded={open.value}
         aria-haspopup="dialog"
-        aria-label={labels?.label ?? t(builtin.dateRangePicker.label)}
+        aria-controls={panelId}
+        aria-label={resolvedLabel}
         className={styles['trigger']}
         onClick={open.value ? closePanel : openPanel}
       >
@@ -257,7 +260,13 @@ export function DateRangePicker({
           📅
         </span>
       </button>
-      <div role="dialog" className={styles['panel']} data-state={open.value ? 'open' : 'closed'}>
+      <div
+        id={panelId}
+        role="dialog"
+        aria-label={resolvedLabel}
+        className={styles['panel']}
+        data-state={open.value ? 'open' : 'closed'}
+      >
         {presets && presets.length > 0 && (
           <div className={styles['presets']}>
             {presets.map((preset) => (

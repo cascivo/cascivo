@@ -5,6 +5,7 @@ import { arcPath, linePath } from '../../engine/shape'
 import { angleBand, polarPoint, radiusScale } from '../../engine/polar'
 import type { Point } from '../../engine/shape'
 import type { ChartPoint, TooltipModel } from '../../core/data-point'
+import { extentBy } from '../../engine/stats'
 
 export interface PolarDatum {
   label: string
@@ -81,7 +82,7 @@ export function Polar({
   const resolvedHeight = height ?? 320
   const hasData = data.length > 0
   const labels = data.map((d) => d.label)
-  const maxValue = max ?? (hasData ? Math.max(1, ...data.map((d) => d.value)) : 1)
+  const maxValue = max ?? (hasData ? Math.max(1, extentBy(data, (d) => d.value)[1]) : 1)
   const band = angleBand(labels)
 
   const fallback = (

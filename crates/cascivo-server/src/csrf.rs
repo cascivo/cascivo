@@ -20,6 +20,7 @@ pub struct Csrf {
     /// Reject a request whose `Sec-Fetch-Site` is not `same-origin`, or (older browsers) whose
     /// `Origin` is not this origin. Requests with neither rely on the token alone.
     pub check_origin: bool,
+    /// Request header carrying the token (htmx sends it from `hx-headers`).
     pub header: &'static str,
     /// The form field of an `application/x-www-form-urlencoded` body. Multipart forms send the
     /// header (htmx) instead.

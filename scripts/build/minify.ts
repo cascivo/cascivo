@@ -19,11 +19,10 @@
  *     --minify` in their build script instead. Keep the two in step: a package that moves
  *     between `vp build` and `vp pack` silently loses this otherwise.
  *
- * What it gives up is the `@__PURE__` annotations, which oxc cannot place without
- * whitespace. Measured before enabling, on the react tree: of 1093 annotations, 1088 sat
- * inside function bodies (`jsx(...)` calls), where a purity annotation buys a downstream
- * bundler nothing, and the 5 at module scope were `new Map()`/`new Set()` caches that every
- * consumer of those files uses anyway.
+ * `@__PURE__` annotations survive it (an earlier note here said they were dropped; the
+ * 2026-12 icons dist keeps the annotation on all ~480 of its `createIcon(...)` calls). That
+ * matters for module-scope factory calls, which a downstream bundler otherwise has to keep:
+ * the icons barrel and the i18n catalogue tree-shake only because of them.
  *
  * `'use client'` survives — both the per-chunk directive `preserveModules` keeps and the
  * `banner` the single-entry client packages prepend. `scripts/checks/rsc-boundary.test.ts`

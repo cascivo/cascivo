@@ -30,7 +30,9 @@ pub use svg::lower_svg;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Target {
     #[default]
+    /// Standard HTML for a web browser; output is left untouched.
     Browser,
+    /// Output for the native Blitz renderer: CSS and SVG are lowered to what it supports.
     Blitz,
 }
 

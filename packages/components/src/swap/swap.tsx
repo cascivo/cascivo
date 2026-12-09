@@ -7,13 +7,15 @@ export type SwapMode = 'rotate' | 'flip'
 export interface SwapProps {
   on: React.ReactNode
   off: React.ReactNode
+  /** Whether the control is checked (controlled). Omit it to let the component own the state. */
+  checked?: boolean
   /**
-   * Whether the control is checked (controlled).
+   * Whether the control is checked on first render (uncontrolled).
    *
    * @defaultValue `false`
    * @see the component manifest
    */
-  checked?: boolean
+  defaultChecked?: boolean
   /** Called with the new checked state when the swap is toggled. */
   onValueChange?: (checked: boolean) => void
   mode?: SwapMode
@@ -37,7 +39,8 @@ export interface SwapProps {
 export function Swap({
   on,
   off,
-  checked = false,
+  checked,
+  defaultChecked = false,
   onValueChange,
   mode = 'rotate',
   className,
@@ -49,11 +52,14 @@ export function Swap({
   // Controlled mirror goes through the shared primitive: a bare `sig.value = prop` in render
   // notifies the previous render's subscriptions, which React 19 reports as a setState during
   // render (2026-08-08 report A). The primitive skips the write when the value is unchanged.
-  const [isChecked] = useControllableSignal<boolean>({ value: checked })
+  const [isChecked, setChecked] = useControllableSignal<boolean>({
+    value: checked,
+    defaultValue: defaultChecked,
+    onChange: onValueChange,
+  })
 
   function handleClick() {
-    const next = !isChecked.value
-    onValueChange?.(next)
+    setChecked(!isChecked.peek())
   }
 
   return (

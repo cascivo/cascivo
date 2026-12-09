@@ -62,3 +62,27 @@ describe('Alert', () => {
     expect(onClick).toHaveBeenCalledOnce()
   })
 })
+
+describe('Alert tone vocabulary', () => {
+  // Each canonical Tone must render exactly what its historical spelling renders today.
+  const PAIRS = [
+    ['danger', 'destructive'],
+    ['error', 'destructive'],
+    ['neutral', 'default'],
+  ] as const
+
+  for (const [canonical, legacy] of PAIRS) {
+    it(`variant="${canonical}" renders the same markup as "${legacy}"`, () => {
+      const a = render(<Alert variant={canonical}>Body</Alert>)
+      const b = render(<Alert variant={legacy}>Body</Alert>)
+      expect(a.container.innerHTML).toBe(b.container.innerHTML)
+      a.unmount()
+      b.unmount()
+    })
+  }
+
+  it('keeps data-variant on the stylesheet value for a canonical tone', () => {
+    render(<Alert variant="danger">Failed</Alert>)
+    expect(screen.getByRole('alert')).toHaveAttribute('data-variant', 'destructive')
+  })
+})

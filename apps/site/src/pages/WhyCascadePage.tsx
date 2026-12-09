@@ -24,7 +24,7 @@ const CLAIMS: Claim[] = [
     title: 'AI gets intent, not just shape',
     substance:
       'Every component ships when-to-use, when-not, anti-patterns, a11y rationale, and selection edges to its neighbours — machine-readable in context.json and browsable in the Context Explorer.',
-    receipt: { label: 'Browse intent in Context Explorer', href: '/context' },
+    receipt: { label: 'Browse intent in Context Explorer', href: '/docs/context' },
   },
   {
     number: 15,
@@ -38,7 +38,7 @@ const CLAIMS: Claim[] = [
     title: 'AI output is audited',
     substance:
       "cascivo audit --ai flags hard-coded color/spacing values (with the suggested token), invented props on known components, missing required props, and raw strings where i18n is expected — in the user's own codebase, not just in this repo. The same checkers run live in the browser on the Context Explorer page.",
-    receipt: { label: 'Try audit --ai live in Context Explorer', href: '/context' },
+    receipt: { label: 'Try audit --ai live in Context Explorer', href: '/docs/context' },
   },
   {
     number: 17,
@@ -62,7 +62,7 @@ const CLAIMS: Claim[] = [
     title: 'Receipts, not adjectives',
     substance:
       'A before/after agent-generation demo on the Context Explorer page shows the measurable delta in audit-score when an agent uses the context layer versus the bare manifest. The Context Explorer itself is the live proof: intent, boundaries, specs, token catalog, and the audit checker are all browsable and verifiable in one place.',
-    receipt: { label: 'Context Explorer — before/after demo', href: '/context' },
+    receipt: { label: 'Context Explorer — before/after demo', href: '/docs/context' },
   },
   {
     number: 20,
@@ -110,7 +110,7 @@ const CLAIMS: Claim[] = [
     title: 'One coherent brand — cascivo',
     substance:
       'Single name across every package (@cascivo/*), token (--cascivo-*), CLI (cascivo), registry URL, and domain (cascivo.com). Derivation documented; logo + brand color system shipped.',
-    receipt: { label: 'Brand page', href: '/brand' },
+    receipt: { label: 'Brand page', href: '/docs/brand' },
   },
   {
     number: 26,
@@ -152,7 +152,7 @@ const CLAIMS: Claim[] = [
       'suggestions), invented props on known components, missing required props, and raw strings ' +
       'where the i18n catalog expects a key. The agent builds with the manifest; the audit checks ' +
       'what it produced.',
-    receipt: { label: 'Context Explorer — try audit --ai live', href: '/context' },
+    receipt: { label: 'Context Explorer — try audit --ai live', href: '/docs/context' },
   },
   {
     number: 31,
@@ -202,7 +202,7 @@ const CLAIMS: Claim[] = [
       'component. The coverage page renders from parity.json, whose numbers are derived and ' +
       'cross-checked against the real @cascivo/react exports — it cannot overstate. Where there is a ' +
       'gap, there is a dated, queued spec.',
-    receipt: { label: 'Parity coverage page', href: '/parity' },
+    receipt: { label: 'Parity coverage page', href: '/docs/parity' },
   },
   {
     number: 36,
@@ -214,7 +214,7 @@ const CLAIMS: Claim[] = [
       'and the Tier-2 structural set (Navigation Menu, Menubar, Menu Button, Toggletip, Resizable, ' +
       'Drawer, Tree View, Tile, Structured List, Contained List, Carousel, Calendar, Date Range Picker, ' +
       'Color Picker, Timeline, Data List, Native Select, Item, Code Snippet).',
-    receipt: { label: 'See the coverage page', href: '/parity' },
+    receipt: { label: 'See the coverage page', href: '/docs/parity' },
   },
 ]
 

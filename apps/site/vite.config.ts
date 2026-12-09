@@ -23,7 +23,11 @@ import {
   accessibilityGuideTitle,
 } from './src/accessibility-guide-head'
 import { componentOgImage, componentTitle } from './src/component-head'
+import { isSafeComponentName, parseRegistryEntry } from './src/component-data'
+import { buildDocsIndex, buildSearchKeywords } from './src/docs-index-build'
+import type { RegistryEntry } from './src/registry-types'
 import { POSTS } from './src/blog'
+import { DOCS_STATIC_ROUTES } from './src/seo'
 import { GUIDES_BASE, guideRoute, guidesData, renderGuides } from './guides'
 import type { BlogBlock, BlogPost } from './src/blog/types'
 import {
@@ -641,6 +645,31 @@ function renderCliBody(): string {
   )
 }
 
+// Related links in every generic static docs body: a crawler or agent without JS still gets
+// somewhere useful from a page whose real content is rendered client-side.
+const DOCS_RELATED_LINKS: readonly { href: string; label: string }[] = [
+  { href: '/docs/installation', label: 'Installation' },
+  { href: '/docs/getting-started', label: 'Getting started' },
+  { href: '/docs/components', label: 'All components' },
+  { href: '/docs/guides', label: 'Guides' },
+  { href: '/docs/api', label: 'API reference' },
+  { href: '/docs/faq', label: 'FAQ' },
+]
+
+/** Static body for a docs route whose content is client-rendered: its head copy plus related links. */
+function renderDocsRouteBody(path: string, head: { title: string; description: string }): string {
+  const e = escapeHtml
+  const links = DOCS_RELATED_LINKS.filter((l) => l.href !== path)
+    .map((l) => `<li><a href="${e(l.href)}">${e(l.label)}</a></li>`)
+    .join('')
+  return (
+    `<main><h1>${e(head.title.replace(/ — cascivo docs$/, ''))}</h1>` +
+    `<p>${e(head.description)}</p>` +
+    `<nav aria-label="Related docs"><ul>${links}</ul></nav>` +
+    `<p><a href="/docs">← Back to docs</a></p></main>`
+  )
+}
+
 function prerenderPages(): Plugin {
   return {
     name: 'cascade:prerender-pages',
@@ -675,6 +704,27 @@ function prerenderPages(): Plugin {
         writeFileSync(
           resolve(dist, route, 'index.html'),
           injectBody(html, renderMarketingBody(head)),
+        )
+      }
+
+      // Every static docs route (seo.ts ROUTE_HEAD, which a unit test keeps in step with
+      // DocsApp's DOCS_ROUTES) gets a file, or the static host 404s it. Written first so the
+      // richer bodies below (/docs, /docs/installation, /docs/components, guides, /docs/cli)
+      // overwrite these generic ones.
+      for (const { path, head } of DOCS_STATIC_ROUTES) {
+        const html = rewriteHead(shell, {
+          title: head.title,
+          description: head.description,
+          canonical: canonicalFor(path),
+          ogTitle: head.title,
+          robots: 'index, follow',
+          ...(head.ogImage ? { ogImage: head.ogImage } : {}),
+        })
+        const outDir = resolve(dist, path.replace(/^\//, ''))
+        mkdirSync(outDir, { recursive: true })
+        writeFileSync(
+          resolve(outDir, 'index.html'),
+          injectBody(html, renderDocsRouteBody(path, head)),
         )
       }
 
@@ -905,6 +955,90 @@ function prerenderPages(): Plugin {
   }
 }
 
+/**
+ * Registry data for the docs, so no route bundles the whole 1.6 MB registry.json:
+ *   - `virtual:cascivo-docs-index`: the slim index (name, type, category, title, description,
+ *     tags) that nav, SEO, search and the index pages read;
+ *   - `virtual:cascivo-docs-keywords`: per-slug search keywords, imported only by search;
+ *   - `/docs-data/components/<name>.json`: one full registry entry per component page, served by
+ *     middleware in dev and emitted into dist at build.
+ * Every entry goes through the same validator the page runs on the fetched JSON, so a registry
+ * the page could not render fails the build instead of shipping.
+ */
+function docsData({ emit = true }: { emit?: boolean } = {}): Plugin {
+  const registryPath = resolve(root, 'registry.json')
+  const INDEX_ID = 'virtual:cascivo-docs-index'
+  const KEYWORDS_ID = 'virtual:cascivo-docs-keywords'
+  const DATA_PREFIX = '/docs-data/components/'
+
+  function readRegistry(): { raw: unknown; entry: RegistryEntry }[] {
+    const registry: unknown = JSON.parse(readFileSync(registryPath, 'utf8'))
+    const list: unknown[] | null =
+      typeof registry === 'object' &&
+      registry !== null &&
+      'components' in registry &&
+      Array.isArray(registry.components)
+        ? registry.components
+        : null
+    if (!list) throw new Error('docs-data: registry.json has no components array')
+    return list.map((raw, i) => {
+      const entry = parseRegistryEntry(raw)
+      if (!entry) throw new Error(`docs-data: registry.json components[${i}] is not a valid entry`)
+      return { raw, entry }
+    })
+  }
+
+  return {
+    name: 'cascade:docs-data',
+    resolveId(id) {
+      return id === INDEX_ID || id === KEYWORDS_ID ? `\0${id}` : null
+    },
+    load(id) {
+      if (id !== `\0${INDEX_ID}` && id !== `\0${KEYWORDS_ID}`) return null
+      this.addWatchFile(registryPath)
+      const entries = readRegistry().map((r) => r.entry)
+      return id === `\0${INDEX_ID}`
+        ? `export const docsIndex = ${JSON.stringify(buildDocsIndex(entries))}`
+        : `export const keywords = ${JSON.stringify(buildSearchKeywords(entries))}`
+    },
+    configureServer(server) {
+      server.middlewares.use(DATA_PREFIX, (req, res, next) => {
+        const pathname = (req.url ?? '').split('?')[0] ?? ''
+        let name: string
+        try {
+          name = decodeURIComponent(pathname.replace(/^\//, '').replace(/\.json$/, ''))
+        } catch {
+          next()
+          return
+        }
+        // Re-read per request so a `pnpm regen` shows up without restarting dev.
+        const hit = isSafeComponentName(name)
+          ? readRegistry().find((r) => r.entry.name === name)
+          : undefined
+        if (!hit) {
+          res.statusCode = 404
+          res.end()
+          return
+        }
+        res.setHeader('Content-Type', 'application/json')
+        res.end(JSON.stringify(hit.raw))
+      })
+    },
+    generateBundle() {
+      // The home pass shares dist/ with the SPA pass, which already wrote these.
+      if (!emit) return
+      for (const { raw, entry } of readRegistry()) {
+        this.emitFile({
+          type: 'asset',
+          // The name passed isSafeComponentName (parseRegistryEntry), so it stays under docs-data/.
+          fileName: `docs-data/components/${entry.name}.json`,
+          source: JSON.stringify(raw),
+        })
+      }
+    },
+  }
+}
+
 function stripSamples(obj: unknown): void {
   if (Array.isArray(obj)) return
   if (obj === null || typeof obj !== 'object') return
@@ -1114,6 +1248,7 @@ export default defineConfig({
     // EvalsPage.test.tsx is the exception: it renders with Preact itself into jsdom, so the alias helps.
     include: [
       'src/**/*.test.ts',
+      'scripts/**/*.test.ts',
       'src/marketing/pages/EvalsPage.test.tsx',
       'src/marketing/pages/cascivo-sans/WeightWaterfall.test.tsx',
       'src/marketing/poster/HeroLiveFrames.test.tsx',
@@ -1122,11 +1257,19 @@ export default defineConfig({
     ],
   },
   plugins: HOME_PASS
-    ? [imagetools(), injectCounts(), guidesData(), benchData(), webArtifacts(cssModuleMap)]
+    ? [
+        imagetools(),
+        injectCounts(),
+        guidesData(),
+        docsData({ emit: false }),
+        benchData(),
+        webArtifacts(cssModuleMap),
+      ]
     : [
         imagetools(),
         injectCounts(),
         guidesData(),
+        docsData(),
         prerenderPages(),
         benchData(),
         serveExampleDemos(),

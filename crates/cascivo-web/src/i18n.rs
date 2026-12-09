@@ -34,11 +34,15 @@ use crate::routes::Kind;
 use crate::routes::list_files;
 use crate::site::Site;
 
+/// `[i18n]`: the site's locales.
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct I18n {
+    /// Locale served without a URL prefix.
     pub default: String,
+    /// All locales including the default, as URL prefixes.
     pub locales: Vec<String>,
+    /// Whether a missing translation falls back to the default-locale page or message.
     #[serde(default = "yes")]
     pub fallback: bool,
 }
@@ -205,6 +209,7 @@ pub fn validate(site: &Site) -> Vec<Error> {
 /// One locale's slice of the site: routes and collections already resolved for that locale.
 #[derive(Debug, Clone)]
 pub struct View {
+    /// Locale tag this view renders.
     pub locale: String,
     /// `""` for the default locale, else `/<locale>`.
     pub prefix: String,

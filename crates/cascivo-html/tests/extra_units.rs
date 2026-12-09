@@ -1,3 +1,5 @@
+//! Unit-level checks for fragment rendering and script names.
+
 use cascivo_html::{render_fragment, script_names};
 
 #[test]

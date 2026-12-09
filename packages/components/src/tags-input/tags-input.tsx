@@ -1,13 +1,21 @@
 'use client'
-import { cn, focusElement, useSignal, useSignals } from '@cascivo/core'
+import { cn, focusElement, useControllableSignal, useSignal, useSignals } from '@cascivo/core'
 import { useRef } from 'react'
 import type { HTMLAttributes } from 'react'
 import { t, builtin } from '@cascivo/i18n'
 import styles from './tags-input.module.css'
 
 export interface TagsInputProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> {
-  value: string[]
-  onValueChange: (v: string[]) => void
+  /** Controlled value. Omit it (and pass `defaultValue`) to let the component own the tags. */
+  value?: string[]
+  /**
+   * Initial value when uncontrolled (no `value`). Read once, at mount.
+   *
+   * @defaultValue `[]`
+   * @see the component manifest
+   */
+  defaultValue?: string[]
+  onValueChange?: (v: string[]) => void
   placeholder?: string
   validate?: (tag: string) => boolean
   max?: number
@@ -44,6 +52,7 @@ export interface TagsInputProps extends Omit<HTMLAttributes<HTMLDivElement>, 'on
 
 export function TagsInput({
   value,
+  defaultValue = [],
   onValueChange,
   placeholder,
   validate,
@@ -60,6 +69,14 @@ export function TagsInput({
 }: TagsInputProps) {
   useSignals()
   const inputValue = useSignal('')
+  const [tags, setTags] = useControllableSignal<string[]>({
+    value,
+    defaultValue,
+    onChange: onValueChange,
+  })
+  // Controlled: read the prop, not the signal, so this render never subscribes to the
+  // signal's render-phase mirror write (see `useControllableSignal`).
+  const current = value !== undefined ? value : tags.value
   const inputRef = useRef<HTMLInputElement>(null)
 
   /**
@@ -77,15 +94,15 @@ export function TagsInput({
   function addTag(raw: string) {
     const tag = raw.trim()
     if (!tag) return
-    if (max !== undefined && value.length >= max) return
-    if (value.includes(tag)) return
+    if (max !== undefined && current.length >= max) return
+    if (current.includes(tag)) return
     if (validate && !validate(tag)) return
-    onValueChange([...value, tag])
+    setTags([...current, tag])
     inputValue.value = ''
   }
 
   function removeTag(index: number) {
-    onValueChange(value.filter((_, i) => i !== index))
+    setTags(current.filter((_, i) => i !== index))
   }
 
   const placeholderText = placeholder ?? t(builtin.tagsInput.placeholder)
@@ -97,7 +114,7 @@ export function TagsInput({
       onClick={() => focusElement(inputRef.current)}
       {...props}
     >
-      {value.map((tag, i) => {
+      {current.map((tag, i) => {
         const isInvalid = validate ? !validate(tag) : false
         return (
           <span key={i} className={styles['tag']} data-state={isInvalid ? 'invalid' : undefined}>
@@ -126,7 +143,7 @@ export function TagsInput({
         aria-describedby={ariaDescribedBy}
         aria-invalid={ariaInvalid}
         aria-label={resolvedAriaLabel}
-        placeholder={value.length === 0 ? placeholderText : undefined}
+        placeholder={current.length === 0 ? placeholderText : undefined}
         disabled={disabled}
         onChange={(e) => {
           inputValue.value = e.currentTarget.value
@@ -136,7 +153,7 @@ export function TagsInput({
             e.preventDefault()
             addTag(inputValue.value)
           } else if (e.key === 'Backspace' && !inputValue.value) {
-            removeTag(value.length - 1)
+            removeTag(current.length - 1)
           }
         }}
         onBlur={() => {

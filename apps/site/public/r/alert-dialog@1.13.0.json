@@ -29,7 +29,7 @@
     "contractTier": "behaviour",
     "anatomy": {
       "root": {
-        "element": "div",
+        "element": "dialog",
         "local": "dialog",
         "role": "alertdialog",
         "data": {
@@ -98,7 +98,13 @@
         "name": "onCancel",
         "description": "Called when the cancel button is activated.",
         "type": "() => void",
-        "required": true
+        "required": false
+      },
+      {
+        "name": "onOpenChange",
+        "description": "Called with the next open state when it changes; fires `false` after onConfirm or onCancel.",
+        "type": "(open: boolean) => void",
+        "required": false
       },
       {
         "name": "labels",
@@ -158,7 +164,7 @@
         },
         {
           "bad": "Adding a backdrop/Escape close to dismiss the dialog without choosing",
-          "why": "It uses popover=\"manual\" so it cannot be light-dismissed by design — closing must go through onConfirm/onCancel so the decision is always explicit"
+          "why": "It is a modal <dialog> whose Escape/cancel request is prevented on purpose, so it cannot be dismissed without choosing — closing must go through onConfirm/onCancel so the decision is always explicit"
         }
       ],
       "related": [
@@ -178,7 +184,7 @@
           "reason": "A Button typically triggers the action that opens the AlertDialog"
         }
       ],
-      "a11yRationale": "Uses role=\"alertdialog\" with aria-modal and labelled/described-by wiring so assistive tech announces it as an interruptive decision; focus moves to the cancel button on open so the safe default is selected, and popover=\"manual\" prevents accidental dismissal that would skip the decision",
+      "a11yRationale": "A native <dialog> opened with showModal() and role=\"alertdialog\", with labelled/described-by wiring so assistive tech announces it as an interruptive decision; the browser traps Tab inside it and makes the page behind it inert, focus moves to the cancel button on open so the safe default is selected, Escape is prevented so the decision cannot be skipped, and focus returns to the opener on close",
       "content": {
         "tone": "Direct and specific — name the exact consequence",
         "notes": "Title states the action (\"Delete project?\"); description states what is lost and whether it is reversible; confirm label is the verb (\"Delete\"), not \"OK\""

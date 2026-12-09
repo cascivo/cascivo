@@ -1,26 +1,11 @@
 import { useSignal, useSignalEffect, useSignals } from '@cascivo/core'
-
-interface ParityRow {
-  competitor: string
-  status: 'covered' | 'partial' | 'gap' | 'by-convention' | 'deferred'
-  cascivo: string
-  note: string
-}
-
-interface CompetitorReport {
-  total: number
-  covered: number
-  partial: number
-  gap: number
-  byConvention: number
-  deferred: number
-  rows: ParityRow[]
-}
-
-interface ParityReport {
-  generatedAt: string
-  competitors: Record<string, CompetitorReport>
-}
+import {
+  isParityReport,
+  parseWith,
+  type CompetitorReport,
+  type ParityReport,
+  type ParityRow,
+} from '../validate-json'
 
 const STATUS_COLOR: Record<ParityRow['status'], string> = {
   covered: 'var(--cascivo-color-success, #16a34a)',
@@ -136,10 +121,10 @@ export function ParityPage() {
     fetch('/parity.json')
       .then((r) => {
         if (!r.ok) throw new Error(`parity.json ${r.status}`)
-        return r.json() as Promise<ParityReport>
+        return r.json()
       })
-      .then((data) => {
-        report.value = data
+      .then((raw: unknown) => {
+        report.value = parseWith(raw, isParityReport, 'parity.json')
       })
       .catch((e: unknown) => {
         error.value = e instanceof Error ? e.message : String(e)

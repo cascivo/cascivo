@@ -897,10 +897,10 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/alert/alert.meta.ts"
       ],
       "fileHashes": {
-        "alert.tsx": "sha256-efa3d6322171fff06b4e410c3c79006dbf00dc3f7c8548f9b68ffeb899c39b07",
+        "alert.tsx": "sha256-227c4b4bb5d04b11d4936aec77598564da42324c20ede9aafaed5d868e2b3fcd",
         "index.ts": "sha256-9dc074958383f841fd75ca7eb7c9172cbf7841de2e8a01b71699ec2360a3a8a1",
         "alert.module.css": "sha256-9a375ffec7f759af5edf0a2c067e84edcd77590bdf080ee71fb2381adde159b0",
-        "alert.meta.ts": "sha256-30c99bbc77b9e3f6d6693ce1200e752d59d1823e7617b5d6a703d1f07ef6f15b"
+        "alert.meta.ts": "sha256-fe0bec0d88f14f836fe8ecfbdf36c0ab52a572861e25b39b2311b68e5f09a028"
       },
       "dependencies": ["@cascivo/core", "@cascivo/i18n"],
       "peerVersions": {
@@ -963,8 +963,8 @@
         "props": [
           {
             "name": "variant",
-            "description": "Severity tone: `default` (neutral), `info`, `success`, `warning` or `destructive`. Sets the icon and the accent colour. Unlike Badge/Tag/Notification this is a private union, not `ToneInput` — the canonical `danger`/`neutral` spellings are not accepted here.",
-            "type": "'default' | 'info' | 'success' | 'warning' | 'destructive'",
+            "description": "Severity tone. Accepts the catalog-wide `Tone` vocabulary (`neutral | info | success | warning | danger`) plus the historical spellings `default` (→ neutral) and `destructive`/`error` (→ danger). Sets the icon and the accent colour; `warning` and `danger` use role=\"alert\".",
+            "type": "'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'destructive' | 'error' | 'default'",
             "required": false,
             "default": "default"
           },
@@ -1256,10 +1256,10 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/alert-dialog/alert-dialog.meta.ts"
       ],
       "fileHashes": {
-        "alert-dialog.tsx": "sha256-9f7a887709fba51657f92685484b1a47955896568a752e068fcfe7d71812e97a",
+        "alert-dialog.tsx": "sha256-5830c79620348d2e757c2a8e74f3977be38159fe9524ba9394ae3ec3c71fa6f3",
         "index.ts": "sha256-16e70fe8a254ae23756f3bd5f19ca303f0e6bf543c6a95c36112a6fc9f11c2de",
         "alert-dialog.module.css": "sha256-ebb638f616939ac2cb7ca8743cbe215eec281c3db3fbacde490e61320b5a2935",
-        "alert-dialog.meta.ts": "sha256-79ae5281ba27c1b3511985d27f05b7ca1efac7cece82b8ee4de401881b836782"
+        "alert-dialog.meta.ts": "sha256-b665e701d2142d182af897976d7b420eece7a15e9ae059e5c631201d53472ae4"
       },
       "dependencies": ["@cascivo/core", "@cascivo/i18n"],
       "peerVersions": {
@@ -1276,7 +1276,7 @@
         "contractTier": "behaviour",
         "anatomy": {
           "root": {
-            "element": "div",
+            "element": "dialog",
             "local": "dialog",
             "role": "alertdialog",
             "data": {
@@ -1345,7 +1345,13 @@
             "name": "onCancel",
             "description": "Called when the cancel button is activated.",
             "type": "() => void",
-            "required": true
+            "required": false
+          },
+          {
+            "name": "onOpenChange",
+            "description": "Called with the next open state when it changes; fires `false` after onConfirm or onCancel.",
+            "type": "(open: boolean) => void",
+            "required": false
           },
           {
             "name": "labels",
@@ -1405,7 +1411,7 @@
             },
             {
               "bad": "Adding a backdrop/Escape close to dismiss the dialog without choosing",
-              "why": "It uses popover=\"manual\" so it cannot be light-dismissed by design — closing must go through onConfirm/onCancel so the decision is always explicit"
+              "why": "It is a modal <dialog> whose Escape/cancel request is prevented on purpose, so it cannot be dismissed without choosing — closing must go through onConfirm/onCancel so the decision is always explicit"
             }
           ],
           "related": [
@@ -1425,7 +1431,7 @@
               "reason": "A Button typically triggers the action that opens the AlertDialog"
             }
           ],
-          "a11yRationale": "Uses role=\"alertdialog\" with aria-modal and labelled/described-by wiring so assistive tech announces it as an interruptive decision; focus moves to the cancel button on open so the safe default is selected, and popover=\"manual\" prevents accidental dismissal that would skip the decision",
+          "a11yRationale": "A native <dialog> opened with showModal() and role=\"alertdialog\", with labelled/described-by wiring so assistive tech announces it as an interruptive decision; the browser traps Tab inside it and makes the page behind it inert, focus moves to the cancel button on open so the safe default is selected, Escape is prevented so the decision cannot be skipped, and focus returns to the opener on close",
           "content": {
             "tone": "Direct and specific — name the exact consequence",
             "notes": "Title states the action (\"Delete project?\"); description states what is lost and whether it is reversible; confirm label is the verb (\"Delete\"), not \"OK\""
@@ -3606,7 +3612,7 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/calendar/calendar.meta.ts"
       ],
       "fileHashes": {
-        "calendar.tsx": "sha256-2976b86451364ce4bd77726ce987fdf9f799de0ce035a3c1d1810f636a8c7c6d",
+        "calendar.tsx": "sha256-d0696deb7ff1f597c7179844cbddb7fbf9e9f5c0be618250abc35e807593b7e9",
         "calendar-date.ts": "sha256-5709e0ae245751b7d28a3c0cb79eed0d5dd88bfe75bc9c047ad50cc98ec3465a",
         "index.ts": "sha256-afc64f5df9822c7a7696d95cb4c3ef69f831e420a04ae358f36b879736933ba4",
         "calendar.module.css": "sha256-f2b63f7440f795873a14efb767d31fc23f9b510e271df7cb5d3487777f7aced2",
@@ -5286,7 +5292,7 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/code-snippet/code-snippet.meta.ts"
       ],
       "fileHashes": {
-        "code-snippet.tsx": "sha256-05cc8956133077cb5324e51dfe00102c80f790b7164900ca5f1e6c50752b17e6",
+        "code-snippet.tsx": "sha256-dee25511aff5ded6a3b0c1b9aa2888d4699eeee5d639e1f5f762204c370334bb",
         "highlight.ts": "sha256-252064dd28611c901ce64e2804a11fd5725555af31421768d3178aeba15badea",
         "index.ts": "sha256-f36499ede047cbe5afebdecb12696b34918c8eabcd93fe8448026eb329956b1a",
         "code-snippet.module.css": "sha256-85e9422e76aba669082e03bda4e0d659b48f8a2723dd9c4a1914e179fbcfd36e",
@@ -5724,7 +5730,7 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/color-picker/color-picker.meta.ts"
       ],
       "fileHashes": {
-        "color-picker.tsx": "sha256-d7149a24479219e5fa12f81a39d0f7754bee5c2cb919a27176145e2ad143b2d6",
+        "color-picker.tsx": "sha256-b9c02eebc230a91bc1f80e715c381e65db8a82bdf157ff1554d9814d2b046491",
         "color.ts": "sha256-1bc572843880e93d5df3dc7ca0c7f704e32833d07cc5a2bdda9d768b969594ae",
         "index.ts": "sha256-120305c1bb7f369a90401d00c51b72b88b325c69693760f07fc84e2ee8df4c1e",
         "color-picker.module.css": "sha256-fda41b8535be08f4a2edac344dbd683dc826b013c5c13bb3349656f6d445560b",
@@ -6031,11 +6037,11 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/combobox/combobox.meta.ts"
       ],
       "fileHashes": {
-        "combobox.tsx": "sha256-98b2f402a87a918b300e73bd07fa6d573ddcf016ee44a23c096eb97b9611f232",
+        "combobox.tsx": "sha256-582baf08c174357af7eb42626336b1ced9b99b616d21a13132abc19469c57b64",
         "index.ts": "sha256-3b6d63e5ee9bc60b3bfb305ec9c05e16ed11af1dcc6b99f167af2f87f420c3ff",
         "list-nav.ts": "sha256-c353010ce8a580307537312e0d1aac711fb76013d3bf882e328b4873e8d4e16a",
         "option-list.ts": "sha256-054bf4fc0c361a2ea48732052371e30756c70ec34736672bae340abd16beae2f",
-        "combobox.module.css": "sha256-e8b41dfe8892ee406b15790fc22c9ef0e0f6f167b8b0e0610551227870aa5771",
+        "combobox.module.css": "sha256-94eef96a2f37c9efee053924093318cc62507ba6f33a9ba61e37141b20a7c6c5",
         "combobox.meta.ts": "sha256-be62d31081985c0dbb145e960a865c5c6ddf873221c37bbbdce4a76e8cfe89af"
       },
       "dependencies": ["@cascivo/core", "@cascivo/i18n"],
@@ -6502,7 +6508,7 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/command-menu/command-menu.meta.ts"
       ],
       "fileHashes": {
-        "command-menu.tsx": "sha256-eb7e7894b122b6e23e4086821176b329a0e0253d89917a68acfb99724581a700",
+        "command-menu.tsx": "sha256-7a377b3bdcc29e125c0305ca9785d9ba36788347d554ff3e1c9b7bfad969c5d2",
         "index.ts": "sha256-d08d121a4ef16627e1f176642cad93e731582c02ee31e7a6f0a8a1babc717715",
         "command-menu.module.css": "sha256-00c3aca20cd16fa9aa0b42959541f46120480085841c6ecaf895940886d33efb",
         "command-menu.meta.ts": "sha256-38d668e8578dc9105769a48a7f7093b9edb9f4401a9c6fb0b2c8af09e13c639a"
@@ -7912,7 +7918,7 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/data-table/data-table.meta.ts"
       ],
       "fileHashes": {
-        "data-table.tsx": "sha256-6a9aa7947d79bb6e6d6c1802568e4f8cbd2a63f819f9923fe6bf0f2c81f9c65b",
+        "data-table.tsx": "sha256-0d4323a77fbfa04f7a79ea22ddad2e8531d34f470f16f00c703c1522e92fbea5",
         "column-filter.ts": "sha256-dc062cef69abba1fb3c374a0c800a8488d8f43f324a543afc4ba9d3f9723c839",
         "column-layout.ts": "sha256-02a18b8fda408cf2f88709c127f99f9f3365dc2b929844cd6ac9400c5842591e",
         "grid-keys.ts": "sha256-c5064f632e8be232a6fd20e4a480724b4b061b3c17e0bcc0217678473b5ff704",
@@ -7922,8 +7928,8 @@
         "row-sort.ts": "sha256-7d2b3e52e4249bb9f5856d43c0f95ddc8dac4c4f2b81e590ca7182a82b5d7d9d",
         "to-csv.ts": "sha256-8e26da77c73c415b6c7e128174463b8ad2f29036fda2df44e8b152953e9c3b0b",
         "virtual-window.ts": "sha256-7c96f234d62d0d0610cf05c5d99abf6cf10afbebbcbfd528e0202f385a0e1d0f",
-        "data-table.module.css": "sha256-79df9cc0ad5b96fdfcc2127e7a5f33e7b515826a2512385ad03ee24d0807a26c",
-        "data-table.meta.ts": "sha256-ee583533f7fb21180c0758752d91d4af99d9a6b82c4574297464cd2980b6828b"
+        "data-table.module.css": "sha256-c68d923db1dfd322715aa8c8c6cf95b729352aa8697bc06560ecb3239a34cc5d",
+        "data-table.meta.ts": "sha256-419a25fe6c226bca7ba3fa8f24cc49d14f83a14ce1c96b713cb5157190908bcc"
       },
       "dependencies": ["@cascivo/core", "@cascivo/i18n"],
       "peerVersions": {
@@ -8211,7 +8217,7 @@
             "name": "virtualized",
             "type": "boolean",
             "required": false,
-            "description": "Render only the visible row window for large datasets.",
+            "description": "Render only the visible row window for large datasets. Above 1000 rows pass this or `pagination`: a plain table renders every row (10k rows: about 2s per sort), and it dev-warns there.",
             "default": "false"
           },
           {
@@ -8486,8 +8492,8 @@
           },
           {
             "name": "labels",
-            "description": "Overrides for the component’s user-visible strings (i18n).",
-            "type": "DataTableLabels",
+            "description": "Overrides for the component’s user-visible strings (i18n). `selectRow` also takes `(row) => string`, so each row checkbox gets its own name.",
+            "type": "DataTableLabels<Row>",
             "required": false
           },
           {
@@ -8862,6 +8868,11 @@
           ],
           "antiPatterns": [
             {
+              "bad": "Passing thousands of rows with neither `pagination` nor `virtualized`",
+              "good": "`virtualized` (or `pagination`) above 1000 rows",
+              "why": "A plain table renders every row: at 10k rows a sort takes about 2s and a row toggle about 0.4s. It dev-warns above 1000 rows"
+            },
+            {
               "bad": "Using DataTable for two columns of label/value pairs",
               "good": "A description list or a small Card with Stat/Text",
               "why": "The full table machinery (sort, paging, selection) is overhead when there is no dataset to operate on"
@@ -8911,10 +8922,10 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/date-picker/date-picker.meta.ts"
       ],
       "fileHashes": {
-        "date-picker.tsx": "sha256-d276af49da3323191400c55d817ec691bfe485a01ef420c8734323550ee4f493",
+        "date-picker.tsx": "sha256-c62eb427b4ab3617b98060886cd802bd53f0123d23a39b9fd5c245961c289e06",
         "index.ts": "sha256-c2a3bcd044d58eb42f4673851759a1f3e1af3036d8f2a7268979c81d2c640bb4",
         "parse-date.ts": "sha256-36f5bac66c71d46302212155b4d9652aa67be7fad1020f4760dd5d5b6be32a50",
-        "date-picker.module.css": "sha256-46b47faa0eb1787d897ae8a7aa922a7c3c6288d7a5feb8f58671da71e4b55e45",
+        "date-picker.module.css": "sha256-87fa5c6da20369133d89cba379bfd9eb3e3aa02b05931e98f227871793a2a56e",
         "date-picker.meta.ts": "sha256-d92d407ef48230377e09c33c3f9c0a4c12b0ee5678bf1736a55598b656c1607b"
       },
       "dependencies": ["@cascivo/core", "@cascivo/i18n"],
@@ -9295,10 +9306,10 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/date-range-picker/date-range-picker.meta.ts"
       ],
       "fileHashes": {
-        "date-range-picker.tsx": "sha256-47bb0daf3cd9ac45e091dc66a54203ee9e6a3109a0264195097da3cca5278bcf",
+        "date-range-picker.tsx": "sha256-edb9d0faccfd80033a03c65e185d1928308fc3044b248bc866e11cc7c423db37",
         "index.ts": "sha256-5f0a79eae12955487883b9421c8747709ecce575c6083992aadbecfd87c37266",
-        "date-range-picker.module.css": "sha256-c9fa6b5cf1ba86f23eb53b47bdf871c8ae3c86e730df0469df914bd9c11d3942",
-        "date-range-picker.meta.ts": "sha256-f812d776bcd4e912245dfa19d82e379c3137633ab25922008c971a85ac543687"
+        "date-range-picker.module.css": "sha256-d17a3ca998ef5907dc7b20c3e295c26f4fd8cda1f2d62c8a35060c07d3da43fa",
+        "date-range-picker.meta.ts": "sha256-76398fdd6a03e25670bfa9a908029699b3048cf944ebca5cc665e5474ecae502"
       },
       "dependencies": ["@cascivo/core", "@cascivo/i18n"],
       "peerVersions": {
@@ -9325,7 +9336,7 @@
             "trigger": {
               "element": "button",
               "role": "combobox",
-              "aria": ["aria-expanded", "aria-haspopup", "aria-label"],
+              "aria": ["aria-expanded", "aria-haspopup", "aria-controls", "aria-label"],
               "children": ["value", "icon"]
             },
             "value": {
@@ -9343,6 +9354,7 @@
             "panel": {
               "element": "div",
               "role": "dialog",
+              "aria": ["aria-label"],
               "data": {
                 "data-state": ["open", "closed"]
               },
@@ -9527,7 +9539,7 @@
               "reason": "Use the single-date picker when only one date is needed"
             }
           ],
-          "a11yRationale": "The trigger is role=\"combobox\" with aria-haspopup=\"dialog\"/aria-expanded; the popover is a role=\"dialog\" containing two Calendar grids, each an APG role=\"grid\" with roving tabindex; selection is two clicks (first sets the pending start, second emits the sorted range; clicking the same day twice clears), and the hover/keyboard preview marks in-between cells with data-in-range; Escape and outside-click close the panel",
+          "a11yRationale": "The trigger is role=\"combobox\" with aria-haspopup=\"dialog\"/aria-expanded; the popover is a role=\"dialog\" containing two Calendar grids, each an APG role=\"grid\" with roving tabindex; selection is two clicks (first sets the pending start, second emits the sorted range; clicking the same day twice clears), and the hover/keyboard preview marks in-between cells with data-in-range; Escape and outside-click close the panel. The closed panel leaves layout (display: none), below 40rem viewport it is a full-width bottom sheet, and its months stack when the panel is narrower than 40rem (container query)",
           "flexibility": [
             {
               "area": "range type",
@@ -10201,10 +10213,10 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/editable/editable.meta.ts"
       ],
       "fileHashes": {
-        "editable.tsx": "sha256-728a2fd5ac543875b5f71db7e722db7cfc29dbd13255d081a6d36578b1f4c4db",
+        "editable.tsx": "sha256-9594441929beceab99d9aee93d0fa6e2b953cf625d49603f56787c7223ce531d",
         "index.ts": "sha256-ac3241562959e3384601dcc4cab49f2c869a240600b6335a327ed21c11effd15",
         "editable.module.css": "sha256-ec9d9b7bc1172ca2ef57938563cf6eaa95ba55dcb64b3148c29d475159674341",
-        "editable.meta.ts": "sha256-78a60b0312a828282079c94f502c8ac184e75f04100a1e1244d6f1fe072f8047"
+        "editable.meta.ts": "sha256-caf4d98d2af77518e77f20383579f1de9ffec26461e3182ef4a718b6f849b51d"
       },
       "dependencies": ["@cascivo/core"],
       "peerVersions": {
@@ -10261,13 +10273,20 @@
             "name": "value",
             "description": "The controlled value.",
             "type": "string",
-            "required": true
+            "required": false
+          },
+          {
+            "name": "defaultValue",
+            "description": "Initial value when uncontrolled (no `value`). Read once, at mount.",
+            "type": "string",
+            "required": false,
+            "default": "''"
           },
           {
             "name": "onValueChange",
             "description": "Called with the new value when it changes.",
             "type": "(v: string) => void",
-            "required": true
+            "required": false
           },
           {
             "name": "placeholder",
@@ -10820,7 +10839,7 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/field/field.meta.ts"
       ],
       "fileHashes": {
-        "field.tsx": "sha256-0454b9dde2cb52992cd2ceff28572281a72f97789ca5baccac713bf26aad51af",
+        "field.tsx": "sha256-ebc80b6134dc54de7147549ec1d3778bba0049657863763f421de8b517dd0ff1",
         "index.ts": "sha256-af9db7b6453ad1385895c6cb7a00e21f34729a76014d4be1cbde318800c44ebc",
         "field.module.css": "sha256-4c967f468b4ba0c2f82abf2b6dff2c19f7a886747dc0c1558e7e78530b934c84",
         "field.meta.ts": "sha256-0e8735c974ad57518f294deff5d37479d2e54c971087a53ab27cd80b9a746896"
@@ -11844,10 +11863,10 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/header-panel/header-panel.meta.ts"
       ],
       "fileHashes": {
-        "header-panel.tsx": "sha256-13df66711076353f267cd06e38cbc001862bb0dbffe63a98ffd46fbfedd77bea",
+        "header-panel.tsx": "sha256-9b9116e0f18e684bd7beb0df2668f47ed458b633cf5ef070a89758eaed094b2d",
         "index.ts": "sha256-3f1a80fd0b1d20520c3db44229ab73ae023c447c9fa92325a9e78b4b40d5db25",
         "header-panel.module.css": "sha256-a1b424f1c33c6b5ba16e54398d94d7222757b5c6a61e06d70454d5cce540d923",
-        "header-panel.meta.ts": "sha256-179c1c6753704f510c8d4430c6a343f9624719dfb9cc4b959b6590173bf1416d"
+        "header-panel.meta.ts": "sha256-39dacf2ba5b193c1521cb0d171d7acfac9de40a53765382d7fd92350d9c4fd19"
       },
       "dependencies": ["@cascivo/core", "@cascivo/i18n"],
       "peerVersions": {
@@ -11904,8 +11923,14 @@
           {
             "name": "onClose",
             "type": "() => void",
-            "required": true,
+            "required": false,
             "description": "Called on close button click or light-dismiss"
+          },
+          {
+            "name": "onOpenChange",
+            "description": "Called with the next open state when it changes.",
+            "type": "(open: boolean) => void",
+            "required": false
           },
           {
             "name": "label",
@@ -12164,7 +12189,7 @@
       "fileHashes": {
         "hover-card.tsx": "sha256-746aef33ee69da6c3d3db23236138fa20b7e1f7ab3f1003676df3ffc7b3af2af",
         "index.ts": "sha256-e6f4f44c50f2ad4cd14a6d157e47b8d0263624e6e965d71174c135f81815fbb5",
-        "hover-card.module.css": "sha256-9c800d627a4d03eb0f38667a2dd9fd8396b5c6482389ddaf80ea844c0439eb61",
+        "hover-card.module.css": "sha256-395b70f9050180fcf951f7d6da57449c59d5a66bb1444044c854a6f18823746e",
         "hover-card.meta.ts": "sha256-8d1fcb31fb69a44f141f121522c63b135a5079dc034d2a3dcf0eb4bd1f6d6963"
       },
       "dependencies": ["@cascivo/core"],
@@ -13202,10 +13227,10 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/inline-loading/inline-loading.meta.ts"
       ],
       "fileHashes": {
-        "inline-loading.tsx": "sha256-50a99a14a4493b4bcc0efef386499209640930f021f176b5e489c79879f85b31",
+        "inline-loading.tsx": "sha256-ff8d821b240ab060aed036585ea25e1f6d91665e6366b9e028e4330b8b6d66d0",
         "index.ts": "sha256-ec114d7efeb6a879e25df2b2b9ab1ef5ebc1d42c65f30aac15bc9a97fbb57f1e",
         "inline-loading.module.css": "sha256-cd6c01b496ea7778e743d19e1ac04e5f55569dd96c1313655fdc5ed155dc8f94",
-        "inline-loading.meta.ts": "sha256-f3c10fbc92999f5184a245a6cdb4ad83b5674e22929414fd16910358ce1acb40"
+        "inline-loading.meta.ts": "sha256-2fecfc03e76b402cf02c1e6bf452b1ac45f63e4feb95799306ee9d6f62716339"
       },
       "dependencies": ["@cascivo/core", "@cascivo/i18n"],
       "peerVersions": {
@@ -13258,8 +13283,8 @@
         "props": [
           {
             "name": "status",
-            "description": "Status state.",
-            "type": "'inactive' | 'active' | 'finished' | 'error'",
+            "description": "Where the work is, in the `Progress` vocabulary (`current` → active, `upcoming` → pending); `inactive` (= pending) and `finished` (= complete) are historical aliases.",
+            "type": "'pending' | 'active' | 'complete' | 'error' | 'current' | 'upcoming' | 'inactive' | 'finished'",
             "required": true
           },
           {
@@ -14887,7 +14912,7 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/log-viewer/log-viewer.meta.ts"
       ],
       "fileHashes": {
-        "log-viewer.tsx": "sha256-113e1bc51c6b8f2970c039c77cc210dc199e855de4767fd9cd1ee2e18e9f4427",
+        "log-viewer.tsx": "sha256-57d5bbabcc07ca4fbc2ba08e59317f2acac18c1cb656dc2faab97ee6b6e62dc7",
         "index.ts": "sha256-08f1ea684b997cacab1d1500ec97465123a96d0d01fecd706861e556bf6852a7",
         "log-viewer.module.css": "sha256-880cc1528f2514005d53c4a5f84ca8f02dc29d4f56d8b81ad7be40664f1f075c",
         "log-viewer.meta.ts": "sha256-9f8383e6a830119dfa14b2231d5e2b65aab3ef17c0be98e23f0e9077ce3a666f"
@@ -15148,7 +15173,7 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/menu/menu.meta.ts"
       ],
       "fileHashes": {
-        "menu.tsx": "sha256-138ff773a680d61c85f50bc4de1d9f56b52916158b53e6f35ecf55613771c510",
+        "menu.tsx": "sha256-9ebc71205e83faee5cb0acb6a379bf431044749704815f1f637b58b9ef6c3714",
         "index.ts": "sha256-c1760e704b695ff34a74d9bb0198b595da6d0bfb518e434739be16ea79854c4b",
         "menu.module.css": "sha256-fef5ddaa2cd7527be8b0e8d0f71abc95baa9f18ab1ad382543ff6067695405f4",
         "menu.meta.ts": "sha256-fa7405d350ee5ec3c063a45823d383abf5cb42da70add0f07b3dafa75060b171"
@@ -15522,7 +15547,7 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/menubar/menubar.meta.ts"
       ],
       "fileHashes": {
-        "menubar.tsx": "sha256-cadbbee2d8efcf45499871df41a431ccec14a79cf1cb2eff1fa910ecbe9deaa6",
+        "menubar.tsx": "sha256-5f1369795a7157c1c5bfc1a95b52faf52c57826784720521e063cb39febe7461",
         "index.ts": "sha256-00b329f5802840883f66a29e567ea17400dbe66fe88b55371ee6b50ff9e40723",
         "menubar.module.css": "sha256-6118e39206465f67c045b4ccb1276728ccd05963aa043ca2d2cb48aed74bc2d4",
         "menubar.meta.ts": "sha256-6ff8601bc0bb158fc21b57095c43ca5373a555a1ab05c897efba0c4b8d557b97"
@@ -15853,10 +15878,10 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/modal/modal.meta.ts"
       ],
       "fileHashes": {
-        "modal.tsx": "sha256-451337b9a2bdeaae12b9b31887cfd4db8dedd01ec26bab366a1fed77b126079d",
+        "modal.tsx": "sha256-ca3906840c0f6f4347225a2e220e10af6bbe51db8eae4f96ca9bf08826f4dca4",
         "index.ts": "sha256-fc11e823800f2d698fdd37dae08bdbb90f3b48d439f4c8ac37e5e3f2b9b48566",
         "modal.module.css": "sha256-63587ba887ac6ec129b80787d0cb15029df34f9be50bfcade9858268db935e95",
-        "modal.meta.ts": "sha256-985a025233a5e38268406f8cabacb22b45e0ea18402e5c68213b2e43293beb08"
+        "modal.meta.ts": "sha256-28aec9af87993fcce1c8ab18c40a5012e6de4d3948da65ae3ff0a40ce78ae762"
       },
       "dependencies": ["@cascivo/core", "@cascivo/i18n"],
       "peerVersions": {
@@ -15891,7 +15916,7 @@
             "header": {
               "element": "div",
               "children": ["title", "close"],
-              "when": "title || onClose"
+              "when": "title || onClose || onOpenChange"
             },
             "title": {
               "element": "h2",
@@ -15902,7 +15927,7 @@
               "element": "button",
               "aria": ["aria-label"],
               "children": ["$text"],
-              "when": "onClose"
+              "when": "onClose || onOpenChange"
             },
             "description": {
               "element": "p",
@@ -15953,6 +15978,12 @@
             "name": "onClose",
             "description": "Called when the component is closed.",
             "type": "() => void",
+            "required": false
+          },
+          {
+            "name": "onOpenChange",
+            "description": "Called with the next open state when it changes.",
+            "type": "(open: boolean) => void",
             "required": false
           },
           {
@@ -16102,7 +16133,7 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/multi-select/multi-select.meta.ts"
       ],
       "fileHashes": {
-        "multi-select.tsx": "sha256-ba95d45282f55ae963139173c70bb264f11cef490a6f7a07ccacd545eb29b17c",
+        "multi-select.tsx": "sha256-a0dc81a78a7ee1090e2900f4d54fff403e501f5454820be565a6b7132bd73329",
         "index.ts": "sha256-a96401ec06d10d50661e72c64f097005706954a00cad748780e7e5a63f1f5a10",
         "list-nav.ts": "sha256-23970f965d7d83662ccc0e030294f9dd4d80daabe9304fb00c441d1d3dd35b9d",
         "option-list.ts": "sha256-93e2cebe41e01449b50f4f1bb7c32a41f80a88fdabae2f4609eac8953f1a5308",
@@ -17001,7 +17032,7 @@
         "notification.tsx": "sha256-96d50c30208d15362532218d153b262964d7c08c21fac82575ae9bac97027e7a",
         "index.ts": "sha256-745a045b5c161dd4f4d53eccc0685b4d7aea58f12317abbed47dee0486e62f74",
         "notification.module.css": "sha256-5c7995e8eb4ea44832527a3850890609daffeaf2b50776e6fb56511a0c49fb13",
-        "notification.meta.ts": "sha256-1e70f551d14fe8593be967cd74516cef5b3958615d3e68c9d65e271756b00563"
+        "notification.meta.ts": "sha256-3abd67a97afed59e70cf4a1d0a20e61d12d8796510a7eb8c32f4d875e36188e3"
       },
       "dependencies": ["@cascivo/core", "@cascivo/i18n"],
       "peerVersions": {
@@ -17075,7 +17106,7 @@
           {
             "name": "variant",
             "description": "Severity tone. Accepts the catalog-wide `Tone` vocabulary (`neutral | info | success | warning | danger`) plus Notification's historical spellings (`error`, `destructive` → danger).",
-            "type": "'info' | 'success' | 'warning' | 'error'",
+            "type": "'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'destructive' | 'error' | 'default'",
             "required": false,
             "default": "info"
           },
@@ -17214,7 +17245,7 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/number-input/number-input.meta.ts"
       ],
       "fileHashes": {
-        "number-input.tsx": "sha256-c89a10e18c2f1b6cc5377f45ff5dd2b07dd28d0ba1bb597d885e468163dd62a0",
+        "number-input.tsx": "sha256-a1cf1625b32b7ea79ff5a7dec42c4477d4ca93c8487fc8b3eb8378d5db3a887b",
         "index.ts": "sha256-e1bfb7f0d680c0d3353e29e96ad022f322e67560fcea6e5772d1e88fff732c51",
         "number-input.module.css": "sha256-052b1ea4e35ba484767d3b30b590e742a7069125857dc7c0a3bb2b8ceacbb39a",
         "number-input.meta.ts": "sha256-096b5cd3836387aa741d1cfca984bb7cf09f7e0f576d40f7212f524dfdc6d808"
@@ -17490,10 +17521,10 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/otp-input/otp-input.meta.ts"
       ],
       "fileHashes": {
-        "otp-input.tsx": "sha256-74d90f6f42da90db2ced87773cee63ba1a03fcc6ea8805cfbcdea37f20c6ddd8",
+        "otp-input.tsx": "sha256-f8b01eb598598c78745fe47f04a5a2740023f1e4a30bad38b84a7ef874bbdbbc",
         "index.ts": "sha256-3ff33eb02a8876036f668cc90a8744e398543c1ae540d7523b6790d6e17e99b5",
         "otp-input.module.css": "sha256-37015c92493c5910a781c2e78b33a0d59eb711e0f3aefa954d70a047ca57450e",
-        "otp-input.meta.ts": "sha256-a9e107621d6bcafb7bd26ee99cc80c0c9758f8f4411919d170c56d062e1bf0dc"
+        "otp-input.meta.ts": "sha256-b1089d3650b8a8d8798e35b84de02f06101757b00858b548eebd131cde6a5db0"
       },
       "dependencies": ["@cascivo/core", "@cascivo/i18n"],
       "peerVersions": {
@@ -17541,13 +17572,20 @@
             "name": "value",
             "description": "The controlled value.",
             "type": "string",
-            "required": true
+            "required": false
+          },
+          {
+            "name": "defaultValue",
+            "description": "Initial value when uncontrolled (no `value`). Read once, at mount.",
+            "type": "string",
+            "required": false,
+            "default": "''"
           },
           {
             "name": "onValueChange",
             "description": "Called with the new value when it changes.",
             "type": "(v: string) => void",
-            "required": true
+            "required": false
           },
           {
             "name": "disabled",
@@ -18059,7 +18097,7 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/password-input/password-input.meta.ts"
       ],
       "fileHashes": {
-        "password-input.tsx": "sha256-60aca33bd03635e762b08cc8eca458151bba9933de22102e768b2e1be9bc920e",
+        "password-input.tsx": "sha256-1ed4a61ca91f55c28da0b28800f19a948fce3ca2656b0770122344ae38a9b4f5",
         "index.ts": "sha256-b941920cedfd4a384a2d7ce70125deccb7e287f6ee225c74d8b9b7b84cf38df8",
         "password-input.module.css": "sha256-691e0128f4573fcf6bd44c44775e0834030a6ee36968c58949a120d00f3ecae2",
         "password-input.meta.ts": "sha256-c7413f45d37b9fc853676add71bc03eeebe13c8f07710554e64a5b664d9528d4"
@@ -18264,7 +18302,7 @@
       "fileHashes": {
         "popover.tsx": "sha256-76fdd1c31267f9ee83478806dc32ca5642d874895cabc7f95ab69b6a32640520",
         "index.ts": "sha256-2e50daeeb9dfa03e21cd5e7b890e55fc9db4054df101df845da6fa00ee285822",
-        "use-popover.ts": "sha256-da5ba1569bbc6b565b50eca67b8f7088e6b8ef2bed99a8eba96b8010706dfa4f",
+        "use-popover.ts": "sha256-595a32782563d3b869f123c551e9bd29068363e5f44fcc2dade5d2ca46fc1390",
         "popover.module.css": "sha256-cd6827d53118b367cb7653d1376894ea7ccdd3e10bccfdc8296ddf779f191eb1",
         "popover.meta.ts": "sha256-64e7433c3ad7a29c7a0f6f456740864cfcf20250365326189388e7fd8e061df7"
       },
@@ -18595,10 +18633,10 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/progress-bar/progress-bar.meta.ts"
       ],
       "fileHashes": {
-        "progress-bar.tsx": "sha256-0096f48d19b1672fe725b22371810d0a5d56c119b6b3702a9a72da1f9218db68",
+        "progress-bar.tsx": "sha256-7ee2ea52a24c461e41550c612b3f2ef131442c04129e1d5e139139ac45186b30",
         "index.ts": "sha256-2146ee69317ae7761d5f42bb4e299c9e4151d1f8fc944eeae3d7abdd1a838a93",
         "progress-bar.module.css": "sha256-613ed4d2f987bea0edb20bb21bff2aed87bc6d7be2837b411e0226c065d316f0",
-        "progress-bar.meta.ts": "sha256-3104ebb1a11da93d3f8d1ea3380c095b670af31b03875caa5ba1624677ff7b2a"
+        "progress-bar.meta.ts": "sha256-66f4e461d7ab01f0d92f3b67686e6f1cb29f65ec7adc0311348105f67f5cf475"
       },
       "dependencies": ["@cascivo/core"],
       "peerVersions": {
@@ -18690,10 +18728,10 @@
           },
           {
             "name": "status",
-            "type": "'active' | 'success' | 'error'",
+            "type": "'pending' | 'active' | 'complete' | 'error' | 'current' | 'upcoming' | 'success'",
             "required": false,
             "default": "active",
-            "description": "success/error tint the fill and show a glyph next to the label"
+            "description": "Outcome of the tracked work, in the `Progress` vocabulary (`current` → active, `upcoming` → pending; `success` is a historical alias of `complete`). complete/error tint the fill and show a glyph next to the label."
           }
         ],
         "tokens": [
@@ -20320,10 +20358,10 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/rating-group/rating-group.meta.ts"
       ],
       "fileHashes": {
-        "rating-group.tsx": "sha256-035c428c5752cef55f6d2e65f71ad2cf24102cd3ab9d6d5a96f3c92d54adfa85",
+        "rating-group.tsx": "sha256-00fe55bc84c3a0870ceb721c07cb6823417298e40bab19149a8ed246576dbb62",
         "index.ts": "sha256-098b2f4d3f0184fffa742b8ff2098a64b1c9e6197cd21a89032858fd3633a04e",
         "rating-group.module.css": "sha256-e62a96251c881c34547e83349a315475b3ea7750aa944d971d0f45f1963b2155",
-        "rating-group.meta.ts": "sha256-57a83d6854b61e13405792645e1bb4d7571c388b577bd6396614669a05e73217"
+        "rating-group.meta.ts": "sha256-f7e719fefaf2a2e830f10860f9cc0ba6b93f7b2e9e91a03e20953f2cdd9fbb8c"
       },
       "dependencies": ["@cascivo/core"],
       "peerVersions": {
@@ -20368,7 +20406,14 @@
             "name": "value",
             "description": "The controlled value.",
             "type": "number",
-            "required": true
+            "required": false
+          },
+          {
+            "name": "defaultValue",
+            "description": "Initial value when uncontrolled (no `value`). Read once, at mount.",
+            "type": "number",
+            "required": false,
+            "default": "0"
           },
           {
             "name": "onValueChange",
@@ -20811,10 +20856,10 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/reorder-list/reorder-list.meta.ts"
       ],
       "fileHashes": {
-        "reorder-list.tsx": "sha256-909deae4c875f2e26af2bb65247a33b8174a36fdc3e98ab1261abdac7091a554",
+        "reorder-list.tsx": "sha256-ec7b905c7f1814ebf6c299aeefc35bfc33066154d1fbecf995ad314594aaad9c",
         "index.ts": "sha256-a41b79cd7f59d665cae7fc1a2253384d1721731e763fcedd42de97c404497a70",
         "reorder-list.module.css": "sha256-32dd557032e8204a00ba1b77f1efb5af87c6889d39173d5e7ead63516ff0e7c4",
-        "reorder-list.meta.ts": "sha256-839210bfd1ea41b85119d8dc2f4f6d52cb125677bc54bd21c6a8ae244ce5373e"
+        "reorder-list.meta.ts": "sha256-6116d6fd424efd27fba99ae99d082b2cbdf05e7fae0657c3188d4c5735d9d135"
       },
       "dependencies": ["@cascivo/core", "@cascivo/i18n"],
       "peerVersions": {
@@ -20875,13 +20920,20 @@
           {
             "name": "value",
             "type": "ReorderItem[]",
-            "required": true,
-            "description": "The ordered items; the component is controlled"
+            "required": false,
+            "description": "The ordered items when controlled"
+          },
+          {
+            "name": "defaultValue",
+            "type": "ReorderItem[]",
+            "required": false,
+            "default": "[]",
+            "description": "Initial order when uncontrolled (no `value`). Read once, at mount."
           },
           {
             "name": "onValueChange",
             "type": "(value: ReorderItem[]) => void",
-            "required": true,
+            "required": false,
             "description": "Called with the new order whenever a row moves"
           },
           {
@@ -21633,10 +21685,10 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/segmented-control/segmented-control.meta.ts"
       ],
       "fileHashes": {
-        "segmented-control.tsx": "sha256-d1bc6374ea6bffb5fd6069be73af6f398f4ed97dfa1c104a759a261cc6286b0e",
+        "segmented-control.tsx": "sha256-1932a06cf24f424144108003e8c0991e706d66d93455cb89255e4896c3f2a5f3",
         "index.ts": "sha256-6bd3417b2a023b81f9df64462b5d9e7b3dd42f6c6728c0f4e222adfdfa677417",
         "segmented-control.module.css": "sha256-75f43302c357675012e3a15115355fe07dd9030bb61f7193f595cb92c27a3cb0",
-        "segmented-control.meta.ts": "sha256-8a7f724b8ec478c5b7ba563eea2a71942d98412eb9424853a1763dbcfe21d3ac"
+        "segmented-control.meta.ts": "sha256-97bcd91a2fc8aa8425ed75271f168c895727e9acfc50d417d6db720514c81e4d"
       },
       "dependencies": ["@cascivo/core"],
       "peerVersions": {
@@ -21689,13 +21741,19 @@
             "name": "value",
             "description": "The controlled value.",
             "type": "string",
-            "required": true
+            "required": false
+          },
+          {
+            "name": "defaultValue",
+            "description": "Initial value when uncontrolled (no `value`). Read once, at mount.",
+            "type": "string",
+            "required": false
           },
           {
             "name": "onValueChange",
             "description": "Called with the new value when it changes.",
             "type": "(v: string) => void",
-            "required": true
+            "required": false
           },
           {
             "name": "size",
@@ -22403,10 +22461,10 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/sheet/sheet.meta.ts"
       ],
       "fileHashes": {
-        "sheet.tsx": "sha256-046306aa566f459a5938a9844b0ee87b4359d4b9346723ead906df7201f11237",
+        "sheet.tsx": "sha256-aae73cf67e9efd1f310b186c405432bbf0f0cb55ce663e06a6318b53609471a6",
         "index.ts": "sha256-e12119ec5b08534d729985a0f5454b6b0dfafd1a7e0615fa8ab9a8efb3f10604",
         "sheet.module.css": "sha256-c61931317af5a3c08d8af91223f8e05f358295258143b92ca18326d644fde4c2",
-        "sheet.meta.ts": "sha256-63a2744d6d22eae0a0d8f11748940acbac74f1157d98f87c42d3de6fae0d1293"
+        "sheet.meta.ts": "sha256-bd7d38e223330d835ff4ce3519d85d4f4e1105cd8f56445b8eb985acfd59c71c"
       },
       "dependencies": ["@cascivo/core", "@cascivo/i18n"],
       "peerVersions": {
@@ -22470,7 +22528,13 @@
             "name": "onClose",
             "description": "Called when the component is closed.",
             "type": "() => void",
-            "required": true
+            "required": false
+          },
+          {
+            "name": "onOpenChange",
+            "description": "Called with the next open state when it changes.",
+            "type": "(open: boolean) => void",
+            "required": false
           },
           {
             "name": "title",
@@ -24609,7 +24673,7 @@
         "status.tsx": "sha256-989cb60e66eb3f639d5c6bc6fe89ac268b574f23b1047d775020b9453c44daac",
         "index.ts": "sha256-4a631f54851ecd0f6a6ad2a844e14127cd568d53945c871e40f070c16029c05e",
         "status.module.css": "sha256-d8657ec17a1e9cb339d8b86ebda034bae0de7cd591a15a859fc5853d2665c54a",
-        "status.meta.ts": "sha256-9f1ec8aac809f76b024d52fa35fb667553aee108d2b8f35ce091accc238ef3ee"
+        "status.meta.ts": "sha256-2ebdc9732ff354908ab76a6e14d98ea3e76b710392bf23717f58b70917a571fd"
       },
       "dependencies": ["@cascivo/core"],
       "peerVersions": {
@@ -24646,7 +24710,7 @@
           {
             "name": "status",
             "description": "Status state.",
-            "type": "'success' | 'warning' | 'error' | 'info' | 'neutral'",
+            "type": "'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'destructive' | 'error' | 'default'",
             "required": false,
             "default": "neutral"
           },
@@ -25314,10 +25378,10 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/swap/swap.meta.ts"
       ],
       "fileHashes": {
-        "swap.tsx": "sha256-b13e19f86c777e6bb0d65119af816894f90eceb89039d1b739ae016ed0333c95",
+        "swap.tsx": "sha256-ab242fde15510bc7d0560ffcd4680f932f56d29d1d271bc904b2e4c587f83536",
         "index.ts": "sha256-95c7a8c5b037db337aec24ba3316cf77dc780a37d95a73ed36d1a3f757a53b71",
         "swap.module.css": "sha256-01270034915dc8cb322deaa7f74d71777a4f87b9c152fd8d4d051a6ef736a9d1",
-        "swap.meta.ts": "sha256-53636605b138a4955d895586522b1f0281d386cff8842207cb3148fe3e638fd4"
+        "swap.meta.ts": "sha256-1f8e38cd9185e116b07f7deb0a2e810a6a146e510350b6bcf1d1743aca6d8a9f"
       },
       "dependencies": ["@cascivo/core"],
       "peerVersions": {
@@ -25388,6 +25452,12 @@
           {
             "name": "checked",
             "description": "Whether the control is checked (controlled).",
+            "type": "boolean",
+            "required": false
+          },
+          {
+            "name": "defaultChecked",
+            "description": "Whether the control is checked on first render (uncontrolled).",
             "type": "boolean",
             "required": false,
             "default": "false"
@@ -26005,7 +26075,7 @@
         "tag.tsx": "sha256-d5181e4992515c8db248ac404fe4d52c0d1e6a9db8571955e302f0e62bc157bb",
         "index.ts": "sha256-ea279eb14cb03c2a5e50f0ce5ece93f82b2f0a64ec522aebdfd908b10aabfcfe",
         "tag.module.css": "sha256-b675515cee8562e789a8943932f256280fe06abb235bf9cdfa68e0bf3447cb4b",
-        "tag.meta.ts": "sha256-016dd27cab96d7d3ab38977bba41666f4994ff79bcce7ccf25be9d700d5f1412"
+        "tag.meta.ts": "sha256-d040b4f79822d2451ac1b250b3dcbc7997f99eee3865a8be5dd321dc7fff749c"
       },
       "dependencies": ["@cascivo/core", "@cascivo/i18n"],
       "peerVersions": {
@@ -26046,7 +26116,7 @@
           {
             "name": "variant",
             "description": "Severity tone. Accepts the catalog-wide `Tone` vocabulary (`neutral | info | success | warning | danger`) plus Tag's historical spellings (`default` → neutral, `error`/`destructive` → danger).",
-            "type": "'default' | 'info' | 'success' | 'warning' | 'error'",
+            "type": "'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'destructive' | 'error' | 'default'",
             "required": false,
             "default": "default"
           },
@@ -26176,10 +26246,10 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/tags-input/tags-input.meta.ts"
       ],
       "fileHashes": {
-        "tags-input.tsx": "sha256-4afe6a0d4369018919dfb152428288904951df9ac84b69ff9a9ce4ae2697c266",
+        "tags-input.tsx": "sha256-caf76de7a10a71c15c08182f4c916233e075207b6e4eda630f33ebc94924789d",
         "index.ts": "sha256-59dc7fabc3ea98e7182a3a3c6a5096105900c4f0db4a5d26b75e9806f5d8786c",
         "tags-input.module.css": "sha256-3d8a0a5e33fbe066e7e4855d7a7d9260c98b08f0e16b65c8ccf85f837a1866df",
-        "tags-input.meta.ts": "sha256-ea0392cf017b8fd523f9259acb85b7f0046e53db01395c8f9e403fcabd09442d"
+        "tags-input.meta.ts": "sha256-99b81184c5a9a60cb72354885ae719dc0979684dd749f582870f92190b7d9ecf"
       },
       "dependencies": ["@cascivo/core", "@cascivo/i18n"],
       "peerVersions": {
@@ -26230,13 +26300,20 @@
             "name": "value",
             "description": "The controlled value.",
             "type": "string[]",
-            "required": true
+            "required": false
+          },
+          {
+            "name": "defaultValue",
+            "description": "Initial value when uncontrolled (no `value`). Read once, at mount.",
+            "type": "string[]",
+            "required": false,
+            "default": "[]"
           },
           {
             "name": "onValueChange",
             "description": "Called with the new value when it changes.",
             "type": "(v: string[]) => void",
-            "required": true
+            "required": false
           },
           {
             "name": "placeholder",
@@ -27547,10 +27624,10 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/toast/toast.meta.ts"
       ],
       "fileHashes": {
-        "toast.tsx": "sha256-d2ff78b1b173e3e6bcad6e57ae73c109a49c1431c3c348b349651311ab2b71ce",
+        "toast.tsx": "sha256-f0c5779f9f22e84852739e516c302268487f8c22377298c29be807d53fba8f01",
         "index.ts": "sha256-f319e929c6cb58790531af9d33494a66a659eceb9c44c44e0d4c41ded593293b",
-        "toast.module.css": "sha256-064d28f13920ad5834584c3a610a60d130275b0c27b251d81be61dd523454405",
-        "toast.meta.ts": "sha256-c53f2a0f6aed0b6abab3fc5fd9d5cf9f973289512ac9b2135c189b07bf0c33e4"
+        "toast.module.css": "sha256-20d8f69c0ebf2d6ef22df26f45cd09e9a0075d149476f2875bf6f07c46e68b89",
+        "toast.meta.ts": "sha256-b06f950935fc07d88c46529d9bdb3d05708dd975880e61be88d2dcc5d573a100"
       },
       "dependencies": ["@cascivo/core", "@cascivo/i18n"],
       "peerVersions": {
@@ -27579,7 +27656,7 @@
               "element": "div",
               "role": "status",
               "data": {
-                "data-variant": ["default", "success", "warning", "destructive"],
+                "data-variant": ["default", "info", "success", "warning", "destructive"],
                 "data-state": ["visible", "dismissing", "gone"]
               },
               "aria": ["aria-live"],
@@ -27612,7 +27689,7 @@
           }
         },
         "states": ["visible", "dismissing", "gone"],
-        "variants": ["default", "success", "warning", "destructive"],
+        "variants": ["default", "info", "success", "warning", "destructive"],
         "sizes": [],
         "props": [
           {
@@ -27629,8 +27706,8 @@
           },
           {
             "name": "variant",
-            "description": "Severity tone: `default` (neutral), `success`, `warning` or `destructive`. Sets the icon and the accent colour. Unlike Badge/Tag/Notification this is a private union, not `ToneInput` — the canonical `danger`/`neutral` spellings are not accepted here.",
-            "type": "'default' | 'success' | 'warning' | 'destructive'",
+            "description": "Severity tone. Accepts the catalog-wide `Tone` vocabulary (`neutral | info | success | warning | danger`) plus the historical spellings `default` (→ neutral) and `destructive`/`error` (→ danger). Sets the icon and the accent colour; `danger` escalates to role=\"alert\".",
+            "type": "'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'destructive' | 'error' | 'default'",
             "required": false,
             "default": "default"
           },
@@ -27644,6 +27721,7 @@
         ],
         "tokens": [
           "--cascivo-color-surface-overlay",
+          "--cascivo-color-info",
           "--cascivo-color-success",
           "--cascivo-color-warning",
           "--cascivo-color-destructive",
@@ -27703,7 +27781,7 @@
             {
               "area": "variant",
               "level": "strict",
-              "note": "Limited to default | success | warning | destructive — drives color and live-region urgency"
+              "note": "The Tone vocabulary (neutral | info | success | warning | danger, plus aliases) — drives color and live-region urgency"
             },
             {
               "area": "duration",
@@ -28718,7 +28796,7 @@
       "fileHashes": {
         "tooltip.tsx": "sha256-989e3c7608d70ef63dca33b6f20375c10947785cb7a3a57b49ae9df519fedcf3",
         "index.ts": "sha256-7a22da0b386ca62ce49c66c79a2c13d3ca95e0f922482d8d4805533c7ab1adad",
-        "tooltip.module.css": "sha256-faefd5d1ef9ccc0a2325835a7d8450c654e69c979e4c7299070f7548b25690b6",
+        "tooltip.module.css": "sha256-883cb7d2e5da4f7555983350e80b5cb1a68128242ba244db557591e7c13641df",
         "tooltip.meta.ts": "sha256-ef4ca803338cfd732af042786cb7b28ed1f502f1267f05695af37c5f3b6fd824"
       },
       "dependencies": ["@cascivo/core"],
@@ -28873,7 +28951,7 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/tree-view/tree-view.meta.ts"
       ],
       "fileHashes": {
-        "tree-view.tsx": "sha256-45eb53de933d7348cd4b98ee6d9760eff5d6ff571e26255e7e97d5ab09683e73",
+        "tree-view.tsx": "sha256-821fbbf807f51b58d3c7eff867657caa13dd7e43bd73ec8138af25ecb42b37c4",
         "index.ts": "sha256-a8f9ad6089ec199ec174465a1867f5731056f5ce6ba4dda2e41e2c75370b3951",
         "tree-view.module.css": "sha256-2f64952ac258cb23ed44f61c74cb94818ec6fc2e3ead845c8d6a911941df2ef0",
         "tree-view.meta.ts": "sha256-8ba685bb95d71a8bc3a003901b6ab7aa597e4fcea52e564321438524ebb69a14"
@@ -29748,10 +29826,10 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/wheel-picker/wheel-picker.meta.ts"
       ],
       "fileHashes": {
-        "wheel-picker.tsx": "sha256-52d8e4b68c4a3a40c7967727b045732ab181b80dcb93e4b6f7fb90188d79ebe5",
+        "wheel-picker.tsx": "sha256-b45b874e1c5256e2eeff3028cf830cef9cb44cc51f6ca1cde3d80d724d1d22f3",
         "index.ts": "sha256-492329d0d11a80376d18a739410cdd07392f949bce3840e6050fc812e91383f2",
         "wheel-picker.module.css": "sha256-de0aa94cde8a3c89a9731966a703ac64de3c9789d9dbf5f257b569e6ddfaa23b",
-        "wheel-picker.meta.ts": "sha256-d0d2e4f9d83552fcfe812b3d3cfb7e54badf8e65a44e6d9ac5d0691c9545c46e"
+        "wheel-picker.meta.ts": "sha256-569c61fe2c8559586841059c76651d0aa827cfc90a14d98ea8371fa43ffd4fbb"
       },
       "dependencies": ["@cascivo/core"],
       "peerVersions": {
@@ -29802,13 +29880,19 @@
           {
             "name": "value",
             "type": "string",
-            "required": true,
-            "description": "The selected option value; the component is controlled"
+            "required": false,
+            "description": "The selected option value when controlled"
+          },
+          {
+            "name": "defaultValue",
+            "type": "string",
+            "required": false,
+            "description": "Initial selection when uncontrolled (no `value`). Read once, at mount."
           },
           {
             "name": "onValueChange",
             "type": "(value: string) => void",
-            "required": true,
+            "required": false,
             "description": "Called with the new value when the wheel settles or a key moves the selection"
           },
           {
@@ -35609,7 +35693,7 @@
             "name": "decimate",
             "type": "boolean | { method?: 'lttb' | 'minmax'; threshold?: number }",
             "required": false,
-            "description": "Downsample dense series before drawing (LTTB or min-max). Visual only — the fallback table keeps the full data."
+            "description": "Downsample dense series before drawing (LTTB or min-max). The fallback table lists the same kept points, captioned \"N of M points\"."
           },
           {
             "name": "toolbox",

@@ -10,8 +10,11 @@ const CONFIGS: &[&str] = &["wrangler.jsonc", "wrangler.json", "wrangler.toml"];
 /// A command to run after the site is built.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Plan {
+    /// Working directory the command runs in (the site root).
     pub cwd: PathBuf,
+    /// Executable, e.g. `npx`.
     pub program: String,
+    /// Arguments passed to `program`, in order.
     pub args: Vec<String>,
 }
 

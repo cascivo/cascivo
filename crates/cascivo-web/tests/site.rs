@@ -1,3 +1,4 @@
+//! Integration tests for loading and validating a site directory.
 #![cfg(feature = "fs")]
 
 use cascivo_web::Site;

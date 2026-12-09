@@ -17,6 +17,7 @@ struct Chunk {
 
 type Classes = BTreeMap<String, String>;
 
+/// A Vite `manifest.json` plus an optional CSS-modules map, used to resolve island entries and their CSS.
 #[derive(Debug, Default)]
 pub struct Vite {
     manifest: Option<BTreeMap<String, Chunk>>,
@@ -45,6 +46,7 @@ fn url(path: &str) -> String {
 }
 
 impl Vite {
+    /// Parses the manifest and CSS-modules JSON text, each optional; errors name the offending file.
     pub fn parse(manifest: Option<&str>, modules: Option<&str>) -> Result<Self, String> {
         Ok(Self {
             manifest: manifest

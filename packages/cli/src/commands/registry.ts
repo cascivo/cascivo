@@ -37,8 +37,12 @@ export function validateTemplates(index: RegistryIndex): { errors: string[]; war
   return { errors, warnings }
 }
 
+const DEFAULT_MANIFEST = 'cascivo-registry.json'
+/** The pre-rename name; still read so existing registries keep building. */
+const LEGACY_MANIFEST = 'cascade-registry.json'
+
 export async function registryBuild(args: string[]): Promise<void> {
-  let inFile = 'cascade-registry.json'
+  let inFile: string | undefined
   let outDir = 'public/r'
 
   for (let i = 0; i < args.length; i++) {
@@ -51,9 +55,13 @@ export async function registryBuild(args: string[]): Promise<void> {
     }
   }
 
+  inFile ??=
+    !existsSync(resolve(DEFAULT_MANIFEST)) && existsSync(resolve(LEGACY_MANIFEST))
+      ? LEGACY_MANIFEST
+      : DEFAULT_MANIFEST
   const inPath = resolve(inFile)
   if (!existsSync(inPath)) {
-    console.error(`cascade registry build: file not found: ${inPath}`)
+    console.error(`cascivo registry build: file not found: ${inPath}`)
     process.exitCode = 1
     return
   }
@@ -93,5 +101,5 @@ export async function registryBuild(args: string[]): Promise<void> {
 
   const outPath = resolve(outDir)
   await buildRegistry(index as Parameters<typeof buildRegistry>[0], outPath)
-  console.log(`cascade registry build: wrote static output to ${outPath}`)
+  console.log(`cascivo registry build: wrote static output to ${outPath}`)
 }

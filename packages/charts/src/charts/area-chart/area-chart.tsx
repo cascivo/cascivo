@@ -31,6 +31,7 @@ import { timeScale } from '../../engine/scale-time'
 import { areaPath, linePath, stackSeries } from '../../engine/shape'
 import type { Point, Curve } from '../../engine/shape'
 import type { ChartPoint, TooltipModel } from '../../core/data-point'
+import { extent, extentBy } from '../../engine/stats'
 
 // Area body opacity for solid fills. Themes tune it via --cascivo-chart-fill-opacity
 // (the dark theme raises it, since a low-opacity fill over the dark surface reads as
@@ -378,7 +379,10 @@ export function AreaChart<
       'AreaChart',
       series.map((s) => ({
         label: s.label,
-        max: Math.max(0, ...s.data.map((d) => yFor(s)(d)).filter((v) => Number.isFinite(v))),
+        max: s.data.reduce((m, d) => {
+          const v = yFor(s)(d)
+          return Number.isFinite(v) && v > m ? v : m
+        }, 0),
       })),
     )
   }
@@ -398,8 +402,7 @@ export function AreaChart<
   const usesDate = hasData && allX[0] instanceof Date
   warnEpochMilliseconds('AreaChart', allX[0], xFormat !== undefined)
   const xNums = allX.map((v) => (v instanceof Date ? v.getTime() : v))
-  const xMin = hasData ? Math.min(...xNums) : 0
-  const xMax = hasData ? Math.max(...xNums) : 1
+  const [xMin, xMax] = hasData ? extent(xNums) : [0, 1]
   const makeXScale = (innerW: number) =>
     usesDate
       ? timeScale([new Date(xMin), new Date(xMax)], [0, innerW])
@@ -412,16 +415,16 @@ export function AreaChart<
     const xv = x(d)
     return xv instanceof Date ? xv.toLocaleDateString() : String(xv)
   }
-  const yMin = stacked ? 0 : Math.min(0, ...leftYvals)
+  const [leftLo, leftHi] = extent(leftYvals)
+  const yMin = stacked ? 0 : Math.min(0, leftLo)
   const yMax = stacked
-    ? Math.max(
-        ...(series[0]?.data ?? []).map((_, i) =>
-          series.reduce((sum, s) => sum + yFor(s)(s.data[i]!), 0),
-        ),
-      )
-    : Math.max(...leftYvals)
-  const yMinR = hasRight ? Math.min(0, ...rightYvals) : yMin
-  const yMaxR = hasRight ? Math.max(...rightYvals) : yMax
+    ? extentBy(series[0]?.data ?? [], (_, i) =>
+        series.reduce((sum, s) => sum + yFor(s)(s.data[i]!), 0),
+      )[1]
+    : leftHi
+  const [rightLo, rightHi] = extent(rightYvals)
+  const yMinR = hasRight ? Math.min(0, rightLo) : yMin
+  const yMaxR = hasRight ? rightHi : yMax
 
   // Size the left margin to the widest left y-axis tick label so wide values
   // (e.g. "40,000") aren't clipped at the SVG's origin.

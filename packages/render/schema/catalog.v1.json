@@ -99,8 +99,17 @@
           },
           "variant": {
             "type": "string",
-            "enum": ["default", "info", "success", "warning", "destructive"],
-            "description": "Severity tone: `default` (neutral), `info`, `success`, `warning` or `destructive`. Sets the icon and the accent colour. Unlike Badge/Tag/Notification this is a private union, not `ToneInput` — the canonical `danger`/`neutral` spellings are not accepted here.",
+            "enum": [
+              "neutral",
+              "info",
+              "success",
+              "warning",
+              "danger",
+              "destructive",
+              "error",
+              "default"
+            ],
+            "description": "Severity tone. Accepts the catalog-wide `Tone` vocabulary (`neutral | info | success | warning | danger`) plus the historical spellings `default` (→ neutral) and `destructive`/`error` (→ danger). Sets the icon and the accent colour; `warning` and `danger` use role=\"alert\".",
             "default": "default"
           }
         },
@@ -1440,7 +1449,7 @@
           },
           "virtualized": {
             "type": "boolean",
-            "description": "Render only the visible row window for large datasets.",
+            "description": "Render only the visible row window for large datasets. Above 1000 rows pass this or `pagination`: a plain table renders every row (10k rows: about 2s per sort), and it dev-warns there.",
             "default": false
           },
           "windowSize": {
@@ -1505,7 +1514,7 @@
           "reason": "function"
         },
         "labels": {
-          "type": "DataTableLabels",
+          "type": "DataTableLabels<Row>",
           "reason": "unresolved-type"
         },
         "renderExpandedRow": {
@@ -2218,6 +2227,9 @@
       "events": {
         "onClose": {
           "description": "Called on close button click or light-dismiss"
+        },
+        "onOpenChange": {
+          "description": "Called with the next open state when it changes."
         }
       },
       "omitted": {
@@ -2751,6 +2763,9 @@
       "events": {
         "onClose": {
           "description": "Called when the component is closed."
+        },
+        "onOpenChange": {
+          "description": "Called with the next open state when it changes."
         }
       },
       "omitted": {}
@@ -3153,8 +3168,8 @@
           },
           "status": {
             "type": "string",
-            "enum": ["active", "success", "error"],
-            "description": "success/error tint the fill and show a glyph next to the label",
+            "enum": ["pending", "active", "complete", "error", "current", "upcoming", "success"],
+            "description": "Outcome of the tracked work, in the `Progress` vocabulary (`current` → active, `upcoming` → pending; `success` is a historical alias of `complete`). complete/error tint the fill and show a glyph next to the label.",
             "default": "active"
           },
           "value": {
@@ -4091,7 +4106,16 @@
           },
           "status": {
             "type": "string",
-            "enum": ["success", "warning", "error", "info", "neutral"],
+            "enum": [
+              "neutral",
+              "info",
+              "success",
+              "warning",
+              "danger",
+              "destructive",
+              "error",
+              "default"
+            ],
             "description": "Status state.",
             "default": "neutral"
           }
@@ -4311,7 +4335,16 @@
           },
           "variant": {
             "type": "string",
-            "enum": ["default", "info", "success", "warning", "error"],
+            "enum": [
+              "neutral",
+              "info",
+              "success",
+              "warning",
+              "danger",
+              "destructive",
+              "error",
+              "default"
+            ],
             "description": "Severity tone. Accepts the catalog-wide `Tone` vocabulary (`neutral | info | success | warning | danger`) plus Tag's historical spellings (`default` → neutral, `error`/`destructive` → danger).",
             "default": "default"
           }
@@ -4644,8 +4677,17 @@
           },
           "variant": {
             "type": "string",
-            "enum": ["default", "success", "warning", "destructive"],
-            "description": "Severity tone: `default` (neutral), `success`, `warning` or `destructive`. Sets the icon and the accent colour. Unlike Badge/Tag/Notification this is a private union, not `ToneInput` — the canonical `danger`/`neutral` spellings are not accepted here.",
+            "enum": [
+              "neutral",
+              "info",
+              "success",
+              "warning",
+              "danger",
+              "destructive",
+              "error",
+              "default"
+            ],
+            "description": "Severity tone. Accepts the catalog-wide `Tone` vocabulary (`neutral | info | success | warning | danger`) plus the historical spellings `default` (→ neutral) and `destructive`/`error` (→ danger). Sets the icon and the accent colour; `danger` escalates to role=\"alert\".",
             "default": "default"
           }
         },

@@ -88,11 +88,6 @@ const SURFACES: Surface[] = [
     cli: 'template init',
     oneSided: 'A publisher authoring step; agents consume templates via list/get/add_template.',
   },
-  {
-    capability: 'import design tokens',
-    cli: 'tokens import',
-    oneSided: 'Reads a file from a design tool export; get_tokens serves the catalog to agents.',
-  },
   // MCP only
   {
     capability: 'list registries',

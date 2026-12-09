@@ -12,6 +12,7 @@ import {
 import { installPackages } from '../utils/exec.js'
 import { writeFileSafe } from '../utils/fs.js'
 import { flagValue, resolvePackageManagerFlag } from '../utils/args.js'
+import { warnIfNoPackageJson } from '../utils/project.js'
 
 /**
  * Everything an app needs to build with copied cascivo source: the runtime
@@ -215,6 +216,7 @@ export async function init(args: string[] = [], cwd: string = process.cwd()): Pr
     return
   }
   const pm = detectPackageManager(cwd, pmFlag.pm ? { override: pmFlag.pm } : {})
+  warnIfNoPackageJson(cwd, 'init')
 
   // Prompt only when interactive: --yes, a valid --theme, or a non-TTY stdin
   // (CI, agents, pipes) all take the default without blocking.
@@ -258,15 +260,13 @@ export async function init(args: string[] = [], cwd: string = process.cwd()): Pr
     }
   }
 
-  // The COMPLETE stylesheet wiring, in import order. Printing only the theme line left an
-  // adopter to discover the tokens sheet by debugging a grayscale app, and the charts sheet
-  // by shipping a chart whose screen-reader data table rendered visibly.
+  // The COMPLETE stylesheet wiring, in import order. No separate `import '@cascivo/tokens'`:
+  // every theme sheet imports the tokens itself, and the bare import fails `tsc` (TS2882) on
+  // the create-vite template. The charts sheet is named so a chart's screen-reader data table
+  // never renders visibly.
   console.log('\nStylesheets — import these once, in this order, in your entry file:')
   console.log(
-    `  import '@cascivo/tokens'                 // primitive tokens — every --cascivo-* value`,
-  )
-  console.log(
-    `  import '@cascivo/themes/${theme}.css'${' '.repeat(Math.max(1, 16 - theme.length))}// the ${theme} theme's semantic values`,
+    `  import '@cascivo/themes/${theme}.css'${' '.repeat(Math.max(1, 16 - theme.length))}// the ${theme} theme (imports @cascivo/tokens itself)`,
   )
   console.log(
     `  // …then your component CSS (\`cascivo add\` writes .module.css beside each component)`,
@@ -275,7 +275,7 @@ export async function init(args: string[] = [], cwd: string = process.cwd()): Pr
   console.log(`  <html data-theme="${theme}">`)
   console.log('\nSwitching themes at runtime? Use a bundle instead of the single theme:')
   console.log("  import '@cascivo/themes/light-dark.css'  // light + dark — the common case")
-  console.log("  import '@cascivo/themes/all.css'         // all twelve themes")
+  console.log("  import '@cascivo/themes/all.css'         // all thirteen themes")
   console.log("  import { ThemeProvider } from '@cascivo/core'")
   // The single most likely first-day bug, and it has no error message: a component that
   // reads `signal.value` in render never re-renders without this, so handlers fire and the

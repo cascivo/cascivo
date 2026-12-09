@@ -1,22 +1,5 @@
 import { useSignal, useSignalEffect, useSignals } from '@cascivo/core'
-
-interface Release {
-  version: string
-  level: 'major' | 'minor'
-  notes: string[]
-}
-
-interface PackageChanges {
-  name: string
-  version: string
-  releases: Release[]
-}
-
-interface BreakingChanges {
-  generatedAt: string
-  description: string
-  packages: PackageChanges[]
-}
+import { isBreakingChanges, parseWith, type BreakingChanges, type Release } from '../validate-json'
 
 const LEVEL_COLOR: Record<Release['level'], string> = {
   major: 'var(--cascivo-color-destructive)',
@@ -36,10 +19,10 @@ export function ChangelogPage() {
     fetch('/breaking-changes.json')
       .then((r) => {
         if (!r.ok) throw new Error(`breaking-changes.json ${r.status}`)
-        return r.json() as Promise<BreakingChanges>
+        return r.json()
       })
-      .then((d) => {
-        data.value = d
+      .then((raw: unknown) => {
+        data.value = parseWith(raw, isBreakingChanges, 'breaking-changes.json')
       })
       .catch((e: unknown) => {
         error.value = e instanceof Error ? e.message : String(e)

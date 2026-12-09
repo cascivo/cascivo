@@ -2,36 +2,7 @@ import { signal, useSignal, useSignalEffect, useSignals } from '@cascivo/core'
 import { Badge } from '@cascivo/components/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@cascivo/components/card'
 import { Input } from '@cascivo/components/input'
-
-interface TemplateScreenshot {
-  light: string
-  dark?: string
-  alt: string
-}
-
-interface MarketplaceTemplate {
-  name: string
-  namespace: string
-  description: string
-  category: string
-  framework: string
-  tags: string[]
-  components: string[]
-  screenshots: TemplateScreenshot[]
-  demoUrl?: string
-  version: string
-  license: string
-  verified: boolean
-  homepage?: string
-  installSpec: string
-  stars?: number
-}
-
-interface MarketplaceCatalog {
-  generatedAt: string
-  templates: MarketplaceTemplate[]
-  facets: { categories: string[]; frameworks: string[]; tags: string[] }
-}
+import { isMarketplaceCatalog, parseWith, type MarketplaceTemplate } from '../validate-json'
 
 const templates = signal<MarketplaceTemplate[]>([])
 const categories = signal<string[]>([])
@@ -48,9 +19,10 @@ export function MarketplacePage() {
     fetch('/marketplace.json')
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        return res.json() as Promise<MarketplaceCatalog>
+        return res.json()
       })
-      .then((data) => {
+      .then((raw: unknown) => {
+        const data = parseWith(raw, isMarketplaceCatalog, 'marketplace.json')
         templates.value = data.templates
         categories.value = data.facets.categories
         loading.value = false

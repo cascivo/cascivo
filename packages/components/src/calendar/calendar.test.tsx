@@ -121,3 +121,18 @@ describe('Calendar', () => {
     expect(cell).toBeDefined()
   })
 })
+
+describe('Calendar formatter caching', () => {
+  it('does not construct new Intl.DateTimeFormat on rerender or navigation', () => {
+    const { rerender } = render(<Calendar defaultValue={JUN_15} locale="fr-CA" />)
+    const spy = vi.spyOn(Intl, 'DateTimeFormat')
+    try {
+      rerender(<Calendar defaultValue={JUN_15} locale="fr-CA" />)
+      fireEvent.click(screen.getByRole('button', { name: /next/i }))
+      rerender(<Calendar defaultValue={JUN_15} locale="fr-CA" />)
+      expect(spy).not.toHaveBeenCalled()
+    } finally {
+      spy.mockRestore()
+    }
+  })
+})

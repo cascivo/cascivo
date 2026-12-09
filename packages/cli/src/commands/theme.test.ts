@@ -30,6 +30,7 @@ describe('theme create command', () => {
   })
 
   afterEach(async () => {
+    process.exitCode = undefined
     process.chdir(originalCwd)
     await rm(tmpDir, { recursive: true, force: true })
     vi.restoreAllMocks()
@@ -69,5 +70,47 @@ describe('theme create command', () => {
     await theme(['create', 'acme', '--from', '!!!not-base64!!!'])
     expect(existsSync(join(tmpDir, 'acme.theme.css'))).toBe(false)
     expect(err).toHaveBeenCalled()
+  })
+
+  it('emits the base surface and text tokens so a dark base or <html> use is styled', async () => {
+    await theme(['create', 'acme', '--from', hash])
+    const css = await readFile(join(tmpDir, 'acme.theme.css'), 'utf8')
+    expect(css).toContain('color-scheme: dark')
+    expect(css).toContain('--cascivo-color-surface:')
+    expect(css).toContain('--cascivo-color-text:')
+  })
+
+  it('names the written file in the generated header', async () => {
+    await theme(['create', 'acme', '--from', hash, '--out', 'styles/brand.css'])
+    const css = await readFile(join(tmpDir, 'styles/brand.css'), 'utf8')
+    expect(css).toContain("@import './brand.css';")
+    expect(css).not.toContain("'./theme.css'")
+  })
+
+  it('exits 0 on success', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    await theme(['create', 'acme', '--from', hash])
+    expect(process.exitCode).toBeUndefined()
+  })
+})
+
+describe('theme usage errors set a non-zero exit code', () => {
+  afterEach(() => {
+    process.exitCode = undefined
+    vi.restoreAllMocks()
+  })
+
+  it.each([
+    ['theme add with an unknown name', ['add', 'nope']],
+    ['theme add with no name', ['add']],
+    ['theme with no subcommand', []],
+    ['theme create with no args', ['create']],
+    ['theme create with no --from', ['create', 'acme']],
+    ['theme create with an invalid name', ['create', 'Acme', '--from', 'x']],
+    ['theme create with a malformed --from', ['create', 'acme', '--from', '!!!']],
+  ])('%s', async (_label, args) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    await theme(args)
+    expect(process.exitCode).toBe(1)
   })
 })

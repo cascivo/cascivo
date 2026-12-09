@@ -83,10 +83,13 @@ pub fn emit_children(node: &Node, cx: &mut Cx, out: &mut String) {
 pub trait NodeExt {
     /// Positional arg `i` as a string (numbers are formatted).
     fn arg_str(&self, i: usize) -> Option<String>;
+    /// Positional arg `i` as a number.
     fn arg_num(&self, i: usize) -> Option<f64>;
+    /// Positional arg `i` as table rows.
     fn arg_rows(&self, i: usize) -> Option<&[Vec<String>]>;
     /// Explicit prop value, else the catalog default, as a string.
     fn prop_str(&self, name: &str) -> Option<String>;
+    /// Explicit prop value, else the catalog default, as a number.
     fn prop_num(&self, name: &str) -> Option<f64>;
     /// Explicit bool prop, else the catalog default (`"true"`), else false.
     fn prop_bool(&self, name: &str) -> bool;

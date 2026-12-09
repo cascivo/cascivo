@@ -2,8 +2,9 @@
  * Downsampling for dense series — render thousands of points fast without losing
  * visual shape. `lttb` (Largest-Triangle-Three-Buckets) preserves the perceived
  * curve; `minmax` preserves spikes (keeps each bucket's extremes). Both are pure,
- * dependency-free, and no-ops when the input already fits the threshold. The chart's
- * fallback `<table>` keeps the full data, so a11y is unaffected by decimation.
+ * dependency-free, and no-ops when the input already fits the threshold. A chart's
+ * fallback `<table>` lists the same kept points (see `decimateIndices`) and says in its
+ * caption how many of the total it shows.
  */
 export type Pt = readonly [number, number]
 
@@ -100,4 +101,24 @@ export function decimate(
   method: DecimateMethod = 'lttb',
 ): Pt[] {
   return method === 'minmax' ? minmax(points, threshold) : lttb(points, threshold)
+}
+
+/**
+ * Indices into `points` of the points {@link decimate} keeps, ascending and unique, so a
+ * caller can pick the matching source rows (the fallback table does). Both methods return
+ * the input's own point objects, so identity maps each kept point back to its index.
+ */
+export function decimateIndices(
+  points: readonly Pt[],
+  threshold: number,
+  method: DecimateMethod = 'lttb',
+): number[] {
+  const indexOf = new Map<Pt, number>()
+  points.forEach((p, i) => indexOf.set(p, i))
+  const kept = new Set<number>()
+  for (const p of decimate(points, threshold, method)) {
+    const i = indexOf.get(p)
+    if (i !== undefined) kept.add(i)
+  }
+  return [...kept].sort((a, b) => a - b)
 }

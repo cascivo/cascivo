@@ -25,6 +25,7 @@ export {
   Polar,
   Radar,
   RadialBar,
+  Sankey,
   ScatterChart,
   Sparkline,
   Stream,

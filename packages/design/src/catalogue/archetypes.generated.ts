@@ -206,7 +206,7 @@ export const ARCHETYPES: readonly PageArchetype[] = [
       'cards for tabular data',
       'one empty state for "none yet" and "no match"',
       'hover-only actions',
-      'Using DataTable for two columns of label/value pairs',
+      'Passing thousands of rows with neither `pagination` nor `virtualized`',
     ],
     blocks: ['dashboard-table', 'block/users-table-page'],
   },

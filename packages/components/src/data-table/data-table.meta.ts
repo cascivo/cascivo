@@ -189,7 +189,8 @@ export const meta: ComponentMeta = {
       name: 'virtualized',
       type: 'boolean',
       required: false,
-      description: 'Render only the visible row window for large datasets.',
+      description:
+        'Render only the visible row window for large datasets. Above 1000 rows pass this or `pagination`: a plain table renders every row (10k rows: about 2s per sort), and it dev-warns there.',
       default: 'false',
     },
     {
@@ -484,8 +485,9 @@ export const meta: ComponentMeta = {
     },
     {
       name: 'labels',
-      description: 'Overrides for the component’s user-visible strings (i18n).',
-      type: 'DataTableLabels',
+      description:
+        'Overrides for the component’s user-visible strings (i18n). `selectRow` also takes `(row) => string`, so each row checkbox gets its own name.',
+      type: 'DataTableLabels<Row>',
       required: false,
     },
     {
@@ -931,6 +933,11 @@ export const meta: ComponentMeta = {
       'Layout grids of cards or media — use a Card grid, not a data table',
     ],
     antiPatterns: [
+      {
+        bad: 'Passing thousands of rows with neither `pagination` nor `virtualized`',
+        good: '`virtualized` (or `pagination`) above 1000 rows',
+        why: 'A plain table renders every row: at 10k rows a sort takes about 2s and a row toggle about 0.4s. It dev-warns above 1000 rows',
+      },
       {
         bad: 'Using DataTable for two columns of label/value pairs',
         good: 'A description list or a small Card with Stat/Text',

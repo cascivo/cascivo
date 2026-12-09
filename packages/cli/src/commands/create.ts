@@ -4469,8 +4469,8 @@ export async function create(args: string[], cwd: string = process.cwd()): Promi
     // Two things the output used to leave the adopter to discover (2026-08-14 §11, §1).
     console.log('\nGood to know:')
     console.log('  No cascivo.config.ts is written — this app uses the prebuilt @cascivo/react')
-    console.log('  packages and never copies source. `cascivo add <component>` writes the')
-    console.log('  config itself the first time you vendor a component.')
+    console.log('  packages. `cascivo add <component>` copies source into src/components/ui;')
+    console.log('  to put it elsewhere, run `cascivo init` (it writes the config) first.')
     if (resolvedFramework === 'cloudflare') {
       console.log('\n  worker/index.ts is the API (wrangler.jsonc routes /api/* to it); `dev`')
       console.log('  runs it in workerd. Deploy with `npx wrangler login` once, then the')

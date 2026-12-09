@@ -1,18 +1,10 @@
-import { cn, useId } from '@cascivo/core/pure'
+import { cn, devWarn, isDev, useId } from '@cascivo/core/pure'
 import { Children, cloneElement, isValidElement } from 'react'
 import type { ReactElement, ReactNode } from 'react'
 import { Label } from '../label/label'
 import styles from './field.module.css'
 
 const warnedDoubleLabel = new Set<string>()
-
-/** True unless the build's NODE_ENV is 'production'. Read via `globalThis` so the
- * browser-facing source needs no `@types/node`, and it's safe where `process` is
- * absent (bundlers replace `process.env.NODE_ENV` in app builds). */
-function isDev(): boolean {
-  const env = (globalThis as { process?: { env?: { NODE_ENV?: string } } }).process?.env
-  return env?.NODE_ENV !== 'production'
-}
 
 /**
  * Dev-only, deduped warning: a `Field` and its child control both defining a
@@ -27,7 +19,7 @@ function warnIfDoubleLabel(fieldLabel: ReactNode, child: ReactElement): void {
   const key = String(fieldLabel)
   if (warnedDoubleLabel.has(key)) return
   warnedDoubleLabel.add(key)
-  console.warn(
+  devWarn(
     `cascivo Field: both the Field and its child control define a \`label\` ` +
       `(${key}). Omit the child's \`label\` inside a Field — it renders a second ` +
       `<label> for the same control. The Field owns the label.`,
@@ -51,7 +43,7 @@ function warnIfDoubleHint(supporting: ReactNode, child: ReactElement): void {
   const key = String(supporting)
   if (warnedDoubleHint.has(key)) return
   warnedDoubleHint.add(key)
-  console.warn(
+  devWarn(
     `cascivo Field: both the Field and its child control define supporting text ` +
       `(${key}). Omit the child's \`hint\` inside a Field — the Field owns it, and only the ` +
       "Field's is wired into aria-describedby.",

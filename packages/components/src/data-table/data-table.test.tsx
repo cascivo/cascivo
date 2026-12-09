@@ -243,11 +243,12 @@ describe('DataTable virtualized', () => {
       />,
     )
     const table = screen.getByRole('table')
-    expect(table).toHaveAttribute('aria-rowcount', String(rowCount))
+    // aria-rowcount and aria-rowindex count the header row too (ARIA grid/table rules).
+    expect(table).toHaveAttribute('aria-rowcount', String(rowCount + 1))
+    expect(document.querySelector('thead tr')).toHaveAttribute('aria-rowindex', '1')
 
-    // First visible data row should have aria-rowindex="1"
     const dataRows = document.querySelector('tbody')!.querySelectorAll('tr[aria-rowindex]')
-    expect(dataRows[0]).toHaveAttribute('aria-rowindex', '1')
+    expect(dataRows[0]).toHaveAttribute('aria-rowindex', '2')
   })
 
   it('selection by id survives virtualized scroll', async () => {
@@ -283,7 +284,7 @@ describe('DataTable virtualized', () => {
     scroller.dispatchEvent(new Event('scroll'))
 
     // row r0 should still be selected
-    const firstDataRow = document.querySelector('tbody tr[aria-rowindex="1"]') as HTMLElement
+    const firstDataRow = document.querySelector('tbody tr[aria-rowindex="2"]') as HTMLElement
     expect(firstDataRow).toHaveAttribute('data-state', 'selected')
   })
 })
@@ -316,7 +317,7 @@ describe('DataTable at a million rows', () => {
     expect(tbody.querySelectorAll('tr[aria-rowindex]').length).toBeLessThanOrEqual(
       windowSize + 1 + 6,
     )
-    expect(screen.getByRole('table')).toHaveAttribute('aria-rowcount', '1000000')
+    expect(screen.getByRole('table')).toHaveAttribute('aria-rowcount', '1000001')
     const spacers = [...tbody.querySelectorAll('tr[aria-hidden="true"]')]
     const spacerPx = spacers.reduce((sum, tr) => sum + Number.parseFloat(tr.style.height), 0)
     // 1,000,000 × 49 px is 49 M px, past Chromium's 33.5 M px element clamp; the canvas
@@ -344,7 +345,7 @@ describe('DataTable at a million rows', () => {
     })
     scroller.dispatchEvent(new Event('scroll'))
     expect(screen.getByRole('cell', { name: 'Row 999999' })).toBeInTheDocument()
-    expect(document.querySelector('tbody tr[aria-rowindex="1000000"]')).not.toBeNull()
+    expect(document.querySelector('tbody tr[aria-rowindex="1000001"]')).not.toBeNull()
     // …and the middle of the scrollbar is the middle of the data.
     Object.defineProperty(scroller, 'scrollTop', {
       writable: true,
@@ -412,8 +413,8 @@ describe('DataTable at a million rows', () => {
     ]) {
       fireEvent.change(input, { target: { value: q } })
     }
-    // 99999 and 999990–999999
-    expect(screen.getByRole('table')).toHaveAttribute('aria-rowcount', '11')
+    // 99999 and 999990–999999, plus the header row
+    expect(screen.getByRole('table')).toHaveAttribute('aria-rowcount', '12')
     expect(screen.getByRole('cell', { name: 'Row 99999' })).toBeInTheDocument()
   }, 30_000)
 })
@@ -1294,7 +1295,8 @@ describe('DataTable grouping, totals, pinned rows and column groups', () => {
     expect(first()).toHaveAttribute('data-pinned-row', 'top')
     expect(last()).toHaveAttribute('data-pinned-row', 'bottom')
     // Pinned rows are not counted as body rows and survive a search that excludes them.
-    expect(screen.getByRole('table')).toHaveAttribute('aria-rowcount', '500')
+    // 500 body rows plus the header row.
+    expect(screen.getByRole('table')).toHaveAttribute('aria-rowcount', '501')
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: '49' } })
     expect(document.querySelectorAll('tbody tr[aria-rowindex]').length).toBeLessThan(500)
     expect(first()?.textContent).toContain('Pinned top')
@@ -1365,5 +1367,109 @@ describe('DataTable CSV export', () => {
       '"Name, full",Age\r\n' + sorted.map((p) => `${p.name},${p.age}\r\n`).join(''),
     )
     click.mockRestore()
+  })
+})
+
+// P2 (sprint 2026-12 round 2): select-all on 10k rows started one CSS transition per row
+// checkbox, which doubled its cost (2.0–2.8s → 0.9–1.2s without). The header checkbox and
+// the expand chevron keep their transitions.
+describe('DataTable body checkbox transition (CSS source)', () => {
+  const css = readFileSync('src/data-table/data-table.module.css', 'utf8')
+
+  it('turns off the checkbox transition inside body rows only', () => {
+    const rule =
+      /\.table tbody \.controlCell input\[type='checkbox'\] \+ span \{\s*transition: none;/
+    expect(css).toMatch(rule)
+  })
+})
+
+// P1 (sprint 2026-12 round 2): a plain table renders every row, so at 10k rows a sort takes
+// ~2s and a row toggle ~0.4s. Nothing said so until the page was slow in production.
+describe('DataTable large plain-table dev warning', () => {
+  const many = (n: number): Person[] =>
+    Array.from({ length: n }, (_, i) => ({ id: `big${n}-${i}`, name: `N${i}`, age: i % 90 }))
+  const cols: Column<Person>[] = [
+    { key: 'name', header: 'Name' },
+    { key: 'age', header: 'Age' },
+  ]
+
+  it('warns once above 1000 rows with neither pagination nor virtualized', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const rows = many(1001)
+    const { rerender } = render(<DataTable title="Big" columns={cols} rows={rows} />)
+    rerender(<DataTable title="Big" columns={cols} rows={rows} />)
+    const hits = warn.mock.calls.filter(([m]) => String(m).includes('1001 rows'))
+    expect(hits).toHaveLength(1)
+    expect(String(hits[0]?.[0])).toMatch(/pagination.*virtualized/)
+    warn.mockRestore()
+  })
+
+  it('stays silent at 1000 rows, or with pagination or virtualized', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    render(<DataTable title="A" columns={cols} rows={many(1000)} />)
+    render(<DataTable title="B" columns={cols} rows={many(1500)} virtualized windowSize={10} />)
+    render(<DataTable title="C" columns={cols} rows={many(1600)} pagination={{ pageSize: 50 }} />)
+    expect(warn.mock.calls.filter(([m]) => /\d+ rows/.test(String(m)))).toHaveLength(0)
+    warn.mockRestore()
+  })
+})
+
+// K6: the header row is row 1 of the virtualized grid; a column-group header row is too.
+describe('DataTable aria-rowindex with several header rows', () => {
+  it('numbers every header row and offsets the body by them', () => {
+    const rows = people.slice(0, 5)
+    render(
+      <DataTable
+        title="Grouped"
+        columns={[
+          { key: 'name', header: 'Name' },
+          { key: 'age', header: 'Age' },
+        ]}
+        columnGroups={[{ header: 'Person', columns: ['name', 'age'] }]}
+        rows={rows}
+        virtualized
+        rowHeight={40}
+        windowSize={10}
+      />,
+    )
+    const headRows = document.querySelectorAll('thead tr')
+    expect(headRows[0]).toHaveAttribute('aria-rowindex', '1')
+    expect(headRows[1]).toHaveAttribute('aria-rowindex', '2')
+    expect(document.querySelector('tbody tr[aria-rowindex]')).toHaveAttribute('aria-rowindex', '3')
+    expect(screen.getByRole('table')).toHaveAttribute('aria-rowcount', String(rows.length + 2))
+  })
+
+  it('leaves aria-rowindex off when every row is in the DOM', () => {
+    render(<DataTable title="Plain" columns={[{ key: 'name', header: 'Name' }]} rows={people} />)
+    expect(document.querySelector('[aria-rowindex]')).toBeNull()
+  })
+})
+
+// K7: "Select row" thirty times tells a screen-reader user nothing about which row.
+describe('DataTable per-row selectRow label', () => {
+  it('names each row checkbox from labels.selectRow(row)', () => {
+    render(
+      <DataTable
+        title="People"
+        columns={[{ key: 'name', header: 'Name' }]}
+        rows={people.slice(0, 3)}
+        selection={{ mode: 'multi' }}
+        labels={{ selectRow: (row) => `Select ${row.name}` }}
+      />,
+    )
+    expect(screen.getByRole('checkbox', { name: `Select ${people[1]!.name}` })).toBeInTheDocument()
+  })
+
+  it('keeps a string selectRow as the name of every row checkbox', () => {
+    render(
+      <DataTable
+        title="People"
+        columns={[{ key: 'name', header: 'Name' }]}
+        rows={people.slice(0, 2)}
+        selection={{ mode: 'multi' }}
+        labels={{ selectRow: 'Pick' }}
+      />,
+    )
+    expect(screen.getAllByRole('checkbox', { name: 'Pick' })).toHaveLength(2)
   })
 })

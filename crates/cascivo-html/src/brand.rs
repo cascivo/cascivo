@@ -10,39 +10,58 @@ use crate::diag::Diagnostic;
 use crate::render::Options;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+/// Colour scheme requested by the brand.
 pub enum Mode {
     #[default]
+    /// Light scheme only.
     Light,
+    /// Dark scheme only.
     Dark,
+    /// Follow the viewer's `prefers-color-scheme`.
     Auto,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+/// Spacing density; scales the layout tokens.
 pub enum Density {
+    /// Tighter spacing.
     Compact,
     #[default]
+    /// Default spacing.
     Normal,
+    /// Looser spacing.
     Comfy,
 }
 
 /// Hue in degrees, chroma in oklch units.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Oklch {
+    /// Hue in degrees (0-360).
     pub h: f64,
+    /// Chroma in oklch units (0 is grey).
     pub c: f64,
 }
 
 /// Every field optional so a caller-supplied brand can override a document's field by field.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Brand {
+    /// Primary accent derived from the first hex colour.
     pub primary: Option<Oklch>,
+    /// Secondary accent, if distinct from the primary.
     pub accent: Option<Oklch>,
+    /// Named cascivo theme to start from.
     pub theme: Option<String>,
+    /// Colour scheme.
     pub mode: Option<Mode>,
+    /// Corner radius step.
     pub radius: Option<u32>,
+    /// Space-scale step for the base gap (one of the `--cascivo-space-N` steps).
     pub gap: Option<u32>,
+    /// Spacing density.
     pub density: Option<Density>,
+    /// Sans font family.
     pub font: Option<String>,
+    /// Monospace font family.
     pub mono: Option<String>,
 }
 
@@ -66,6 +85,7 @@ const KEYS: &[&str] = &[
     "accent", "auto", "dark", "density", "font", "light", "mono", "theme",
 ];
 
+/// Converts `#rgb` or `#rrggbb` (sRGB) to oklch hue/chroma; `None` for anything else.
 pub fn hex_to_oklch(hex: &str) -> Option<Oklch> {
     let h = hex.strip_prefix('#')?;
     if !h.bytes().all(|b| b.is_ascii_hexdigit()) {

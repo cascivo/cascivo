@@ -6,9 +6,12 @@ import { MINIFY } from '../../scripts/build/minify.ts'
 /**
  * Second, ADDITIVE build: one output module per icon, for `@cascivo/icons/icons/<Name>`.
  *
- * Tree-shaking off the barrel already works — a 2026-07-28 adopter verified 4 imported icons
- * produced 1 SVG path in the bundle — so these subpaths exist for consumers whose bundler
- * does not tree-shake well, and for agents that want a narrow, greppable import (report C8).
+ * The barrel tree-shakes because the generator marks every `createIcon(...)` call
+ * `@__PURE__` (an unannotated barrel cost 35.9 KB gz for one icon until 2026-12;
+ * `scripts/checks/single-import-size.test.ts` now measures it). These subpaths exist for
+ * consumers whose bundler does not tree-shake well, and for agents that want a narrow,
+ * greppable import (report C8). Each entry defines its icon inline, so the only chunk they
+ * share is `create-icon`.
  *
  * Deliberately a SEPARATE config rather than extra entries on the main one. The primary
  * `vp pack src/index.tsx` output is left byte-for-byte untouched, so nothing about the

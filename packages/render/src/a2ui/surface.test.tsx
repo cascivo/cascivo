@@ -1080,7 +1080,9 @@ describe('<A2uiSurface>', () => {
     const limit = renderErrorsOf(onError)
     expect(limit).toHaveLength(1)
     expect(limit[0]!.message).toContain('maxRenderNodes')
-  })
+    // Mounting ~5000 jsdom nodes takes ~1s locally but 4-6s on a loaded CI runner, which
+    // straddles vitest's 5s default; the bound under test is the node count, not wall time.
+  }, 30_000)
 
   it('R20 (b): a second children() call in one render renders nothing and reports once', async () => {
     const onError = vi.fn<(m: A2uiErrorMessage) => void>()

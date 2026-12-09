@@ -17,17 +17,20 @@ CSS-in-JS** — and made reactive with Preact Signals via `@cascivo/core` — **
 
 - **`registry.json`** — the source of truth: every component with its props,
   variants, sizes, tokens, a11y, and examples. CLI + MCP + docs all read it.
-- **`@cascivo/mcp`** — MCP server exposing the registry to agents. Key tools:
-  `list_components`, `get_component`, `search_components`, `validate_view`,
-  `scaffold_view`, and `get_view_grammar` (a bound-vocabulary prompt + grammar
-  for generating valid `ViewConfig` JSON — use it to avoid hallucinating
-  components/props/enums).
+- **`@cascivo/mcp`** — MCP server exposing the registry to agents (30 tools). Start with
+  `select_component` (pick by need) → `get_context` (intent, when to use, authoring
+  guidance) → `validate_view` (check the result). Also `list_components`,
+  `get_component`, `search_components`, `scaffold_view`, and `get_view_grammar` (a
+  bound-vocabulary prompt + grammar for generating valid `ViewConfig` JSON — use it
+  to avoid hallucinating components/props/enums).
 - **`llms.txt`** — `apps/site/public/llms.txt` (+ per-component markdown under
   `apps/site/public/llms/`).
 - **`component.meta.ts`** — per-component manifest beside each component in
   `packages/components/src/<name>/`.
-- **`skills/`** — Claude Code skills (`cascivo-add`, `cascivo-design-page`,
-  `cascivo-create-theme`, `cascivo-extend`, `cascivo-html`, `cascivo-design`).
+- **`skills/`** — Claude Code skills: `cascivo-add`, `cascivo-add-template`,
+  `cascivo-create-theme`, `cascivo-design`, `cascivo-design-page`, `cascivo-email`,
+  `cascivo-extend`, `cascivo-html`, `cascivo-htmx`, `cascivo-migrate-from-shadcn`,
+  `cascivo-server`, `cascivo-share-preview`, `cascivo-tui`, `cascivo-web`.
 - **`crates/`** — Rust workspace: `cascivo-html` (library) and `cascivo-html-cli`
   (binary `cascivo-html`). Run `cascivo-html guide` for the agent cheat sheet. `cascivo-tui` builds terminal UIs on
   ratatui; guide `docs/USING-CASCIVO-TUI.md`. `cascivo-blitz` renders `.cv` in a native Blitz window (no browser);

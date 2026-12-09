@@ -116,6 +116,26 @@ describe('detectInstallPath', () => {
     expect(detectInstallPath(root)).toBe('hybrid')
   })
 
+  it('counts source `cascivo add` wrote into a <name>/ subdirectory (scaffold + add = hybrid)', () => {
+    // `add` writes src/components/ui/<name>/<name>.tsx. Looking only at the top level judged a
+    // `create` scaffold plus `add` as prebuilt, so `doctor --ci` flagged @cascivo/core forbidden.
+    const root = project({ dependencies: { '@cascivo/react': '0.14.0', '@cascivo/core': '0.7.1' } })
+    mkdirSync(join(root, 'src/components/ui/button'), { recursive: true })
+    writeFileSync(
+      join(root, 'src/components/ui/button/button.tsx'),
+      'export const Button = () => null\n',
+    )
+    expect(detectInstallPath(root)).toBe('hybrid')
+    expect(checkProjectDependencies(root).some((f) => f.kind === 'forbidden')).toBe(false)
+  })
+
+  it('does not look deeper than one level down', () => {
+    const root = project({ dependencies: { '@cascivo/react': '0.14.0' } })
+    mkdirSync(join(root, 'src/components/ui/a/b'), { recursive: true })
+    writeFileSync(join(root, 'src/components/ui/a/b/deep.tsx'), 'export {}\n')
+    expect(detectInstallPath(root)).toBe('prebuilt')
+  })
+
   it('a cascivo.config alone is NOT evidence of a copy-paste app', () => {
     // The regression: `cascivo create` wrote a config into every scaffold, so every
     // prebuilt-path app was judged copy-paste and told to install the forbidden packages.
@@ -203,6 +223,23 @@ describe('checkProjectDependencies', () => {
       { copied: true },
     )
     expect(checkProjectDependencies(root).some((f) => f.kind === 'forbidden')).toBe(false)
+  })
+
+  it('does not require @cascivo/tokens on a hybrid app (scaffold + add); themes bring it', () => {
+    // No copied component imports @cascivo/tokens; @cascivo/themes depends on it. Requiring it
+    // made `create → add → doctor --ci` fail on a fresh scaffold.
+    const root = project(
+      {
+        dependencies: {
+          '@cascivo/react': '1.13.0',
+          '@cascivo/core': '1.13.0',
+          '@cascivo/themes': '1.1.0',
+          '@preact/signals-react': '>=3.0.0',
+        },
+      },
+      { copied: true },
+    )
+    expect(checkProjectDependencies(root).filter((f) => f.required)).toEqual([])
   })
 
   it('advises on nothing when the install path is unknown', () => {

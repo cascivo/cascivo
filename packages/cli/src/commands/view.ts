@@ -1,6 +1,8 @@
 import type { CascadeConfig } from '../utils/config.js'
 import { parseAddress, resolveItemUrl } from '../utils/resolve.js'
-import { fetchJson } from '../utils/http.js'
+import { fetchCached, HttpStatusError } from '../utils/http.js'
+import { fetchRegistry } from '../utils/registry.js'
+import { suggestNames } from '../utils/suggest.js'
 import { asTemplateMeta, isTemplateItem, parseItem, type RegistryItem } from '@cascivo/registry'
 
 /** Render an item's details as text. Pure, so it can be unit-tested. */
@@ -58,16 +60,45 @@ export function formatItem(item: RegistryItem): string {
 export async function view(args: string[], config: CascadeConfig): Promise<void> {
   const spec = args[0]
   if (!spec) {
-    console.error('Usage: cascivo view <component-spec>')
+    console.error('Usage: cascivo view <spec>')
+    process.exitCode = 1
     return
   }
 
   const addr = parseAddress(spec)
   const { url, headers, params } = await resolveItemUrl(addr, config)
-  const fetchOpts: Parameters<typeof fetchJson>[1] = {}
+  const fetchOpts: Parameters<typeof fetchCached>[2] = {}
   if (headers) fetchOpts.headers = headers
   if (params) fetchOpts.params = params
-  const item = parseItem(await fetchJson(url, fetchOpts), url)
+  let item: RegistryItem
+  try {
+    item = await fetchCached(url, (raw) => parseItem(raw, url), fetchOpts)
+  } catch (e) {
+    if (!(e instanceof HttpStatusError && e.status === 404)) throw e
+    console.error(
+      `"${spec}" was not found (${url}).${await didYouMean(addr.kind, addr.name, config)}`,
+    )
+    process.exitCode = 1
+    return
+  }
 
   console.log(formatItem(item))
+}
+
+/** Nearest names in the default registry, for a bare name only; best effort, never throws. */
+async function didYouMean(kind: string, name: string, config: CascadeConfig): Promise<string> {
+  if (kind !== 'bare') return ''
+  try {
+    const registry = await fetchRegistry(config.registry, { cache: true })
+    const known = [
+      ...registry.components.flatMap((c) => [c.name, ...(c.aliases ?? [])]),
+      ...registry.templates,
+    ]
+    const near = suggestNames(name, known)
+    return near.length > 0
+      ? ` Did you mean: ${near.join(', ')}?`
+      : ' Run "cascivo list" to see every component.'
+  } catch {
+    return ''
+  }
 }

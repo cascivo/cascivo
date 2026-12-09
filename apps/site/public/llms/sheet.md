@@ -27,12 +27,13 @@ import { Sheet } from '@cascivo/react'
 
 ## Props
 
-| Prop      | Type                                    | Required | Default | Description                                                                                       |
-| --------- | --------------------------------------- | -------- | ------- | ------------------------------------------------------------------------------------------------- |
-| `open`    | `boolean`                               | yes      | —       | Whether the component is open (controlled).                                                       |
-| `onClose` | `() => void`                            | yes      | —       | Called when the component is closed.                                                              |
-| `title`   | `React.ReactNode`                       | no       | —       | Title text for the component.                                                                     |
-| `side`    | `'start' \| 'end' \| 'top' \| 'bottom'` | no       | `end`   | Edge the sheet slides in from: `end` (the inline end — right in LTR), `start`, `top` or `bottom`. |
+| Prop           | Type                                    | Required | Default | Description                                                                                       |
+| -------------- | --------------------------------------- | -------- | ------- | ------------------------------------------------------------------------------------------------- |
+| `open`         | `boolean`                               | yes      | —       | Whether the component is open (controlled).                                                       |
+| `onClose`      | `() => void`                            | no       | —       | Called when the component is closed.                                                              |
+| `onOpenChange` | `(open: boolean) => void`               | no       | —       | Called with the next open state when it changes.                                                  |
+| `title`        | `React.ReactNode`                       | no       | —       | Title text for the component.                                                                     |
+| `side`         | `'start' \| 'end' \| 'top' \| 'bottom'` | no       | `end`   | Edge the sheet slides in from: `end` (the inline end — right in LTR), `start`, `top` or `bottom`. |
 
 ## Examples
 

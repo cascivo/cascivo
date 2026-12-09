@@ -229,3 +229,67 @@ describe('selection', () => {
     expect(onSelectChange).toHaveBeenCalledWith('readme')
   })
 })
+
+describe('nested keyboard (keydown must not bubble to ancestor treeitems)', () => {
+  // Three levels: each `li[role=treeitem]` nests its children's `li`s, so an unguarded
+  // keydown handler ran once per ancestor. ArrowDown from a deep item jumped to the
+  // outermost ancestor's next sibling and Enter on a leaf collapsed the root.
+  const deep: TreeNode[] = [
+    {
+      id: 'root',
+      label: 'root',
+      children: [
+        {
+          id: 'mid',
+          label: 'mid',
+          children: [
+            { id: 'leaf-a', label: 'leaf-a' },
+            { id: 'leaf-b', label: 'leaf-b' },
+          ],
+        },
+        { id: 'mid-2', label: 'mid-2' },
+      ],
+    },
+    { id: 'after', label: 'after' },
+  ]
+
+  it('ArrowDown from a level-3 item moves to its next sibling', async () => {
+    const user = userEvent.setup()
+    render(<TreeView items={deep} ariaLabel="Deep" defaultExpanded={['root', 'mid']} />)
+    item('leaf-a').focus()
+    await user.keyboard('{ArrowDown}')
+    expect(document.activeElement).toBe(item('leaf-b'))
+    await user.keyboard('{ArrowDown}')
+    expect(document.activeElement).toBe(item('mid-2'))
+  })
+
+  it('ArrowUp and ArrowLeft from a level-3 item stay inside its branch', async () => {
+    const user = userEvent.setup()
+    render(<TreeView items={deep} ariaLabel="Deep" defaultExpanded={['root', 'mid']} />)
+    item('leaf-b').focus()
+    await user.keyboard('{ArrowUp}')
+    expect(document.activeElement).toBe(item('leaf-a'))
+    await user.keyboard('{ArrowLeft}')
+    expect(document.activeElement).toBe(item('mid'))
+  })
+
+  it('Enter on a leaf selects it and leaves every ancestor expanded', async () => {
+    const user = userEvent.setup()
+    const onValueChange = vi.fn()
+    render(
+      <TreeView
+        items={deep}
+        ariaLabel="Deep"
+        defaultExpanded={['root', 'mid']}
+        onValueChange={onValueChange}
+      />,
+    )
+    item('leaf-a').focus()
+    await user.keyboard('{Enter}')
+    expect(onValueChange).toHaveBeenCalledTimes(1)
+    expect(onValueChange).toHaveBeenLastCalledWith('leaf-a')
+    expect(item('root')).toHaveAttribute('aria-expanded', 'true')
+    expect(item('mid')).toHaveAttribute('aria-expanded', 'true')
+    expect(document.activeElement).toBe(item('leaf-a'))
+  })
+})

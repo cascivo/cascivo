@@ -1,17 +1,5 @@
 import { useSignal, useSignalEffect, useSignals } from '@cascivo/core'
-
-interface Receipt {
-  name: string
-  label: string
-  primitive: string
-  loc: number
-  files: number
-  deps: number
-}
-
-interface Simplicity {
-  components: Receipt[]
-}
+import { isSimplicity, parseWith, type Simplicity } from '../validate-json'
 
 export function PlatformPage() {
   useSignals()
@@ -22,10 +10,10 @@ export function PlatformPage() {
     fetch('/simplicity.json')
       .then((r) => {
         if (!r.ok) throw new Error(`simplicity.json ${r.status}`)
-        return r.json() as Promise<Simplicity>
+        return r.json()
       })
-      .then((d) => {
-        data.value = d
+      .then((raw: unknown) => {
+        data.value = parseWith(raw, isSimplicity, 'simplicity.json')
       })
       .catch((e: unknown) => {
         error.value = e instanceof Error ? e.message : String(e)

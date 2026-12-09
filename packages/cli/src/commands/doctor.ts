@@ -106,18 +106,33 @@ export function detectInstallPath(cwd: string): InstallPath {
   return 'unknown'
 }
 
-/** Whether the configured output directory holds vendored component source. */
+/**
+ * Whether the configured output directory holds vendored component source, directly or one
+ * level down: `cascivo add` writes `<outputDir>/<name>/<name>.tsx`, so a top-level-only look
+ * judged a `create` scaffold plus `add` as prebuilt and called its `@cascivo/core` forbidden.
+ */
 function hasCopiedSource(cwd: string): boolean {
   for (const dir of outputDirCandidates(cwd)) {
     const full = join(cwd, dir)
     if (!existsSync(full)) continue
+    if (dirHasTsx(full)) return true
     try {
-      if (readdirSync(full).some((f) => f.endsWith('.tsx'))) return true
+      for (const entry of readdirSync(full, { withFileTypes: true })) {
+        if (entry.isDirectory() && dirHasTsx(join(full, entry.name))) return true
+      }
     } catch {
       // unreadable directory — no evidence, keep looking
     }
   }
   return false
+}
+
+function dirHasTsx(dir: string): boolean {
+  try {
+    return readdirSync(dir).some((f) => f.endsWith('.tsx'))
+  } catch {
+    return false
+  }
 }
 
 /** `outputDir` from the config if it declares one, plus the documented default. */
@@ -170,7 +185,14 @@ export function checkProjectDependencies(cwd: string): DependencyFinding[] {
   const pm = detectPackageManager(cwd)
   const findings: DependencyFinding[] = []
 
-  const required = path === 'prebuilt' ? REQUIRED_PREBUILT_DEPS : REQUIRED_RUNTIME_DEPS
+  // A hybrid gets @cascivo/tokens through @cascivo/themes like a prebuilt app; copied source
+  // never imports it, so demanding it directly failed `create → add → doctor --ci`.
+  const required =
+    path === 'prebuilt'
+      ? REQUIRED_PREBUILT_DEPS
+      : path === 'hybrid'
+        ? REQUIRED_RUNTIME_DEPS.filter((pkg) => pkg !== '@cascivo/tokens')
+        : REQUIRED_RUNTIME_DEPS
   for (const pkg of required) {
     if (deps[pkg] === undefined) {
       findings.push({

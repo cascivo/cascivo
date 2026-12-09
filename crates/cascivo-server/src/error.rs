@@ -7,11 +7,14 @@ use axum::response::{IntoResponse, Response};
 /// logged to stderr (never echoed, it may hold internals).
 #[derive(Debug)]
 pub struct AppError {
+    /// HTTP status of the response.
     pub status: StatusCode,
+    /// Developer-facing cause; logged, never sent to the client.
     pub detail: String,
 }
 
 impl AppError {
+    /// An error answering `status`, with `detail` kept for the log.
     pub fn new(status: StatusCode, detail: impl fmt::Display) -> Self {
         Self {
             status,
@@ -19,6 +22,7 @@ impl AppError {
         }
     }
 
+    /// A 500 error with `detail` for the log.
     pub fn internal(detail: impl fmt::Display) -> Self {
         Self::new(StatusCode::INTERNAL_SERVER_ERROR, detail)
     }

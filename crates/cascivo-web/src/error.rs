@@ -3,14 +3,19 @@
 
 use std::fmt;
 
+/// One diagnostic located in a site source file.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Error {
+    /// Site-relative path of the offending file.
     pub file: String,
+    /// 1-based line, when known.
     pub line: Option<u32>,
+    /// What went wrong.
     pub msg: String,
 }
 
 impl Error {
+    /// Builds a diagnostic for `file`, optionally at a 1-based `line`.
     pub fn new(file: impl Into<String>, line: Option<u32>, msg: impl Into<String>) -> Self {
         Self {
             file: file.into(),
@@ -29,10 +34,12 @@ impl fmt::Display for Error {
     }
 }
 
+/// All diagnostics of one failed step, collected so a site reports every problem at once.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Errors(pub Vec<Error>);
 
 impl Errors {
+    /// An `Errors` holding a single diagnostic.
     pub fn one(file: impl Into<String>, line: Option<u32>, msg: impl Into<String>) -> Self {
         Self(vec![Error::new(file, line, msg)])
     }
@@ -52,6 +59,7 @@ impl fmt::Display for Errors {
 
 impl std::error::Error for Errors {}
 
+/// Result whose error is the full list of diagnostics.
 pub type Result<T> = std::result::Result<T, Errors>;
 
 #[cfg(test)]

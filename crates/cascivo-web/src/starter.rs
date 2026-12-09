@@ -1,7 +1,7 @@
 //! The `cascivo-web new` starter site, embedded in the binary.
 //!
 //! Files use `__NAME__` (not `{{ }}`, which minijinja layouts own) as the project-name
-//! placeholder, substituted only in the files listed in [`NAMED`].
+//! placeholder, substituted only in the files listed in `NAMED`.
 
 use std::path::Path;
 

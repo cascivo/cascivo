@@ -221,8 +221,10 @@ export function LogViewer({
   }
 
   // Normalize `lines` (signal or array) to a single readable signal.
-  const arraySig = useSignal<readonly LogLine[]>(Array.isArray(lines) ? lines : [])
-  if (Array.isArray(lines)) arraySig.value = lines
+  const [arraySig] = useControllableSignal<readonly LogLine[]>({
+    value: Array.isArray(lines) ? lines : undefined,
+    defaultValue: [],
+  })
   const linesSig = (Array.isArray(lines) ? arraySig : lines) as { value: readonly LogLine[] }
 
   const { ref: containerRef, size } = useResizeObserver<HTMLDivElement>()

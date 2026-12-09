@@ -11,48 +11,66 @@ use serde::de::DeserializeOwned;
 use crate::config::line_of;
 use crate::error::{Error, Errors, Result};
 
+/// The front-matter schema of one collection (`content/<name>/schema.toml`).
 #[derive(Debug, Clone, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Schema {
+    /// Declared fields by name; keys not listed here are rejected in entries.
     #[serde(default)]
     pub fields: BTreeMap<String, Field>,
 }
 
+/// One declared front-matter field.
 #[derive(Debug, Clone, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Field {
+    /// The TOML type the value must have (`type` in the schema file).
     #[serde(rename = "type")]
     pub kind: FieldKind,
+    /// Whether an entry without this field is an error.
     #[serde(default)]
     pub required: bool,
 }
 
+/// The value type of a schema field.
 #[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum FieldKind {
+    /// A TOML string.
     String,
+    /// A TOML integer.
     Int,
+    /// A TOML float; integers are not accepted.
     Float,
+    /// A TOML boolean.
     Bool,
     /// A TOML date (`2026-01-31`) or a `YYYY-MM-DD` string.
     Date,
+    /// A TOML array.
     Array,
 }
 
+/// One Markdown entry of a collection.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Entry {
+    /// File stem, unique within its collection and used in the entry URL.
     pub slug: String,
     /// Site-relative source path, for diagnostics.
     pub file: String,
+    /// Parsed front matter.
     pub data: toml::Table,
+    /// Markdown after the front matter.
     pub body: String,
     /// 1-based line where `body` starts in `file`.
     pub body_line: u32,
 }
 
+/// A named set of entries sharing one schema.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Collection {
+    /// Directory name under `content/`.
     pub name: String,
+    /// The schema every entry is validated against.
     pub schema: Schema,
     /// Sorted by slug, so output never depends on directory order.
     pub entries: Vec<Entry>,

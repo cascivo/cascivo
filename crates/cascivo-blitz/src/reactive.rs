@@ -121,6 +121,7 @@ impl<T: Default> Default for Signal<T> {
 }
 
 impl<T: 'static> Signal<T> {
+    /// A signal holding `value`.
     pub fn new(value: T) -> Self {
         Signal(Rc::new(Core {
             value: RefCell::new(value),
@@ -162,11 +163,13 @@ impl<T: 'static> Signal<T> {
         self.with_untracked(f)
     }
 
+    /// Replaces the value and re-runs every subscribed effect.
     pub fn set(&self, value: T) {
         *self.0.value.borrow_mut() = value;
         self.notify();
     }
 
+    /// Mutates the value in place, then re-runs every subscribed effect.
     pub fn update(&self, f: impl FnOnce(&mut T)) {
         f(&mut self.0.value.borrow_mut());
         self.notify();
@@ -174,10 +177,12 @@ impl<T: 'static> Signal<T> {
 }
 
 impl<T: Clone + 'static> Signal<T> {
+    /// A clone of the value; subscribes the running effect.
     pub fn get(&self) -> T {
         self.with(T::clone)
     }
 
+    /// A clone of the value, without subscribing.
     pub fn get_untracked(&self) -> T {
         self.with_untracked(T::clone)
     }
@@ -241,15 +246,18 @@ impl<T> Clone for Computed<T> {
 }
 
 impl<T: Clone + 'static> Computed<T> {
+    /// A clone of the derived value; subscribes the running effect.
     pub fn get(&self) -> T {
         self.sig.get()
     }
+    /// A clone of the derived value, without subscribing.
     pub fn get_untracked(&self) -> T {
         self.sig.get_untracked()
     }
 }
 
 impl<T: 'static> Computed<T> {
+    /// Reads the derived value by reference; subscribes the running effect.
     pub fn with<R>(&self, f: impl FnOnce(&T) -> R) -> R {
         self.sig.with(f)
     }

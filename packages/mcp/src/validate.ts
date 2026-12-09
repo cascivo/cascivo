@@ -1,6 +1,8 @@
 // Inlined from @cascivo/render — avoids a Node.js binary depending on React components at runtime.
 // Component name validation uses the registry (passed by caller) instead of the React component map.
 
+import type { GrammarProp, ViewGrammar } from './grammar.js'
+
 export interface ValidationError {
   path: string
   message: string
@@ -34,6 +36,61 @@ interface StateInfo {
   booleans: Set<string>
 }
 
+/** Component name → prop name → prop, from the bound vocabulary. */
+type PropIndex = ReadonlyMap<string, ReadonlyMap<string, GrammarProp>>
+
+interface Checks {
+  componentNames: ReadonlySet<string>
+  registryNames: ReadonlySet<string> | undefined
+  props: PropIndex | undefined
+  state: StateInfo
+  errors: ValidationError[]
+  warnings: ValidationError[]
+}
+
+function indexGrammar(grammar: ViewGrammar): PropIndex {
+  return new Map(
+    grammar.components.map((c) => [c.name, new Map(c.props.map((p) => [p.name, p]))] as const),
+  )
+}
+
+/** A TranslationRef ({ $t }) resolves to a string at render time, so any string prop takes one. */
+function isTranslationRef(value: unknown): boolean {
+  return typeof value === 'object' && value !== null && '$t' in value
+}
+
+/**
+ * A value outside a prop's enum renders as a broken component, so it is an error. An unknown prop
+ * is only a warning: manifests do not list every pass-through prop (`className`, `aria-*`).
+ */
+function checkProps(
+  componentName: string,
+  props: unknown,
+  path: string,
+  known: ReadonlyMap<string, GrammarProp>,
+  checks: Checks,
+): void {
+  if (typeof props !== 'object' || props === null || Array.isArray(props)) return
+  for (const [key, value] of Object.entries(props as Record<string, unknown>)) {
+    const prop = known.get(key)
+    if (!prop) {
+      const suggestion = closestName(key, [...known.keys()])
+      checks.warnings.push({
+        path: `${path}.props.${key}`,
+        message: `Unknown prop "${key}" on ${componentName}.${suggestion ? ` Did you mean "${suggestion}"?` : ''}`,
+      })
+      continue
+    }
+    if (!prop.enum || isTranslationRef(value)) continue
+    if (typeof value !== 'string' || !prop.enum.includes(value)) {
+      checks.errors.push({
+        path: `${path}.props.${key}`,
+        message: `Invalid value ${JSON.stringify(value)} for ${componentName}.${key}. Valid values: ${prop.enum.join(', ')}.`,
+      })
+    }
+  }
+}
+
 function closestName(name: string, candidates: string[]): string | undefined {
   const target = name.toLowerCase()
   let best: string | undefined
@@ -65,14 +122,8 @@ function levenshtein(a: string, b: string): number {
   return dp[m]![n]!
 }
 
-function validateNode(
-  node: unknown,
-  path: string,
-  errors: ValidationError[],
-  componentNames: ReadonlySet<string>,
-  state: StateInfo,
-  registryNames: ReadonlySet<string> | undefined,
-): void {
+function validateNode(node: unknown, path: string, checks: Checks): void {
+  const { errors, componentNames, registryNames, state } = checks
   if (typeof node !== 'object' || node === null) {
     errors.push({ path, message: 'Expected a component node object' })
     return
@@ -99,6 +150,9 @@ function validateNode(
     })
     return
   }
+
+  const known = checks.props?.get(componentName)
+  if (known) checkProps(componentName, n['props'], path, known, checks)
 
   const nodeBind = (n['bind'] ?? {}) as Record<string, string>
   for (const [key, value] of Object.entries(nodeBind)) {
@@ -142,14 +196,7 @@ function validateNode(
 
   if (Array.isArray(n['children'])) {
     for (let i = 0; i < n['children'].length; i++) {
-      validateNode(
-        n['children'][i] as ComponentNode,
-        `${path}.children[${i}]`,
-        errors,
-        componentNames,
-        state,
-        registryNames,
-      )
+      validateNode(n['children'][i] as ComponentNode, `${path}.children[${i}]`, checks)
     }
   }
 }
@@ -158,12 +205,15 @@ function validateNode(
 /**
  * `componentNames` is what the view may use. `registryNames`, when given, lets a name that is a
  * real component but outside `componentNames` be reported as such, not as an unknown name.
+ * `grammar`, when given, checks each node's props: a value outside an enum is an error, an unknown
+ * prop a warning (`warnings` is present only when there is one).
  */
 export function validateView(
   config: unknown,
   componentNames: ReadonlySet<string>,
   registryNames?: ReadonlySet<string>,
-): { valid: boolean; errors: ValidationError[] } {
+  grammar?: ViewGrammar,
+): { valid: boolean; errors: ValidationError[]; warnings?: ValidationError[] } {
   const errors: ValidationError[] = []
 
   if (typeof config !== 'object' || config === null) {
@@ -211,6 +261,14 @@ export function validateView(
     return { valid: false, errors }
   }
 
+  const checks: Checks = {
+    componentNames,
+    registryNames,
+    props: grammar ? indexGrammar(grammar) : undefined,
+    state,
+    errors,
+    warnings: [],
+  }
   for (const [regionName, nodes] of Object.entries(regions as Record<string, unknown>)) {
     if (!Array.isArray(nodes)) {
       errors.push({
@@ -220,16 +278,13 @@ export function validateView(
       continue
     }
     for (let i = 0; i < nodes.length; i++) {
-      validateNode(
-        nodes[i] as ComponentNode,
-        `view.regions.${regionName}[${i}]`,
-        errors,
-        componentNames,
-        state,
-        registryNames,
-      )
+      validateNode(nodes[i] as ComponentNode, `view.regions.${regionName}[${i}]`, checks)
     }
   }
 
-  return { valid: errors.length === 0, errors }
+  return {
+    valid: errors.length === 0,
+    errors,
+    ...(checks.warnings.length > 0 ? { warnings: checks.warnings } : {}),
+  }
 }

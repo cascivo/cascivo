@@ -47,3 +47,5 @@ export type { Machine, MachineConfig } from './types.ts'
 // Import-free, so Node can build the preload script with no DOM (an Astro integration does,
 // in its config process).
 export { themePreloadScript } from './theme-script.ts'
+// Import-free dev-build guard, so server components can warn and production bundles drop it.
+export { devWarn, isDev } from './dev.ts'

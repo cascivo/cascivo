@@ -3,7 +3,7 @@
 //! Port of `packages/components/src/qr-code/encode.ts`; output is bit-for-bit
 //! identical (same version selection, mask selection and penalty rules).
 //! Algorithm and tables adapted from Project Nayuki's QR Code generator
-//! library (MIT License, https://www.nayuki.io/page/qr-code-generator-library).
+//! library (MIT License, <https://www.nayuki.io/page/qr-code-generator-library>).
 
 const MIN_VERSION: usize = 1;
 const MAX_VERSION: usize = 40;

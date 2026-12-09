@@ -7,6 +7,7 @@
     "resolveJsonModule": true,
     "esModuleInterop": true,
     "incremental": true,
+    "tsBuildInfoFile": "./node_modules/.cache/tsconfig.tsbuildinfo",
     "plugins": [{ "name": "next" }]
   },
   "include": [

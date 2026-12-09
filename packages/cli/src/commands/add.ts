@@ -17,10 +17,18 @@ import {
   type Registry,
   type RegistryComponent,
 } from '../utils/registry.js'
-import { createLock, readLock, sha256, updateLockEntry, writeLock } from '../utils/lock.js'
+import {
+  createLock,
+  readLock,
+  sha256,
+  toLockKey,
+  updateLockEntry,
+  writeLock,
+} from '../utils/lock.js'
 import { checkPeerVersions } from '../utils/peer-versions.js'
 import { resolveClosure } from '../utils/resolve.js'
 import { resolveFromDirectory } from '../utils/directory.js'
+import { suggestNames } from '../utils/suggest.js'
 import { isTemplateItem, type RegistryItem } from '@cascivo/registry'
 
 /** Dependencies always present in a cascade project — never auto-installed. */
@@ -211,10 +219,11 @@ export async function add(
           console.log(`    components: ${item.item.registryDependencies.join(', ')}`)
         }
       }
-      return
+      // Mixed input (`add @ns/x button`) still previews the bare names below.
+      if (bareSpecs.length === 0) return
     }
 
-    for (const { item, itemUrl, registryBase } of plan.items) {
+    for (const { item, itemUrl, registryBase } of opts.dryRun ? [] : plan.items) {
       if (isThirdParty(itemUrl)) {
         console.log(
           `\nReview before use — files from non-directory registry: ${registryBase}\n` +
@@ -242,10 +251,12 @@ export async function add(
         files: fileHashes,
       })
     }
-    await writeLock(lock, cwd)
-    if (bareSpecs.length === 0) {
-      hintThemesIfMissing(cwd, pm)
-      return
+    if (!opts.dryRun) {
+      await writeLock(lock, cwd)
+      if (bareSpecs.length === 0) {
+        hintThemesIfMissing(cwd, pm)
+        return
+      }
     }
   }
 
@@ -273,8 +284,19 @@ export async function add(
   }
 
   const { resolved, missing } = resolveBareClosure(registry, bareSpecs)
-  for (const name of missing) {
-    console.error(`Component "${name}" not found in registry. Run "cascivo list".`)
+  if (missing.length > 0) {
+    const known = [
+      ...registry.components.flatMap((c) => [c.name, ...(c.aliases ?? [])]),
+      ...Object.keys(LAYOUT_ALIASES),
+    ]
+    for (const name of missing) {
+      const near = suggestNames(name, known)
+      const hint = near.length > 0 ? ` Did you mean: ${near.join(', ')}?` : ''
+      console.error(`Component "${name}" not found in registry.${hint} Run "cascivo list".`)
+    }
+    // A typo must fail a script or an agent's tool call, not pass as an install.
+    process.exitCode = 1
+    if (resolved.length === 0) return
   }
 
   // Announce the CHANNEL before anything else runs. `cascivo add area-chart` reads like
@@ -345,6 +367,20 @@ export async function add(
     const outputName = entry.name.includes('/') ? entry.name.split('/').pop()! : entry.name
     const fileHashes: Record<string, string> = {}
 
+    // A preview needs only the target paths, which the registry index already
+    // determines, so it downloads no source and writes nothing.
+    if (opts.dryRun) {
+      for (const url of entry.files) {
+        console.log(
+          `would write ${resolveOutputPath(config.outputDir, outputName, fileName(url), cwd)}`,
+        )
+      }
+      for (const dep of entry.dependencies) {
+        if (!ASSUMED_DEPS.has(dep)) missingDeps.add(dep)
+      }
+      continue
+    }
+
     // Two-phase: fetch every file before writing any, so a mid-install network
     // failure can never leave a half-copied component (or a lockfile entry
     // pointing at one).
@@ -361,7 +397,7 @@ export async function add(
     for (const { url, content } of fetched) {
       const dest = resolveOutputPath(config.outputDir, outputName, fileName(url), cwd)
       await writeFileSafe(dest, content)
-      fileHashes[dest] = sha256(content)
+      fileHashes[toLockKey(dest, cwd)] = sha256(content)
     }
 
     for (const dep of entry.dependencies) {
@@ -398,7 +434,14 @@ export async function add(
     }
   }
 
-  if (missingDeps.size > 0 && !opts.dryRun) {
+  if (opts.dryRun) {
+    if (missingDeps.size > 0) {
+      console.log(`Dry run — would install: ${[...missingDeps].join(', ')}`)
+    }
+    return
+  }
+
+  if (missingDeps.size > 0) {
     if (opts.noInstall) {
       console.log(
         `\nSkipped install (--no-install). Install with:\n  ${installHint(pm, [...missingDeps])}`,
@@ -456,7 +499,7 @@ async function installItem(
         ? resolveTemplateTarget(cwd, file.target)
         : resolveOutputPath(config.outputDir, outputName, fileName(file.url), cwd)
     await writeFileSafe(dest, content)
-    fileHashes[dest] = sha256(content)
+    fileHashes[toLockKey(dest, cwd)] = sha256(content)
   }
 
   for (const dep of item.dependencies ?? []) {

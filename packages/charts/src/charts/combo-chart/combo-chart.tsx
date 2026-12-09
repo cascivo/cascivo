@@ -16,6 +16,7 @@ import { renderAnnotations, type Annotation } from '../../chrome/reference'
 import { linearScale, bandScale } from '../../engine/scale'
 import { linePath } from '../../engine/shape'
 import type { ChartPoint, TooltipModel } from '../../core/data-point'
+import { extentBy } from '../../engine/stats'
 
 export interface ComboChartBar {
   label: string
@@ -120,8 +121,7 @@ export function ComboChart({
   const resolvedHeight = height ?? (plain ? 48 : 320)
 
   const barMax = bars.reduce((m, b) => Math.max(m, b.value), 0) || 1
-  const lineMin = line.length > 0 ? Math.min(...line.map((p) => p.y)) : 0
-  const lineMax = line.length > 0 ? Math.max(...line.map((p) => p.y)) : 1
+  const [lineMin, lineMax] = line.length > 0 ? extentBy(line, (p) => p.y) : [0, 1]
   const hasData = bars.length > 0
   const showLegend = plain ? false : (legend ?? (bars.length > 0 && line.length > 0))
 

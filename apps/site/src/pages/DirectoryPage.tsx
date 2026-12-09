@@ -2,21 +2,7 @@ import { signal, useSignal, useSignalEffect, useSignals } from '@cascivo/core'
 import { Badge } from '@cascivo/components/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@cascivo/components/card'
 import { Input } from '@cascivo/components/input'
-
-interface RegistryEntry {
-  namespace: string
-  name: string
-  description: string
-  homepage?: string
-  registryUrl?: string
-  tags?: string[]
-  verified?: boolean
-}
-
-interface RegistriesJson {
-  schemaVersion: number
-  registries: RegistryEntry[]
-}
+import { isRegistriesJson, parseWith, type RegistryEntry } from '../validate-json'
 
 const registries = signal<RegistryEntry[]>([])
 const filter = signal('')
@@ -30,10 +16,10 @@ export function DirectoryPage() {
     fetch('/r/registries.json')
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        return res.json() as Promise<RegistriesJson>
+        return res.json()
       })
-      .then((data) => {
-        registries.value = data.registries
+      .then((raw: unknown) => {
+        registries.value = parseWith(raw, isRegistriesJson, 'registries.json').registries
         loading.value = false
       })
       .catch((err: unknown) => {

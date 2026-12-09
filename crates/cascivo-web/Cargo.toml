@@ -52,3 +52,6 @@ axum = ["dep:axum"]
 [dev-dependencies]
 tokio = { version = "1.54.1", features = ["macros", "rt"] }
 tower = { version = "0.5.3", features = ["util"] }
+
+[lints]
+workspace = true

@@ -19,6 +19,8 @@ use crate::diag::Diagnostic;
 use crate::lex::{Lexed, Tok, Token, col, lex};
 
 const INDENT_MSG: &str = "indentation must be multiples of 2 spaces";
+const TAB_MSG: &str =
+    "indentation must use spaces, not tabs (tab at this column); indent with multiples of 2 spaces";
 const MAX_REPEAT: u32 = 1000;
 const MAX_DEPTH: usize = 64;
 const MAX_NODES: u64 = 100_000;
@@ -60,6 +62,10 @@ struct Frame {
     /// Cost of this subtree (one copy), to bound repeat expansion before cloning.
     cost: Cost,
     col: u32,
+    /// Everything below a refused line is skipped without further diagnostics.
+    quiet: bool,
+    /// "takes no children" was already reported for this node: one error per parent, not per row.
+    reported: bool,
 }
 
 #[derive(Default)]
@@ -143,13 +149,14 @@ impl Parser {
         let depth = indent / 2;
         let tab = chars.iter().take(indent).position(|&(_, c)| c == '\t');
         if tab.is_some() || indent % 2 == 1 {
-            self.err(ln, col(tab.unwrap_or(indent)), INDENT_MSG);
-            self.placeholder(depth.min(self.stack.len()));
+            let msg = if tab.is_some() { TAB_MSG } else { INDENT_MSG };
+            self.err(ln, col(tab.unwrap_or(indent)), msg);
+            self.placeholder(depth.min(self.stack.len()), false);
             return;
         }
         if depth > self.stack.len() {
             self.err(ln, col(indent), "indentation jumps more than one level");
-            self.placeholder(self.stack.len());
+            self.placeholder(self.stack.len(), false);
             return;
         }
         if depth >= MAX_DEPTH {
@@ -158,7 +165,7 @@ impl Parser {
                 col(indent),
                 format!("nesting deeper than {MAX_DEPTH} levels"),
             );
-            self.placeholder(depth);
+            self.placeholder(depth, false);
             return;
         }
 
@@ -173,8 +180,21 @@ impl Parser {
                 None => (false, None),
             },
         };
+        if self.stack.last().is_some_and(|f| f.quiet) {
+            self.placeholder(depth, true);
+            return;
+        }
         if let Some(msg) = refused {
-            self.err(ln, col(indent), msg);
+            // `table a b` rows under a no-children parent used to yield one error per row plus
+            // one per cell; the first is the real mistake.
+            if let Some(f) = self.stack.last_mut()
+                && !f.reported
+            {
+                f.reported = true;
+                self.err(ln, col(indent), msg);
+            }
+            self.placeholder(depth, true);
+            return;
         }
         match self.node(ln, line, lexed) {
             Some((node, repeat)) => self.stack.push(Frame {
@@ -183,12 +203,14 @@ impl Parser {
                 repeat,
                 keep,
                 col: col(indent),
+                quiet: false,
+                reported: false,
             }),
-            None => self.placeholder(depth),
+            None => self.placeholder(depth, false),
         }
     }
 
-    fn placeholder(&mut self, depth: usize) {
+    fn placeholder(&mut self, depth: usize, quiet: bool) {
         self.close_to(depth);
         self.stack.push(Frame {
             node: None,
@@ -196,6 +218,8 @@ impl Parser {
             keep: false,
             cost: Cost::default(),
             col: 1,
+            quiet,
+            reported: false,
         });
     }
 
@@ -351,21 +375,20 @@ fn parse_node(
         col: c,
         ..
     }) = toks.first()
+        && let Some(n) = repeat_prefix(w)
     {
-        if let Some(n) = repeat_prefix(w) {
-            if (1..=MAX_REPEAT).contains(&n) {
-                repeat = n;
-            } else {
-                let msg = format!("repeat count must be between 1 and {MAX_REPEAT}");
-                diags.push(Diagnostic::new(ln, *c, msg));
-            }
-            if toks.len() == 1 {
-                let msg = format!("missing component name after '{w}'");
-                diags.push(Diagnostic::new(ln, *c, msg));
-                return (None, None);
-            }
-            toks = &toks[1..];
+        if (1..=MAX_REPEAT).contains(&n) {
+            repeat = n;
+        } else {
+            let msg = format!("repeat count must be between 1 and {MAX_REPEAT}");
+            diags.push(Diagnostic::new(ln, *c, msg));
         }
+        if toks.len() == 1 {
+            let msg = format!("missing component name after '{w}'");
+            diags.push(Diagnostic::new(ln, *c, msg));
+            return (None, None);
+        }
+        toks = &toks[1..];
     }
     let Some((head, rest)) = toks.split_first() else {
         return (None, None);
@@ -377,7 +400,9 @@ fn parse_node(
     let Some(spec) = catalog::lookup(written) else {
         let msg = match catalog::suggest(written) {
             Some(s) => format!("unknown component '{written}'; did you mean '{s}'?"),
-            None => format!("unknown component '{written}'"),
+            None => format!(
+                "unknown component '{written}'; run `cascivo-html guide` to list the components"
+            ),
         };
         diags.push(Diagnostic::new(ln, head.col, msg));
         return (None, None);
@@ -705,10 +730,10 @@ impl Build<'_> {
             if alias != written || self.props.iter().any(|(n, _)| *n == prop) {
                 continue;
             }
-            if let Some(p) = spec.props.iter().find(|p| p.name == prop) {
-                if let Ok(v) = typed(p.kind, value) {
-                    self.props.push((p.name, v));
-                }
+            if let Some(p) = spec.props.iter().find(|p| p.name == prop)
+                && let Ok(v) = typed(p.kind, value)
+            {
+                self.props.push((p.name, v));
             }
         }
         let order = |n: &str| spec.props.iter().position(|p| p.name == n);

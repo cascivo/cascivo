@@ -17,6 +17,7 @@ use crate::contract::{chart_legend, empty_state};
 use crate::render::Cx;
 use scale::{fmt_num, label_num, sane};
 
+/// Emits an inline-SVG chart for a chart node, dispatching on `node.spec.name`.
 pub fn emit_chart(node: &Node, cx: &mut Cx, out: &mut String) {
     match node.spec.name {
         "bar" => bar::emit(node, cx, out),

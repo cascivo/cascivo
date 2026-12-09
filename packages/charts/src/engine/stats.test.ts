@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import * as fc from 'fast-check'
-import { binValues, boxStats, extent } from './stats'
+import { binValues, boxStats, extent, extentBy } from './stats'
 
 /**
  * Property tests must be reproducible: `fc.assert` defaults to a clock-derived seed, so a
@@ -151,5 +151,40 @@ describe('extent', () => {
 
   it('returns [min, max]', () => {
     expect(extent([3, 1, 4, 1, 5, 9])).toEqual([1, 9])
+  })
+
+  it('skips non-finite values wherever they sit, including the first slot', () => {
+    expect(extent([Number.NaN, 3, Number.POSITIVE_INFINITY, -2, Number.NEGATIVE_INFINITY])).toEqual(
+      [-2, 3],
+    )
+  })
+
+  it('falls back to [0, 1] when nothing is finite', () => {
+    expect(extent([Number.NaN, Number.POSITIVE_INFINITY])).toEqual([0, 1])
+  })
+
+  // A spread into Math.min/Math.max puts every element on the call stack and throws
+  // RangeError somewhere past ~125k arguments; a dense LineChart hit exactly that.
+  it('handles 500k values without blowing the call stack', () => {
+    const values = Array.from({ length: 500_000 }, (_, i) => Math.sin(i) * i)
+    const [min, max] = extent(values)
+    expect(min).toBeLessThan(-499_000)
+    expect(max).toBeGreaterThan(499_000)
+  })
+})
+
+describe('extentBy', () => {
+  it('reads each item through the accessor', () => {
+    const rows = [{ v: 4 }, { v: -1 }, { v: Number.NaN }, { v: 7 }]
+    expect(extentBy(rows, (r) => r.v)).toEqual([-1, 7])
+  })
+
+  it('returns [0, 1] for empty input', () => {
+    expect(extentBy([] as { v: number }[], (r) => r.v)).toEqual([0, 1])
+  })
+
+  it('handles 500k items', () => {
+    const rows = Array.from({ length: 500_000 }, (_, i) => ({ t: new Date(i * 1000) }))
+    expect(extentBy(rows, (r) => r.t.getTime())).toEqual([0, 499_999_000])
   })
 })

@@ -9,6 +9,21 @@ const catalogVersion = signal(0)
 // module-global defaults for key-based lookup (used by translateKey)
 const defaults = new Map<string, MessageValue>()
 
+// Module-scoped so this browser-facing package needs no `@types/node`. Same guard as
+// `@cascivo/core`'s `isDev()` (not imported: i18n must not depend on core), spelled
+// `process.env.NODE_ENV` so webpack/esbuild/Vite fold it and drop the warning text.
+declare const process: { env: { NODE_ENV?: string | undefined } }
+
+const warnedMissing = new Set<string>()
+
+/** Dev-only, once per key: a lookup that resolves nowhere renders the raw key or ''. */
+function warnMissing(key: string, detail: string): void {
+  if (!(typeof process !== 'undefined' && process.env.NODE_ENV !== 'production')) return
+  if (warnedMissing.has(key)) return
+  warnedMissing.add(key)
+  console.warn(`cascivo i18n: ${detail}`)
+}
+
 export function defineMessages<const T extends Record<string, MessageValue>>(
   namespace: string,
   messages: T,
@@ -22,9 +37,15 @@ export function defineMessages<const T extends Record<string, MessageValue>>(
   ) as { [K in keyof T]: Message<T[K]> }
 }
 
+/** One locale's translation of every message in a `defineMessages` result. */
+type CatalogDict<T extends Record<string, Message>> = {
+  [K in keyof T]: T[K]['value'] extends PluralForms ? PluralForms : string
+}
+
 export function defineCatalog<T extends Record<string, Message>>(
   messages: T,
   locale: string,
+  // Spelled out rather than `CatalogDict<T>`: the published declaration is the API snapshot.
   dict: { [K in keyof T]: T[K]['value'] extends PluralForms ? PluralForms : string },
 ): void {
   let catalog = catalogs.get(locale)
@@ -36,6 +57,22 @@ export function defineCatalog<T extends Record<string, Message>>(
     catalog.set(message.key, dict[name as keyof T] as MessageValue)
   }
   catalogVersion.value++
+}
+
+/**
+ * `defineMessages` plus its first-party translations, in one call. Internal to the built-in
+ * catalogue (`builtin.ts`): registering a namespace's translations inside the call that
+ * defines it means a bundler that drops an unused namespace drops its translations with it,
+ * where a separate module-scope `defineCatalog` would keep every namespace alive.
+ */
+export function defineBuiltin<const T extends Record<string, MessageValue>>(
+  namespace: string,
+  messages: T,
+  translations: Record<string, CatalogDict<{ [K in keyof T]: Message<T[K]> }>>,
+): { [K in keyof T]: Message<T[K]> } {
+  const defined = defineMessages(namespace, messages)
+  for (const [locale, dict] of Object.entries(translations)) defineCatalog(defined, locale, dict)
+  return defined
 }
 
 const pluralRules = new Map<string, Intl.PluralRules>()
@@ -52,7 +89,14 @@ export function translateKey(key: string, params?: Record<string, string | numbe
   void catalogVersion.value // subscribe signal-tracked callers to catalog updates
   const locale = currentLocale()
   const value = catalogs.get(locale)?.get(key) ?? defaults.get(key)
-  if (value === undefined) return key
+  if (value === undefined) {
+    warnMissing(
+      key,
+      `no message is defined for the key "${key}", so it renders as the raw key. ` +
+        'Check the spelling, or that the module calling defineMessages() is imported.',
+    )
+    return key
+  }
   return resolve(locale, value, params)
 }
 
@@ -85,7 +129,14 @@ export function t<V extends MessageValue>(message: Message<V>, ...args: TArgs<V>
   // A version-skewed @cascivo/i18n install can lack a builtin key a newer
   // component references (message is undefined at runtime despite the type).
   // Degrade to '' rather than crash the render.
-  if (message == null || typeof message.key !== 'string') return ''
+  if (message == null || typeof message.key !== 'string') {
+    warnMissing(
+      '\0undefined-message',
+      't() received an undefined message, so it renders "". A component probably references ' +
+        'a builtin key this @cascivo/i18n version lacks: align the @cascivo/* versions.',
+    )
+    return ''
+  }
   const locale = currentLocale()
   const value = catalogs.get(locale)?.get(message.key) ?? message.value
   return resolve(locale, value, args[0])

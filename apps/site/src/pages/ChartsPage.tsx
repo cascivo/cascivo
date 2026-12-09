@@ -744,7 +744,9 @@ export function ChartsPage() {
         <p>
           Same data, all 13 themes — receipt for CVD-safe per-theme palettes. Eight series map to
           chart color slots 1–8 (Okabe-Ito base, theme-adjusted).{' '}
-          <a href="/docs/specs/chart-palette.md">docs/specs/chart-palette.md</a>
+          <a href="https://github.com/cascivo/cascivo/blob/main/docs/specs/chart-palette.md">
+            docs/specs/chart-palette.md
+          </a>
         </p>
         <div
           style={{

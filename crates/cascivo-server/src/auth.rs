@@ -20,9 +20,11 @@ use crate::{AppError, Facts, Hx, LocalPath, MaybeSend, Session};
 /// Who is signed in, from the session (e.g. a `user_id` the login handler stored after
 /// [`Session::rotate_id`]). Runs once per request; templates see the user as `user`.
 pub trait Authenticator: Clone + MaybeSend + Sync + 'static {
+    /// The user as it appears to handlers and to templates as `user`.
     type User: Serialize + Clone + Send + Sync + 'static;
     /// Where [`User`] sends anonymous visitors, with `?next=<the request path>`.
     const LOGIN: &'static str = "/login";
+    /// Resolves the signed-in user for this request from its session and request parts, or `None` for an anonymous visitor.
     fn user(&self, s: &Session, p: &Parts) -> impl Future<Output = Option<Self::User>> + MaybeSend;
 }
 
@@ -161,14 +163,18 @@ pub fn verify_password(password: &str, phc: Option<&str>) -> bool {
 /// The start of an OAuth 2 authorization-code flow with PKCE (S256).
 #[derive(Debug, Clone)]
 pub struct OAuthStart {
+    /// Opaque `state` parameter to send to the provider; echoed back and checked on the callback.
     pub state: String,
+    /// PKCE `code_challenge` (S256 of the verifier) to send to the provider.
     pub code_challenge: String,
 }
 
 /// A verified callback: send `code_verifier` with the token request, then redirect to `next`.
 #[derive(Debug, Clone)]
 pub struct OAuthCallback {
+    /// PKCE verifier to send with the token request.
     pub code_verifier: String,
+    /// Where the visitor was headed before login, if a safe local path was recorded.
     pub next: Option<LocalPath>,
 }
 

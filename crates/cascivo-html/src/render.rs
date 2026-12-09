@@ -18,13 +18,18 @@ pub type BrandResolver = &'static dyn Fn(&str) -> Result<String, String>;
 pub type AssetResolver = &'static dyn Fn(&str) -> Result<Vec<u8>, String>;
 
 #[derive(Clone)]
+/// Render options shared by every entry point; `Default` gives plain, self-contained output.
 pub struct Options {
+    /// Brand overriding the document's own `@brand`, field by field.
     pub brand: Option<Brand>,
+    /// Resolves `@brand file` names to brand source text.
     pub brand_resolver: Option<BrandResolver>,
+    /// Minify the generated HTML.
     pub minify_html: bool,
     /// Pre-supplied bytes keyed by the exact `src` written in the `.cv`; looked up first, so a
     /// web server can pass uploads without a `'static` resolver.
     pub assets: Vec<(String, Vec<u8>)>,
+    /// Loads asset bytes that are not in `assets`.
     pub asset_resolver: Option<AssetResolver>,
     /// Also send `http(s)://` sources to `asset_resolver`; otherwise they stay plain references.
     pub embed_urls: bool,
@@ -66,7 +71,9 @@ pub struct Cx<'a> {
     next_id: u32,
     pub(crate) opts: Option<&'a Options>,
     pub(crate) diags: Vec<Diagnostic>,
+    /// CSS units used by the emitted markup.
     pub used: BTreeSet<&'static str>,
+    /// Client scripts needed by the emitted markup.
     pub scripts: BTreeSet<&'static str>,
     /// CSP-safe mode only: `data-cv-style` key → declarations.
     pub styles: BTreeMap<String, String>,
@@ -289,8 +296,11 @@ pub fn script_bundle(names: Option<&BTreeSet<&str>>) -> String {
 /// Body markup plus what it needs from [`stylesheet`] and [`script`].
 #[derive(Debug, Clone, Default)]
 pub struct Fragment {
+    /// Body HTML.
     pub html: String,
+    /// CSS units the body uses.
     pub used: BTreeSet<&'static str>,
+    /// Client scripts the body needs.
     pub scripts: BTreeSet<&'static str>,
     /// CSP-safe mode only: rules for the `data-cv-style` hooks in `html`; see [`style_rules`].
     pub styles: BTreeMap<String, String>,
@@ -346,6 +356,7 @@ fn first_heading(nodes: &[Node]) -> Option<String> {
     })
 }
 
+/// Renders `.cv` source to one complete static HTML document, or returns parse diagnostics.
 pub fn render(src: &str, opts: &Options) -> Result<String, Vec<Diagnostic>> {
     let doc = parse(src)?;
     let (theme, brand_css) = document_brand(&doc, opts)?;

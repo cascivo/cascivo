@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { useId, useSignal, useSignalEffect } from '@cascivo/core'
+import { useControllableSignal, useId, useSignalEffect } from '@cascivo/core'
 import type { Signal } from '@cascivo/core'
 
 export interface UsePopoverOptions {
@@ -31,12 +31,12 @@ export function usePopover(options: UsePopoverOptions = {}): UsePopoverReturn {
   const anchorName = `--${useId('cascivo-popover')}`
   const triggerRef = useRef<HTMLElement>(null)
   const popoverRef = useRef<HTMLElement>(null)
-  const isOpen = useSignal(options.open ?? false)
-
-  // Sync controlled prop into signal during render
-  if (options.open !== undefined) {
-    isOpen.value = options.open
-  }
+  // `open`/`close`/`toggle` write the signal directly (the effect below reports the change),
+  // so only the controlled mirror comes from the primitive, not `setValue`.
+  const [isOpen] = useControllableSignal<boolean>({
+    value: options.open,
+    defaultValue: false,
+  })
 
   const onOpenChangeRef = useRef(options.onOpenChange)
   onOpenChangeRef.current = options.onOpenChange

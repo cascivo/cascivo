@@ -14,7 +14,7 @@ cascivo add owner/repo/button      # install from any third-party registry
 cascivo add owner/repo/dashboard   # install a template (its components + page/fixture files)
 cascivo view owner/repo/dashboard  # preview an item (or template) before installing
 cascivo list                       # list available components
-cascivo update                     # pull newer versions of copied components
+cascivo update <component>         # pull a newer version of a copied component (--check: list outdated)
 cascivo audit --ai                 # flag hard-coded values, invented props, missing wiring
 cascivo design plan "<brief>"      # plan a page; also check, see, init, theme (@cascivo/design)
 cascivo mcp init                   # add the cascivo MCP server to your agent's config
@@ -23,7 +23,6 @@ cascivo theme add <name>           # install a first-party theme (12 available)
 cascivo eject <component>          # eject tokens into a scoped local override file
 cascivo generate <config.json>     # generate TSX from a ViewConfig JSON file
 cascivo doctor [--ci] [--drift]    # check components for rule violations / registry drift
-cascivo tokens import <file>       # import external design tokens as overrides
 cascivo registry build             # build a registry from your own components
 cascivo template init <name>       # scaffold a new template
 ```

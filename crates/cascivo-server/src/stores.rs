@@ -24,6 +24,7 @@ impl fmt::Debug for MemoryStore {
 }
 
 impl MemoryStore {
+    /// An empty store; sessions live in this process only.
     pub fn new() -> Self {
         Self::default()
     }
@@ -190,10 +191,12 @@ fn now_i64() -> i64 {
 
 #[cfg(feature = "sqlite")]
 impl SqliteStore {
+    /// A store over `pool`; call [`migrate`](Self::migrate) once first.
     pub fn new(pool: sqlx::SqlitePool) -> Self {
         Self { pool }
     }
 
+    /// Creates the `cascivo_sessions` table if missing.
     pub async fn migrate(&self) -> Result<(), StoreError> {
         sqlx::query(
             "CREATE TABLE IF NOT EXISTS cascivo_sessions \
@@ -205,6 +208,7 @@ impl SqliteStore {
         Ok(())
     }
 
+    /// Deletes expired sessions and returns how many; call it periodically, since loads only skip expired rows.
     pub async fn delete_expired(&self) -> Result<u64, StoreError> {
         let r = sqlx::query("DELETE FROM cascivo_sessions WHERE expires <= ?")
             .bind(now_i64())
