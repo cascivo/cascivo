@@ -26,6 +26,7 @@
     "bench": "pnpm --filter bench-runner bench all",
     "audit:stories": "node scripts/quality/story-check.ts",
     "audit:signals": "bash scripts/checks/use-signals-gate.sh",
+    "orphan-checks:check": "node --experimental-strip-types --test scripts/checks/media-features.test.ts scripts/checks/target-size.test.ts scripts/checks/agent-manifest.test.ts scripts/checks/css-fallback.test.ts",
     "fallback:check": "node scripts/checks/css-fallback.ts packages/components/src packages/tokens/src packages/flow/src packages/themes/src",
     "apg:check": "node --experimental-strip-types --test scripts/checks/apg.test.ts",
     "accent-text:check": "node --experimental-strip-types --test scripts/checks/accent-text-contrast.test.ts",

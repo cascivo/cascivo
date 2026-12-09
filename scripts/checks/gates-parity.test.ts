@@ -32,7 +32,8 @@ const CI_ONLY: Record<string, string> = {
 
   'pnpm --filter @cascivo/site exec playwright install chromium --with-deps':
     'setup for the browser gates',
-  'pnpm --filter bench-agent test': 'eval harness (EVAL_SLOW): CI-only, needs the 24 canary apps',
+  'EVAL_SLOW=1 pnpm exec vp run bench-agent#test':
+    'eval harness (EVAL_SLOW): CI-only, needs the 24 canary apps',
   'pnpm --filter bench-agent eval dry --tasks admin-console':
     'eval harness CLI smoke test, CI-only',
 }
