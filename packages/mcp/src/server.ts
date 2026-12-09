@@ -14,6 +14,7 @@ import {
   rankComponents,
   resolveName,
   registryCategories,
+  registryTypes,
   summarizeComponent,
   listComponents,
   loadRegistry,
@@ -130,6 +131,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
   const registry: Registry = loadRegistry(options.registryPath)
   // Derived from the data so a new category (layout once was) is never rejected by the schema.
   const [firstCategory = 'inputs', ...otherCategories] = registryCategories(registry)
+  const [firstType = 'component', ...otherTypes] = registryTypes(registry)
   const registryNames = new Set(registry.components.map((c) => c.meta.name))
   // What `cascivo generate` can import: everything `cascivo add` copies into the components
   // directory (charts ship from @cascivo/charts and blocks are whole pages, so neither counts).
@@ -208,7 +210,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
           .optional()
           .describe('Filter by component category'),
         type: z
-          .enum(['component', 'layout', 'block', 'chart', 'flow', 'editor'])
+          .enum([firstType, ...otherTypes])
           .optional()
           .describe('Filter by entry type'),
         verbose: z.boolean().optional().describe('Full manifests'),
