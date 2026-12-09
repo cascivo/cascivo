@@ -35,7 +35,7 @@ export interface ComponentManifest {
 
 export interface RegistryComponent {
   name: string
-  type?: 'component' | 'layout' | 'block' | 'chart' | 'section' | 'flow'
+  type?: 'component' | 'layout' | 'block' | 'chart' | 'section' | 'flow' | 'editor'
   description: string
   category: string
   version: string
@@ -335,6 +335,11 @@ export function summarizeComponent(c: RegistryComponent): ComponentSummary {
 /** The categories the registry actually uses, so a tool schema cannot drift from the data. */
 export function registryCategories(registry: Registry): string[] {
   return [...new Set(registry.components.map((c) => c.category))].sort()
+}
+
+/** The entry types the registry actually uses (`component` when untyped), so the schema cannot drift. */
+export function registryTypes(registry: Registry): string[] {
+  return [...new Set(registry.components.map((c) => c.type ?? 'component'))].sort()
 }
 
 function escapeRegExp(s: string): string {

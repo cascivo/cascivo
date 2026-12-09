@@ -1,6 +1,7 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
 import { loadRegistry } from './registry.js'
 import { EventEmitter } from 'node:events'
 import { THEMES } from './cli-args.js'
@@ -615,5 +616,26 @@ describe('scaffold_view', () => {
     const result = await scaffold('zzz qqq')
     expect(result.config.view.regions.main).toEqual([])
     expect(result.hint).toEqual(expect.any(String))
+  })
+})
+
+describe('list_components type filter', () => {
+  it('accepts every distinct type in registry.json', async () => {
+    const client = await connect()
+    const types = new Set(loadRegistry().components.map((c) => c.type ?? 'component'))
+    expect(types.size).toBeGreaterThan(1)
+    for (const type of types) {
+      const res = await client.callTool({ name: 'list_components', arguments: { type } })
+      expect(res.isError, type).toBeFalsy()
+    }
+  })
+})
+
+describe('docs tool count', () => {
+  it('readme.body.md states the number of registered tools', () => {
+    const src = readFileSync(new URL('./server.ts', import.meta.url), 'utf8')
+    const registered = (src.match(/registerTool\(/g) ?? []).length
+    const readme = readFileSync(new URL('../../../readme.body.md', import.meta.url), 'utf8')
+    expect(readme).toContain(`— ${registered} tools:`)
   })
 })

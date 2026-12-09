@@ -67,6 +67,7 @@ An input outside its valid set is an error that lists the valid values, never an
 | `get_tokens`         | `{ group?, layer?, includeAliases?, summary? }` | The closed token catalog — canonical names only by default, so agents never hard-code values; `summary` returns counts per group and layer              |
 | `get_variant_matrix` | `{ role?, theme?, summary? }`                   | Deterministic intent→token map (colour role + state slot) + every token resolved per theme; `summary` returns the themes and counts per role            |
 | `create_theme`       | `{ primary, neutral, accent, name?, scheme? }`  | A custom theme as CSS (semantic token layer) generated from three colors; `scheme` is `light` (default), `dark`, or `both` (`<name>` and `<name>-dark`) |
+| `search_icons`       | `{ query?, limit? }`                            | `@cascivo/icons` exports ranked by concept, foreign (Lucide/Radix) name or intent; omit `query` to list all, so agents never guess an import name       |
 
 Every tool that takes a theme (`create_app`, `compose_app`, `get_variant_matrix`) offers the same twelve first-party themes.
 
