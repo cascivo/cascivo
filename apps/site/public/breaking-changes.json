@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-06",
+  "generatedAt": "2026-12-09",
   "description": "Major and minor releases per published package, parsed from changesets CHANGELOGs. Compare against your installed versions to detect API drift; patch releases are excluded.",
   "packages": [
     {
       "name": "@cascivo/ai",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "releases": [
         {
           "version": "1.7.0",
@@ -32,7 +32,7 @@
     },
     {
       "name": "@cascivo/app",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "releases": [
         {
           "version": "1.8.0",
@@ -97,7 +97,7 @@
     },
     {
       "name": "@cascivo/astro",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "releases": [
         {
           "version": "1.10.0",
@@ -110,8 +110,13 @@
     },
     {
       "name": "@cascivo/charts",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "releases": [
+        {
+          "version": "1.14.0",
+          "level": "minor",
+          "notes": ["Dense data no longer breaks or bloats the charts."]
+        },
         {
           "version": "1.13.0",
           "level": "minor",
@@ -205,8 +210,15 @@
     },
     {
       "name": "cascivo",
-      "version": "1.9.1",
+      "version": "1.10.0",
       "releases": [
+        {
+          "version": "1.10.0",
+          "level": "minor",
+          "notes": [
+            "`cascivo add <name> --dry-run` now previews the bare-name path (\"would write …\") with no writes, no lock and exit 0. An unknown `add` name exits 1 with \"Did you mean: …?\". `list` and `search` take `--json`, and `list` truncates descriptions to the terminal width. `list`, `search` and `view` read the registry through a 10-minute disk cache revalidated with ETags (`CASCIVO_CACHE_DIR`, else `$XDG_CACHE_HOME/cascivo`, else `~/.cache/cascivo`); `add` and `update` always fetch fresh. `registry build` defaults to `cascivo-registry.json`, falling back to `cascade-registry.json`."
+          ]
+        },
         {
           "version": "1.9.0",
           "level": "minor",
@@ -382,8 +394,15 @@
     },
     {
       "name": "@cascivo/core",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "releases": [
+        {
+          "version": "1.14.0",
+          "level": "minor",
+          "notes": [
+            "New `isDev()` and `devWarn(message)` in `@cascivo/core` (and `@cascivo/core/pure`): the guard"
+          ]
+        },
         {
           "version": "1.12.0",
           "level": "minor",
@@ -519,7 +538,7 @@
     },
     {
       "name": "@cascivo/css",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "releases": [
         {
           "version": "0.2.0",
@@ -552,7 +571,7 @@
     },
     {
       "name": "@cascivo/design",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "releases": [
         {
           "version": "0.1.0",
@@ -582,7 +601,7 @@
     },
     {
       "name": "@cascivo/docspack",
-      "version": "0.3.10",
+      "version": "0.3.11",
       "releases": [
         {
           "version": "0.3.0",
@@ -602,7 +621,7 @@
     },
     {
       "name": "@cascivo/editor",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "releases": [
         {
           "version": "1.3.0",
@@ -648,7 +667,7 @@
     },
     {
       "name": "@cascivo/elements",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "releases": [
         {
           "version": "0.2.0",
@@ -798,7 +817,7 @@
     },
     {
       "name": "@cascivo/flow",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "releases": [
         {
           "version": "1.0.0",
@@ -830,8 +849,15 @@
     },
     {
       "name": "@cascivo/i18n",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "releases": [
+        {
+          "version": "1.14.0",
+          "level": "minor",
+          "notes": [
+            "New `isDev()` and `devWarn(message)` in `@cascivo/core` (and `@cascivo/core/pure`): the guard"
+          ]
+        },
         {
           "version": "1.13.0",
           "level": "minor",
@@ -898,7 +924,7 @@
     },
     {
       "name": "@cascivo/icons",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "releases": [
         {
           "version": "1.1.0",
@@ -931,8 +957,16 @@
     },
     {
       "name": "@cascivo/mcp",
-      "version": "0.12.0",
+      "version": "0.13.0",
       "releases": [
+        {
+          "version": "0.13.0",
+          "level": "minor",
+          "notes": [
+            "`list_components` and `search_components` return slim rows (`name, category, type, description, aliases`) by default; pass `verbose: true` for the full manifests. The old default was unusable (`list_components {}` returned about 1.2 MB, ~316k tokens); it is now under 60 KB. Search ranks name > alias > tag > description on word boundaries. The `category` filter accepts every registry category, including `layout`. A `get_component` miss lists the nearest names. `get_tokens` and `get_variant_matrix` accept `summary: true` for a group index (defaults unchanged). `select_component` weights names, aliases and tags and uses `whenNotToUse` only as a tiebreak. Extra registries are read from `CASCIVO_REGISTRIES`, falling back to `CASCADE_REGISTRIES`.",
+            "Agent-facing fixes across the MCP tools:"
+          ]
+        },
         {
           "version": "0.12.0",
           "level": "minor",
@@ -1045,8 +1079,16 @@
     },
     {
       "name": "@cascivo/react",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "releases": [
+        {
+          "version": "1.14.0",
+          "level": "minor",
+          "notes": [
+            "Component API consistency (additive):",
+            "New `isDev()` and `devWarn(message)` in `@cascivo/core` (and `@cascivo/core/pure`): the guard"
+          ]
+        },
         {
           "version": "1.13.0",
           "level": "minor",
@@ -1278,7 +1320,7 @@
     },
     {
       "name": "@cascivo/render",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "releases": [
         {
           "version": "1.10.0",
@@ -1308,7 +1350,7 @@
     },
     {
       "name": "@cascivo/solid",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "releases": [
         {
           "version": "0.2.0",
@@ -1328,7 +1370,7 @@
     },
     {
       "name": "@cascivo/storage",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "releases": [
         {
           "version": "1.0.0",
@@ -1351,7 +1393,7 @@
     },
     {
       "name": "@cascivo/text",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "releases": [
         {
           "version": "1.4.0",
@@ -1362,7 +1404,7 @@
     },
     {
       "name": "@cascivo/themes",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "releases": [
         {
           "version": "1.1.0",

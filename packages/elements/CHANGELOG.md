@@ -1,5 +1,12 @@
 # @cascivo/elements
 
+## 0.2.1
+
+### Patch Changes
+
+- 8afc626: Regenerated from the sprint's component changes: the `cv-*` contract knows Modal's `onOpenChange` header and close slots and the Alert `info` variant; `cascivo design` plans see the updated registry; elements compile the new component exports.
+- 8afc626: Docs: the `@cascivo/elements` README and description now list all 14 elements (generated from the manifest), and the `@cascivo/solid` README states which contract units its wrappers cover.
+
 ## 0.2.0
 
 ### Minor Changes

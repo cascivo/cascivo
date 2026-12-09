@@ -1,5 +1,12 @@
 # @cascivo/design
 
+## 0.1.2
+
+### Patch Changes
+
+- 8afc626: Regenerated from the sprint's component changes: the `cv-*` contract knows Modal's `onOpenChange` header and close slots and the Alert `info` variant; `cascivo design` plans see the updated registry; elements compile the new component exports.
+- 8afc626: Tag, Notification and Status manifests now list the canonical tone vocabulary (`neutral | info | success | warning | danger` plus the `destructive`/`error`/`default` aliases), matching their `ToneInput` prop types.
+
 ## 0.1.1
 
 ### Patch Changes

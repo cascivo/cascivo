@@ -1,7 +1,7 @@
 <!--
   Generated from docs/ — do not edit here; run `pnpm regen`.
   Canonical: https://cascivo.com/docs/using-with-nextjs.md
-  registry v1.13.0 · generated 2026-12-06
+  registry v1.14.0 · generated 2026-12-09
 -->
 
 # Using cascivo with Next.js (App Router / RSC)

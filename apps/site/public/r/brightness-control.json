@@ -3,7 +3,7 @@
   "name": "brightness-control",
   "type": "component",
   "description": "Slider that dims the interface in steps for night-vision use, driving data-dim on the document root",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "files": [
     {
       "url": "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/brightness-control/brightness-control.tsx"

@@ -1,5 +1,13 @@
 # @cascivo/solid
 
+## 0.2.1
+
+### Patch Changes
+
+- 8afc626: Docs: the `@cascivo/elements` README and description now list all 14 elements (generated from the manifest), and the `@cascivo/solid` README states which contract units its wrappers cover.
+- Updated dependencies [8afc626]
+  - @cascivo/css@0.2.1
+
 ## 0.2.0
 
 ### Minor Changes
