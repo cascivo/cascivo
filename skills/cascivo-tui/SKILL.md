@@ -87,6 +87,11 @@ Space-separated tokens, last wins, unknown tokens are errors. `N` = 0..=64.
   `Cmd::NextTheme Cmd::PrevTheme` `Cmd::focus("id") Cmd::FocusNext Cmd::FocusPrev` (after next view)
   `Cmd::task(|| Msg::Done(work()))` (worker thread; `run` needs `Msg: Send`; TestApp runs inline; `Cmd` is not Clone)
   Active theme: override `fn theme_changed(&mut self, name: &str) -> Cmd<Msg>` (called before init, then per switch).
+- Input (opt in via `run_with(app, RunOptions { mouse: true, paste: true, focus_events: true, ..Default::default() })`):
+  mouse routes to the topmost node with an `.id` (`Node::on_mouse(|m| ..)`, `m.is_click()`, `m.wheel()`, `m.local()`), bubbles up, then `App::mouse`;
+  paste → text owner / `App::paste`; `App::terminal_focus(gained)`; `App::connect(waker)` + `waker.send(msg)` from threads.
+  Filter field over a focused list: `.owns_text(|k| ..)` on the field node (printable keys go to it first). Custom text widget: `owns_text() -> true`, `on_paste`, `cx.set_cursor(x, y)` while focused.
+- Keys: `bind("g g", "top", m)` + `group("g", "goto")` (which-key popup), `pin("esc")` (kept by `keyhints` when narrow), `Cmd::ToggleHelp` + `fn help(&self) -> Vec<HelpSection>` (`HelpSection::new("Files").row("d", "delete").scope("files")`).
 - Themes: arcade brutalist corporate cyberpunk dark flat light midnight minimal pastel terminal warm.
 
 ## Common errors
@@ -110,6 +115,7 @@ t.press("esc").advance(2000);           // virtual clock for Cmd::tick
 assert!(!t.app().confirm);
 ```
 
+Input: `t.click(x, y)`, `t.wheel(x, y, 1)`, `t.drag(a, b)`, `t.paste("..")`, `t.cursor()`; loop driver: `t.waker()`, `t.events([..])`, `t.pump()`, `t.send(m)`, `t.draws()`.
 `render()` returns the screen as text; `cell(x, y)` gives symbol, colour roles and modifiers;
 `render_to_string(&node, cols, rows)` renders one node. A `class` typo makes `render_to_string`
 return `Err`. `t.assert_snapshot("name")` compares the screen with `tests/snapshots/name.txt`, writing it when missing or when `UPDATE_SNAPSHOTS=1`, and panics with a line diff otherwise. Run `cargo test` and fix until it passes, then run the app.
