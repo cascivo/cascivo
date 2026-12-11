@@ -78,6 +78,10 @@ pub struct Theme {
     name: &'static str,
     colors: [(u8, u8, u8); 15],
     depth: ColorDepth,
+    /// App-defined slots for [`Role::Custom`], by index.
+    custom: Vec<Option<(u8, u8, u8)>>,
+    /// Keep the terminal's own background: `Role::Bg` paints nothing.
+    transparent: bool,
 }
 
 fn all() -> &'static [Theme] {
@@ -89,6 +93,8 @@ fn all() -> &'static [Theme] {
                 name: d.name,
                 colors: d.colors,
                 depth: ColorDepth::TrueColor,
+                custom: Vec::new(),
+                transparent: false,
             })
             .collect()
     })
@@ -140,9 +146,66 @@ impl Theme {
         }
     }
 
+    /// Defines the app colour for [`Role::Custom`]`(n)` (classes `text-custom-N`,
+    /// `bg-custom-N`, `border-custom-N`). It is quantized with the rest of the palette and kept
+    /// by [`Theme::quantize`]; a theme switch through [`Cmd::SetTheme`](crate::app::Cmd) keeps
+    /// it too.
+    ///
+    /// ```
+    /// use cascivo_tui::prelude::*;
+    /// use ratatui::style::Color;
+    ///
+    /// let t = Theme::default().with_custom(0, (160, 90, 220));
+    /// assert_eq!(t.color(Role::Custom(0)), Color::Rgb(160, 90, 220));
+    /// assert_ne!(t.quantize(ColorDepth::Ansi16).color(Role::Custom(0)), Color::Rgb(160, 90, 220));
+    /// ```
+    #[must_use]
+    pub fn with_custom(mut self, n: u8, rgb: (u8, u8, u8)) -> Self {
+        let i = usize::from(n);
+        if self.custom.len() <= i {
+            self.custom.resize(i + 1, None);
+        }
+        self.custom[i] = Some(rgb);
+        self
+    }
+
+    /// Keeps the terminal's own background (`true`): `bg-bg` and the screen background paint
+    /// nothing (`Color::Reset`), so a transparent or custom terminal background shows through.
+    /// Surfaces (`bg-surface`, `bg-surface2`, …) are still painted. Kept across theme switches.
+    #[must_use]
+    pub fn with_transparent_bg(mut self, on: bool) -> Self {
+        self.transparent = on;
+        self
+    }
+
+    /// Whether the terminal's own background is kept.
+    pub fn transparent_bg(&self) -> bool {
+        self.transparent
+    }
+
+    /// The same colour settings (custom slots, transparent background) on palette `base`.
+    #[must_use]
+    pub(crate) fn carry_over(&self, base: &Self) -> Self {
+        Self {
+            custom: self.custom.clone(),
+            transparent: self.transparent,
+            ..base.clone()
+        }
+    }
+
     /// The role's colour at this theme's depth.
     pub fn color(&self, role: Role) -> Color {
-        let (r, g, b) = self.colors[Role::ALL.iter().position(|x| *x == role).unwrap_or(0)];
+        let rgb = match role {
+            Role::Bg if self.transparent => return Color::Reset,
+            Role::Custom(n) => self
+                .custom
+                .get(usize::from(n))
+                .copied()
+                .flatten()
+                .unwrap_or(self.colors[5]),
+            _ => self.colors[Role::ALL.iter().position(|x| *x == role).unwrap_or(0)],
+        };
+        let (r, g, b) = rgb;
         match self.depth {
             ColorDepth::TrueColor => Color::Rgb(r, g, b),
             ColorDepth::Ansi256 => Color::Indexed(to_256(r, g, b)),
@@ -151,7 +214,7 @@ impl Theme {
         }
     }
 
-    fn resolve(cs: &ClassStyle, st: StateFlags) -> ClassStyle {
+    pub(crate) fn resolve(cs: &ClassStyle, st: StateFlags) -> ClassStyle {
         let mut out = cs.clone();
         // Later overlays win: disabled < selected < focus.
         for (on, v) in [

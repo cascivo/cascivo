@@ -37,7 +37,7 @@ pub use heading::heading;
 pub use help::{keymap_help, which_key};
 pub use input::{Cursor, Input, input};
 pub use keyhints::{fit_hints, hint_bar, keyhints};
-pub use list::{List, list};
+pub use list::{List, Row, list, list_rows};
 pub use osc::{OSC52_MAX, clipboard_copy, hyperlink, write_clipboard_copy};
 pub use overlay::{Kind, MAX_TOASTS, modal, toast, toasts};
 pub use progress::progress;

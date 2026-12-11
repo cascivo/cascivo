@@ -11,10 +11,55 @@ use crate::events::Mouse;
 use crate::layout::RenderCx;
 use crate::node::{Node, Widget, str_width, truncate};
 
+/// One list row: a primary label plus optional extras. Build with [`Row::new`].
+///
+/// Left to right a row is `status`, `label`, `secondary`, with `tail` at the right edge.
+/// When the width runs short, `secondary` is cut first, then `label`; `tail` and `status`
+/// never are (they are clipped only when the row is narrower than they are).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Row {
+    label: String,
+    secondary: Option<String>,
+    tail: Option<String>,
+    status: Option<String>,
+}
+
+impl Row {
+    /// A row showing `label`.
+    pub fn new(label: impl Into<String>) -> Self {
+        Self {
+            label: label.into(),
+            ..Self::default()
+        }
+    }
+
+    /// Muted text after the label; truncates before the label does.
+    #[must_use]
+    pub fn secondary(mut self, s: impl Into<String>) -> Self {
+        self.secondary = Some(s.into());
+        self
+    }
+
+    /// Text at the right edge (a count, say) that is never truncated.
+    #[must_use]
+    pub fn tail(mut self, s: impl Into<String>) -> Self {
+        self.tail = Some(s.into());
+        self
+    }
+
+    /// A status cell before the label, such as `✓` or `✓11`. Any display width; the status
+    /// column is as wide as the widest status in the list, so labels stay aligned.
+    #[must_use]
+    pub fn status(mut self, s: impl Into<String>) -> Self {
+        self.status = Some(s.into());
+        self
+    }
+}
+
 /// A selectable list under construction; converts into a [`Node`] with `.into()` or
 /// [`List::id`].
 pub struct List<M> {
-    items: Vec<String>,
+    items: Vec<Row>,
     selected: usize,
     on_select: Rc<dyn Fn(usize) -> M>,
     on_activate: Option<Rc<dyn Fn(usize) -> M>>,
@@ -44,6 +89,31 @@ pub struct List<M> {
 /// ```
 pub fn list<M: 'static>(
     items: Vec<String>,
+    selected: usize,
+    on_select: impl Fn(usize) -> M + 'static,
+) -> List<M> {
+    list_rows(
+        items.into_iter().map(Row::new).collect(),
+        selected,
+        on_select,
+    )
+}
+
+/// Like [`list`], with rows that carry a status cell, muted secondary text and a tail.
+///
+/// ```
+/// use cascivo_tui::prelude::*;
+/// use cascivo_tui::widgets::{Row, list_rows};
+///
+/// let rows = vec![
+///     Row::new("api").secondary("crates/api").status("✓11").tail("(3)"),
+///     Row::new("web").status("✗2").tail("(12)"),
+/// ];
+/// let n: Node<usize> = list_rows(rows, 0, |i| i).id("pkgs").into();
+/// assert_eq!(render_to_string(&n, 20, 2).unwrap(), "› ✓11 api crate… (3)\n  ✗2  web       (12)");
+/// ```
+pub fn list_rows<M: 'static>(
+    items: Vec<Row>,
     selected: usize,
     on_select: impl Fn(usize) -> M + 'static,
 ) -> List<M> {
@@ -106,7 +176,7 @@ impl<M: 'static> From<List<M>> for Node<M> {
 }
 
 struct ListW<M> {
-    items: Vec<String>,
+    items: Vec<Row>,
     selected: usize,
     on_select: Rc<dyn Fn(usize) -> M>,
     on_activate: Option<Rc<dyn Fn(usize) -> M>>,
@@ -123,6 +193,13 @@ impl<M> Widget<M> for ListW<M> {
         let rows = usize::from(area.height);
         let off = self.scroll.follow(sel, len, rows);
         let base = cx.style();
+        let status_w = self
+            .items
+            .iter()
+            .filter_map(|r| r.status.as_deref())
+            .map(str_width)
+            .max()
+            .unwrap_or(0);
         for (row, (i, item)) in self
             .items
             .iter()
@@ -145,8 +222,50 @@ impl<M> Widget<M> for ListW<M> {
                 "  "
             };
             buf.set_style(Rect::new(area.x, y, area.width, 1), style);
-            let line = truncate(&format!("{prefix}{item}"), usize::from(area.width));
-            buf.set_stringn(area.x, y, &line, usize::from(area.width), style);
+            let right = area.x + area.width;
+            let x = put(buf, area.x, right, y, prefix, style);
+            let x = if status_w > 0 {
+                let st = item.status.as_deref().unwrap_or("");
+                let end = put(buf, x, right, y, st, style);
+                // Pad to the widest status plus one gap, so labels line up.
+                let pad = u16::try_from(status_w + 1 - str_width(st)).unwrap_or(0);
+                end.saturating_add(pad).min(right)
+            } else {
+                x
+            };
+            // The tail is kept whole at the right edge; the label and secondary share the rest.
+            let tail = item.tail.as_deref().unwrap_or("");
+            let tail_w = str_width(tail);
+            let tail_x = right
+                .saturating_sub(u16::try_from(tail_w).unwrap_or(u16::MAX))
+                .max(x);
+            if tail_w > 0 {
+                put(buf, tail_x, right, y, tail, style);
+            }
+            let room =
+                usize::from(tail_x.saturating_sub(x)).saturating_sub(usize::from(tail_w > 0));
+            let label_w = str_width(&item.label);
+            let end = put(
+                buf,
+                x,
+                x.saturating_add(u16::try_from(room).unwrap_or(0)),
+                y,
+                &truncate(&item.label, room),
+                style,
+            );
+            if let (Some(sec), true) = (&item.secondary, label_w + 2 < room) {
+                let sx = end.saturating_add(1);
+                let left = room.saturating_sub(label_w + 1);
+                let muted = style.fg(cx.theme.color(Role::Muted));
+                put(
+                    buf,
+                    sx,
+                    sx.saturating_add(u16::try_from(left).unwrap_or(0)),
+                    y,
+                    &truncate(sec, left),
+                    muted,
+                );
+            }
         }
     }
 
@@ -156,7 +275,10 @@ impl<M> Widget<M> for ListW<M> {
             Direction::Horizontal => self
                 .items
                 .iter()
-                .map(|s| str_width(s) + 2)
+                .map(|r| {
+                    let part = |o: &Option<String>| o.as_deref().map_or(0, |s| str_width(s) + 1);
+                    2 + part(&r.status) + str_width(&r.label) + part(&r.secondary) + part(&r.tail)
+                })
                 .max()
                 .unwrap_or(0),
         };
@@ -195,4 +317,13 @@ impl<M> Widget<M> for ListW<M> {
             }
         }
     }
+}
+
+/// Writes `s` from column `x`, clipped at `limit`; returns the column after it.
+fn put(buf: &mut Buffer, x: u16, limit: u16, y: u16, s: &str, style: ratatui::style::Style) -> u16 {
+    if x >= limit {
+        return x;
+    }
+    let (end, _) = buf.set_stringn(x, y, s, usize::from(limit - x), style);
+    end
 }

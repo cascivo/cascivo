@@ -655,7 +655,7 @@ impl<A: App> Runtime<A> {
 
     /// Installs `t` at the current colour depth and tells the app.
     fn switch_theme(&mut self, t: &Theme) -> Cmd<A::Msg> {
-        self.theme = t.quantize(self.theme.depth());
+        self.theme = self.theme.carry_over(t).quantize(self.theme.depth());
         self.app.theme_changed(t.name())
     }
 
