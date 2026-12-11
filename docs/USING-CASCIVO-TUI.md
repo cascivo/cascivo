@@ -116,7 +116,7 @@ assert_eq!(render_to_string(&wrapped, 6, 6).unwrap(), "one\ntwo\nthree\nfour\nx"
 
 ## Class table
 
-`N` is an integer 0..=64 (`grow-N`: 0..=16). `row` and `col` are node kinds chosen by the builder,
+`N` is an integer 0..=64 (`grow-N`: 0..=16; `w-N`, `min-w-N`, `max-w-N`: 0..=512). `row` and `col` are node kinds chosen by the builder,
 not classes. Conflicting tokens resolve last-wins (`w-4 w-8` is width 8); text modifiers
 (`bold italic`) and border sides (`border-t border-l`) accumulate. Role names use the snake names
 below: `text-accent_fg`, `bg-surface2`, `border-border_strong`. This table is checked against
@@ -128,8 +128,8 @@ below: `text-accent_fg`, `bg-surface2`, `border-border_strong`. This table is ch
 | `p-N` `px-N` `py-N` `pt-N` `pr-N` `pb-N` `pl-N` | Padding in cells: all, horizontal, vertical, top, right, bottom, left. |
 | `w-N` `h-N` | Fixed width / height in cells. |
 | `w-full` `h-full` | Fill the parent along that axis. |
-| `w-1/2` `w-1/3` `w-2/3` `w-1/4` `w-3/4` | Fraction of the parent width. |
-| `h-1/2` `h-1/3` `h-2/3` `h-1/4` `h-3/4` | Fraction of the parent height. |
+| `w-1/2` `w-1/3` `w-2/3` `w-1/4` `w-3/4` `w-4/5` `w-9/10` | Fraction of the parent width. |
+| `h-1/2` `h-1/3` `h-2/3` `h-1/4` `h-3/4` `h-4/5` `h-9/10` | Fraction of the parent height. |
 | `min-w-N` `min-h-N` `max-w-N` `max-h-N` | Lower / upper bounds in cells. |
 | `grow` `grow-N` | Share leftover main-axis space (`grow` is `grow-1`). |
 | `shrink-0` | Keep the intrinsic size. |
@@ -140,8 +140,9 @@ below: `text-accent_fg`, `bg-surface2`, `border-border_strong`. This table is ch
 | `border-t` `border-r` `border-b` `border-l` `border-x` `border-y` | Individual sides; they accumulate. |
 | `rounded` | Rounded corner style; combine with `border`. |
 | `border-double` `border-thick` `border-plain` | Border line style. |
-| `border-bg` `border-surface` `border-surface2` `border-border` `border-border_strong` `border-fg` `border-muted` `border-accent` `border-accent_fg` `border-success` `border-warning` `border-danger` `border-info` `border-focus` `border-selection` | Border colour from a theme role. |
+| `border-bg` `border-surface` `border-surface2` `border-border` `border-border_strong` `border-fg` `border-muted` `border-accent` `border-accent_fg` `border-success` `border-warning` `border-danger` `border-info` `border-focus` `border-selection` | Border colour from a theme role. A framed node's title takes this colour and is bold only with `border-thick` / `border-double`; without it the title is accent + bold. |
 | `text-fg` `text-muted` `text-accent` `text-accent_fg` `text-success` `text-warning` `text-danger` `text-info` | Text colour from a theme role. |
+| `border-custom-N` `text-custom-N` `bg-custom-N` | App-defined colour slot `N` (0..=255), set with `Theme::with_custom(n, (r, g, b))`; quantized like the built-in roles, `fg` when unset. |
 | `bg-bg` `bg-surface` `bg-surface2` `bg-accent` `bg-selection` `bg-success` `bg-warning` `bg-danger` `bg-info` | Background colour from a theme role. |
 | `bold` `italic` `underline` `strike` `dim` `reverse` | Text modifiers; they accumulate. |
 | `text-left` `text-center` `text-right` | Text alignment. |
@@ -241,6 +242,10 @@ assert_eq!(cursor.get(), Some(2));
 Down/Up emit `on_select(index)` and clamp at the ends. Builder: `.on_activate(Fn(usize) -> M)` for
 Enter, `.scroll(&Scroll)`, `.class(..)`, `.id(..)`. Keep one `Scroll` in the app.
 
+`list_rows(Vec<Row>, selected, on_select)` takes rows built with `Row::new(label)` plus optional
+`.status("✓11")` (any width; the column is as wide as the widest status), `.secondary("path")`
+(muted, cut before the label) and `.tail("(3)")` (right edge, never cut).
+
 ```rust
 use cascivo_tui::prelude::*;
 
@@ -334,7 +339,10 @@ assert_eq!(render_to_string(&n, 40, 1).unwrap(), "q quit · tab focus");
 `modal(title: &str, body: Node<M>, on_close: M) -> Node<M>`. Centered over the rest of the view.
 While it is in the tree, focus and keys are trapped inside it, the app keymap is skipped, and Esc
 emits `on_close`. The app owns visibility: include the node only while a flag is set. Make it the
-last child of the root so it paints on top.
+last child of the root so it paints on top. Only the modal's own box is cleared, not the host.
+Its width is its content's; widen it with `.class("w-9/10")` or `.class("w-120")`. Any node can be
+placed with `.overlay(Placement::At(x, y))` (offset from the host's top-left, kept inside the
+host) for a context menu at the pointer, besides `Placement::Center` and `Placement::BottomRight`.
 
 ```rust
 use cascivo_tui::prelude::*;
@@ -389,6 +397,11 @@ the `CASCIVO_THEME` environment variable, or at runtime by returning `Cmd::SetTh
 depth follows the terminal (`NO_COLOR` and `COLORTERM`), and focus keeps a bold or reverse cue at
 every depth.
 
+To keep the terminal's own background, use `Theme::default().with_transparent_bg(true)`: `bg-bg`
+(and the screen background) then paints nothing, while surfaces still paint. The setting, and
+colours added with `with_custom`, survive `Cmd::SetTheme`, so `Cmd::SetTheme("light".into())`
+switches to the light palette at runtime without losing them.
+
 ```rust
 use cascivo_tui::prelude::*;
 
@@ -396,6 +409,9 @@ assert!(Theme::names().contains(&"midnight"));
 assert!(Theme::by_name("midnight").is_some());
 let next: Cmd<()> = Cmd::SetTheme("midnight".to_owned());
 assert!(matches!(next, Cmd::SetTheme(_)));
+
+let t = Theme::default().with_transparent_bg(true).with_custom(0, (160, 90, 220));
+assert!(t.transparent_bg());
 ```
 
 ## Testing
@@ -463,7 +479,7 @@ t.press("+").assert_snapshot("counter_one");
 | Message | Cause and fix |
 | ------- | ------------- |
 | `unknown class "bg-primary": did you mean "bg-accent"?` | Not a cascivo class. Use the suggestion; aliases such as `primary`, `destructive`, `error`, `foreground`, `background` map to roles. |
-| `out of range "gap-99": did you mean "gap-64"?` | A number above the limit (0..=64, `grow-N` 0..=16). |
+| `out of range "gap-99": did you mean "gap-64"?` | A number above the limit (0..=64, `grow-N` 0..=16, widths 0..=512). |
 | `variant not allowed "focus:p-1"` | `focus:`, `selected:` and `disabled:` take only colour and modifier tokens. Use `narrow:` for layout. |
 | `invalid key "ctrl+"` | A `Keymap` chord that does not parse. Use `ctrl+`, `alt+`, `shift+` plus one key or a name (`tab`, `esc`, `enter`, `f5`). |
 | red error panel at runtime | A class error, bad chord or message loop in the view. The panel names it. Fix and rerun; `q` or `ctrl+c` quits. |

@@ -25,7 +25,7 @@ pub use card::card;
 pub use heading::heading;
 pub use input::{Cursor, Input, input};
 pub use keyhints::keyhints;
-pub use list::{List, list};
+pub use list::{List, Row, list, list_rows};
 pub use overlay::{Kind, MAX_TOASTS, modal, toast, toasts};
 pub use progress::progress;
 pub use sparkline::sparkline;

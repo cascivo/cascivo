@@ -254,12 +254,8 @@ impl Walk<'_> {
                     // Two corner cells and one space each side of the title.
                     let max = usize::from(area.width.saturating_sub(4));
                     let t = crate::node::truncate(t, max);
-                    block = block.title(Line::styled(
-                        format!(" {t} "),
-                        Style::new()
-                            .fg(self.theme.color(Role::Accent))
-                            .add_modifier(Modifier::BOLD),
-                    ));
+                    block =
+                        block.title(Line::styled(format!(" {t} "), self.title_style(cs, state)));
                 }
             }
             (&block).render(area, buf);
@@ -289,6 +285,26 @@ impl Walk<'_> {
             }
             NodeKind::Col(ch) => self.stack(ch, Direction::Vertical, cs, inner, buf),
             NodeKind::Row(ch) => self.stack(ch, Direction::Horizontal, cs, inner, buf),
+        }
+    }
+
+    /// Border title: accent + bold by default; with an explicit `border-<role>` the title takes
+    /// that colour and is bold only on `border-thick` / `border-double`.
+    fn title_style(&self, cs: &ClassStyle, state: StateFlags) -> Style {
+        let m = Theme::resolve(cs, state);
+        match m.border_color {
+            Some(role) => {
+                let style = Style::new().fg(self.theme.color(role));
+                match m.border_type {
+                    Some(BorderType::Thick | BorderType::Double) => {
+                        style.add_modifier(Modifier::BOLD)
+                    }
+                    _ => style,
+                }
+            }
+            None => Style::new()
+                .fg(self.theme.color(Role::Accent))
+                .add_modifier(Modifier::BOLD),
         }
     }
 
@@ -336,6 +352,7 @@ impl Walk<'_> {
         );
         let (dx, dy) = match node.placement() {
             Some(Placement::BottomRight) => (host.width - w, host.height - h),
+            Some(Placement::At(x, y)) => (x.min(host.width - w), y.min(host.height - h)),
             _ => ((host.width - w) / 2, (host.height - h) / 2),
         };
         let rect = Rect::new(host.x + dx, host.y + dy, w, h);
