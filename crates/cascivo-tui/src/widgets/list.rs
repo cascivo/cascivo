@@ -5,8 +5,9 @@ use ratatui::crossterm::event::KeyEvent;
 use ratatui::layout::{Direction, Rect};
 use ratatui::style::Modifier;
 
-use super::support::{Nav, Scroll, nav};
+use super::support::{Nav, Pick, Scroll, nav, pick};
 use crate::class::Role;
+use crate::events::Mouse;
 use crate::layout::RenderCx;
 use crate::node::{Node, Widget, str_width, truncate};
 
@@ -25,6 +26,12 @@ pub struct List<M> {
 /// neighbouring row and clamp at the ends (no wrap); the viewport scrolls to keep the
 /// selection visible when there are more items than rows. Enter emits
 /// [`on_activate`](List::on_activate) if set.
+///
+/// Mouse: a left click on a row emits `on_select(row)` (the scroll offset is accounted for);
+/// a left click on the already-selected row emits `on_activate` instead, if set. The wheel
+/// moves the selection by one like `j`/`k`. A right click selects the row too; open a
+/// context menu from [`App::mouse`](crate::App::mouse) or an ancestor's
+/// [`Node::on_mouse`](crate::Node::on_mouse).
 ///
 /// The node only joins the focus ring once it has an id. The selected row is marked `›`,
 /// bold and highlighted, and reversed while the list has focus.
@@ -158,6 +165,25 @@ impl<M> Widget<M> for ListW<M> {
 
     fn focusable(&self) -> bool {
         true
+    }
+
+    fn on_mouse(&self, ev: &Mouse) -> Option<M> {
+        let rows = usize::from(ev.area.height);
+        let row = ev.local().map(|(_, y)| y);
+        match pick(
+            ev,
+            self.items.len(),
+            self.selected,
+            self.scroll.offset(),
+            row,
+            rows,
+        )? {
+            Pick::Select(i) => Some((self.on_select)(i)),
+            Pick::Activate(i) => match &self.on_activate {
+                Some(f) => Some(f(i)),
+                None => Some((self.on_select)(i)),
+            },
+        }
     }
 
     fn on_key(&self, key: &KeyEvent) -> Option<M> {
