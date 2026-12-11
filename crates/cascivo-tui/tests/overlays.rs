@@ -205,13 +205,15 @@ fn toasts_stack_three_bottom_right_and_expire() {
 }
 
 #[test]
-fn keyhints_skip_ambient_and_truncate() {
+fn keyhints_skip_ambient_and_drop_whole_hints() {
     let km = Demo::default().keys();
     let n: Node<Msg> = keyhints(&km);
     assert_eq!(
         render_to_string(&n, 60, 1).unwrap(),
         "q quit · t toast · tab focus"
     );
-    assert_eq!(render_to_string(&n, 14, 1).unwrap(), "q quit · t to…");
-    assert_eq!(render_to_string(&n, 3, 1).unwrap(), "q …");
+    assert_eq!(render_to_string(&n, 16, 1).unwrap(), "q quit · t toast");
+    assert_eq!(render_to_string(&n, 14, 1).unwrap(), "q quit");
+    // Nothing is pinned, so a bar narrower than the first hint shows nothing.
+    assert_eq!(render_to_string(&n, 3, 1).unwrap(), "");
 }

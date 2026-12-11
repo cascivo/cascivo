@@ -54,6 +54,56 @@ pub(super) fn plain(key: &KeyEvent) -> bool {
         .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
 }
 
+/// What a mouse event asks of a list-like widget.
+pub(super) enum Pick {
+    /// Select this (already clamped) index.
+    Select(usize),
+    /// Activate this index (a second left click on the selected row).
+    Activate(usize),
+}
+
+/// Maps a mouse event on a list-like widget to a selection: a left or right press on a row
+/// selects it (a left press on the already-selected row activates), the wheel moves the
+/// selection by one and clamps like `j`/`k`. `row` is the pointer row relative to the first
+/// body row; `offset` is the scroll offset from the last render and `rows` the body height.
+pub(super) fn pick(
+    ev: &crate::events::Mouse,
+    len: usize,
+    selected: usize,
+    offset: usize,
+    row: Option<u16>,
+    rows: usize,
+) -> Option<Pick> {
+    if len == 0 {
+        return None;
+    }
+    let sel = selected.min(len - 1);
+    if let Some(w) = ev.wheel() {
+        let to = if w > 0 {
+            (sel + 1).min(len - 1)
+        } else {
+            sel.saturating_sub(1)
+        };
+        return Some(Pick::Select(to));
+    }
+    if !(ev.is_click() || ev.is_right_click()) {
+        return None;
+    }
+    let row = usize::from(row?);
+    if row >= rows {
+        return None;
+    }
+    let i = offset + row;
+    if i >= len {
+        return None;
+    }
+    if ev.is_click() && i == sel {
+        Some(Pick::Activate(i))
+    } else {
+        Some(Pick::Select(i))
+    }
+}
+
 /// What a navigation key asks of a list-like widget.
 pub(super) enum Nav {
     /// Select this (already clamped) index.

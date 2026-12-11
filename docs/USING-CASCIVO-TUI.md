@@ -358,8 +358,12 @@ assert!(render_to_string(&n, 30, 5).is_ok());
 
 ### keyhints
 
-`keyhints(keys: &Keymap<M>) -> Node<M>`: a hint line built from `Keymap::bind` labels, always ending
-with `tab focus`. `ambient` bindings are not listed.
+`keyhints(keys: &Keymap<M>) -> Node<M>`: a hint line built from `Keymap::bind` labels, ending with
+`tab focus`. `ambient` bindings are not listed. It fits the width at render time: hints are in
+priority (bind) order and whole hints are dropped from the end until the line fits; hints marked
+with `Keymap::pin` (e.g. `esc`) are never dropped, and only they are cut with `…` when even they do
+not fit. `hint_bar(Vec<Hint>)` does the same for a list you build (no automatic `tab focus`);
+`fit_hints(&[Hint], width)` returns the fitted string.
 
 ```rust
 use cascivo_tui::prelude::*;
@@ -367,6 +371,10 @@ use cascivo_tui::prelude::*;
 let km = Keymap::new().bind("q", "quit", 1).ambient("ctrl+c", 2);
 let n: Node<i32> = keyhints(&km);
 assert_eq!(render_to_string(&n, 40, 1).unwrap(), "q quit · tab focus");
+
+let km = Keymap::new().bind("q", "quit", 1).bind("r", "reload", 2).bind("esc", "back", 3).pin("esc");
+let n: Node<i32> = keyhints(&km);
+assert_eq!(render_to_string(&n, 17, 1).unwrap(), "q quit · esc back");
 ```
 
 ### modal
@@ -408,15 +416,64 @@ assert!(s.contains("i one") && s.contains("✗ two"));
 - **Focus ring.** Nodes with an `.id(..)` and a focusable widget (button, input, list, table, tabs)
   form the ring in tree order. Tab and Shift-Tab move through it. Focus shows as the `focus:`
   colours plus bold or reverse, never colour alone.
-- **Key routing.** A key goes to the focused widget first, then to `App::keys`, then to Tab/Shift-Tab
-  focus movement. An open modal confines focus to its body and skips `App::keys`. `ctrl+c` always
-  quits.
+- **Key routing** (`keys::route`). A printable key (a char without Ctrl/Alt, Shift allowed) goes to
+  the *text owner* first; then any key goes to the focused widget, then to `App::keys` (a modal's
+  own handler instead, under a modal), then to Tab/Shift-Tab focus movement; a non-printable key
+  nobody took goes to a text owner that is not focused. An open modal confines focus to its body
+  and skips `App::keys`. `ctrl+c` always quits.
+- **Text owner.** A focused `input` owns typed text. To let a field you draw yourself take typing
+  while a list keeps the focus (a filter above a list), mark it: `node.owns_text(|k| ..)`. Then
+  `j`/`k`/letters and pastes go to it, arrows and Enter reach the list, and Backspace reaches the
+  field because the list does not take it. The last owner in tree order wins; under a modal only
+  owners inside it count. A custom widget opts in with `Widget::owns_text`.
+- **Key sequences.** `bind("g g", "top", Msg::Top)` binds a chord sequence; `group("g", "goto")`
+  names the prefix. After `g` the runtime shows a which-key popup of the next keys; Esc or a key
+  that continues nothing cancels and is swallowed. Sequences live in `App::keys` only, so they are
+  inert under a modal.
+- **Keymap help.** `Cmd::ToggleHelp` opens a centered help panel: `App::help()` sections first
+  (`HelpSection::new("Files").row("d", "delete").scope("files")`; a section scoped to a container
+  that holds the focus moves to the top, innermost first), then `Keys` (the keymap), `Focus` and
+  `General`. Esc or `?` closes it; other keys are ignored while open. `help_sections` and
+  `keymap_help` build the same panel yourself.
 - **Keymap.** `Keymap::new().bind("r", "restart", Msg::Restart)` shows `r restart` in `keyhints`;
   `.ambient("ctrl+k", Msg::Palette)` binds without a hint. Chords are `"q"`, `"ctrl+k"`, `"tab"`,
   `"shift+tab"`, `"esc"`, `"enter"`, `"f5"`, `"+"`. A chord that does not parse is skipped, and the
   runtime paints an error panel instead of panicking.
 - **Errors at runtime.** A class error in the view, a bad chord or a message chain that overruns the
   depth limit paints a red error panel; keys then do nothing except `ctrl+c` and `q`, which quit.
+
+## Mouse, paste, focus events and the cursor
+
+Opt in with `RunOptions` (all off by default; switched off again on exit and on panic):
+
+```rust,no_run
+use cascivo_tui::prelude::*;
+# struct Ui;
+# impl App for Ui { type Msg = (); fn update(&mut self, _: ()) -> Cmd<()> { Cmd::none() }
+#   fn view(&self) -> Node<()> { text("hi").into() } }
+let opts = RunOptions { mouse: true, paste: true, focus_events: true, kitty_keyboard: true, ..Default::default() };
+run_with(Ui, opts).unwrap();
+```
+
+- **Mouse.** Every render records a hit map (`LayoutOut::hits`): each visible node with an `.id`.
+  An event goes to the topmost node under the pointer (`Widget::on_mouse`, then `Node::on_mouse`)
+  and bubbles to the nearest ancestor with an id, then to `App::mouse(ev, hit)`. A left press on a
+  focusable node focuses it; after a press, drags and the release go to the pressed node (capture);
+  the wheel goes to the node under the pointer; `Runtime::hovered` names the hovered node; a right
+  click is `Down(MouseButton::Right)`. Under a modal only its subtree is hit, and a click outside goes
+  to the modal root's handler. `Mouse { kind, column, row, modifiers, area }` carries the receiving
+  node's inner rect; `local()`, `is_click()`, `is_right_click()`, `wheel()` help. Built-ins: `button`
+  click presses; `list`/`table` click selects (again: activates), wheel moves; `tabs` click selects;
+  `input` click moves the cursor.
+- **Paste.** With `paste: true` a paste arrives as one event: the text owner's (or focused widget's)
+  `on_paste`, else typed into the text owner char by char (control chars dropped), else
+  `App::paste`. It never triggers key bindings. `input` inserts it at the cursor.
+- **Focus in/out.** `App::terminal_focus(gained) -> Cmd` and `Runtime::terminal_focused()`.
+- **Kitty keyboard.** `kitty_keyboard: true` pushes disambiguated escape codes where supported.
+- **Hardware cursor.** A widget calls `cx.set_cursor(x, y)` in `render` (only while focused); the
+  frame shows the terminal cursor there, so IME popups follow the caret. `input` does this.
+- **Outside messages.** `App::connect(waker)` runs once before `init`; `waker.send(msg)` from any
+  thread runs `update`. Messages, task results and input that arrive together are drawn once.
 
 ## Themes
 
@@ -446,6 +503,14 @@ chord, `type_text("abc")` types characters, `advance(ms)` moves time for `Cmd::t
 `CellView` (symbol, colours, theme roles, modifiers), `app()` reads state, `focused()` reads the
 focus id, `is_quit()` checks for exit, and `.theme("dark")` selects a theme. For a single node use
 `render_to_string(&node, cols, rows)`.
+
+Input helpers: `click(x, y)`, `right_click`, `wheel(x, y, lines)`, `drag(from, to)`, `hover`,
+`mouse(kind, x, y)`, `paste(text)`, `terminal_focus(gained)`; `cursor()` is the hardware cursor and
+`runtime()` exposes the hit map, pending keys, hover and help state. The event-loop driver mirrors
+`run`: `waker()` queues messages (as `App::connect` got), `events([..])` queues terminal events,
+`pump()` applies everything queued (messages, events, task results, due ticks) and draws once,
+`send(msg)` is send + pump, and `draws()` counts loop draws (inspection with `render`/`cell` does
+not count).
 
 ```rust
 use cascivo_tui::prelude::*;

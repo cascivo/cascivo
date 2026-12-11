@@ -2,8 +2,11 @@
 
 use std::time::Duration;
 
+use crate::events::Mouse;
+use crate::help::HelpSection;
 use crate::keys::Keymap;
 use crate::node::Node;
+use crate::runtime::Waker;
 
 /// A side effect requested by [`App::init`] or [`App::update`].
 ///
@@ -43,6 +46,9 @@ pub enum Cmd<M> {
     /// uses a worker thread; [`TestApp`](crate::TestApp) runs it inline, so tests stay
     /// deterministic.
     Task(Task<M>),
+    /// Opens or closes the runtime's keymap help overlay ([`App::help`] sections first, then
+    /// the built-in ones). While it is open, Esc or `?` closes it and other keys are ignored.
+    ToggleHelp,
 }
 
 /// The closure inside [`Cmd::Task`].
@@ -64,6 +70,7 @@ impl<M: std::fmt::Debug> std::fmt::Debug for Cmd<M> {
             Self::FocusNext => f.write_str("FocusNext"),
             Self::FocusPrev => f.write_str("FocusPrev"),
             Self::Task(_) => f.write_str("Task(..)"),
+            Self::ToggleHelp => f.write_str("ToggleHelp"),
         }
     }
 }
@@ -77,7 +84,8 @@ impl<M: PartialEq> PartialEq for Cmd<M> {
             | (Self::NextTheme, Self::NextTheme)
             | (Self::PrevTheme, Self::PrevTheme)
             | (Self::FocusNext, Self::FocusNext)
-            | (Self::FocusPrev, Self::FocusPrev) => true,
+            | (Self::FocusPrev, Self::FocusPrev)
+            | (Self::ToggleHelp, Self::ToggleHelp) => true,
             (Self::Msg(a), Self::Msg(b)) => a == b,
             (Self::Batch(a), Self::Batch(b)) => a == b,
             (Self::Tick(d, a), Self::Tick(e, b)) => d == e && a == b,
@@ -182,5 +190,38 @@ pub trait App {
     /// App-wide bindings, consulted after the focused widget. Ignored while a modal is open.
     fn keys(&self) -> Keymap<Self::Msg> {
         Keymap::new()
+    }
+
+    /// Receives a [`Waker`] once, before [`init`](Self::init). Keep it (or hand clones to
+    /// threads) to send messages into the loop from outside: a file watcher, a socket.
+    fn connect(&mut self, waker: Waker<Self::Msg>) {
+        let _ = waker;
+    }
+
+    /// A mouse event no node took (see [`events`](crate::events)); `hit` is the id of the
+    /// topmost node under the pointer, if any.
+    fn mouse(&self, ev: &Mouse, hit: Option<&str>) -> Option<Self::Msg> {
+        let _ = (ev, hit);
+        None
+    }
+
+    /// A bracketed paste that no text owner or focused widget took.
+    fn paste(&self, text: &str) -> Option<Self::Msg> {
+        let _ = text;
+        None
+    }
+
+    /// The terminal window gained (`true`) or lost focus (needs
+    /// [`RunOptions::focus_events`](crate::RunOptions::focus_events)).
+    fn terminal_focus(&mut self, gained: bool) -> Cmd<Self::Msg> {
+        let _ = gained;
+        Cmd::None
+    }
+
+    /// App sections for the keymap help ([`Cmd::ToggleHelp`]), shown before the built-in
+    /// ones; a section [`scope`](HelpSection::scope)d to a container that holds the focus
+    /// comes first.
+    fn help(&self) -> Vec<HelpSection> {
+        Vec::new()
     }
 }

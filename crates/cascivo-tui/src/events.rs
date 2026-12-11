@@ -1,0 +1,146 @@
+//! Terminal input beyond keys: mouse events routed to nodes, and the terminal features
+//! [`run_with`](crate::run_with) can switch on ([`RunOptions`](crate::RunOptions)).
+//!
+//! # Mouse routing
+//!
+//! Every render records a *hit map* ([`LayoutOut::hits`](crate::layout::LayoutOut::hits)):
+//! the rect of each visible node that has an [`id`](crate::Node::id), in paint order. A
+//! mouse event goes to the topmost node under the pointer ([`Widget::on_mouse`], then
+//! [`Node::on_mouse`]); when it returns `None` the event bubbles to the nearest ancestor with
+//! an id, then to [`App::mouse`](crate::App::mouse).
+//!
+//! - **Click**: a left press on a focusable node also focuses it (before its handler runs).
+//! - **Drag**: after a press, drags and the release go to the node the press hit (capture),
+//!   even when the pointer leaves it.
+//! - **Wheel**: goes to the node under the pointer, not the focused one.
+//! - **Hover**: moves go to the node under the pointer; [`Runtime::hovered`] names it, and a
+//!   change of hovered node redraws.
+//! - **Right click**: a `Down(MouseButton::Right)` like any other press (no focus change).
+//! - **Modal**: while a modal is open, only its subtree is hit; an event elsewhere goes to the
+//!   modal root's handler (so a click outside can close it).
+//!
+//! [`Widget::on_mouse`]: crate::node::Widget::on_mouse
+//! [`Node::on_mouse`]: crate::Node::on_mouse
+//! [`Runtime::hovered`]: crate::Runtime::hovered
+
+use ratatui::crossterm::event::{KeyModifiers, MouseButton, MouseEventKind};
+use ratatui::layout::Rect;
+
+/// A mouse event as a node sees it.
+///
+/// ```
+/// use cascivo_tui::events::Mouse;
+/// use ratatui::crossterm::event::{MouseButton, MouseEventKind};
+/// use ratatui::layout::Rect;
+///
+/// let m = Mouse::new(MouseEventKind::Down(MouseButton::Left), 5, 3, Rect::new(4, 2, 10, 4));
+/// assert_eq!(m.local(), Some((1, 1)));
+/// assert!(m.is_click());
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Mouse {
+    /// What happened (press, release, drag, move, wheel).
+    pub kind: MouseEventKind,
+    /// Pointer column on the screen.
+    pub column: u16,
+    /// Pointer row on the screen.
+    pub row: u16,
+    /// Modifiers held.
+    pub modifiers: KeyModifiers,
+    /// The inner rect (inside border and padding) of the node receiving the event; for a
+    /// bubbled event, of the ancestor now handling it.
+    pub area: Rect,
+}
+
+impl Mouse {
+    /// An event with no modifiers.
+    pub fn new(kind: MouseEventKind, column: u16, row: u16, area: Rect) -> Self {
+        Self {
+            kind,
+            column,
+            row,
+            modifiers: KeyModifiers::NONE,
+            area,
+        }
+    }
+
+    /// The pointer relative to [`area`](Self::area)'s top-left corner, or `None` when it is
+    /// outside (a captured drag can leave the node).
+    pub fn local(&self) -> Option<(u16, u16)> {
+        let a = self.area;
+        let inside = self.column >= a.x
+            && self.row >= a.y
+            && self.column < a.x.saturating_add(a.width)
+            && self.row < a.y.saturating_add(a.height);
+        inside.then(|| (self.column - a.x, self.row - a.y))
+    }
+
+    /// A left-button press.
+    pub fn is_click(&self) -> bool {
+        self.kind == MouseEventKind::Down(MouseButton::Left)
+    }
+
+    /// A right-button press.
+    pub fn is_right_click(&self) -> bool {
+        self.kind == MouseEventKind::Down(MouseButton::Right)
+    }
+
+    /// `Some(1)` for wheel down, `Some(-1)` for wheel up, else `None`.
+    pub fn wheel(&self) -> Option<i8> {
+        match self.kind {
+            MouseEventKind::ScrollDown => Some(1),
+            MouseEventKind::ScrollUp => Some(-1),
+            _ => None,
+        }
+    }
+}
+
+/// One entry of the hit map: a visible node with an id and where it was drawn.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Hit {
+    /// The node's id.
+    pub id: String,
+    /// The node's outer rect (border included); hit testing uses this.
+    pub area: Rect,
+    /// The rect inside border and padding, as passed to [`Mouse::area`].
+    pub inner: Rect,
+}
+
+/// The topmost hit at `(column, row)`: the last entry of `hits` (paint order) whose area
+/// contains the point.
+pub fn hit_test(hits: &[Hit], column: u16, row: u16) -> Option<&Hit> {
+    hits.iter().rev().find(|h| {
+        let a = h.area;
+        column >= a.x
+            && row >= a.y
+            && column < a.x.saturating_add(a.width)
+            && row < a.y.saturating_add(a.height)
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn local_and_hit_test() {
+        let m = Mouse::new(MouseEventKind::Moved, 3, 3, Rect::new(4, 2, 2, 2));
+        assert_eq!(m.local(), None);
+        assert_eq!(m.wheel(), None);
+        let hits = vec![
+            Hit {
+                id: "outer".into(),
+                area: Rect::new(0, 0, 10, 10),
+                inner: Rect::new(1, 1, 8, 8),
+            },
+            Hit {
+                id: "inner".into(),
+                area: Rect::new(2, 2, 3, 3),
+                inner: Rect::new(2, 2, 3, 3),
+            },
+        ];
+        assert_eq!(hit_test(&hits, 3, 3).map(|h| h.id.as_str()), Some("inner"));
+        assert_eq!(hit_test(&hits, 8, 8).map(|h| h.id.as_str()), Some("outer"));
+        assert_eq!(hit_test(&hits, 10, 0), None);
+    }
+}

@@ -4,6 +4,7 @@ use ratatui::layout::{Direction, Rect};
 use ratatui::style::Modifier;
 
 use super::support::{plain, pressed};
+use crate::events::Mouse;
 use crate::layout::RenderCx;
 use crate::node::{Node, Widget, str_width};
 
@@ -12,7 +13,7 @@ struct Button<M> {
     on_press: M,
 }
 
-/// A push button: Enter or Space while focused emits a clone of `on_press`.
+/// A push button: Enter or Space while focused, or a left click, emits a clone of `on_press`.
 ///
 /// The node only joins the focus ring once it has an id. Focus shows as the `focus:` colours
 /// plus bold, so it is not colour-only.
@@ -52,6 +53,10 @@ impl<M: Clone> Widget<M> for Button<M> {
 
     fn focusable(&self) -> bool {
         true
+    }
+
+    fn on_mouse(&self, ev: &Mouse) -> Option<M> {
+        ev.is_click().then(|| self.on_press.clone())
     }
 
     fn on_key(&self, key: &KeyEvent) -> Option<M> {

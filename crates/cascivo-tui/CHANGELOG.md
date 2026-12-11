@@ -9,6 +9,33 @@
   prioritised right-aligned segments, `spinner`, `rich` styled text runs (`Run`), and OSC 8
   `hyperlink` / OSC 52 `clipboard_copy` helpers.
 
+### Input and events (#352)
+
+- Mouse: every render records a hit map (`LayoutOut::hits`, `events::Hit`, `hit_test`). Click, wheel,
+  drag (with capture), hover (`Runtime::hovered`) and right click route to the topmost node with an
+  id (`Widget::on_mouse`, `Node::on_mouse`), bubble to ancestors, then `App::mouse`. A left click
+  focuses; under a modal only its subtree is hit and an outside click goes to the modal root.
+  `button`, `list`, `table`, `tabs` and `input` handle clicks; `list`/`table` also the wheel.
+- `RunOptions { mouse, paste, focus_events, kitty_keyboard }` (opt-in). Bracketed paste goes to the
+  text owner (`Widget::on_paste`, else typed char by char), then `App::paste`; `input` inserts it at
+  the cursor. `App::terminal_focus` reports focus in/out.
+- Hardware cursor: `RenderCx::set_cursor`, `LayoutOut::cursor`, `Runtime::cursor`; `input` sets it
+  while focused.
+- Text owner: `keys::route` sends printable keys and pastes to the text owner (a focused
+  `Widget::owns_text`, or `Node::owns_text`) first; other keys fall through to widgets, keymaps and
+  focus, then the owner. `dispatch` is kept unchanged.
+- Key sequences: `Keymap::bind("g g", ..)`, `Keymap::group`, `resolve`, `continuations`; a which-key
+  popup (`which_key`) while a prefix is pending. New `Dispatch::Prefix` variant (breaking for
+  exhaustive matches).
+- Keymap help: `Cmd::ToggleHelp` (new variant), `App::help`, `HelpSection`, `help_sections` (app
+  sections first, ordered by the focused container), `keymap_help`.
+- Key hints fit the width: whole hints drop from the end, `Keymap::pin`ned ones stay; `hint_bar`,
+  `fit_hints`, `Hint`. `keyhints` now needs `M: 'static` and no longer cuts a single hint with `…`.
+- Event loop: one channel for input, `Waker` (`App::connect`) and task results; draws coalesce.
+  `TestApp` gains `click`, `right_click`, `wheel`, `drag`, `hover`, `mouse`, `paste`,
+  `terminal_focus`, `cursor`, `runtime`, and an event-loop driver: `waker`, `events`, `pump`, `send`,
+  `draws`.
+
 ## 0.2.1
 
 ### Patch Changes
@@ -40,4 +67,4 @@ First release: class-string styling, cascivo themes, MVU runtime, `TestApp`, and
 `table`, `modal`, `toast`, `keyhints`.
 
 Not yet: `select`, `tree`, `textarea`, `command_palette`, `spinner`, hex colors, margins,
-absolute overlays, mouse, async `Cmd`.
+absolute overlays, async `Cmd`.
