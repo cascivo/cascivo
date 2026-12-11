@@ -829,4 +829,122 @@ mod tests {
         f.sync(&[]);
         assert_eq!(f.current(), None);
     }
+
+    fn seq_map() -> Keymap<u8> {
+        Keymap::new()
+            .bind("g g", "top", 1)
+            .bind("g e", "end", 2)
+            .bind("space f s", "save", 3)
+            .bind("space f o", "open", 4)
+            .bind("space b", "buffers", 5)
+            .ambient("g x", 6)
+            .bind("q", "quit", 7)
+            .group("g", "goto")
+            .group("space f", "file")
+    }
+
+    #[test]
+    fn resolve_prefix_msg_none() {
+        let km = seq_map();
+        assert_eq!(km.resolve(&[]), Resolve::None);
+        assert_eq!(km.resolve(&[ch("g")]), Resolve::Prefix);
+        assert_eq!(km.resolve(&[ch("g"), ch("g")]), Resolve::Msg(&1));
+        assert_eq!(km.resolve(&[ch("g"), ch("z")]), Resolve::None);
+        assert_eq!(km.resolve(&[ch("space"), ch("f")]), Resolve::Prefix);
+        assert_eq!(
+            km.resolve(&[ch("space"), ch("f"), ch("o")]),
+            Resolve::Msg(&4)
+        );
+        assert_eq!(km.resolve(&[ch("q")]), Resolve::Msg(&7));
+        assert_eq!(km.resolve(&[ch("q"), ch("q")]), Resolve::None);
+        // Ambient sequences still resolve (they are only hidden from hints).
+        assert_eq!(km.resolve(&[ch("g"), ch("x")]), Resolve::Msg(&6));
+    }
+
+    #[test]
+    fn a_chord_bound_alone_and_as_prefix_acts_as_prefix() {
+        let km = Keymap::new().bind("g", "alone", 1).bind("g g", "top", 2);
+        assert_eq!(km.resolve(&[ch("g")]), Resolve::Prefix);
+        assert_eq!(km.resolve(&[ch("g"), ch("g")]), Resolve::Msg(&2));
+        // `lookup` is for single chords only and still sees the lone binding.
+        assert_eq!(km.lookup(&ch("g").to_key_event()), Some(&1));
+    }
+
+    #[test]
+    fn continuations_labels_and_order() {
+        let km = seq_map();
+        let hint = |k: &str, l: &str| Hint::new(k, l);
+        assert_eq!(
+            km.continuations(&[ch("g")]),
+            vec![hint("g", "top"), hint("e", "end")],
+            "ambient `g x` is hidden"
+        );
+        // Unnamed longer sequence reads `…`; a named one shows the group.
+        assert_eq!(
+            km.continuations(&[ch("space")]),
+            vec![hint("f", "file"), hint("b", "buffers")]
+        );
+        assert_eq!(
+            km.continuations(&[ch("space"), ch("f")]),
+            vec![hint("s", "save"), hint("o", "open")]
+        );
+        let unnamed = Keymap::new().bind("a b c", "deep", 0);
+        assert_eq!(unnamed.continuations(&[ch("a")]), vec![hint("b", "…")]);
+        assert!(km.continuations(&[ch("q")]).is_empty());
+        assert!(km.continuations(&[ch("z")]).is_empty());
+    }
+
+    #[test]
+    fn continuations_dedupe_the_next_chord() {
+        let km = Keymap::new()
+            .bind("g a", "one", 1)
+            .bind("g b x", "two", 2)
+            .bind("g b y", "three", 3);
+        let keys: Vec<String> = km
+            .continuations(&[ch("g")])
+            .into_iter()
+            .map(|h| h.key)
+            .collect();
+        assert_eq!(keys, ["a", "b"]);
+    }
+
+    #[test]
+    fn group_label_lookup() {
+        let km = seq_map();
+        assert_eq!(km.group_label(&[ch("g")]), Some("goto"));
+        assert_eq!(km.group_label(&[ch("space"), ch("f")]), Some("file"));
+        assert_eq!(km.group_label(&[ch("space")]), None);
+        assert_eq!(km.group_label(&[]), None);
+        assert!(Keymap::<u8>::new().group("g  ", "x").error().is_none());
+        assert!(Keymap::<u8>::new().group("nope", "x").error().is_some());
+    }
+
+    #[test]
+    fn pin_marks_only_matching_bindings() {
+        let km = Keymap::new()
+            .bind("q", "quit", 1)
+            .bind("esc", "back", 2)
+            .bind("g g", "top", 3)
+            .pin("esc")
+            .pin("g g");
+        let pinned: Vec<(String, bool)> = km
+            .hint_items()
+            .into_iter()
+            .map(|h| (h.key, h.pinned))
+            .collect();
+        assert_eq!(
+            pinned,
+            [
+                ("q".into(), false),
+                ("esc".into(), true),
+                ("g g".into(), true)
+            ]
+        );
+        // Pinning a chord nothing is bound to is a no-op; a bad chord is an error.
+        assert!(Keymap::new().bind("q", "q", 1).pin("z").error().is_none());
+        assert!(Keymap::<u8>::new().pin("ctrl+").error().is_some());
+        // Pin only reaches bindings made before it.
+        let late = Keymap::new().pin("q").bind("q", "quit", 1);
+        assert!(!late.hint_items()[0].pinned);
+    }
 }

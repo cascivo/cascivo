@@ -37,8 +37,9 @@ pub use runtime::{RunOptions, Runtime, StepOut, Waker, run, run_with};
 pub use testing::{CellView, TestApp, render_to_string};
 pub use theme::Theme;
 pub use widgets::{
-    Col, Cursor, Kind, Scroll, button, card, heading, input, keyhints, keymap_help, list, modal,
-    progress, sparkline, statusbar, table, tabs, toast, toasts, which_key,
+    Col, Cursor, Kind, Scroll, button, card, fit_hints, heading, hint_bar, input, keyhints,
+    keymap_help, list, modal, progress, sparkline, statusbar, table, tabs, toast, toasts,
+    which_key,
 };
 
 /// Convenient re-exports for application code.
@@ -56,7 +57,8 @@ pub mod prelude {
     pub use crate::testing::{CellView, TestApp, render_to_string};
     pub use crate::theme::{ColorDepth, StateFlags, Theme};
     pub use crate::widgets::{
-        Col, Cursor, Kind, Scroll, button, card, heading, input, keyhints, keymap_help, list,
-        modal, progress, sparkline, statusbar, table, tabs, toast, toasts, which_key,
+        Col, Cursor, Kind, Scroll, button, card, fit_hints, heading, hint_bar, input, keyhints,
+        keymap_help, list, modal, progress, sparkline, statusbar, table, tabs, toast, toasts,
+        which_key,
     };
 }

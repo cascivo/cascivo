@@ -4,8 +4,8 @@ use crate::help::HelpSection;
 use crate::keys::Hint;
 use crate::node::{Node, col, row, str_width, text};
 
-fn rows<M>(hints: &[Hint]) -> Vec<Node<M>> {
-    let w = hints.iter().map(|h| str_width(&h.key)).max().unwrap_or(0);
+/// `key  label` rows with the key column padded to `w` cells.
+fn rows<M>(hints: &[Hint], w: usize) -> Vec<Node<M>> {
     hints
         .iter()
         .map(|h| {
@@ -36,11 +36,14 @@ fn rows<M>(hints: &[Hint]) -> Vec<Node<M>> {
 /// assert!(s.contains("g") && s.contains("g  top") && s.contains("e  end"));
 /// ```
 pub fn which_key<M>(title: &str, hints: &[Hint]) -> Node<M> {
-    col("border rounded bg-surface2 px-1", rows(hints)).title(title)
+    let w = hints.iter().map(|h| str_width(&h.key)).max().unwrap_or(0);
+    col("border rounded bg-surface2 px-1", rows(hints, w)).title(title)
 }
 
-/// The keymap help panel: one block per section, a bold title over aligned
-/// `key  label` rows. The runtime shows it centered on
+/// The keymap help panel: one block per section, a bold title over `key  label` rows. The
+/// key column is as wide as the longest key of any section, so labels line up down the
+/// whole panel. It is a plain column: on a terminal shorter than the sections it is clipped
+/// at the bottom (the app sections come first, so the built-in ones go first). The runtime shows it centered on
 /// [`Cmd::ToggleHelp`](crate::Cmd::ToggleHelp); build it yourself from
 /// [`help_sections`](crate::help::help_sections) to place it elsewhere.
 ///
@@ -53,6 +56,12 @@ pub fn which_key<M>(title: &str, hints: &[Hint]) -> Node<M> {
 /// assert!(s.contains("Files") && s.contains("d  delete"));
 /// ```
 pub fn keymap_help<M>(sections: &[HelpSection]) -> Node<M> {
+    let w = sections
+        .iter()
+        .flat_map(|s| &s.rows)
+        .map(|h| str_width(&h.key))
+        .max()
+        .unwrap_or(0);
     let mut body: Vec<Node<M>> = Vec::new();
     for (i, s) in sections.iter().enumerate() {
         let mut title = text(s.title.clone()).bold();
@@ -60,7 +69,7 @@ pub fn keymap_help<M>(sections: &[HelpSection]) -> Node<M> {
             title = title.class("pt-1");
         }
         body.push(title.into());
-        body.extend(rows(&s.rows));
+        body.extend(rows(&s.rows, w));
     }
-    col("border rounded bg-surface2 px-1", body).title("Keys")
+    col("border rounded bg-surface2 px-1", body).title("Help")
 }

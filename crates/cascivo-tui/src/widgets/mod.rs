@@ -26,7 +26,7 @@ pub use card::card;
 pub use heading::heading;
 pub use help::{keymap_help, which_key};
 pub use input::{Cursor, Input, input};
-pub use keyhints::keyhints;
+pub use keyhints::{fit_hints, hint_bar, keyhints};
 pub use list::{List, list};
 pub use overlay::{Kind, MAX_TOASTS, modal, toast, toasts};
 pub use progress::progress;
