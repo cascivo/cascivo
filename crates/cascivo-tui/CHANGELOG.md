@@ -9,6 +9,11 @@
   prioritised right-aligned segments, `spinner`, `rich` styled text runs (`Run`), and OSC 8
   `hyperlink` / OSC 52 `clipboard_copy` helpers.
 
+- `textarea` (multi-line, `TextCursor`, paste, text owner, hardware cursor), `select` (dropdown that
+  unfolds in place, keyboard and mouse), `filter` (a text-owning filter field next to a list; Esc
+  clears then closes; pluggable `Scorer`, default `fuzzy_score`, `filter_rank`) and `command_palette`
+  (modal with fuzzy filter, `Command`, runs the chosen message), which reuses the filter's scoring.
+
 ### Input and events (#352)
 
 - Mouse: every render records a hit map (`LayoutOut::hits`, `events::Hit`, `hit_test`). Click, wheel,
@@ -74,5 +79,5 @@ First release: class-string styling, cascivo themes, MVU runtime, `TestApp`, and
 `card`, `heading`, `statusbar`, `progress`, `sparkline`, `button`, `input`, `list`, `tabs`,
 `table`, `modal`, `toast`, `keyhints`.
 
-Not yet: `select`, `tree`, `textarea`, `command_palette`, `spinner`, hex colors, margins,
+Not yet: hex colors, margins,
 absolute overlays, async `Cmd`.

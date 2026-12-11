@@ -77,6 +77,7 @@ Space-separated tokens, last wins, unknown tokens are errors. `N` = 0..=64.
 - `col(class, [..])` `row(class, [..])` `spacer()` `text(s).bold().muted().class(..)` (then `.into()`)
 - `heading(s)` `card(title, class, [..])` `statusbar(left, right)` `keyhints(&keymap)`
 - `button(label, msg).id(..)` `input(value, placeholder, |s| Msg::Name(s)).on_submit(msg).cursor(&c).id(..)` (no built-in padding; add `.class("px-1")`)
+- Text and choice, in `cascivo_tui::widgets`: `textarea(value, placeholder, |s| Msg).cursor(&TextCursor).class("h-6").on_submit(msg).id(..)` (multi-line, text owner, paste, Ctrl-Enter submits), `select(items, Option<usize>, |i| Msg).open(bool, |o| Msg).highlight(i, |i| Msg).id(..)` (unfolds in place), `filter(query, placeholder, |s| Msg).on_close(msg).scorer(f)` + `.rank(&items)` (never focused: owns typing while a list keeps the arrows; Esc clears then closes), `command_palette(vec![Command::new(label, msg).hint(..)], query, selected, on_query, on_select, on_close)` (last child, only while open; `selected` indexes the visible rows).
 - `list(Vec<String>, selected, |i| Msg).on_activate(|i| ..).scroll(&Scroll).id(..)`
 - `list_rows(Vec<Row>, selected, |i| Msg)`: `Row::new(label).status("✓11").secondary("path").tail("(3)")` (secondary cut first, tail never)
 - `table(&[headers], rows, &[Col], selected, |i| Msg)` (same builder) `tabs(&[titles], active, |i| Msg).id(..)`
