@@ -33,7 +33,7 @@ impl Widget<Msg> for List {
                 key.code,
                 KeyCode::Char('j' | 'k') | KeyCode::Down | KeyCode::Up
             ))
-        .then(|| Msg::List(key.code))
+        .then_some(Msg::List(key.code))
     }
 }
 
