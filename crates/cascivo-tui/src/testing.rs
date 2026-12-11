@@ -12,7 +12,9 @@
 use std::time::Duration;
 
 use ratatui::buffer::Buffer;
-use ratatui::crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+use ratatui::crossterm::event::{
+    Event, KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
+};
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier};
 
@@ -252,6 +254,99 @@ impl<A: App> TestApp<A> {
             self.redraw();
         }
         self
+    }
+
+    /// Sends one mouse event at screen cell `(x, y)`, then redraws. The hit map is the one of
+    /// the last draw, as in the real loop.
+    pub fn mouse(&mut self, kind: MouseEventKind, x: u16, y: u16) -> &mut Self {
+        let ev = MouseEvent {
+            kind,
+            column: x,
+            row: y,
+            modifiers: KeyModifiers::NONE,
+        };
+        self.rt.step(Event::Mouse(ev), self.now);
+        self.redraw();
+        self
+    }
+
+    /// Left press and release at `(x, y)`.
+    pub fn click(&mut self, x: u16, y: u16) -> &mut Self {
+        self.mouse(MouseEventKind::Down(MouseButton::Left), x, y)
+            .mouse(MouseEventKind::Up(MouseButton::Left), x, y)
+    }
+
+    /// Right press and release at `(x, y)`.
+    pub fn right_click(&mut self, x: u16, y: u16) -> &mut Self {
+        self.mouse(MouseEventKind::Down(MouseButton::Right), x, y)
+            .mouse(MouseEventKind::Up(MouseButton::Right), x, y)
+    }
+
+    /// Wheel at `(x, y)`: positive `lines` scroll down, negative up, one event per line.
+    pub fn wheel(&mut self, x: u16, y: u16, lines: i32) -> &mut Self {
+        let kind = if lines < 0 {
+            MouseEventKind::ScrollUp
+        } else {
+            MouseEventKind::ScrollDown
+        };
+        for _ in 0..lines.unsigned_abs() {
+            self.mouse(kind, x, y);
+        }
+        self
+    }
+
+    /// Left press at `from`, one drag event per cell to `to` along a straight line, release
+    /// at `to`.
+    pub fn drag(&mut self, from: (u16, u16), to: (u16, u16)) -> &mut Self {
+        let left = MouseButton::Left;
+        self.mouse(MouseEventKind::Down(left), from.0, from.1);
+        let steps = from.0.abs_diff(to.0).max(from.1.abs_diff(to.1));
+        for i in 1..=steps {
+            let lerp = |a: u16, b: u16| {
+                let (a, b, i, n) = (i32::from(a), i32::from(b), i32::from(i), i32::from(steps));
+                u16::try_from(a + (b - a) * i / n).unwrap_or(0)
+            };
+            self.mouse(
+                MouseEventKind::Drag(left),
+                lerp(from.0, to.0),
+                lerp(from.1, to.1),
+            );
+        }
+        self.mouse(MouseEventKind::Up(left), to.0, to.1)
+    }
+
+    /// Moves the pointer to `(x, y)` with no button held.
+    pub fn hover(&mut self, x: u16, y: u16) -> &mut Self {
+        self.mouse(MouseEventKind::Moved, x, y)
+    }
+
+    /// A bracketed paste of `text`, then redraws.
+    pub fn paste(&mut self, text: &str) -> &mut Self {
+        self.rt.step(Event::Paste(text.to_owned()), self.now);
+        self.redraw();
+        self
+    }
+
+    /// The terminal window gains (`true`) or loses focus, then redraws.
+    pub fn terminal_focus(&mut self, gained: bool) -> &mut Self {
+        let ev = if gained {
+            Event::FocusGained
+        } else {
+            Event::FocusLost
+        };
+        self.rt.step(ev, self.now);
+        self.redraw();
+        self
+    }
+
+    /// The runtime, for state the helpers do not expose (hit map, pending keys, help).
+    pub fn runtime(&self) -> &Runtime<A> {
+        &self.rt
+    }
+
+    /// Where the last draw put the hardware cursor, if anywhere.
+    pub fn cursor(&self) -> Option<(u16, u16)> {
+        self.rt.cursor()
     }
 
     /// Moves the virtual clock forward `ms` milliseconds, delivers due ticks, redraws.

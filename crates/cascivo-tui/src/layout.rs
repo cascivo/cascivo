@@ -16,6 +16,7 @@
 //! not fit are clipped to the parent's inner rect (possibly to zero), never overlapped.
 
 use std::borrow::Cow;
+use std::cell::Cell;
 
 use ratatui::buffer::Buffer;
 use ratatui::layout::{Constraint, Direction, Flex, Layout, Rect};
@@ -25,6 +26,7 @@ use ratatui::widgets::{Block, BorderType, Borders, Clear, Widget as _};
 
 use crate::class::{ClassStyle, Items, Justify, Role, Size};
 use crate::error::{ClassError, TuiError};
+use crate::events::Hit;
 use crate::node::{Node, NodeKind, Placement};
 use crate::theme::{StateFlags, Theme};
 
@@ -43,12 +45,20 @@ pub struct RenderCx<'a> {
     pub class: &'a ClassStyle,
     /// Width of the whole frame in columns.
     pub frame_width: u16,
+    cursor: &'a Cell<Option<(u16, u16)>>,
 }
 
 impl RenderCx<'_> {
     /// The node's text style (fg, bg, modifiers) for its state.
     pub fn style(&self) -> Style {
         self.theme.style_for(self.class, self.state)
+    }
+
+    /// Asks for the terminal's hardware cursor at screen cell `(x, y)` after this frame
+    /// (the last request of a render wins; see [`LayoutOut::cursor`]). Text widgets call it
+    /// only while focused, so the caret follows focus and IME popups open at the caret.
+    pub fn set_cursor(&self, x: u16, y: u16) {
+        self.cursor.set(Some((x, y)));
     }
 }
 
@@ -58,6 +68,13 @@ pub struct LayoutOut {
     /// Focusable ids with their outer rects, in tree order; `hidden` subtrees are skipped.
     /// A clipped node still appears, with a zero-size rect.
     pub focus: Vec<(String, Rect)>,
+    /// The hit map for mouse routing: every visible node with an id (focusable or not), in
+    /// paint order (parents before children, overlays after the flow they cover). See
+    /// [`hit_test`](crate::events::hit_test).
+    pub hits: Vec<Hit>,
+    /// Where a widget asked for the hardware cursor ([`RenderCx::set_cursor`]); `None`
+    /// hides it.
+    pub cursor: Option<(u16, u16)>,
 }
 
 /// Lays out and draws `node` into `area` of `buf`. The frame width for `narrow:` is
@@ -86,16 +103,20 @@ pub fn render<M>(
     focused: Option<&str>,
 ) -> Result<LayoutOut, TuiError> {
     validate(node)?;
+    let cursor = Cell::new(None);
     let mut w = Walk {
         theme,
         focused,
         frame_width: buf.area.width,
         out: LayoutOut::default(),
+        cursor: &cursor,
     };
     if let Some(cs) = w.effective(node) {
         w.draw(node, &cs, area, buf);
     }
-    Ok(w.out)
+    let mut out = w.out;
+    out.cursor = cursor.get();
+    Ok(out)
 }
 
 fn validate<M>(node: &Node<M>) -> Result<(), ClassError> {
@@ -127,6 +148,7 @@ struct Walk<'a> {
     focused: Option<&'a str>,
     frame_width: u16,
     out: LayoutOut,
+    cursor: &'a Cell<Option<(u16, u16)>>,
 }
 
 impl Walk<'_> {
@@ -275,6 +297,13 @@ impl Walk<'_> {
             )
             .intersection(b)
         };
+        if let Some(id) = id {
+            self.out.hits.push(Hit {
+                id: id.to_owned(),
+                area,
+                inner,
+            });
+        }
         match node.kind() {
             NodeKind::Leaf(w) => {
                 if !inner.is_empty() {
@@ -283,6 +312,7 @@ impl Walk<'_> {
                         state,
                         class: cs,
                         frame_width: self.frame_width,
+                        cursor: self.cursor,
                     };
                     w.render(inner, buf, &cx);
                 }

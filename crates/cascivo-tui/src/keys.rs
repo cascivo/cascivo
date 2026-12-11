@@ -184,12 +184,59 @@ impl fmt::Display for Chord {
 }
 
 struct Binding<M> {
-    chord: Chord,
+    keys: Vec<Chord>,
     hint: Option<String>,
+    pinned: bool,
     msg: M,
 }
 
-/// App-level bindings: chord to message. First match wins.
+/// What a key sequence resolves to in a [`Keymap`] ([`Keymap::resolve`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Resolve<'a, M> {
+    /// A binding matched exactly.
+    Msg(&'a M),
+    /// The keys start a longer binding: wait for the next key.
+    Prefix,
+    /// No binding starts with these keys.
+    None,
+}
+
+/// One entry of a key-hint bar or which-key popup.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Hint {
+    /// The key(s), e.g. `"ctrl+k"` or `"g g"`.
+    pub key: String,
+    /// What it does.
+    pub label: String,
+    /// Kept when the bar is too narrow (see [`Keymap::pin`]).
+    pub pinned: bool,
+}
+
+impl Hint {
+    /// An unpinned hint.
+    pub fn new(key: impl Into<String>, label: impl Into<String>) -> Self {
+        Self {
+            key: key.into(),
+            label: label.into(),
+            pinned: false,
+        }
+    }
+
+    /// Marks the hint pinned.
+    #[must_use]
+    pub fn pinned(mut self) -> Self {
+        self.pinned = true;
+        self
+    }
+}
+
+/// App-level bindings: chord (or chord sequence) to message. First match wins.
+///
+/// A binding may be a **sequence** of chords separated by spaces (`"g g"`, `"space f s"`):
+/// the first chord becomes a prefix, the runtime waits for the next key and shows the
+/// possible continuations in a which-key popup; Esc or a key that continues nothing cancels
+/// (and is swallowed). Name a prefix with [`group`](Self::group). A chord bound alone *and*
+/// used as a prefix acts as the prefix.
 ///
 /// The builder methods return `Self`, so a bad chord string cannot return an error there:
 /// the binding is skipped and the first error is kept in [`error`](Keymap::error). The
@@ -197,14 +244,19 @@ struct Binding<M> {
 ///
 /// ```
 /// use cascivo_tui::{Keymap, Chord};
+/// use cascivo_tui::keys::Resolve;
 ///
-/// let km = Keymap::new().bind("q", "quit", 1).ambient("ctrl+c", 2);
+/// let km = Keymap::new().bind("q", "quit", 1).ambient("ctrl+c", 2).bind("g g", "top", 3);
 /// assert_eq!(km.lookup(&Chord::parse("q").unwrap().to_key_event()), Some(&1));
-/// assert_eq!(km.hints(), vec![("q".to_string(), "quit".to_string())]);
+/// assert_eq!(km.hints(), vec![("q".to_string(), "quit".to_string()), ("g g".into(), "top".into())]);
+/// let g = Chord::parse("g").unwrap();
+/// assert_eq!(km.resolve(&[g]), Resolve::Prefix);
+/// assert_eq!(km.resolve(&[g, g]), Resolve::Msg(&3));
 /// assert!(Keymap::new().bind("nope", "x", 0).error().is_some());
 /// ```
 pub struct Keymap<M> {
     bindings: Vec<Binding<M>>,
+    groups: Vec<(Vec<Chord>, String)>,
     error: Option<TuiError>,
 }
 
@@ -214,20 +266,41 @@ impl<M> Default for Keymap<M> {
     }
 }
 
+fn parse_seq(s: &str) -> Result<Vec<Chord>, TuiError> {
+    let keys = s
+        .split_whitespace()
+        .map(Chord::parse)
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|_| TuiError::Key(s.to_owned()))?;
+    if keys.is_empty() {
+        return Err(TuiError::Key(s.to_owned()));
+    }
+    Ok(keys)
+}
+
+fn seq_string(keys: &[Chord]) -> String {
+    keys.iter()
+        .map(ToString::to_string)
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 impl<M> Keymap<M> {
     /// An empty keymap.
     pub fn new() -> Self {
         Self {
             bindings: Vec::new(),
+            groups: Vec::new(),
             error: None,
         }
     }
 
     fn add(mut self, chord: &str, hint: Option<&str>, msg: M) -> Self {
-        match Chord::parse(chord) {
-            Ok(chord) => self.bindings.push(Binding {
-                chord,
+        match parse_seq(chord) {
+            Ok(keys) => self.bindings.push(Binding {
+                keys,
                 hint: hint.map(str::to_owned),
+                pinned: false,
                 msg,
             }),
             Err(e) => {
@@ -237,7 +310,8 @@ impl<M> Keymap<M> {
         self
     }
 
-    /// Binds `chord` and shows it in [`hints`](Self::hints) with the label `hint`.
+    /// Binds `chord` (or a space-separated sequence) and shows it in
+    /// [`hints`](Self::hints) with the label `hint`.
     #[must_use]
     pub fn bind(self, chord: &str, hint: &str, msg: M) -> Self {
         self.add(chord, Some(hint), msg)
@@ -249,21 +323,131 @@ impl<M> Keymap<M> {
         self.add(chord, None, msg)
     }
 
-    /// The message bound to `key`, if any.
-    pub fn lookup(&self, key: &KeyEvent) -> Option<&M> {
-        let c = Chord::from_event(key);
-        self.bindings.iter().find(|b| b.chord == c).map(|b| &b.msg)
+    /// Names the prefix `keys` (e.g. `"g"` → `"goto"`); the which-key popup and help show
+    /// the name for it.
+    #[must_use]
+    pub fn group(mut self, keys: &str, label: &str) -> Self {
+        match parse_seq(keys) {
+            Ok(k) => self.groups.push((k, label.to_owned())),
+            Err(e) => {
+                self.error.get_or_insert(e);
+            }
+        }
+        self
     }
 
-    /// `(chord, hint)` for shown bindings, in bind order; ambient ones excluded.
-    pub fn hints(&self) -> Vec<(String, String)> {
+    /// Pins the bindings of `chord`: a key-hint bar too narrow for every hint keeps pinned
+    /// ones (e.g. `esc`) and drops others from the end.
+    #[must_use]
+    pub fn pin(mut self, chord: &str) -> Self {
+        match parse_seq(chord) {
+            Ok(k) => self
+                .bindings
+                .iter_mut()
+                .filter(|b| b.keys == k)
+                .for_each(|b| b.pinned = true),
+            Err(e) => {
+                self.error.get_or_insert(e);
+            }
+        }
+        self
+    }
+
+    /// The message bound to `key` alone, if any (sequences never match here).
+    pub fn lookup(&self, key: &KeyEvent) -> Option<&M> {
+        let c = Chord::from_event(key);
         self.bindings
             .iter()
-            .filter_map(|b| Some((b.chord.to_string(), b.hint.clone()?)))
+            .find(|b| b.keys.len() == 1 && b.keys.first() == Some(&c))
+            .map(|b| &b.msg)
+    }
+
+    /// Resolves the keys pressed so far: a longer binding starting with `keys` makes it a
+    /// [`Resolve::Prefix`], else the first exact binding wins.
+    pub fn resolve(&self, keys: &[Chord]) -> Resolve<'_, M> {
+        if keys.is_empty() {
+            return Resolve::None;
+        }
+        let longer = self
+            .bindings
+            .iter()
+            .any(|b| b.keys.len() > keys.len() && b.keys.starts_with(keys));
+        if longer {
+            return Resolve::Prefix;
+        }
+        self.bindings
+            .iter()
+            .find(|b| b.keys == keys)
+            .map_or(Resolve::None, |b| Resolve::Msg(&b.msg))
+    }
+
+    /// The keys that can follow `pending`, for a which-key popup: one hint per next chord,
+    /// in bind order, labelled with the binding's hint, the [`group`](Self::group) name, or
+    /// `…` for an unnamed longer sequence. Ambient bindings are skipped.
+    pub fn continuations(&self, pending: &[Chord]) -> Vec<Hint> {
+        let mut out: Vec<Hint> = Vec::new();
+        for b in &self.bindings {
+            let Some(hint) = &b.hint else { continue };
+            if b.keys.len() <= pending.len() || !b.keys.starts_with(pending) {
+                continue;
+            }
+            let Some(next) = b.keys.get(pending.len()) else {
+                continue;
+            };
+            let key = next.to_string();
+            if out.iter().any(|h| h.key == key) {
+                continue;
+            }
+            let label = if b.keys.len() == pending.len() + 1 {
+                hint.clone()
+            } else {
+                let prefix = &b.keys[..=pending.len()];
+                self.groups
+                    .iter()
+                    .find(|(k, _)| k.as_slice() == prefix)
+                    .map_or_else(|| "…".to_owned(), |(_, l)| l.clone())
+            };
+            out.push(Hint {
+                key,
+                label,
+                pinned: false,
+            });
+        }
+        out
+    }
+
+    /// The [`group`](Self::group) name of `keys`, if any.
+    pub fn group_label(&self, keys: &[Chord]) -> Option<&str> {
+        self.groups
+            .iter()
+            .find(|(k, _)| k.as_slice() == keys)
+            .map(|(_, l)| l.as_str())
+    }
+
+    /// `(chord, hint)` for shown bindings, in bind order; ambient ones excluded. A sequence
+    /// reads `"g g"`.
+    pub fn hints(&self) -> Vec<(String, String)> {
+        self.hint_items()
+            .into_iter()
+            .map(|h| (h.key, h.label))
             .collect()
     }
 
-    /// The first bad chord passed to `bind`/`ambient`, if any.
+    /// Like [`hints`](Self::hints), with the [`pin`](Self::pin) flag.
+    pub fn hint_items(&self) -> Vec<Hint> {
+        self.bindings
+            .iter()
+            .filter_map(|b| {
+                Some(Hint {
+                    key: seq_string(&b.keys),
+                    label: b.hint.clone()?,
+                    pinned: b.pinned,
+                })
+            })
+            .collect()
+    }
+
+    /// The first bad chord passed to `bind`/`ambient`/`group`/`pin`, if any.
     pub fn error(&self) -> Option<&TuiError> {
         self.error.as_ref()
     }
@@ -278,8 +462,116 @@ pub enum Dispatch<M> {
     FocusNext,
     /// Nobody consumed Shift-Tab: move focus back.
     FocusPrev,
+    /// The key started or extended an app-keymap sequence: keep it pending and wait.
+    Prefix,
     /// Nobody wanted the key.
     Unhandled,
+}
+
+/// Whether `key` types text: a char with no Ctrl, Alt, Super, Hyper or Meta (Shift is fine).
+pub fn is_printable(key: &KeyEvent) -> bool {
+    matches!(key.code, KeyCode::Char(_))
+        && !key.modifiers.intersects(
+            KeyModifiers::CONTROL
+                | KeyModifiers::ALT
+                | KeyModifiers::SUPER
+                | KeyModifiers::HYPER
+                | KeyModifiers::META,
+        )
+}
+
+/// Everything [`route`] needs about the current frame.
+pub struct Route<'a, M> {
+    /// The view root.
+    pub root: &'a Node<M>,
+    /// The focused node, if any (inside the active modal when one is open).
+    pub focused: Option<&'a Node<M>>,
+    /// The app keymap.
+    pub keymap: &'a Keymap<M>,
+    /// Chords of an unfinished app-keymap sequence (empty when none).
+    pub pending: &'a [Chord],
+}
+
+impl<'a, M> Route<'a, M> {
+    /// The active modal of `root`, if any.
+    pub fn modal(&self) -> Option<&'a Node<M>> {
+        self.root.active_modal()
+    }
+
+    /// The text owner: the focused node when it [owns text](Node::is_text_owner), else the
+    /// last [`Node::owns_text`] node inside the modal (or the whole tree).
+    pub fn text_owner(&self) -> Option<&'a Node<M>> {
+        if let Some(f) = self.focused.filter(|f| f.is_text_owner()) {
+            return Some(f);
+        }
+        self.modal().unwrap_or(self.root).text_owner()
+    }
+}
+
+/// Routes a key through the layers, first hit wins. This is what the runtime uses;
+/// [`dispatch`] is the older, owner- and sequence-free subset.
+///
+/// 1. A pending sequence (outside a modal): the key continues it ([`Dispatch::Msg`] or
+///    [`Dispatch::Prefix`]), or the sequence is cancelled and the key swallowed
+///    ([`Dispatch::Unhandled`]).
+/// 2. A printable key ([`is_printable`]) goes to the text owner ([`Route::text_owner`]).
+/// 3. The focused widget's [`on_key`](Node::on_key).
+/// 4. Under a modal its root's `on_key`; otherwise the app keymap (which may start a
+///    sequence: [`Dispatch::Prefix`]).
+/// 5. Tab / Shift-Tab move focus.
+/// 6. A non-printable key nobody took goes to a text owner that is not focused (so
+///    Backspace edits a filter field while a list keeps the focus).
+pub fn route<M: Clone>(key: &KeyEvent, r: &Route<'_, M>) -> Dispatch<M> {
+    let modal = r.modal();
+    let c = Chord::from_event(key);
+    if !r.pending.is_empty() && modal.is_none() {
+        let mut seq = r.pending.to_vec();
+        seq.push(c);
+        return match r.keymap.resolve(&seq) {
+            Resolve::Msg(m) => Dispatch::Msg(m.clone()),
+            Resolve::Prefix => Dispatch::Prefix,
+            Resolve::None => Dispatch::Unhandled,
+        };
+    }
+    let owner = r.text_owner();
+    let owner_is_focused = match (owner, r.focused) {
+        (Some(o), Some(f)) => std::ptr::eq(o, f),
+        _ => false,
+    };
+    if is_printable(key)
+        && let Some(m) = owner.and_then(|o| o.on_text_key(key))
+    {
+        return Dispatch::Msg(m);
+    }
+    let printable_tried = is_printable(key) && owner_is_focused;
+    if !printable_tried && let Some(m) = r.focused.and_then(|n| n.on_key(key)) {
+        return Dispatch::Msg(m);
+    }
+    match modal {
+        Some(root) => {
+            if let Some(m) = root.on_key(key) {
+                return Dispatch::Msg(m);
+            }
+        }
+        None => match r.keymap.resolve(&[c]) {
+            Resolve::Msg(m) => return Dispatch::Msg(m.clone()),
+            Resolve::Prefix => return Dispatch::Prefix,
+            Resolve::None => {}
+        },
+    }
+    if c.code == KeyCode::Tab && c.mods.is_empty() {
+        return Dispatch::FocusNext;
+    }
+    if c.code == KeyCode::Tab && c.mods == KeyModifiers::SHIFT {
+        return Dispatch::FocusPrev;
+    }
+    if !is_printable(key)
+        && !owner_is_focused
+        && let Some(m) = owner.and_then(|o| o.on_text_key(key))
+    {
+        return Dispatch::Msg(m);
+    }
+    Dispatch::Unhandled
 }
 
 /// Routes a key through the layers, first hit wins: focused widget (its
@@ -289,6 +581,8 @@ pub enum Dispatch<M> {
 /// runtime restricts the focus ring to the modal's ids), the modal root's own `on_key` is
 /// tried after the focused widget, and the app keymap is **not** consulted. Tab still moves
 /// focus, within the modal ring.
+///
+/// The runtime uses [`route`], which adds text owners and key sequences.
 pub fn dispatch<M: Clone>(
     key: &KeyEvent,
     modal: Option<&Node<M>>,
