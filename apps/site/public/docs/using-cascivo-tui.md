@@ -122,40 +122,41 @@ assert_eq!(render_to_string(&wrapped, 6, 6).unwrap(), "one\ntwo\nthree\nfour\nx"
 
 ## Class table
 
-`N` is an integer 0..=64 (`grow-N`: 0..=16). `row` and `col` are node kinds chosen by the builder,
+`N` is an integer 0..=64 (`grow-N`: 0..=16; `w-N`, `min-w-N`, `max-w-N`: 0..=512). `row` and `col` are node kinds chosen by the builder,
 not classes. Conflicting tokens resolve last-wins (`w-4 w-8` is width 8); text modifiers
 (`bold italic`) and border sides (`border-t border-l`) accumulate. Role names use the snake names
 below: `text-accent_fg`, `bg-surface2`, `border-border_strong`. This table is checked against
 `cascivo_tui::class::VOCABULARY` by `tests/docs.rs`.
 
-| Class                                                                                                                                                                                                                                                 | Meaning                                                                |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `gap-N`                                                                                                                                                                                                                                               | Cells between children.                                                |
-| `p-N` `px-N` `py-N` `pt-N` `pr-N` `pb-N` `pl-N`                                                                                                                                                                                                       | Padding in cells: all, horizontal, vertical, top, right, bottom, left. |
-| `w-N` `h-N`                                                                                                                                                                                                                                           | Fixed width / height in cells.                                         |
-| `w-full` `h-full`                                                                                                                                                                                                                                     | Fill the parent along that axis.                                       |
-| `w-1/2` `w-1/3` `w-2/3` `w-1/4` `w-3/4`                                                                                                                                                                                                               | Fraction of the parent width.                                          |
-| `h-1/2` `h-1/3` `h-2/3` `h-1/4` `h-3/4`                                                                                                                                                                                                               | Fraction of the parent height.                                         |
-| `min-w-N` `min-h-N` `max-w-N` `max-h-N`                                                                                                                                                                                                               | Lower / upper bounds in cells.                                         |
-| `grow` `grow-N`                                                                                                                                                                                                                                       | Share leftover main-axis space (`grow` is `grow-1`).                   |
-| `shrink-0`                                                                                                                                                                                                                                            | Keep the intrinsic size.                                               |
-| `justify-start` `justify-center` `justify-end` `justify-between` `justify-around` `justify-evenly`                                                                                                                                                    | Main-axis distribution (default `justify-start`).                      |
-| `items-start` `items-center` `items-end` `items-stretch`                                                                                                                                                                                              | Cross-axis alignment (default `items-stretch`).                        |
-| `border`                                                                                                                                                                                                                                              | Border on all sides.                                                   |
-| `border-none`                                                                                                                                                                                                                                         | Clear all border sides.                                                |
-| `border-t` `border-r` `border-b` `border-l` `border-x` `border-y`                                                                                                                                                                                     | Individual sides; they accumulate.                                     |
-| `rounded`                                                                                                                                                                                                                                             | Rounded corner style; combine with `border`.                           |
-| `border-double` `border-thick` `border-plain`                                                                                                                                                                                                         | Border line style.                                                     |
-| `border-bg` `border-surface` `border-surface2` `border-border` `border-border_strong` `border-fg` `border-muted` `border-accent` `border-accent_fg` `border-success` `border-warning` `border-danger` `border-info` `border-focus` `border-selection` | Border colour from a theme role.                                       |
-| `text-fg` `text-muted` `text-accent` `text-accent_fg` `text-success` `text-warning` `text-danger` `text-info`                                                                                                                                         | Text colour from a theme role.                                         |
-| `bg-bg` `bg-surface` `bg-surface2` `bg-accent` `bg-selection` `bg-success` `bg-warning` `bg-danger` `bg-info`                                                                                                                                         | Background colour from a theme role.                                   |
-| `bold` `italic` `underline` `strike` `dim` `reverse`                                                                                                                                                                                                  | Text modifiers; they accumulate.                                       |
-| `text-left` `text-center` `text-right`                                                                                                                                                                                                                | Text alignment.                                                        |
-| `truncate` `wrap` `nowrap`                                                                                                                                                                                                                            | Overflow handling for text.                                            |
-| `scroll-y` `clip`                                                                                                                                                                                                                                     | Scroll or clip overflowing content vertically.                         |
-| `hidden`                                                                                                                                                                                                                                              | Skip the node entirely.                                                |
+| Class                                                                                                                                                                                                                                                 | Meaning                                                                                                                                                                 |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gap-N`                                                                                                                                                                                                                                               | Cells between children.                                                                                                                                                 |
+| `p-N` `px-N` `py-N` `pt-N` `pr-N` `pb-N` `pl-N`                                                                                                                                                                                                       | Padding in cells: all, horizontal, vertical, top, right, bottom, left.                                                                                                  |
+| `w-N` `h-N`                                                                                                                                                                                                                                           | Fixed width / height in cells.                                                                                                                                          |
+| `w-full` `h-full`                                                                                                                                                                                                                                     | Fill the parent along that axis.                                                                                                                                        |
+| `w-1/2` `w-1/3` `w-2/3` `w-1/4` `w-3/4` `w-4/5` `w-9/10`                                                                                                                                                                                              | Fraction of the parent width.                                                                                                                                           |
+| `h-1/2` `h-1/3` `h-2/3` `h-1/4` `h-3/4` `h-4/5` `h-9/10`                                                                                                                                                                                              | Fraction of the parent height.                                                                                                                                          |
+| `min-w-N` `min-h-N` `max-w-N` `max-h-N`                                                                                                                                                                                                               | Lower / upper bounds in cells.                                                                                                                                          |
+| `grow` `grow-N`                                                                                                                                                                                                                                       | Share leftover main-axis space (`grow` is `grow-1`).                                                                                                                    |
+| `shrink-0`                                                                                                                                                                                                                                            | Keep the intrinsic size.                                                                                                                                                |
+| `justify-start` `justify-center` `justify-end` `justify-between` `justify-around` `justify-evenly`                                                                                                                                                    | Main-axis distribution (default `justify-start`).                                                                                                                       |
+| `items-start` `items-center` `items-end` `items-stretch`                                                                                                                                                                                              | Cross-axis alignment (default `items-stretch`).                                                                                                                         |
+| `border`                                                                                                                                                                                                                                              | Border on all sides.                                                                                                                                                    |
+| `border-none`                                                                                                                                                                                                                                         | Clear all border sides.                                                                                                                                                 |
+| `border-t` `border-r` `border-b` `border-l` `border-x` `border-y`                                                                                                                                                                                     | Individual sides; they accumulate.                                                                                                                                      |
+| `rounded`                                                                                                                                                                                                                                             | Rounded corner style; combine with `border`.                                                                                                                            |
+| `border-double` `border-thick` `border-plain`                                                                                                                                                                                                         | Border line style.                                                                                                                                                      |
+| `border-bg` `border-surface` `border-surface2` `border-border` `border-border_strong` `border-fg` `border-muted` `border-accent` `border-accent_fg` `border-success` `border-warning` `border-danger` `border-info` `border-focus` `border-selection` | Border colour from a theme role. A framed node's title takes this colour and is bold only with `border-thick` / `border-double`; without it the title is accent + bold. |
+| `text-fg` `text-muted` `text-accent` `text-accent_fg` `text-success` `text-warning` `text-danger` `text-info`                                                                                                                                         | Text colour from a theme role.                                                                                                                                          |
+| `border-custom-N` `text-custom-N` `bg-custom-N`                                                                                                                                                                                                       | App-defined colour slot `N` (0..=255), set with `Theme::with_custom(n, (r, g, b))`; quantized like the built-in roles, `fg` when unset.                                 |
+| `bg-bg` `bg-surface` `bg-surface2` `bg-accent` `bg-selection` `bg-success` `bg-warning` `bg-danger` `bg-info`                                                                                                                                         | Background colour from a theme role.                                                                                                                                    |
+| `bold` `italic` `underline` `strike` `dim` `reverse`                                                                                                                                                                                                  | Text modifiers; they accumulate.                                                                                                                                        |
+| `text-left` `text-center` `text-right`                                                                                                                                                                                                                | Text alignment.                                                                                                                                                         |
+| `truncate` `wrap` `nowrap`                                                                                                                                                                                                                            | Overflow handling for text.                                                                                                                                             |
+| `scroll-y` `clip`                                                                                                                                                                                                                                     | Scroll or clip overflowing content vertically.                                                                                                                          |
+| `hidden`                                                                                                                                                                                                                                              | Skip the node entirely.                                                                                                                                                 |
 
-Variants prefix any colour, modifier or layout token: `focus:`, `selected:`, `disabled:` (state
+Variants prefix any colour, modifier or layout token: `focus:`, `hover:` (pointer over a node with an id; needs `RunOptions::mouse`), `selected:`, `disabled:` (state
 variants, colour and modifier tokens only) and `narrow:` (frames under 80 columns). Example:
 `"bg-surface focus:bg-accent focus:text-accent_fg narrow:p-0"`.
 
@@ -241,11 +242,78 @@ cursor.set(2);
 assert_eq!(cursor.get(), Some(2));
 ```
 
+### textarea
+
+`textarea(value, placeholder, on_change) -> TextArea<M>`; builder `.on_submit(msg)`,
+`.cursor(&TextCursor)`, `.class("h-6")`, `.id(..)`. Give it a height (`h-N`). Typing and Enter (a
+newline) insert; Backspace, Delete, arrows (Up/Down keep their column), Home/End (Ctrl for the whole
+text) edit and move; every key emits `on_change(new_value)`, so store what you get. Keep one
+`TextCursor` in the app. Lines do not wrap; the view scrolls both ways to keep the cursor visible.
+`on_submit` fires on Ctrl-Enter / Alt-Enter. It is a text owner: typing and paste reach it first,
+a paste is one `on_change` (`\r\n` → `\n`, tab → four spaces). Click moves the cursor, the wheel
+moves it three lines; it sets the hardware cursor while focused.
+
+```rust
+use cascivo_tui::prelude::*;
+
+let n: Node<String> = textarea("ab\ncd", "notes", |s| s).class("h-2").id("n");
+assert_eq!(render_to_string(&n, 6, 2).unwrap(), "ab\ncd");
+```
+
+### select
+
+`select(items, value: Option<usize>, |i| Msg) -> Select<M>`; builder `.open(is_open, |o| Msg)`,
+`.highlight(i, |i| Msg)`, `.placeholder(..)`, `.scroll(&Scroll)`, `.id(..)`. The app owns `value`,
+`open` and the highlight. Closed: Enter/Space/Up/Down open it. Open: arrows/`j`/`k` move the
+highlight, Enter/Space choose it, Esc closes. Click the first line to toggle, click an option to
+choose it; the wheel moves the highlight. The options unfold _in place_ (the node is `1 + items`
+rows tall when open), so there is no floating popup; a click outside does not close it unless you
+do that in `App::mouse`. Close it in your `on_choose` handler.
+
+```rust
+use cascivo_tui::prelude::*;
+
+let items = vec!["red".to_owned(), "green".to_owned()];
+let n: Node<usize> = select(items, Some(1), |i| i).open(true, |_| 0).id("c");
+assert_eq!(render_to_string(&n, 12, 3).unwrap(), "green ▴\n  red\n› green ✓");
+```
+
+### filter
+
+`filter(query, placeholder, |s| Msg) -> Filter<M>`; builder `.on_close(msg)`, `.scorer(f)`,
+`.class(..)`. A one-line "type to filter" field that never takes focus: it is a text owner, so
+typing, Backspace and paste edit the query while a `list`/`tree` below keeps the arrows and Enter.
+Esc clears a non-empty query, then emits `on_close`; Ctrl-U clears. `.rank(&items)` returns the
+matching indices, best first, using the scorer (default `fuzzy_score`: case-insensitive
+subsequence, bonuses for consecutive and word-start matches). Plug in your own
+`Fn(&str, &str) -> Option<i64>`. Free functions: `fuzzy_score`, `filter_rank`.
+
+```rust
+use cascivo_tui::prelude::*;
+
+let f = filter("op", "filter", |s: String| s);
+assert_eq!(f.rank(&["stop", "open", "close"]), vec![1, 0]);
+```
+
+### command_palette
+
+`command_palette(commands: Vec<Command<M>>, query, selected, on_query, on_select, on_close)
+-> Palette<M>`; `Command::new(label, msg).hint("Ctrl-P")`; builder `.title(..)`, `.scorer(f)`.
+A centred modal with a filter field over the matching commands (same scorer and Esc rule as
+`filter`: clear, then close). Letters, Backspace and paste edit the query; Up/Down move the
+highlight (`on_select(visible_index)`; the index is into the _visible_ rows, so reset it to 0 when
+the query changes); Enter or a second click runs the command's message. Close it in that handler.
+Add it as the last child while your `open` flag is set.
+
 ### list
 
 `list(items: Vec<String>, selected: usize, on_select: impl Fn(usize) -> M) -> List<M>`. `j`/`k`/
 Down/Up emit `on_select(index)` and clamp at the ends. Builder: `.on_activate(Fn(usize) -> M)` for
 Enter, `.scroll(&Scroll)`, `.class(..)`, `.id(..)`. Keep one `Scroll` in the app.
+
+`list_rows(Vec<Row>, selected, on_select)` takes rows built with `Row::new(label)` plus optional
+`.status("✓11")` (any width; the column is as wide as the widest status), `.secondary("path")`
+(muted, cut before the label) and `.tail("(3)")` (right edge, never cut).
 
 ```rust
 use cascivo_tui::prelude::*;
@@ -322,10 +390,54 @@ let n: Node = statusbar("ready", "q quit");
 assert_eq!(n.children().len(), 2);
 ```
 
+### Large and structured views (`cascivo_tui::widgets`)
+
+These live in `cascivo_tui::widgets::*`, not the prelude. Selection, expanded sets and scroll
+offsets are owned by the app, like `list`.
+
+- `vlist(len, selected, |i| Msg, |i| vec![cell, ..])` and `vtable(&[headers], &[Col], len, selected,
+|i| Msg, |i| cells)`: windowed; the row closure runs only for rows on screen, so 100k rows are
+  cheap. Cells are `Cell` (`From<&str>`, `Run`, `Vec<Run>`). Keys: `j/k`, arrows, `PageUp/PageDown`,
+  `Home/End`, Enter (`.on_activate`). The selection stays in view; pass `.scroll(&scroll)` to keep the window across frames.
+- `tree(rows, selected, on_select, on_toggle)` with `TreeNode::flatten(&roots, &open_ids)`. `→`/`l`
+  expands or enters, `←`/`h` collapses or goes to the parent, Enter toggles (or `.on_activate`).
+  `TreeNode::secondary` is muted and cut first; `suffix` never cuts.
+- `hsplit(a, b, (1, 2))` / `vsplit(..)`: two panes in a weight ratio with a divider.
+  `list_detail(vlist, detail).id("files")` pairs a list with its detail (`.stacked()`, `.weights(..)`).
+- `scroll_view(child, content_height, offset, |o| Msg)`: crops a node drawn off-screen; keys
+  `j/k`, `PageUp/PageDown`, `Home/End`.
+- `diff(text)` (+ `diff_height`, `diff_kinds`): unified diff coloured by role (added `success`,
+  removed `danger`, hunk `info`, meta muted).
+- `statusline(left, vec![Seg::new("utf-8").priority(1), ..])`: right-aligned segments; the lowest
+  priority drops first (ties: rightmost) while the left text keeps 12 cells.
+- `spinner(frame, label)` (+ `.ascii()`, `spinner_frame(elapsed_ms, fps)`): the app drives `frame`
+  from `Cmd::tick`.
+- `rich(vec![Run::new("a").fg(Role::Danger).bold(), "b".into()])`: mixed styles in one node;
+  wraps (keeping indentation) unless `truncate`/`nowrap`.
+- `hyperlink(url, label)` (OSC 8) and `clipboard_copy(text)` / `write_clipboard_copy(out, text)`
+  (OSC 52) return escape strings. Write them to the terminal outside a frame; they do not live in
+  buffer cells.
+
+```rust
+use cascivo_tui::prelude::*;
+use cascivo_tui::widgets::{Run, Seg, rich, statusline, vlist};
+
+let n: Node<usize> = col("h-full", vec![
+    vlist(10_000, 3, |i| i, |i| vec![format!("row {i}").into()]).id("rows"),
+    rich(vec![Run::new("+2 ").fg(Role::Success), Run::new("-1").fg(Role::Danger)]),
+    statusline("ready", vec![Seg::new("utf-8"), Seg::new("Ln 3").priority(2)]),
+]);
+assert!(render_to_string(&n, 30, 5).is_ok());
+```
+
 ### keyhints
 
-`keyhints(keys: &Keymap<M>) -> Node<M>`: a hint line built from `Keymap::bind` labels, always ending
-with `tab focus`. `ambient` bindings are not listed.
+`keyhints(keys: &Keymap<M>) -> Node<M>`: a hint line built from `Keymap::bind` labels, ending with
+`tab focus`. `ambient` bindings are not listed. It fits the width at render time: hints are in
+priority (bind) order and whole hints are dropped from the end until the line fits; hints marked
+with `Keymap::pin` (e.g. `esc`) are never dropped, and only they are cut with `…` when even they do
+not fit. `hint_bar(Vec<Hint>)` does the same for a list you build (no automatic `tab focus`);
+`fit_hints(&[Hint], width)` returns the fitted string.
 
 ```rust
 use cascivo_tui::prelude::*;
@@ -333,6 +445,10 @@ use cascivo_tui::prelude::*;
 let km = Keymap::new().bind("q", "quit", 1).ambient("ctrl+c", 2);
 let n: Node<i32> = keyhints(&km);
 assert_eq!(render_to_string(&n, 40, 1).unwrap(), "q quit · tab focus");
+
+let km = Keymap::new().bind("q", "quit", 1).bind("r", "reload", 2).bind("esc", "back", 3).pin("esc");
+let n: Node<i32> = keyhints(&km);
+assert_eq!(render_to_string(&n, 17, 1).unwrap(), "q quit · esc back");
 ```
 
 ### modal
@@ -340,7 +456,10 @@ assert_eq!(render_to_string(&n, 40, 1).unwrap(), "q quit · tab focus");
 `modal(title: &str, body: Node<M>, on_close: M) -> Node<M>`. Centered over the rest of the view.
 While it is in the tree, focus and keys are trapped inside it, the app keymap is skipped, and Esc
 emits `on_close`. The app owns visibility: include the node only while a flag is set. Make it the
-last child of the root so it paints on top.
+last child of the root so it paints on top. Only the modal's own box is cleared, not the host.
+Its width is its content's; widen it with `.class("w-9/10")` or `.class("w-120")`. Any node can be
+placed with `.overlay(Placement::At(x, y))` (offset from the host's top-left, kept inside the
+host) for a context menu at the pointer, besides `Placement::Center` and `Placement::BottomRight`.
 
 ```rust
 use cascivo_tui::prelude::*;
@@ -374,15 +493,64 @@ assert!(s.contains("i one") && s.contains("✗ two"));
 - **Focus ring.** Nodes with an `.id(..)` and a focusable widget (button, input, list, table, tabs)
   form the ring in tree order. Tab and Shift-Tab move through it. Focus shows as the `focus:`
   colours plus bold or reverse, never colour alone.
-- **Key routing.** A key goes to the focused widget first, then to `App::keys`, then to Tab/Shift-Tab
-  focus movement. An open modal confines focus to its body and skips `App::keys`. `ctrl+c` always
-  quits.
+- **Key routing** (`keys::route`). A printable key (a char without Ctrl/Alt, Shift allowed) goes to
+  the _text owner_ first; then any key goes to the focused widget, then to `App::keys` (a modal's
+  own handler instead, under a modal), then to Tab/Shift-Tab focus movement; a non-printable key
+  nobody took goes to a text owner that is not focused. An open modal confines focus to its body
+  and skips `App::keys`. `ctrl+c` always quits.
+- **Text owner.** A focused `input` owns typed text. To let a field you draw yourself take typing
+  while a list keeps the focus (a filter above a list), mark it: `node.owns_text(|k| ..)`. Then
+  `j`/`k`/letters and pastes go to it, arrows and Enter reach the list, and Backspace reaches the
+  field because the list does not take it. The last owner in tree order wins; under a modal only
+  owners inside it count. A custom widget opts in with `Widget::owns_text`.
+- **Key sequences.** `bind("g g", "top", Msg::Top)` binds a chord sequence; `group("g", "goto")`
+  names the prefix. After `g` the runtime shows a which-key popup of the next keys; Esc or a key
+  that continues nothing cancels and is swallowed. Sequences live in `App::keys` only, so they are
+  inert under a modal.
+- **Keymap help.** `Cmd::ToggleHelp` opens a centered help panel: `App::help()` sections first
+  (`HelpSection::new("Files").row("d", "delete").scope("files")`; a section scoped to a container
+  that holds the focus moves to the top, innermost first), then `Keys` (the keymap), `Focus` and
+  `General`. Esc or `?` closes it; other keys are ignored while open. `help_sections` and
+  `keymap_help` build the same panel yourself.
 - **Keymap.** `Keymap::new().bind("r", "restart", Msg::Restart)` shows `r restart` in `keyhints`;
   `.ambient("ctrl+k", Msg::Palette)` binds without a hint. Chords are `"q"`, `"ctrl+k"`, `"tab"`,
   `"shift+tab"`, `"esc"`, `"enter"`, `"f5"`, `"+"`. A chord that does not parse is skipped, and the
   runtime paints an error panel instead of panicking.
 - **Errors at runtime.** A class error in the view, a bad chord or a message chain that overruns the
   depth limit paints a red error panel; keys then do nothing except `ctrl+c` and `q`, which quit.
+
+## Mouse, paste, focus events and the cursor
+
+Opt in with `RunOptions` (all off by default; switched off again on exit and on panic):
+
+```rust,no_run
+use cascivo_tui::prelude::*;
+# struct Ui;
+# impl App for Ui { type Msg = (); fn update(&mut self, _: ()) -> Cmd<()> { Cmd::none() }
+#   fn view(&self) -> Node<()> { text("hi").into() } }
+let opts = RunOptions { mouse: true, paste: true, focus_events: true, kitty_keyboard: true, ..Default::default() };
+run_with(Ui, opts).unwrap();
+```
+
+- **Mouse.** Every render records a hit map (`LayoutOut::hits`): each visible node with an `.id`.
+  An event goes to the topmost node under the pointer (`Widget::on_mouse`, then `Node::on_mouse`)
+  and bubbles to the nearest ancestor with an id, then to `App::mouse(ev, hit)`. A left press on a
+  focusable node focuses it; after a press, drags and the release go to the pressed node (capture);
+  the wheel goes to the node under the pointer; `Runtime::hovered` names the hovered node; a right
+  click is `Down(MouseButton::Right)`. Under a modal only its subtree is hit, and a click outside goes
+  to the modal root's handler. `Mouse { kind, column, row, modifiers, area }` carries the receiving
+  node's inner rect; `local()`, `is_click()`, `is_right_click()`, `wheel()` help. Built-ins: `button`
+  click presses; `list`/`table` click selects (again: activates), wheel moves; `tabs` click selects;
+  `input` click moves the cursor.
+- **Paste.** With `paste: true` a paste arrives as one event: the text owner's (or focused widget's)
+  `on_paste`, else typed into the text owner char by char (control chars dropped), else
+  `App::paste`. It never triggers key bindings. `input` inserts it at the cursor.
+- **Focus in/out.** `App::terminal_focus(gained) -> Cmd` and `Runtime::terminal_focused()`.
+- **Kitty keyboard.** `kitty_keyboard: true` pushes disambiguated escape codes where supported.
+- **Hardware cursor.** A widget calls `cx.set_cursor(x, y)` in `render` (only while focused); the
+  frame shows the terminal cursor there, so IME popups follow the caret. `input` does this.
+- **Outside messages.** `App::connect(waker)` runs once before `init`; `waker.send(msg)` from any
+  thread runs `update`. Messages, task results and input that arrive together are drawn once.
 
 ## Themes
 
@@ -395,6 +563,11 @@ the `CASCIVO_THEME` environment variable, or at runtime by returning `Cmd::SetTh
 depth follows the terminal (`NO_COLOR` and `COLORTERM`), and focus keeps a bold or reverse cue at
 every depth.
 
+To keep the terminal's own background, use `Theme::default().with_transparent_bg(true)`: `bg-bg`
+(and the screen background) then paints nothing, while surfaces still paint. The setting, and
+colours added with `with_custom`, survive `Cmd::SetTheme`, so `Cmd::SetTheme("light".into())`
+switches to the light palette at runtime without losing them.
+
 ```rust
 use cascivo_tui::prelude::*;
 
@@ -402,6 +575,9 @@ assert!(Theme::names().contains(&"midnight"));
 assert!(Theme::by_name("midnight").is_some());
 let next: Cmd<()> = Cmd::SetTheme("midnight".to_owned());
 assert!(matches!(next, Cmd::SetTheme(_)));
+
+let t = Theme::default().with_transparent_bg(true).with_custom(0, (160, 90, 220));
+assert!(t.transparent_bg());
 ```
 
 ## Testing
@@ -412,6 +588,14 @@ chord, `type_text("abc")` types characters, `advance(ms)` moves time for `Cmd::t
 `CellView` (symbol, colours, theme roles, modifiers), `app()` reads state, `focused()` reads the
 focus id, `is_quit()` checks for exit, and `.theme("dark")` selects a theme. For a single node use
 `render_to_string(&node, cols, rows)`.
+
+Input helpers: `click(x, y)`, `right_click`, `wheel(x, y, lines)`, `drag(from, to)`, `hover`,
+`mouse(kind, x, y)`, `paste(text)`, `terminal_focus(gained)`; `cursor()` is the hardware cursor and
+`runtime()` exposes the hit map, pending keys, hover and help state. The event-loop driver mirrors
+`run`: `waker()` queues messages (as `App::connect` got), `events([..])` queues terminal events,
+`pump()` applies everything queued (messages, events, task results, due ticks) and draws once,
+`send(msg)` is send + pump, and `draws()` counts loop draws (inspection with `render`/`cell` does
+not count).
 
 ```rust
 use cascivo_tui::prelude::*;
@@ -469,8 +653,8 @@ t.press("+").assert_snapshot("counter_one");
 | Message                                                 | Cause and fix                                                                                                                        |
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `unknown class "bg-primary": did you mean "bg-accent"?` | Not a cascivo class. Use the suggestion; aliases such as `primary`, `destructive`, `error`, `foreground`, `background` map to roles. |
-| `out of range "gap-99": did you mean "gap-64"?`         | A number above the limit (0..=64, `grow-N` 0..=16).                                                                                  |
-| `variant not allowed "focus:p-1"`                       | `focus:`, `selected:` and `disabled:` take only colour and modifier tokens. Use `narrow:` for layout.                                |
+| `out of range "gap-99": did you mean "gap-64"?`         | A number above the limit (0..=64, `grow-N` 0..=16, widths 0..=512).                                                                  |
+| `variant not allowed "focus:p-1"`                       | `focus:`, `hover:`, `selected:` and `disabled:` take only colour and modifier tokens. Use `narrow:` for layout.                      |
 | `invalid key "ctrl+"`                                   | A `Keymap` chord that does not parse. Use `ctrl+`, `alt+`, `shift+` plus one key or a name (`tab`, `esc`, `enter`, `f5`).            |
 | red error panel at runtime                              | A class error, bad chord or message loop in the view. The panel names it. Fix and rerun; `q` or `ctrl+c` quits.                      |
 | a widget never gets focus                               | It has no `.id(..)`.                                                                                                                 |

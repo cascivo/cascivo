@@ -57,8 +57,10 @@ pub mod prelude {
     pub use crate::testing::{CellView, TestApp, render_to_string};
     pub use crate::theme::{ColorDepth, StateFlags, Theme};
     pub use crate::widgets::{
-        Col, Command, Cursor, Kind, Scroll, TextCursor, button, card, command_palette, filter,
-        fit_hints, heading, hint_bar, input, keyhints, keymap_help, list, modal, progress, select,
-        sparkline, statusbar, table, tabs, textarea, toast, toasts, which_key,
+        Cell, Col, Command, Cursor, DiffLine, Kind, Row, Run, Scroll, Seg, TextCursor, TreeNode,
+        button, card, command_palette, diff, filter, fit_hints, heading, hint_bar, hsplit,
+        hyperlink, input, keyhints, keymap_help, list, list_detail, list_rows, modal, progress,
+        rich, scroll_view, select, sparkline, spinner, statusbar, statusline, table, tabs,
+        textarea, toast, toasts, tree, vlist, vsplit, vtable, which_key,
     };
 }
