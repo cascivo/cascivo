@@ -235,6 +235,69 @@ cursor.set(2);
 assert_eq!(cursor.get(), Some(2));
 ```
 
+### textarea
+
+`textarea(value, placeholder, on_change) -> TextArea<M>`; builder `.on_submit(msg)`,
+`.cursor(&TextCursor)`, `.class("h-6")`, `.id(..)`. Give it a height (`h-N`). Typing and Enter (a
+newline) insert; Backspace, Delete, arrows (Up/Down keep their column), Home/End (Ctrl for the whole
+text) edit and move; every key emits `on_change(new_value)`, so store what you get. Keep one
+`TextCursor` in the app. Lines do not wrap; the view scrolls both ways to keep the cursor visible.
+`on_submit` fires on Ctrl-Enter / Alt-Enter. It is a text owner: typing and paste reach it first,
+a paste is one `on_change` (`\r\n` → `\n`, tab → four spaces). Click moves the cursor, the wheel
+moves it three lines; it sets the hardware cursor while focused.
+
+```rust
+use cascivo_tui::prelude::*;
+
+let n: Node<String> = textarea("ab\ncd", "notes", |s| s).class("h-2").id("n");
+assert_eq!(render_to_string(&n, 6, 2).unwrap(), "ab\ncd");
+```
+
+### select
+
+`select(items, value: Option<usize>, |i| Msg) -> Select<M>`; builder `.open(is_open, |o| Msg)`,
+`.highlight(i, |i| Msg)`, `.placeholder(..)`, `.scroll(&Scroll)`, `.id(..)`. The app owns `value`,
+`open` and the highlight. Closed: Enter/Space/Up/Down open it. Open: arrows/`j`/`k` move the
+highlight, Enter/Space choose it, Esc closes. Click the first line to toggle, click an option to
+choose it; the wheel moves the highlight. The options unfold *in place* (the node is `1 + items`
+rows tall when open), so there is no floating popup; a click outside does not close it unless you
+do that in `App::mouse`. Close it in your `on_choose` handler.
+
+```rust
+use cascivo_tui::prelude::*;
+
+let items = vec!["red".to_owned(), "green".to_owned()];
+let n: Node<usize> = select(items, Some(1), |i| i).open(true, |_| 0).id("c");
+assert_eq!(render_to_string(&n, 12, 3).unwrap(), "green ▴\n  red\n› green ✓");
+```
+
+### filter
+
+`filter(query, placeholder, |s| Msg) -> Filter<M>`; builder `.on_close(msg)`, `.scorer(f)`,
+`.class(..)`. A one-line "type to filter" field that never takes focus: it is a text owner, so
+typing, Backspace and paste edit the query while a `list`/`tree` below keeps the arrows and Enter.
+Esc clears a non-empty query, then emits `on_close`; Ctrl-U clears. `.rank(&items)` returns the
+matching indices, best first, using the scorer (default `fuzzy_score`: case-insensitive
+subsequence, bonuses for consecutive and word-start matches). Plug in your own
+`Fn(&str, &str) -> Option<i64>`. Free functions: `fuzzy_score`, `filter_rank`.
+
+```rust
+use cascivo_tui::prelude::*;
+
+let f = filter("op", "filter", |s: String| s);
+assert_eq!(f.rank(&["stop", "open", "close"]), vec![1, 0]);
+```
+
+### command_palette
+
+`command_palette(commands: Vec<Command<M>>, query, selected, on_query, on_select, on_close)
+-> Palette<M>`; `Command::new(label, msg).hint("Ctrl-P")`; builder `.title(..)`, `.scorer(f)`.
+A centred modal with a filter field over the matching commands (same scorer and Esc rule as
+`filter`: clear, then close). Letters, Backspace and paste edit the query; Up/Down move the
+highlight (`on_select(visible_index)`; the index is into the *visible* rows, so reset it to 0 when
+the query changes); Enter or a second click runs the command's message. Close it in that handler.
+Add it as the last child while your `open` flag is set.
+
 ### list
 
 `list(items: Vec<String>, selected: usize, on_select: impl Fn(usize) -> M) -> List<M>`. `j`/`k`/
