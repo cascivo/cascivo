@@ -6,9 +6,20 @@
 //! *empty* lines are dropped (so a blank screen is `""`). Leading and interior blank lines
 //! stay, so row positions in the string match screen rows.
 //!
+//! # Event loop driver
+//!
+//! [`TestApp`] also runs the real loop's coalescing without a terminal. [`TestApp::waker`]
+//! hands out the [`Waker`] the app got in [`App::connect`]; what it sends is *queued* until
+//! [`TestApp::pump`] applies it (with finished tasks and due ticks) and draws once if
+//! anything asked for a redraw. [`TestApp::send`] is waker + pump, [`TestApp::events`] queues
+//! several terminal events for one pump, and [`TestApp::draws`] counts the draws so a test
+//! can assert that a burst cost one. The key and mouse helpers each draw once; `render`,
+//! `cell` and `assert_snapshot` only re-render for inspection and are not counted.
+//!
 //! Snapshots are plain `assert_eq!` against inline strings, or file snapshots through
 //! [`TestApp::assert_snapshot`]; no snapshot crate is needed.
 
+use std::sync::mpsc::Receiver;
 use std::time::Duration;
 
 use ratatui::buffer::Buffer;
@@ -23,7 +34,7 @@ use crate::class::Role;
 use crate::error::TuiError;
 use crate::keys::Chord;
 use crate::node::Node;
-use crate::runtime::{MAX_CHAIN, Runtime};
+use crate::runtime::{Incoming, MAX_CHAIN, Runtime, StepOut, Waker, channel, drain};
 use crate::theme::Theme;
 
 /// One screen cell with its style and, when it matches the theme, role names.
@@ -174,17 +185,26 @@ pub struct TestApp<A: App> {
     rt: Runtime<A>,
     buf: Buffer,
     now: Duration,
+    waker: Waker<A::Msg>,
+    rx: Receiver<Incoming<A::Msg>>,
+    draws: usize,
 }
 
 impl<A: App> TestApp<A> {
     /// Starts `app` on a `cols` x `rows` grid with the default theme (true colour).
     pub fn new(app: A, cols: u16, rows: u16) -> Self {
         let mut rt = Runtime::new(app, Theme::default(), cols, rows);
+        // Before `start`, as in the real loop, so `init` may already use the waker.
+        let (waker, rx) = channel();
+        rt.app_mut().connect(waker.clone());
         rt.start(Duration::ZERO);
         let mut t = Self {
             rt,
             buf: Buffer::empty(Rect::new(0, 0, cols, rows)),
             now: Duration::ZERO,
+            waker,
+            rx,
+            draws: 0,
         };
         t.redraw();
         t
@@ -205,7 +225,7 @@ impl<A: App> TestApp<A> {
         // Through the command so the app's `theme_changed` hook fires as it does at runtime.
         self.rt
             .apply(crate::Cmd::SetTheme(name.to_owned()), self.now);
-        self.redraw();
+        self.inspect();
         self
     }
 
@@ -224,7 +244,14 @@ impl<A: App> TestApp<A> {
         }
     }
 
+    /// A loop draw: counted by [`draws`](Self::draws).
     fn redraw(&mut self) {
+        self.inspect();
+        self.draws += 1;
+    }
+
+    /// Draws for inspection (`render`, `cell`), which the loop would not have done.
+    fn inspect(&mut self) {
         self.run_tasks();
         let (w, h) = self.rt.size();
         let area = Rect::new(0, 0, w, h);
@@ -370,7 +397,7 @@ impl<A: App> TestApp<A> {
     /// # Errors
     /// The view's class error or the keymap's bad chord, instead of the runtime's red panel.
     pub fn render(&mut self) -> Result<String, TuiError> {
-        self.redraw();
+        self.inspect();
         match self.rt.view_error() {
             Some(TuiError::Class(c)) => Err(TuiError::Class(c.clone())),
             Some(TuiError::Key(k)) => Err(TuiError::Key(k.clone())),
@@ -424,7 +451,7 @@ impl<A: App> TestApp<A> {
     /// # Panics
     /// If `(x, y)` is outside the grid.
     pub fn cell(&mut self, x: u16, y: u16) -> CellView {
-        self.redraw();
+        self.inspect();
         let a = self.buf.area;
         assert!(
             x < a.width && y < a.height,
@@ -442,6 +469,70 @@ impl<A: App> TestApp<A> {
             fg_role: role_of(theme, c.fg),
             bg_role: role_of(theme, c.bg),
         }
+    }
+
+    /// A clone of the [`Waker`] the app received in [`App::connect`]. Messages it sends are
+    /// queued until [`pump`](Self::pump), so tests choose when they land.
+    pub fn waker(&self) -> Waker<A::Msg> {
+        self.waker.clone()
+    }
+
+    /// Applies everything queued (waker messages, queued events, finished tasks, due ticks)
+    /// through the real loop's coalescing, then draws once if anything asked for a redraw
+    /// (not after a quit, where the real loop exits).
+    ///
+    /// # Panics
+    /// If a queued input failure surfaces (cannot happen with this driver).
+    pub fn pump(&mut self) -> &mut Self {
+        let mut out = StepOut::default();
+        let now = self.now;
+        // Bounded like `run_tasks`: a task that always schedules another cannot hang a test.
+        for _ in 0..MAX_CHAIN {
+            // Tasks run inline and report back through the queue, as worker threads would.
+            for task in self.rt.take_tasks() {
+                self.waker.send(task());
+            }
+            let (s, idle) = match self.rx.try_recv() {
+                Ok(first) => (
+                    drain(&mut self.rt, first, &self.rx, || now)
+                        .unwrap_or_else(|e| panic!("TestApp::pump: {e}")),
+                    false,
+                ),
+                Err(_) => (self.rt.poll_ticks(now), true),
+            };
+            out.redraw |= s.redraw;
+            out.quit |= s.quit;
+            if out.quit || (idle && !self.rt.has_tasks()) {
+                break;
+            }
+        }
+        if out.redraw && !out.quit {
+            self.redraw();
+        }
+        self
+    }
+
+    /// Sends `msg` through the waker and pumps: one draw.
+    pub fn send(&mut self, msg: A::Msg) -> &mut Self {
+        self.waker.send(msg);
+        self.pump()
+    }
+
+    /// Queues terminal events and pumps once, so a burst costs one draw (unlike the per-event
+    /// helpers such as [`press`](Self::press)).
+    pub fn events(&mut self, evs: impl IntoIterator<Item = Event>) -> &mut Self {
+        for e in evs {
+            self.waker.send_event(e);
+        }
+        self.pump()
+    }
+
+    /// How many loop draws happened, the first one at start included. Every helper that moves
+    /// the app draws once; [`pump`](Self::pump) draws once per call, and only when something
+    /// asked for it. [`render`](Self::render), [`cell`](Self::cell) and
+    /// [`assert_snapshot`](Self::assert_snapshot) do not count.
+    pub fn draws(&self) -> usize {
+        self.draws
     }
 
     /// The app, for asserting on state.

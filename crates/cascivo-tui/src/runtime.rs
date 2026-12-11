@@ -96,6 +96,11 @@ impl<M> std::fmt::Debug for Waker<M> {
 }
 
 impl<M> Waker<M> {
+    /// Queues a terminal event, as the input thread does (test driver).
+    pub(crate) fn send_event(&self, ev: Event) -> bool {
+        self.tx.send(Incoming::Event(ev)).is_ok()
+    }
+
     /// Delivers `msg` to `update`; `false` once the loop has ended.
     pub fn send(&self, msg: M) -> bool {
         self.tx.send(Incoming::Msg(msg)).is_ok()
@@ -115,6 +120,38 @@ pub(crate) fn feed<A: App>(rt: &mut Runtime<A>, inc: Incoming<A::Msg>, now: Dura
         Incoming::Msg(m) => rt.apply(Cmd::Msg(m), now),
         Incoming::Fail(_) => StepOut::default(),
     }
+}
+
+/// Applies `first` and everything already queued behind it, then the ticks due, and reports
+/// whether the screen needs one draw. Shared by the real loop and [`TestApp`](crate::TestApp)
+/// so tests exercise the coalescing the terminal gets. `now` is read afresh per item.
+///
+/// # Errors
+/// The input thread's I/O failure, when one is queued.
+pub(crate) fn drain<A: App>(
+    rt: &mut Runtime<A>,
+    first: Incoming<A::Msg>,
+    rx: &mpsc::Receiver<Incoming<A::Msg>>,
+    mut now: impl FnMut() -> Duration,
+) -> Result<StepOut, std::io::Error> {
+    let mut o = StepOut::default();
+    let mut next = Some(first);
+    while let Some(inc) = next.take() {
+        if let Incoming::Fail(e) = inc {
+            return Err(e);
+        }
+        let s = feed(rt, inc, now());
+        o.redraw |= s.redraw;
+        o.quit |= s.quit;
+        if !o.quit {
+            next = rx.try_recv().ok();
+        }
+    }
+    let t = rt.poll_ticks(now());
+    Ok(StepOut {
+        redraw: o.redraw || t.redraw,
+        quit: o.quit || t.quit,
+    })
 }
 
 /// An [`App`] plus focus, theme and pending ticks; everything except the terminal.
@@ -254,6 +291,11 @@ impl<A: App> Runtime<A> {
     /// `apply(Cmd::Msg(result), now)`.
     pub fn take_tasks(&mut self) -> Vec<Task<A::Msg>> {
         std::mem::take(&mut self.tasks)
+    }
+
+    /// Whether [`Cmd::Task`] closures are waiting to be taken.
+    pub(crate) fn has_tasks(&self) -> bool {
+        !self.tasks.is_empty()
     }
 
     /// Earliest pending tick deadline.
@@ -944,27 +986,7 @@ where
                 .min()
                 .unwrap_or(Duration::from_secs(3600));
             out = match rx.recv_timeout(wait) {
-                Ok(first) => {
-                    // Coalesce: everything already queued is applied before the next draw.
-                    let mut o = StepOut::default();
-                    let mut next = Some(first);
-                    while let Some(inc) = next.take() {
-                        if let Incoming::Fail(e) = inc {
-                            return Err(e.into());
-                        }
-                        let s = feed(&mut rt, inc, clock.elapsed());
-                        o.redraw |= s.redraw;
-                        o.quit |= s.quit;
-                        if !o.quit {
-                            next = rx.try_recv().ok();
-                        }
-                    }
-                    let t = rt.poll_ticks(clock.elapsed());
-                    StepOut {
-                        redraw: o.redraw || t.redraw,
-                        quit: o.quit || t.quit,
-                    }
-                }
+                Ok(first) => drain(&mut rt, first, &rx, || clock.elapsed())?,
                 Err(mpsc::RecvTimeoutError::Timeout) => {
                     let o = rt.poll_ticks(clock.elapsed());
                     StepOut {
