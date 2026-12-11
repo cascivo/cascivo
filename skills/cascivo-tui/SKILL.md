@@ -79,11 +79,13 @@ Space-separated tokens, last wins, unknown tokens are errors. `N` = 0..=64.
 - `button(label, msg).id(..)` `input(value, placeholder, |s| Msg::Name(s)).on_submit(msg).cursor(&c).id(..)` (no built-in padding; add `.class("px-1")`)
 - Text and choice, in `cascivo_tui::widgets`: `textarea(value, placeholder, |s| Msg).cursor(&TextCursor).class("h-6").on_submit(msg).id(..)` (multi-line, text owner, paste, Ctrl-Enter submits), `select(items, Option<usize>, |i| Msg).open(bool, |o| Msg).highlight(i, |i| Msg).id(..)` (unfolds in place), `filter(query, placeholder, |s| Msg).on_close(msg).scorer(f)` + `.rank(&items)` (never focused: owns typing while a list keeps the arrows; Esc clears then closes), `command_palette(vec![Command::new(label, msg).hint(..)], query, selected, on_query, on_select, on_close)` (last child, only while open; `selected` indexes the visible rows).
 - `list(Vec<String>, selected, |i| Msg).on_activate(|i| ..).scroll(&Scroll).id(..)`
+- `list_rows(Vec<Row>, selected, |i| Msg)`: `Row::new(label).status("✓11").secondary("path").tail("(3)")` (secondary cut first, tail never)
 - `table(&[headers], rows, &[Col], selected, |i| Msg)` (same builder) `tabs(&[titles], active, |i| Msg).id(..)`
 - Big/structured views, in `cascivo_tui::widgets`: `vlist`/`vtable(.., len, selected, |i| Msg, |i| cells)` (windowed, 100k rows ok), `tree(TreeNode::flatten(..), sel, on_select, on_toggle)`, `hsplit`/`vsplit`/`list_detail`, `scroll_view(child, height, offset, |o| Msg)`, `diff(text)`, `statusline(left, [Seg::new(..).priority(n)])`, `spinner(frame, label)`, `rich([Run::new(..).fg(Role::X)])`, `hyperlink`/`clipboard_copy` (write escapes outside a frame).
 - `progress(0.5, "cpu")` `sparkline(&[u64])`
 - `modal(title, body, on_close)` (only while a flag is set, last child) `toasts(&[(Kind, String)])` last child, expire with `Cmd::tick`
 - Layout: a container with no size and no growing child takes its intrinsic size (a one-line `row` is one line); wrapping `text` is measured at the width on offer.
+- Overlays: `.overlay(Placement::Center | BottomRight | At(x, y))`; modal width via `.class("w-9/10")`. Theme: `Theme::default().with_transparent_bg(true).with_custom(n, rgb)` (classes `text-custom-N`); `Cmd::SetTheme("light".into())` keeps both.
 - Focusable widgets need `.id(..)`. Keep `Scroll` and `Cursor` handles in the app.
 - Cmds: `Cmd::none() Cmd::Quit Cmd::Msg(m) Cmd::tick(ms, m) Cmd::batch([..]) Cmd::SetTheme("dark".into())`
   `Cmd::NextTheme Cmd::PrevTheme` `Cmd::focus("id") Cmd::FocusNext Cmd::FocusPrev` (after next view)

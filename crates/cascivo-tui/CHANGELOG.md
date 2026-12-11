@@ -41,6 +41,14 @@
   `terminal_focus`, `cursor`, `runtime`, and an event-loop driver: `waker`, `events`, `pump`, `send`,
   `draws`.
 
+- Render fixes and options from #352: a border title takes an explicit `border-<role>` colour (bold
+  only on `border-thick` / `border-double`); `Placement::At(x, y)` anchors an overlay inside its host;
+  `Theme::with_transparent_bg` keeps the terminal's own background and `Theme::with_custom` +
+  `Role::Custom(n)` (`text-custom-N`, `bg-custom-N`, `border-custom-N`) add app colours, both kept by
+  `Cmd::SetTheme`; wrapped `text` keeps its leading indentation; `w-N`, `min-w-N`, `max-w-N` go to 512
+  and `w-4/5`, `w-9/10` (and `h-`) are added; `list_rows` / `Row` give list rows a width-aware status
+  cell, muted secondary text and a tail that never truncates.
+
 ## 0.2.1
 
 ### Patch Changes
