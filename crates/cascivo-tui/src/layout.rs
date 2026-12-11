@@ -102,11 +102,25 @@ pub fn render<M>(
     theme: &Theme,
     focused: Option<&str>,
 ) -> Result<LayoutOut, TuiError> {
+    render_with(node, area, buf, theme, focused, None)
+}
+
+/// Like [`render`], and the node whose id equals `hovered` gets the `hover:` classes
+/// ([`StateFlags::hovered`]).
+pub fn render_with<M>(
+    node: &Node<M>,
+    area: Rect,
+    buf: &mut Buffer,
+    theme: &Theme,
+    focused: Option<&str>,
+    hovered: Option<&str>,
+) -> Result<LayoutOut, TuiError> {
     validate(node)?;
     let cursor = Cell::new(None);
     let mut w = Walk {
         theme,
         focused,
+        hovered,
         frame_width: buf.area.width,
         out: LayoutOut::default(),
         cursor: &cursor,
@@ -146,6 +160,7 @@ fn cells(s: Size, avail: u16) -> u16 {
 struct Walk<'a> {
     theme: &'a Theme,
     focused: Option<&'a str>,
+    hovered: Option<&'a str>,
     frame_width: u16,
     out: LayoutOut,
     cursor: &'a Cell<Option<(u16, u16)>>,
@@ -256,6 +271,7 @@ impl Walk<'_> {
         let id = node.focus_id();
         let state = StateFlags {
             focused: id.is_some() && id == self.focused,
+            hovered: id.is_some() && id == self.hovered,
             ..StateFlags::default()
         };
         if let (Some(id), true) = (id, node.is_focusable()) {

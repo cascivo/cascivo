@@ -3,7 +3,7 @@ use std::rc::Rc;
 use ratatui::crossterm::event::KeyEvent;
 
 use super::filter::{Scorer, filter, key_msg};
-use super::list::list;
+use super::list::{Row, list_rows};
 use crate::node::{Node, Placement, col, text};
 
 /// One entry of a [`command_palette`]: a label, an optional shortcut hint and the message
@@ -123,13 +123,14 @@ const MAX_ROWS: u16 = 8;
 impl<M: Clone + 'static> From<Palette<M>> for Node<M> {
     fn from(p: Palette<M>) -> Self {
         let visible = p.visible();
-        let rows: Vec<String> = visible
+        let rows: Vec<Row> = visible
             .iter()
             .map(|c| {
+                let r = Row::new(c.label.as_str());
                 if c.hint.is_empty() {
-                    c.label.clone()
+                    r
                 } else {
-                    format!("{}  {}", c.label, c.hint)
+                    r.tail(c.hint.as_str())
                 }
             })
             .collect();
@@ -141,7 +142,7 @@ impl<M: Clone + 'static> From<Palette<M>> for Node<M> {
         let oq = Rc::clone(&p.on_query);
         let mut field = filter(&p.query, "type a command", move |s| oq(s));
         field = field.on_close(p.on_close.clone());
-        let listing = list(rows, p.selected, {
+        let listing = list_rows(rows, p.selected, {
             let os = Rc::clone(&p.on_select);
             move |i| os(i)
         })
@@ -294,7 +295,11 @@ mod tests {
     #[test]
     fn no_match_shows_message_and_hint_renders() {
         let mut t = open();
-        assert!(t.render().unwrap().contains("Quit app  q"));
+        let s = t.render().unwrap();
+        assert!(
+            s.lines()
+                .any(|l| l.contains("Quit app") && l.trim_end_matches([' ', '│']).ends_with('q'))
+        );
         t.type_text("zzz");
         assert!(t.render().unwrap().contains("No matches"));
     }

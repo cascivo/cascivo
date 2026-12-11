@@ -69,7 +69,7 @@ Space-separated tokens, last wins, unknown tokens are errors. `N` = 0..=64.
 - Border: `border border-none border-t|r|b|l|x|y rounded border-double|thick|plain border-<role>`
 - Colour: `text-<role>` `bg-<role>` (roles: bg surface surface2 border border_strong fg muted accent accent_fg success warning danger info focus selection; `bg-` takes bg surface surface2 accent selection success warning danger info)
 - Text: `bold italic underline strike dim reverse text-left|center|right truncate wrap nowrap scroll-y clip`
-- Variants: `focus: selected: disabled:` (colour/modifier only), `narrow:` (under 80 cols)
+- Variants: `focus: hover: selected: disabled:` (colour/modifier only), `narrow:` (under 80 cols)
 - `row`/`col` are builders, not classes. Roles are snake_case: `text-accent_fg`.
 
 ## Widget cheatsheet

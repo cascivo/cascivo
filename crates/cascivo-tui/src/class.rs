@@ -244,9 +244,9 @@ pub const VOCABULARY: &[&str] = &[
     "hidden",
 ];
 
-/// Variant prefixes (`focus:bold`). The first three accept only colour, modifier and
+/// Variant prefixes (`focus:bold`). All but `narrow` accept only colour, modifier and
 /// border classes; `narrow` (terminal narrower than 80 columns) accepts any class.
-pub const VARIANTS: &[&str] = &["focus", "selected", "disabled", "narrow"];
+pub const VARIANTS: &[&str] = &["focus", "hover", "selected", "disabled", "narrow"];
 
 /// Upper bound for `N` in most numeric classes.
 const MAX_N: u32 = 64;
@@ -389,6 +389,8 @@ pub struct ClassStyle {
     pub hidden: bool,
     /// `focus:<class>` overlay.
     pub focus: Option<Box<ClassStyle>>,
+    /// `hover:<class>` overlay (the pointer is over the node).
+    pub hover: Option<Box<ClassStyle>>,
     /// `selected:<class>` overlay.
     pub selected: Option<Box<ClassStyle>>,
     /// `disabled:<class>` overlay.
@@ -443,6 +445,7 @@ impl ClassStyle {
             scroll_y: overlay.scroll_y.or(self.scroll_y),
             hidden: self.hidden || overlay.hidden,
             focus: overlay.focus.clone().or_else(|| self.focus.clone()),
+            hover: overlay.hover.clone().or_else(|| self.hover.clone()),
             selected: overlay.selected.clone().or_else(|| self.selected.clone()),
             disabled: overlay.disabled.clone().or_else(|| self.disabled.clone()),
             narrow: overlay.narrow.clone().or_else(|| self.narrow.clone()),
@@ -493,6 +496,7 @@ fn parse_token(out: &mut ClassStyle, tok: &str) -> Result<(), ClassError> {
         Some(v) => {
             let slot = match v {
                 "focus" => &mut out.focus,
+                "hover" => &mut out.hover,
                 "selected" => &mut out.selected,
                 "disabled" => &mut out.disabled,
                 "narrow" => &mut out.narrow,
@@ -507,7 +511,7 @@ fn parse_token(out: &mut ClassStyle, tok: &str) -> Result<(), ClassError> {
         }
     };
     match apply(target, base) {
-        Ok(false) if matches!(variant, Some("focus" | "selected" | "disabled")) => {
+        Ok(false) if matches!(variant, Some("focus" | "hover" | "selected" | "disabled")) => {
             Err(err("variant not allowed", Some(base.to_owned())))
         }
         Ok(_) => Ok(()),

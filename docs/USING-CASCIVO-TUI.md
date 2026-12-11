@@ -150,7 +150,7 @@ below: `text-accent_fg`, `bg-surface2`, `border-border_strong`. This table is ch
 | `scroll-y` `clip` | Scroll or clip overflowing content vertically. |
 | `hidden` | Skip the node entirely. |
 
-Variants prefix any colour, modifier or layout token: `focus:`, `selected:`, `disabled:` (state
+Variants prefix any colour, modifier or layout token: `focus:`, `hover:` (pointer over a node with an id; needs `RunOptions::mouse`), `selected:`, `disabled:` (state
 variants, colour and modifier tokens only) and `narrow:` (frames under 80 columns). Example:
 `"bg-surface focus:bg-accent focus:text-accent_fg narrow:p-0"`.
 
@@ -648,7 +648,7 @@ t.press("+").assert_snapshot("counter_one");
 | ------- | ------------- |
 | `unknown class "bg-primary": did you mean "bg-accent"?` | Not a cascivo class. Use the suggestion; aliases such as `primary`, `destructive`, `error`, `foreground`, `background` map to roles. |
 | `out of range "gap-99": did you mean "gap-64"?` | A number above the limit (0..=64, `grow-N` 0..=16, widths 0..=512). |
-| `variant not allowed "focus:p-1"` | `focus:`, `selected:` and `disabled:` take only colour and modifier tokens. Use `narrow:` for layout. |
+| `variant not allowed "focus:p-1"` | `focus:`, `hover:`, `selected:` and `disabled:` take only colour and modifier tokens. Use `narrow:` for layout. |
 | `invalid key "ctrl+"` | A `Keymap` chord that does not parse. Use `ctrl+`, `alt+`, `shift+` plus one key or a name (`tab`, `esc`, `enter`, `f5`). |
 | red error panel at runtime | A class error, bad chord or message loop in the view. The panel names it. Fix and rerun; `q` or `ctrl+c` quits. |
 | a widget never gets focus | It has no `.id(..)`. |

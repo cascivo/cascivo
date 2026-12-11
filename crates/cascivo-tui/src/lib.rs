@@ -51,7 +51,7 @@ pub mod prelude {
     pub use crate::focus::Focus;
     pub use crate::help::HelpSection;
     pub use crate::keys::{Chord, Dispatch, Hint, Keymap, Route, dispatch, route};
-    pub use crate::layout::{LayoutOut, NARROW_COLS, RenderCx, render};
+    pub use crate::layout::{LayoutOut, NARROW_COLS, RenderCx, render, render_with};
     pub use crate::node::{Node, NodeKind, Placement, Text, Widget, col, row, spacer, text};
     pub use crate::runtime::{RunOptions, Runtime, StepOut, Waker, run, run_with};
     pub use crate::testing::{CellView, TestApp, render_to_string};

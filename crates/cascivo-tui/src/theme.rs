@@ -66,6 +66,8 @@ impl ColorDepth {
 pub struct StateFlags {
     /// The node has keyboard focus.
     pub focused: bool,
+    /// The pointer is over the node (see [`Runtime::hovered`](crate::Runtime::hovered)).
+    pub hovered: bool,
     /// The node is the selected item.
     pub selected: bool,
     /// The node is disabled.
@@ -216,10 +218,11 @@ impl Theme {
 
     pub(crate) fn resolve(cs: &ClassStyle, st: StateFlags) -> ClassStyle {
         let mut out = cs.clone();
-        // Later overlays win: disabled < selected < focus.
+        // Later overlays win: disabled < selected < hover < focus.
         for (on, v) in [
             (st.disabled, &cs.disabled),
             (st.selected, &cs.selected),
+            (st.hovered, &cs.hover),
             (st.focused, &cs.focus),
         ] {
             if let (true, Some(v)) = (on, v) {
@@ -448,6 +451,7 @@ mod tests {
             disabled: d,
             selected: s,
             focused: f,
+            ..StateFlags::default()
         };
         assert_eq!(
             t.style_for(&cs, st(true, true, false)).fg,

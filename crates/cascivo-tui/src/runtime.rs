@@ -21,7 +21,7 @@ use crate::events::{Hit, Mouse};
 use crate::focus::Focus;
 use crate::help::help_sections;
 use crate::keys::{Chord, Dispatch, Keymap, Route, route};
-use crate::layout::render;
+use crate::layout::render_with;
 use crate::node::{Node, Placement, col};
 use crate::theme::{ColorDepth, Theme};
 use crate::widgets::{keymap_help, which_key};
@@ -684,7 +684,14 @@ impl<A: App> Runtime<A> {
             }
             return Some(e.to_string());
         }
-        let out = match render(&view, area, buf, &self.theme, self.focus.current()) {
+        let out = match render_with(
+            &view,
+            area,
+            buf,
+            &self.theme,
+            self.focus.current(),
+            self.hovered.as_deref(),
+        ) {
             Ok(o) => o,
             Err(e) => return Some(self.keep(e)),
         };
@@ -712,7 +719,14 @@ impl<A: App> Runtime<A> {
         }
         if self.focus.current() != before.as_deref() {
             buf.reset();
-            match render(&view, area, buf, &self.theme, self.focus.current()) {
+            match render_with(
+                &view,
+                area,
+                buf,
+                &self.theme,
+                self.focus.current(),
+                self.hovered.as_deref(),
+            ) {
                 Ok(o) => layers = (o.hits, o.cursor),
                 Err(e) => return Some(self.keep(e)),
             }
@@ -756,7 +770,7 @@ impl<A: App> Runtime<A> {
         if let Some((node, at)) = popup {
             let layer: Node<()> = col("", [node.overlay(at)]);
             // The popup's classes are fixed and valid, so this cannot fail.
-            let _ = render(&layer, area, buf, &self.theme, None);
+            let _ = render_with(&layer, area, buf, &self.theme, None, None);
         }
     }
 

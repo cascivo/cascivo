@@ -14,6 +14,10 @@
   clears then closes; pluggable `Scorer`, default `fuzzy_score`, `filter_rank`) and `command_palette`
   (modal with fuzzy filter, `Command`, runs the chosen message), which reuses the filter's scoring.
 
+- `hover:` class variant (colour/modifier only): applies to the node under the pointer
+  (`StateFlags::hovered`, `render_with`, `Runtime::hovered`). `StateFlags` and `ClassStyle` gain a field.
+  The command palette shows shortcut hints as `Row` tails.
+
 ### Input and events (#352)
 
 - Mouse: every render records a hit map (`LayoutOut::hits`, `events::Hit`, `hit_test`). Click, wheel,
