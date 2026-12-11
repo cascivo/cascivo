@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Minor Changes
+
+- New widgets in `cascivo_tui::widgets` (#352): windowed `vlist`/`vtable` with styled `Cell`s, `tree` with
+  `TreeNode::flatten`, `hsplit`/`vsplit`, `list_detail`, `scroll_view`, `diff`, `statusline` with
+  prioritised right-aligned segments, `spinner`, `rich` styled text runs (`Run`), and OSC 8
+  `hyperlink` / OSC 52 `clipboard_copy` helpers.
+
 ## 0.2.1
 
 ### Patch Changes

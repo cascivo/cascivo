@@ -316,6 +316,46 @@ let n: Node = statusbar("ready", "q quit");
 assert_eq!(n.children().len(), 2);
 ```
 
+### Large and structured views (`cascivo_tui::widgets`)
+
+These live in `cascivo_tui::widgets::*`, not the prelude. Selection, expanded sets and scroll
+offsets are owned by the app, like `list`.
+
+- `vlist(len, selected, |i| Msg, |i| vec![cell, ..])` and `vtable(&[headers], &[Col], len, selected,
+  |i| Msg, |i| cells)`: windowed; the row closure runs only for rows on screen, so 100k rows are
+  cheap. Cells are `Cell` (`From<&str>`, `Run`, `Vec<Run>`). Keys: `j/k`, arrows, `PageUp/PageDown`,
+  `Home/End`, Enter (`.on_activate`). The selection stays in view; pass `.scroll(&scroll)` to keep the window across frames.
+- `tree(rows, selected, on_select, on_toggle)` with `TreeNode::flatten(&roots, &open_ids)`. `→`/`l`
+  expands or enters, `←`/`h` collapses or goes to the parent, Enter toggles (or `.on_activate`).
+  `TreeNode::secondary` is muted and cut first; `suffix` never cuts.
+- `hsplit(a, b, (1, 2))` / `vsplit(..)`: two panes in a weight ratio with a divider.
+  `list_detail(vlist, detail).id("files")` pairs a list with its detail (`.stacked()`, `.weights(..)`).
+- `scroll_view(child, content_height, offset, |o| Msg)`: crops a node drawn off-screen; keys
+  `j/k`, `PageUp/PageDown`, `Home/End`.
+- `diff(text)` (+ `diff_height`, `diff_kinds`): unified diff coloured by role (added `success`,
+  removed `danger`, hunk `info`, meta muted).
+- `statusline(left, vec![Seg::new("utf-8").priority(1), ..])`: right-aligned segments; the lowest
+  priority drops first (ties: rightmost) while the left text keeps 12 cells.
+- `spinner(frame, label)` (+ `.ascii()`, `spinner_frame(elapsed_ms, fps)`): the app drives `frame`
+  from `Cmd::tick`.
+- `rich(vec![Run::new("a").fg(Role::Danger).bold(), "b".into()])`: mixed styles in one node;
+  wraps (keeping indentation) unless `truncate`/`nowrap`.
+- `hyperlink(url, label)` (OSC 8) and `clipboard_copy(text)` / `write_clipboard_copy(out, text)`
+  (OSC 52) return escape strings. Write them to the terminal outside a frame; they do not live in
+  buffer cells.
+
+```rust
+use cascivo_tui::prelude::*;
+use cascivo_tui::widgets::{Run, Seg, rich, statusline, vlist};
+
+let n: Node<usize> = col("h-full", vec![
+    vlist(10_000, 3, |i| i, |i| vec![format!("row {i}").into()]).id("rows"),
+    rich(vec![Run::new("+2 ").fg(Role::Success), Run::new("-1").fg(Role::Danger)]),
+    statusline("ready", vec![Seg::new("utf-8"), Seg::new("Ln 3").priority(2)]),
+]);
+assert!(render_to_string(&n, 30, 5).is_ok());
+```
+
 ### keyhints
 
 `keyhints(keys: &Keymap<M>) -> Node<M>`: a hint line built from `Keymap::bind` labels, always ending

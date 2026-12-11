@@ -79,6 +79,7 @@ Space-separated tokens, last wins, unknown tokens are errors. `N` = 0..=64.
 - `button(label, msg).id(..)` `input(value, placeholder, |s| Msg::Name(s)).on_submit(msg).cursor(&c).id(..)` (no built-in padding; add `.class("px-1")`)
 - `list(Vec<String>, selected, |i| Msg).on_activate(|i| ..).scroll(&Scroll).id(..)`
 - `table(&[headers], rows, &[Col], selected, |i| Msg)` (same builder) `tabs(&[titles], active, |i| Msg).id(..)`
+- Big/structured views, in `cascivo_tui::widgets`: `vlist`/`vtable(.., len, selected, |i| Msg, |i| cells)` (windowed, 100k rows ok), `tree(TreeNode::flatten(..), sel, on_select, on_toggle)`, `hsplit`/`vsplit`/`list_detail`, `scroll_view(child, height, offset, |o| Msg)`, `diff(text)`, `statusline(left, [Seg::new(..).priority(n)])`, `spinner(frame, label)`, `rich([Run::new(..).fg(Role::X)])`, `hyperlink`/`clipboard_copy` (write escapes outside a frame).
 - `progress(0.5, "cpu")` `sparkline(&[u64])`
 - `modal(title, body, on_close)` (only while a flag is set, last child) `toasts(&[(Kind, String)])` last child, expire with `Cmd::tick`
 - Layout: a container with no size and no growing child takes its intrinsic size (a one-line `row` is one line); wrapping `text` is measured at the width on offer.
