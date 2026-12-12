@@ -6,10 +6,12 @@ use ratatui::crossterm::event::{KeyCode, KeyEvent};
 use ratatui::layout::{Direction, Rect};
 use ratatui::style::{Modifier, Style};
 
+use super::rows::RowLook;
 use super::runs::{Run, draw_runs};
 use super::support::{Nav, Scroll, nav, plain, pressed};
 use super::table::{Col, column_widths};
 use crate::class::Role;
+use crate::events::Mouse;
 use crate::layout::RenderCx;
 use crate::node::{Node, Widget};
 use crate::theme::Theme;
@@ -41,6 +43,9 @@ impl From<Vec<Run>> for Cell {
 
 type RowFn = Rc<dyn Fn(usize) -> Vec<Cell>>;
 
+/// Right-click hook: row index, then the pointer's screen column and row.
+type ContextFn<M> = Rc<dyn Fn(usize, u16, u16) -> M>;
+
 /// A windowed list or table under construction; converts into a [`Node`] with `.into()` or
 /// [`VList::id`].
 pub struct VList<M> {
@@ -50,8 +55,10 @@ pub struct VList<M> {
     header: Option<(Vec<String>, Vec<Col>)>,
     on_select: Rc<dyn Fn(usize) -> M>,
     on_activate: Option<Rc<dyn Fn(usize) -> M>>,
+    on_context: Option<ContextFn<M>>,
     scroll: Scroll,
     class: String,
+    look: RowLook,
 }
 
 /// A windowed list of `len` rows. `row(i)` is called only for the rows on screen, so a
@@ -59,6 +66,11 @@ pub struct VList<M> {
 /// are ignored (use [`vtable`] for columns). Keys and selection rules match [`list`](super::list),
 /// plus `Home`/`End`/`PageUp`/`PageDown`; the viewport keeps the selection in view (pass a
 /// [`Scroll`] to keep it between frames).
+///
+/// Mouse: a left click selects the row (a second click on the selected row activates it); the
+/// wheel scrolls the view by three rows without moving the selection until a key does; a
+/// right click selects, or calls [`on_context`](VList::on_context) when set. Rows can be drawn
+/// by [`paint`](VList::paint) and be taller than one line ([`row_height`](VList::row_height)).
 ///
 /// ```
 /// use cascivo_tui::prelude::*;
@@ -80,8 +92,10 @@ pub fn vlist<M: 'static>(
         header: None,
         on_select: Rc::new(on_select),
         on_activate: None,
+        on_context: None,
         scroll: Scroll::default(),
         class: String::new(),
+        look: RowLook::default(),
     }
 }
 
@@ -124,10 +138,73 @@ pub fn vtable<M: 'static>(
 }
 
 impl<M> VList<M> {
-    /// Emits `f(selected_row)` when Enter is pressed.
+    /// Emits `f(selected_row)` when Enter is pressed, or on a left click on the selected row.
     #[must_use]
     pub fn on_activate(mut self, f: impl Fn(usize) -> M + 'static) -> Self {
         self.on_activate = Some(Rc::new(f));
+        self
+    }
+
+    /// Emits `f(row, column, screen_row)` on a right click over a row instead of only
+    /// selecting it: store the position and the row's kind, then show a
+    /// [`context_menu`](super::context_menu) there.
+    #[must_use]
+    pub fn on_context(mut self, f: impl Fn(usize, u16, u16) -> M + 'static) -> Self {
+        self.on_context = Some(Rc::new(f));
+        self
+    }
+
+    /// Draws each body row with `f(index, area, buf, cx, selected)` instead of the cells from
+    /// `row(i)` (which is then never called for body rows). `area` is the row's rect after the
+    /// marker column, [`row_height`](Self::row_height) lines tall; its background is already
+    /// filled with the row style (selection included), so paint only what differs. `f` runs
+    /// for the visible rows only.
+    ///
+    /// ```
+    /// use cascivo_tui::prelude::*;
+    /// use cascivo_tui::widgets::vlist;
+    ///
+    /// let n: Node<usize> = vlist(1000, 1, |i| i, |_| vec![])
+    ///     .row_height(2)
+    ///     .paint(|i, area, buf, _cx, _sel| {
+    ///         buf.set_string(area.x, area.y, format!("#{i}"), ratatui::style::Style::new());
+    ///         buf.set_string(area.x, area.y + 1, "  detail", ratatui::style::Style::new());
+    ///     })
+    ///     .id("v");
+    /// assert_eq!(render_to_string(&n, 10, 4).unwrap(), "  #0\n    detail\n› #1\n    detail");
+    /// ```
+    #[must_use]
+    pub fn paint(
+        mut self,
+        f: impl Fn(usize, Rect, &mut Buffer, &RenderCx<'_>, bool) + 'static,
+    ) -> Self {
+        self.look.paint = Some(Rc::new(f));
+        self
+    }
+
+    /// Makes every item `h` lines tall (at least 1). The visible count, `PageUp`/`PageDown`
+    /// and the mouse all work in items. Without a [`paint`](Self::paint) closure the cells
+    /// draw on the first line of the row.
+    #[must_use]
+    pub fn row_height(mut self, h: u16) -> Self {
+        self.look.height = h.max(1);
+        self
+    }
+
+    /// The marker drawn before the selected row; unselected rows get blanks of the same
+    /// width. `""` removes the marker column. Defaults to `"› "` for a list and none for a
+    /// table; in a table a marker comes before the first column.
+    #[must_use]
+    pub fn marker(mut self, m: &str) -> Self {
+        self.look.marker = Some(m.to_owned());
+        self
+    }
+
+    /// Styles the selected row with `class` (a class string such as `"bg-accent fg-accent_fg"`)
+    /// instead of the default highlight. An invalid class keeps the default.
+    #[must_use]
+    pub fn selection_class(mut self, class: &str) -> Self {
+        self.look.set_selection(class);
         self
     }
 
@@ -170,89 +247,125 @@ impl<M: 'static> From<VList<M>> for Node<M> {
 
 struct VListW<M> {
     v: VList<M>,
-    /// Body rows at the last render, for page keys.
+    /// Body items at the last render, for page keys.
     rows: StdCell<usize>,
 }
 
 impl<M> VListW<M> {
+    /// The marker string a table or list draws by default.
+    fn default_marker(&self) -> &'static str {
+        if self.v.header.is_some() { "" } else { "› " }
+    }
+
+    /// Draws `cells` on line `y` from `x`, `w` wide: one label for a list, columns for a table.
     #[allow(clippy::too_many_arguments)]
-    fn draw_row(
+    fn draw_cells(
         &self,
         buf: &mut Buffer,
-        area: Rect,
+        x: u16,
         y: u16,
+        w: u16,
         cells: &[Cell],
         style: Style,
         theme: &Theme,
-        marker: Option<&str>,
     ) {
-        buf.set_style(Rect::new(area.x, y, area.width, 1), style);
         match &self.v.header {
             None => {
-                let m = marker.unwrap_or("  ");
-                buf.set_stringn(area.x, y, m, 2, style);
-                let w = usize::from(area.width).saturating_sub(2);
                 if let Some(c) = cells.first() {
-                    draw_runs(buf, area.x + 2, y, &c.0, w, style, theme);
+                    draw_runs(buf, x, y, &c.0, usize::from(w), style, theme);
                 }
             }
             Some((h, widths)) => {
-                let ws = column_widths(widths, h.len(), area.width);
-                let mut x = area.x;
-                for (c, w) in cells.iter().zip(&ws) {
-                    if *w > 0 {
-                        draw_runs(buf, x, y, &c.0, usize::from(*w), style, theme);
+                let ws = column_widths(widths, h.len(), w);
+                let mut x = x;
+                for (c, cw) in cells.iter().zip(&ws) {
+                    if *cw > 0 {
+                        draw_runs(buf, x, y, &c.0, usize::from(*cw), style, theme);
                     }
-                    x = x.saturating_add(*w).saturating_add(1);
+                    x = x.saturating_add(*cw).saturating_add(1);
                 }
             }
         }
+    }
+
+    /// The item under the pointer: the recorded item hit, else the row computed from the
+    /// pointer (header and rows past the end give `None`).
+    fn index_at(&self, ev: &Mouse) -> Option<usize> {
+        let i = match ev.item {
+            Some(i) => i,
+            None => {
+                let (_, y) = ev.local()?;
+                let y = usize::from(y).checked_sub(usize::from(self.v.header.is_some()))?;
+                self.v.scroll.offset() + y / usize::from(self.v.look.height.max(1))
+            }
+        };
+        (i < self.v.len).then_some(i)
     }
 }
 
 impl<M> Widget<M> for VListW<M> {
     fn render(&self, area: Rect, buf: &mut Buffer, cx: &RenderCx<'_>) {
+        let look = &self.v.look;
+        let h = look.height.max(1);
+        let mw = look.marker_width(self.default_marker());
+        let inner_w = area.width.saturating_sub(mw);
         let base = cx.style();
         let mut top = area.y;
-        let mut body = usize::from(area.height);
-        if let Some((h, widths)) = &self.v.header {
+        let mut body_h = area.height;
+        if let Some((hd, _)) = &self.v.header {
             let head = base
                 .bg(cx.theme.color(Role::Surface2))
                 .add_modifier(Modifier::BOLD);
-            let cells: Vec<Cell> = h.iter().map(|s| Cell::from(s.as_str())).collect();
-            self.draw_row(buf, area, top, &cells, head, cx.theme, None);
-            let _ = widths;
-            top += 1;
-            body = body.saturating_sub(1);
+            let cells: Vec<Cell> = hd.iter().map(|s| Cell::from(s.as_str())).collect();
+            buf.set_style(Rect::new(area.x, top, area.width, 1), head);
+            self.draw_cells(
+                buf,
+                area.x.saturating_add(mw),
+                top,
+                inner_w,
+                &cells,
+                head,
+                cx.theme,
+            );
+            top = top.saturating_add(1);
+            body_h = body_h.saturating_sub(1);
         }
-        self.rows.set(body.max(1));
-        if self.v.len == 0 || body == 0 {
+        let body = Rect::new(area.x, top, area.width, body_h);
+        let visible = usize::from(body_h / h);
+        self.rows.set(visible.max(1));
+        self.v.scroll.set_view(body, h);
+        if self.v.len == 0 || visible == 0 {
             return;
         }
         let sel = self.v.selected.min(self.v.len - 1);
-        let off = self.v.scroll.follow(sel, self.v.len, body);
-        for r in 0..body.min(self.v.len - off) {
+        let off = self.v.scroll.follow(sel, self.v.len, visible);
+        let marker = look.marker(self.default_marker());
+        for r in 0..visible.min(self.v.len - off) {
             let i = off + r;
-            let y = top + u16::try_from(r).unwrap_or(0);
-            let (style, marker) = if i == sel {
-                let mut s = base
-                    .bg(cx.theme.color(Role::Selection))
-                    .add_modifier(Modifier::BOLD);
-                if cx.state.focused {
-                    s = s.add_modifier(Modifier::REVERSED);
-                }
-                (s, Some("› "))
-            } else {
-                (base, None)
-            };
-            self.draw_row(buf, area, y, &(self.v.row)(i), style, cx.theme, marker);
+            let y = top.saturating_add(u16::try_from(r).unwrap_or(0).saturating_mul(h));
+            let rect = Rect::new(area.x, y, area.width, h);
+            let style = look.row_style(cx, i == sel);
+            buf.set_style(rect, style);
+            cx.hit_item(rect, i);
+            if mw > 0 {
+                let blank = " ".repeat(usize::from(mw));
+                let m = if i == sel { marker } else { blank.as_str() };
+                buf.set_stringn(area.x, y, m, usize::from(mw), style);
+            }
+            let x = area.x.saturating_add(mw);
+            match &look.paint {
+                Some(p) => p(i, Rect::new(x, y, inner_w, h), buf, cx, i == sel),
+                None => self.draw_cells(buf, x, y, inner_w, &(self.v.row)(i), style, cx.theme),
+            }
         }
     }
 
     fn intrinsic(&self, axis: Direction) -> u16 {
         match axis {
             Direction::Vertical => {
-                u16::try_from(self.v.len + usize::from(self.v.header.is_some())).unwrap_or(u16::MAX)
+                let n = self.v.len * usize::from(self.v.look.height.max(1))
+                    + usize::from(self.v.header.is_some());
+                u16::try_from(n).unwrap_or(u16::MAX)
             }
             Direction::Horizontal => 0,
         }
@@ -260,6 +373,33 @@ impl<M> Widget<M> for VListW<M> {
 
     fn focusable(&self) -> bool {
         true
+    }
+
+    fn on_mouse(&self, ev: &Mouse) -> Option<M> {
+        let len = self.v.len;
+        if len == 0 {
+            return None;
+        }
+        let sel = self.v.selected.min(len - 1);
+        if let Some(w) = ev.wheel() {
+            self.v.scroll.scroll_by(isize::from(w) * 3);
+            // Re-emit the unchanged selection so the runtime redraws at the new offset.
+            return Some((self.v.on_select)(sel));
+        }
+        if !(ev.is_click() || ev.is_right_click()) {
+            return None;
+        }
+        let i = self.index_at(ev)?;
+        if let (true, Some(f)) = (ev.is_right_click(), &self.v.on_context) {
+            return Some(f(i, ev.column, ev.row));
+        }
+        if ev.is_click() && i == sel {
+            return match &self.v.on_activate {
+                Some(f) => Some(f(i)),
+                None => Some((self.v.on_select)(i)),
+            };
+        }
+        Some((self.v.on_select)(i))
     }
 
     fn on_key(&self, key: &KeyEvent) -> Option<M> {
@@ -276,11 +416,15 @@ impl<M> Widget<M> for VListW<M> {
             KeyCode::PageDown => (sel + page).min(len - 1),
             _ => {
                 return match nav(key, len, sel)? {
-                    Nav::Move(i) => Some((self.v.on_select)(i)),
+                    Nav::Move(i) => {
+                        self.v.scroll.follow_once();
+                        Some((self.v.on_select)(i))
+                    }
                     Nav::Activate => self.v.on_activate.as_ref().map(|f| f(sel)),
                 };
             }
         };
+        self.v.scroll.follow_once();
         Some((self.v.on_select)(to))
     }
 }
@@ -289,7 +433,7 @@ impl<M> Widget<M> for VListW<M> {
 mod tests {
     use super::*;
     use crate::testing::render_to_string;
-    use ratatui::crossterm::event::{KeyEventKind, KeyModifiers};
+    use ratatui::crossterm::event::{KeyEventKind, KeyModifiers, MouseButton, MouseEventKind};
     use std::cell::RefCell;
 
     fn key(code: KeyCode) -> KeyEvent {
@@ -369,5 +513,184 @@ mod tests {
         assert!(s.starts_with("A    B"), "{s}");
         assert!(s.contains("500"), "{s}");
         assert_eq!(buf[(5, 2)].fg, t.color(Role::Success));
+    }
+
+    fn buf_of(n: &Node<usize>, w: u16, h: u16) -> Buffer {
+        let area = Rect::new(0, 0, w, h);
+        let mut buf = Buffer::empty(area);
+        crate::layout::render(n, area, &mut buf, &Theme::default(), None).unwrap();
+        buf
+    }
+
+    fn mouse(kind: MouseEventKind, x: u16, y: u16, area: Rect) -> Mouse {
+        Mouse::new(kind, x, y, area)
+    }
+
+    const LEFT: MouseEventKind = MouseEventKind::Down(MouseButton::Left);
+    const RIGHT: MouseEventKind = MouseEventKind::Down(MouseButton::Right);
+
+    #[test]
+    fn painter_runs_for_visible_rows_only_with_area_and_flag() {
+        let calls = Rc::new(RefCell::new(Vec::new()));
+        let rows = Rc::new(RefCell::new(0usize));
+        let (c, r) = (calls.clone(), rows.clone());
+        let n: Node<usize> = vlist(
+            1000,
+            1,
+            |i| i,
+            move |_| {
+                *r.borrow_mut() += 1;
+                vec![]
+            },
+        )
+        .paint(move |i, area, buf, _cx, sel| {
+            c.borrow_mut().push((i, area, sel));
+            buf.set_string(area.x, area.y, format!("p{i}"), Style::new());
+        })
+        .id("v");
+        let s = render_to_string(&n, 8, 3).unwrap();
+        assert_eq!(s, "  p0\n› p1\n  p2");
+        assert_eq!(*rows.borrow(), 0, "row() must not run with a painter");
+        assert_eq!(
+            *calls.borrow(),
+            vec![
+                (0, Rect::new(2, 0, 6, 1), false),
+                (1, Rect::new(2, 1, 6, 1), true),
+                (2, Rect::new(2, 2, 6, 1), false),
+            ]
+        );
+    }
+
+    #[test]
+    fn row_height_two_layout_paging_and_row_at() {
+        let sc = Scroll::default();
+        let build = |sel| -> Node<usize> {
+            vlist(20, sel, |i| i, |i| vec![format!("r{i}").into()])
+                .row_height(2)
+                .scroll(&sc)
+                .id("v")
+        };
+        let n = build(0);
+        let s = render_to_string(&n, 8, 7).unwrap();
+        // 7 lines / 2 = 3 items; cells on the first line of each row.
+        assert_eq!(s, "› r0\n\n  r1\n\n  r2");
+        assert_eq!(sc.row_at(1), Some((0, 2)));
+        assert_eq!(sc.row_at(3), None);
+        // Page keys move by whole items.
+        assert_eq!(n.on_key(&key(KeyCode::PageDown)), Some(3));
+        render_to_string(&build(5), 8, 7).unwrap();
+        assert_eq!(sc.offset(), 3);
+        assert_eq!(sc.row_at(3), Some((0, 0)));
+    }
+
+    #[test]
+    fn marker_variants() {
+        let mk = |m: &str| -> Node<usize> {
+            vlist(2, 1, |i| i, |i| vec![format!("r{i}").into()])
+                .marker(m)
+                .id("v")
+        };
+        assert_eq!(render_to_string(&mk(""), 6, 2).unwrap(), "r0\nr1");
+        assert_eq!(
+            render_to_string(&mk(">>> "), 8, 2).unwrap(),
+            "    r0\n>>> r1"
+        );
+        let t: Node<usize> = vtable(
+            &["A"],
+            &[Col::Grow(1)],
+            2,
+            0,
+            |i| i,
+            |i| vec![format!("r{i}").into()],
+        )
+        .marker("> ")
+        .id("t");
+        assert_eq!(render_to_string(&t, 6, 3).unwrap(), "  A\n> r0\n  r1");
+    }
+
+    #[test]
+    fn selection_class_styles_the_selected_row() {
+        let n: Node<usize> = vlist(2, 1, |i| i, |i| vec![format!("r{i}").into()])
+            .selection_class("bg-danger")
+            .id("v");
+        let b = buf_of(&n, 6, 2);
+        let t = Theme::default();
+        assert_eq!(b[(3, 1)].bg, t.color(Role::Danger));
+        assert_ne!(b[(3, 0)].bg, t.color(Role::Danger));
+    }
+
+    #[test]
+    fn mouse_click_activate_context_and_header() {
+        let n: Node<usize> = vlist(10, 2, |i| i + 100, |i| vec![format!("r{i}").into()])
+            .on_activate(|i| i + 200)
+            .on_context(|i, c, r| i * 1000 + usize::from(c) * 10 + usize::from(r))
+            .id("v");
+        render_to_string(&n, 8, 5).unwrap();
+        let a = Rect::new(0, 0, 8, 5);
+        assert_eq!(n.handle_mouse(&mouse(LEFT, 1, 4, a)), Some(104));
+        assert_eq!(n.handle_mouse(&mouse(LEFT, 1, 2, a)), Some(202));
+        assert_eq!(n.handle_mouse(&mouse(RIGHT, 3, 1, a)), Some(1031));
+        // An item hit wins over the computed row.
+        let m = mouse(LEFT, 1, 0, a).with_item(Some(7));
+        assert_eq!(n.handle_mouse(&m), Some(107));
+        // Past the end: nothing.
+        let m = mouse(LEFT, 1, 0, a).with_item(Some(99));
+        assert_eq!(n.handle_mouse(&m), None);
+        // A click without on_activate on the selected row re-selects it.
+        let p: Node<usize> = vlist(10, 2, |i| i, |_| vec![]).id("v");
+        render_to_string(&p, 8, 5).unwrap();
+        assert_eq!(p.handle_mouse(&mouse(LEFT, 1, 2, a)), Some(2));
+        assert_eq!(p.handle_mouse(&mouse(RIGHT, 1, 3, a)), Some(3));
+        // A table's header row is not an item.
+        let t: Node<usize> = vtable(&["A"], &[Col::Grow(1)], 5, 0, |i| i, |_| vec![]).id("t");
+        render_to_string(&t, 8, 4).unwrap();
+        assert_eq!(
+            t.handle_mouse(&mouse(LEFT, 1, 0, Rect::new(0, 0, 8, 4))),
+            None
+        );
+        assert_eq!(
+            t.handle_mouse(&mouse(LEFT, 1, 2, Rect::new(0, 0, 8, 4))),
+            Some(1)
+        );
+    }
+
+    #[test]
+    fn mouse_with_tall_rows_maps_lines_to_items() {
+        let sc = Scroll::default();
+        let n: Node<usize> = vlist(10, 0, |i| i, |_| vec![])
+            .row_height(2)
+            .scroll(&sc)
+            .id("v");
+        render_to_string(&n, 8, 6).unwrap();
+        let a = Rect::new(0, 0, 8, 6);
+        assert_eq!(n.handle_mouse(&mouse(RIGHT, 1, 3, a)), Some(1));
+        assert_eq!(n.handle_mouse(&mouse(RIGHT, 1, 5, a)), Some(2));
+    }
+
+    #[test]
+    fn wheel_scrolls_without_moving_selection_until_a_key() {
+        let sc = Scroll::default();
+        let build = || -> Node<usize> {
+            vlist(100, 0, |i| i, |i| vec![format!("r{i}").into()])
+                .scroll(&sc)
+                .id("v")
+        };
+        let n = build();
+        render_to_string(&n, 8, 4).unwrap();
+        let a = Rect::new(0, 0, 8, 4);
+        let down = mouse(MouseEventKind::ScrollDown, 1, 1, a);
+        // The selection message is re-emitted unchanged.
+        assert_eq!(n.handle_mouse(&down), Some(0));
+        let s = render_to_string(&build(), 8, 4).unwrap();
+        assert_eq!(sc.offset(), 3);
+        assert!(s.starts_with("  r3"), "{s}");
+        assert!(sc.is_detached());
+        // A key re-attaches: the next render snaps back to the selection.
+        assert_eq!(n.on_key(&key(KeyCode::Down)), Some(1));
+        render_to_string(&build(), 8, 4).unwrap();
+        assert_eq!(sc.offset(), 0);
+        let up = mouse(MouseEventKind::ScrollUp, 1, 1, a);
+        assert_eq!(n.handle_mouse(&up), Some(0));
+        assert_eq!(sc.offset(), 0);
     }
 }

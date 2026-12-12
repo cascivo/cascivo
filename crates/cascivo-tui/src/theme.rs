@@ -19,6 +19,7 @@ pub(crate) struct ThemeData {
 
 /// Terminal colour capability.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[non_exhaustive]
 pub enum ColorDepth {
     /// 24-bit colour.
     #[default]
@@ -74,6 +75,16 @@ pub struct StateFlags {
     pub disabled: bool,
 }
 
+/// One [`Role::Custom`] slot: a truecolor value, optional per-depth overrides, and optional
+/// values for named palettes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Custom {
+    rgb: (u8, u8, u8),
+    ansi256: Option<u8>,
+    ansi16: Option<Color>,
+    per_theme: Vec<(&'static str, (u8, u8, u8))>,
+}
+
 /// A resolved palette at a given colour depth.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Theme {
@@ -81,7 +92,7 @@ pub struct Theme {
     colors: [(u8, u8, u8); 15],
     depth: ColorDepth,
     /// App-defined slots for [`Role::Custom`], by index.
-    custom: Vec<Option<(u8, u8, u8)>>,
+    custom: Vec<Option<Custom>>,
     /// Keep the terminal's own background: `Role::Bg` paints nothing.
     transparent: bool,
 }
@@ -163,12 +174,75 @@ impl Theme {
     /// ```
     #[must_use]
     pub fn with_custom(mut self, n: u8, rgb: (u8, u8, u8)) -> Self {
+        self.slot(n, rgb).rgb = rgb;
+        self
+    }
+
+    /// Like [`Theme::with_custom`], with exact fallbacks: `ansi256` is the palette index used
+    /// at [`ColorDepth::Ansi256`] and `ansi16` the colour used at [`ColorDepth::Ansi16`], so a
+    /// violet can map to `Magenta` instead of the nearest-hue guess.
+    ///
+    /// ```
+    /// use cascivo_tui::prelude::*;
+    /// use ratatui::style::Color;
+    ///
+    /// let t = Theme::default()
+    ///     .with_custom_at(0, (0xa3, 0x71, 0xf7), 141, Color::Magenta)
+    ///     .quantize(ColorDepth::Ansi16);
+    /// assert_eq!(t.color(Role::Custom(0)), Color::Magenta);
+    /// ```
+    #[must_use]
+    pub fn with_custom_at(mut self, n: u8, rgb: (u8, u8, u8), ansi256: u8, ansi16: Color) -> Self {
+        let c = self.slot(n, rgb);
+        c.rgb = rgb;
+        c.ansi256 = Some(ansi256);
+        c.ansi16 = Some(ansi16);
+        self
+    }
+
+    /// Sets the value of slot `n` while the palette named `theme` (`"light"`, …) is active; any
+    /// other palette uses the value from [`Theme::with_custom`]. The choice is made again on
+    /// every [`Cmd::SetTheme`](crate::app::Cmd) / `NextTheme` / `PrevTheme`, so a colour tuned for
+    /// a dark theme can differ on a light one. A slot never defined gets `rgb` as its base.
+    ///
+    /// ```
+    /// use cascivo_tui::prelude::*;
+    /// use ratatui::style::Color;
+    ///
+    /// let t = Theme::by_name("dark").unwrap().clone()
+    ///     .with_custom(0, (200, 160, 255))
+    ///     .with_custom_for("light", 0, (90, 40, 160));
+    /// assert_eq!(t.color(Role::Custom(0)), Color::Rgb(200, 160, 255));
+    /// let light = t.carry_over_to("light");
+    /// assert_eq!(light.color(Role::Custom(0)), Color::Rgb(90, 40, 160));
+    /// ```
+    #[must_use]
+    pub fn with_custom_for(mut self, theme: &'static str, n: u8, rgb: (u8, u8, u8)) -> Self {
+        let c = self.slot(n, rgb);
+        match c.per_theme.iter_mut().find(|(t, _)| *t == theme) {
+            Some(e) => e.1 = rgb,
+            None => c.per_theme.push((theme, rgb)),
+        }
+        self
+    }
+
+    /// This theme's colour settings on the built-in palette `name`; `self` when unknown.
+    #[must_use]
+    pub fn carry_over_to(&self, name: &str) -> Self {
+        Self::by_name(name).map_or_else(|| self.clone(), |b| self.carry_over(b))
+    }
+
+    fn slot(&mut self, n: u8, rgb: (u8, u8, u8)) -> &mut Custom {
         let i = usize::from(n);
         if self.custom.len() <= i {
             self.custom.resize(i + 1, None);
         }
-        self.custom[i] = Some(rgb);
-        self
+        self.custom[i].get_or_insert(Custom {
+            rgb,
+            ansi256: None,
+            ansi16: None,
+            per_theme: Vec::new(),
+        })
     }
 
     /// Keeps the terminal's own background (`true`): `bg-bg` and the screen background paint
@@ -199,12 +273,28 @@ impl Theme {
     pub fn color(&self, role: Role) -> Color {
         let rgb = match role {
             Role::Bg if self.transparent => return Color::Reset,
-            Role::Custom(n) => self
-                .custom
-                .get(usize::from(n))
-                .copied()
-                .flatten()
-                .unwrap_or(self.colors[5]),
+            Role::Custom(n) => match self.custom.get(usize::from(n)).and_then(Option::as_ref) {
+                Some(c) => {
+                    match self.depth {
+                        ColorDepth::Ansi256 => {
+                            if let Some(i) = c.ansi256 {
+                                return Color::Indexed(i);
+                            }
+                        }
+                        ColorDepth::Ansi16 => {
+                            if let Some(col) = c.ansi16 {
+                                return col;
+                            }
+                        }
+                        _ => {}
+                    }
+                    c.per_theme
+                        .iter()
+                        .find(|(t, _)| *t == self.name)
+                        .map_or(c.rgb, |(_, v)| *v)
+                }
+                None => self.colors[5],
+            },
             _ => self.colors[Role::ALL.iter().position(|x| *x == role).unwrap_or(0)],
         };
         let (r, g, b) = rgb;
@@ -353,6 +443,42 @@ fn hue_of((r, g, b): (i32, i32, i32)) -> i32 {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn custom_per_depth_override_maps_violet_to_magenta() {
+        let t = Theme::default().with_custom(0, (0xa3, 0x71, 0xf7));
+        assert_eq!(
+            t.quantize(ColorDepth::Ansi16).color(Role::Custom(0)),
+            Color::LightBlue
+        );
+        let t = Theme::default().with_custom_at(0, (0xa3, 0x71, 0xf7), 141, Color::Magenta);
+        assert_eq!(
+            t.quantize(ColorDepth::Ansi16).color(Role::Custom(0)),
+            Color::Magenta
+        );
+        assert_eq!(
+            t.quantize(ColorDepth::Ansi256).color(Role::Custom(0)),
+            Color::Indexed(141)
+        );
+        assert_eq!(t.color(Role::Custom(0)), Color::Rgb(0xa3, 0x71, 0xf7));
+    }
+
+    #[test]
+    fn custom_per_palette_value_follows_theme_switch() {
+        let t = Theme::by_name("dark")
+            .unwrap()
+            .clone()
+            .with_custom(1, (1, 2, 3))
+            .with_custom_for("light", 1, (9, 8, 7));
+        assert_eq!(t.color(Role::Custom(1)), Color::Rgb(1, 2, 3));
+        let l = t.carry_over_to("light");
+        assert_eq!(l.name(), "light");
+        assert_eq!(l.color(Role::Custom(1)), Color::Rgb(9, 8, 7));
+        assert_eq!(
+            l.carry_over_to("dark").color(Role::Custom(1)),
+            Color::Rgb(1, 2, 3)
+        );
+    }
+
     use super::*;
     use crate::class::parse;
     use ratatui::style::Modifier;

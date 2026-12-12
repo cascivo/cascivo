@@ -170,6 +170,7 @@ pub struct Runtime<A: App> {
     ticks: Vec<(Duration, A::Msg)>,
     focus_req: Vec<FocusReq>,
     tasks: Vec<Task<A::Msg>>,
+    suspends: Vec<crate::app::Suspend>,
     fault: Option<String>,
     view_error: Option<TuiError>,
     quit: bool,
@@ -194,6 +195,7 @@ impl<A: App> Runtime<A> {
             ticks: Vec::new(),
             focus_req: Vec::new(),
             tasks: Vec::new(),
+            suspends: Vec::new(),
             fault: None,
             view_error: None,
             quit: false,
@@ -291,6 +293,12 @@ impl<A: App> Runtime<A> {
     /// `apply(Cmd::Msg(result), now)`.
     pub fn take_tasks(&mut self) -> Vec<Task<A::Msg>> {
         std::mem::take(&mut self.tasks)
+    }
+
+    /// Takes the [`Cmd::Suspend`] closures queued since the last call. The caller runs each
+    /// with the terminal handed over (see [`run`]); [`TestApp`](crate::TestApp) runs them inline.
+    pub fn take_suspends(&mut self) -> Vec<crate::app::Suspend> {
+        std::mem::take(&mut self.suspends)
     }
 
     /// Whether [`Cmd::Task`] closures are waiting to be taken.
@@ -413,12 +421,13 @@ impl<A: App> Runtime<A> {
         let modal = view.active_modal();
         let in_scope = |id: &str| modal.is_none_or(|m| m.find(id).is_some());
         let at = |r: Rect| r.contains(ratatui::layout::Position::new(me.column, me.row));
-        let under = self
+        let top = self
             .hits
             .iter()
             .rev()
-            .find(|h| at(h.area) && in_scope(&h.id))
-            .map(|h| h.id.clone());
+            .find(|h| at(h.area) && in_scope(&h.id));
+        let under = top.map(|h| h.id.clone());
+        let under_item = top.and_then(|h| h.item);
         let mut redraw = false;
         if under != self.hovered {
             self.hovered.clone_from(&under);
@@ -442,14 +451,24 @@ impl<A: App> Runtime<A> {
             self.focus.set(id);
             redraw = true;
         }
+        // A per-item hit belongs to the node the pointer is over; a captured drag elsewhere
+        // carries no item.
+        let item = under_item.filter(|_| target == under);
         let ev = |area: Rect| Mouse {
             kind: me.kind,
             column: me.column,
             row: me.row,
             modifiers: me.modifiers,
             area,
+            item,
         };
-        let inner = |id: &str| self.hits.iter().rev().find(|h| h.id == id).map(|h| h.inner);
+        let inner = |id: &str| {
+            self.hits
+                .iter()
+                .rev()
+                .find(|h| h.id == id && h.item.is_none())
+                .map(|h| h.inner)
+        };
         let mut msg = None;
         if let Some(id) = &target {
             for node in modal.unwrap_or(&view).path(id).into_iter().rev() {
@@ -628,6 +647,10 @@ impl<A: App> Runtime<A> {
                     redraw = true;
                 }
                 Cmd::Task(f) => self.tasks.push(f),
+                Cmd::Suspend(f) => {
+                    self.suspends.push(f);
+                    redraw = true;
+                }
                 Cmd::ToggleHelp => {
                     self.help = !self.help;
                     self.pending.clear();
@@ -834,7 +857,7 @@ where
     features.install_panic_hook();
     let res = features
         .enable()
-        .and_then(|()| event_loop(&mut term, app, theme, opts.tick_rate));
+        .and_then(|()| event_loop(&mut term, app, theme, opts.tick_rate, features));
     features.disable();
     let restored = ratatui::try_restore();
     res.and(restored.map_err(Into::into))
@@ -930,6 +953,57 @@ fn spawn_task<M: Send + 'static>(task: Task<M>, waker: Waker<M>) {
     });
 }
 
+/// Lets the loop stop the input thread from reading stdin while a child owns the terminal.
+#[derive(Default)]
+struct InputGate {
+    paused: std::sync::atomic::AtomicBool,
+    parked: std::sync::atomic::AtomicBool,
+}
+
+impl InputGate {
+    /// Returns once the input thread is idle (at most one poll interval later).
+    fn pause(&self) {
+        use std::sync::atomic::Ordering;
+        self.paused.store(true, Ordering::SeqCst);
+        let until = Instant::now() + INPUT_POLL * 4;
+        while !self.parked.load(Ordering::SeqCst) && Instant::now() < until {
+            std::thread::sleep(Duration::from_millis(2));
+        }
+    }
+
+    fn resume(&self) {
+        self.paused
+            .store(false, std::sync::atomic::Ordering::SeqCst);
+    }
+}
+
+/// Runs `f` between `leave` and `enter`; `enter` runs even when `f` panics, which then resumes.
+fn run_suspended(f: impl FnOnce(), leave: impl FnOnce(), enter: impl FnOnce()) {
+    leave();
+    let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f));
+    enter();
+    if let Err(p) = res {
+        std::panic::resume_unwind(p);
+    }
+}
+
+/// Gives the terminal back to the shell: modes off, cooked mode, main screen, cursor shown.
+fn leave_terminal(features: Features) {
+    use ratatui::crossterm::{cursor::Show, execute, terminal};
+    features.disable();
+    let mut out = std::io::stdout();
+    let _ = execute!(out, Show, terminal::LeaveAlternateScreen);
+    let _ = terminal::disable_raw_mode();
+}
+
+/// Takes the terminal back after [`leave_terminal`]. Best effort, like `disable`.
+fn enter_terminal(features: Features) {
+    use ratatui::crossterm::{execute, terminal};
+    let _ = terminal::enable_raw_mode();
+    let _ = execute!(std::io::stdout(), terminal::EnterAlternateScreen);
+    let _ = features.enable();
+}
+
 /// How long the input thread blocks in one `poll`, so it notices the loop has ended.
 const INPUT_POLL: Duration = Duration::from_millis(50);
 
@@ -938,10 +1012,17 @@ const INPUT_POLL: Duration = Duration::from_millis(50);
 fn spawn_input<M: Send + 'static>(
     tx: mpsc::Sender<Incoming<M>>,
     stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    gate: std::sync::Arc<InputGate>,
 ) {
     use std::sync::atomic::Ordering;
     std::thread::spawn(move || {
         while !stop.load(Ordering::Relaxed) {
+            if gate.paused.load(Ordering::SeqCst) {
+                gate.parked.store(true, Ordering::SeqCst);
+                std::thread::sleep(Duration::from_millis(5));
+                continue;
+            }
+            gate.parked.store(false, Ordering::SeqCst);
             let inc = match event::poll(INPUT_POLL) {
                 Ok(false) => continue,
                 Ok(true) => match event::read() {
@@ -963,6 +1044,7 @@ fn event_loop<A: App>(
     app: A,
     theme: Theme,
     tick_rate: Option<Duration>,
+    features: Features,
 ) -> Result<(), TuiError>
 where
     A::Msg: Send,
@@ -975,13 +1057,24 @@ where
     let mut rt = Runtime::new(app, theme, sz.width, sz.height);
     rt.app_mut().connect(waker.clone());
     let stop = Arc::new(AtomicBool::new(false));
-    spawn_input(waker.tx.clone(), Arc::clone(&stop));
+    let gate = Arc::new(InputGate::default());
+    spawn_input(waker.tx.clone(), Arc::clone(&stop), Arc::clone(&gate));
     let res = (|| {
         let mut out = rt.start(clock.elapsed());
         let mut redraw = true;
         while !out.quit {
             for task in rt.take_tasks() {
                 spawn_task(task, waker.clone());
+            }
+            let suspends = rt.take_suspends();
+            if !suspends.is_empty() {
+                gate.pause();
+                for f in suspends {
+                    run_suspended(f, || leave_terminal(features), || enter_terminal(features));
+                }
+                gate.resume();
+                term.clear()?;
+                redraw = true;
             }
             if redraw {
                 term.draw(|f| {
@@ -1362,6 +1455,42 @@ mod tests {
         spawn_task(Box::new(move || std::thread::current().id() != here), waker);
         let got = rx.recv_timeout(Duration::from_secs(5)).unwrap();
         assert!(matches!(got, Incoming::Msg(true)));
+    }
+
+    #[test]
+    fn suspend_is_queued_and_runs_between_leave_and_enter() {
+        use std::sync::{Arc, Mutex};
+        let mut r = Runtime::new(Rec::default(), Theme::default(), 20, 5);
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let l = Arc::clone(&log);
+        r.apply(Cmd::suspend(move || l.lock().unwrap().push("f")), T0);
+        let fs = r.take_suspends();
+        assert_eq!(fs.len(), 1);
+        assert!(r.take_suspends().is_empty());
+        let (a, b) = (Arc::clone(&log), Arc::clone(&log));
+        for f in fs {
+            run_suspended(
+                f,
+                || a.lock().unwrap().push("leave"),
+                || b.lock().unwrap().push("enter"),
+            );
+        }
+        assert_eq!(*log.lock().unwrap(), ["leave", "f", "enter"]);
+    }
+
+    #[test]
+    fn suspend_restores_the_terminal_when_the_closure_panics() {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        let entered = AtomicBool::new(false);
+        let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            run_suspended(
+                || panic!("boom"),
+                || {},
+                || entered.store(true, Ordering::SeqCst),
+            );
+        }));
+        assert!(res.is_err());
+        assert!(entered.load(Ordering::SeqCst));
     }
 
     #[test]

@@ -192,6 +192,7 @@ struct Binding<M> {
 
 /// What a key sequence resolves to in a [`Keymap`] ([`Keymap::resolve`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Resolve<'a, M> {
     /// A binding matched exactly.
     Msg(&'a M),
@@ -455,6 +456,7 @@ impl<M> Keymap<M> {
 
 /// What a key press resolved to.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Dispatch<M> {
     /// A layer consumed the key and produced this message.
     Msg(M),

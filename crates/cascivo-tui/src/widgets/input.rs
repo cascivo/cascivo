@@ -6,6 +6,7 @@ use ratatui::crossterm::event::{KeyCode, KeyEvent};
 use ratatui::layout::{Direction, Rect};
 use ratatui::style::Modifier;
 
+use super::graphemes::{bounds, clip, next, prev, snap, width};
 use super::support::{plain, pressed};
 use crate::class::Role;
 use crate::events::Mouse;
@@ -51,8 +52,11 @@ pub struct Input<M> {
     on_submit: Option<M>,
     cursor: Cursor,
     max_bytes: Option<usize>,
+    measure: Option<Measure>,
     class: String,
 }
+
+type Measure = Rc<dyn Fn(&str) -> usize>;
 
 /// A single-line text field showing `value` (or the muted `placeholder` when empty).
 ///
@@ -91,6 +95,7 @@ pub fn input<M>(
         on_submit: None,
         cursor: Cursor::default(),
         max_bytes: None,
+        measure: None,
         class: String::new(),
     }
 }
@@ -116,6 +121,15 @@ impl<M> Input<M> {
     #[must_use]
     pub fn max_bytes(mut self, n: usize) -> Self {
         self.max_bytes = Some(n);
+        self
+    }
+
+    /// Measures the value with `f` instead of counting UTF-8 bytes, for the limit set with
+    /// [`max_bytes`](Input::max_bytes): use it when the stored form differs (JSON escapes,
+    /// where `"` costs 2). `f` gets the whole value and must not shrink as it grows.
+    #[must_use]
+    pub fn max_by(mut self, f: impl Fn(&str) -> usize + 'static) -> Self {
+        self.measure = Some(Rc::new(f));
         self
     }
 
@@ -148,6 +162,7 @@ impl<M: Clone + 'static> From<Input<M>> for Node<M> {
                 on_submit: i.on_submit,
                 cursor: i.cursor,
                 max_bytes: i.max_bytes,
+                measure: i.measure,
             },
         )
     }
@@ -160,50 +175,50 @@ struct InputW<M> {
     on_submit: Option<M>,
     cursor: Cursor,
     max_bytes: Option<usize>,
+    measure: Option<Measure>,
 }
 
 /// First visible char so the cursor cell (at least one column) stays inside `room` columns.
-fn scroll_start(chars: &[char], at: usize, room: usize) -> usize {
+fn scroll_start(chars: &[char], b: &[usize], at: usize, room: usize) -> usize {
     let mut start = 0;
-    while start < at && chars[start..at].iter().map(char_width).sum::<usize>() + 1 > room {
-        start += 1;
+    while start < at && width(&chars[start..at]) + 1 > room {
+        start = next(b, start);
     }
     start
-}
-
-fn char_width(c: &char) -> usize {
-    let mut b = [0u8; 4];
-    str_width(c.encode_utf8(&mut b))
 }
 
 fn byte_at(s: &str, chars: usize) -> usize {
     s.char_indices().nth(chars).map_or(s.len(), |(b, _)| b)
 }
 
-/// Applies an editing/moving key to `value` with the cursor at `at` (in chars, already
-/// clamped). Returns the new value and cursor, or `None` when the key is not ours.
+/// Applies an editing/moving key to `value` with the cursor at `at` (in chars). Returns the
+/// new value and cursor, or `None` when the key is not ours. Moves and deletes go by
+/// grapheme cluster.
 fn edit(value: &str, at: usize, key: &KeyEvent) -> Option<(String, usize)> {
     if !pressed(key) {
         return None;
     }
-    let n = value.chars().count();
+    let chars: Vec<char> = value.chars().collect();
+    let b = bounds(&chars);
+    let at = snap(&b, at.min(chars.len()));
+    let n = chars.len();
     let mut v = value.to_owned();
     let to = match key.code {
         KeyCode::Char(c) if plain(key) => {
             v.insert(byte_at(value, at), c);
             at + 1
         }
-        KeyCode::Backspace if at > 0 => {
-            v.remove(byte_at(value, at - 1));
-            at - 1
+        KeyCode::Backspace => {
+            let from = prev(&b, at);
+            v.replace_range(byte_at(value, from)..byte_at(value, at), "");
+            from
         }
-        KeyCode::Delete if at < n => {
-            v.remove(byte_at(value, at));
+        KeyCode::Delete => {
+            v.replace_range(byte_at(value, at)..byte_at(value, next(&b, at)), "");
             at
         }
-        KeyCode::Backspace | KeyCode::Delete => at,
-        KeyCode::Left => at.saturating_sub(1),
-        KeyCode::Right => (at + 1).min(n),
+        KeyCode::Left => prev(&b, at),
+        KeyCode::Right => next(&b, at),
         KeyCode::Home => 0,
         KeyCode::End => n,
         _ => return None,
@@ -211,17 +226,25 @@ fn edit(value: &str, at: usize, key: &KeyEvent) -> Option<(String, usize)> {
     Some((v, to))
 }
 
+impl<M> InputW<M> {
+    fn used(&self, s: &str) -> usize {
+        self.measure.as_ref().map_or(s.len(), |f| f(s))
+    }
+}
+
 impl<M: Clone> Widget<M> for InputW<M> {
     fn render(&self, area: Rect, buf: &mut Buffer, cx: &RenderCx<'_>) {
         let base = cx.style();
         let chars: Vec<char> = self.value.chars().collect();
-        let at = self
-            .cursor
-            .get()
-            .map_or(chars.len(), |c| c.min(chars.len()));
-        let w = char_width;
+        let b = bounds(&chars);
+        let at = snap(
+            &b,
+            self.cursor
+                .get()
+                .map_or(chars.len(), |c| c.min(chars.len())),
+        );
         let room = usize::from(area.width);
-        let start = scroll_start(&chars, at, room);
+        let start = scroll_start(&chars, &b, at, room);
         if chars.is_empty() {
             let muted = base.fg(cx.theme.color(Role::Muted));
             buf.set_stringn(area.x, area.y, &self.placeholder, room, muted);
@@ -230,8 +253,12 @@ impl<M: Clone> Widget<M> for InputW<M> {
             buf.set_stringn(area.x, area.y, &shown, room, base);
         }
         if cx.state.focused {
-            let col: usize = chars[start..at].iter().map(w).sum();
-            let cw = chars.get(at).map_or(1, w).max(1);
+            let col = width(&chars[start..at]);
+            let cw = if at < chars.len() {
+                width(&chars[at..next(&b, at)]).max(1)
+            } else {
+                1
+            };
             if let Ok(dx) = u16::try_from(col)
                 && dx < area.width
             {
@@ -264,29 +291,27 @@ impl<M: Clone> Widget<M> for InputW<M> {
     }
 
     fn on_paste(&self, text: &str) -> Option<M> {
-        let mut ins: String = text.chars().filter(|c| !c.is_control()).collect();
+        let mut ins: Vec<char> = text.chars().filter(|c| !c.is_control()).collect();
         if ins.is_empty() {
             return None;
         }
-        if let Some(m) = self.max_bytes {
-            let mut room = m.saturating_sub(self.value.len());
-            let keep: String = ins
-                .chars()
-                .take_while(|c| {
-                    let fits = c.len_utf8() <= room;
-                    if fits {
-                        room -= c.len_utf8();
-                    }
-                    fits
-                })
-                .collect();
-            if keep.is_empty() {
-                return Some((self.on_change)(self.value.clone()));
-            }
-            ins = keep;
-        }
         let n = self.value.chars().count();
         let at = self.cursor.get().map_or(n, |c| c.min(n));
+        if let Some(m) = self.max_bytes {
+            let keep = clip(&ins, |k| {
+                let mut v = self.value.clone();
+                v.insert_str(
+                    byte_at(&self.value, at),
+                    &ins[..k].iter().collect::<String>(),
+                );
+                self.used(&v) <= m
+            });
+            ins.truncate(keep);
+            if ins.is_empty() {
+                return Some((self.on_change)(self.value.clone()));
+            }
+        }
+        let ins: String = ins.into_iter().collect();
         let mut v = self.value.clone();
         v.insert_str(byte_at(&self.value, at), &ins);
         let to = at + ins.chars().count();
@@ -305,13 +330,15 @@ impl<M: Clone> Widget<M> for InputW<M> {
         let chars: Vec<char> = self.value.chars().collect();
         let n = chars.len();
         let at = self.cursor.get().map_or(n, |c| c.min(n));
-        let start = scroll_start(&chars, at, usize::from(ev.area.width));
+        let b = bounds(&chars);
+        let at = snap(&b, at);
+        let start = scroll_start(&chars, &b, at, usize::from(ev.area.width));
         let mut col = 0usize;
         let mut to = n;
-        for (i, c) in chars.iter().enumerate().skip(start) {
-            let end = col + char_width(c).max(1);
+        for w in b.windows(2).filter(|w| w[0] >= start) {
+            let end = col + width(&chars[w[0]..w[1]]).max(1);
             if usize::from(lx) < end {
-                to = i;
+                to = w[0];
                 break;
             }
             col = end;
@@ -328,10 +355,10 @@ impl<M: Clone> Widget<M> for InputW<M> {
         let at = self.cursor.get().map_or(n, |c| c.min(n));
         // A cursor handle that was never set keeps meaning "end", so only record moves.
         let (v, to) = edit(&self.value, at, key)?;
-        if self
-            .max_bytes
-            .is_some_and(|m| v.len() > m && v.len() > self.value.len())
-        {
+        if self.max_bytes.is_some_and(|m| {
+            let n = self.used(&v);
+            n > m && n > self.used(&self.value)
+        }) {
             return Some((self.on_change)(self.value.clone()));
         }
         if self.cursor.get().is_some() || to != n {
@@ -369,5 +396,28 @@ mod tests {
         assert_eq!(edit("ab", 1, &k(KeyCode::Tab)), None);
         let ctrl = KeyEvent::new(KeyCode::Char('a'), KeyModifiers::CONTROL);
         assert_eq!(edit("ab", 1, &ctrl), None);
+    }
+
+    #[test]
+    fn edit_moves_by_grapheme() {
+        // "e" + combining accent is one step, and so is a ZWJ family.
+        assert_eq!(
+            edit("ae\u{301}", 3, &k(KeyCode::Backspace)),
+            Some(("a".into(), 1))
+        );
+        assert_eq!(
+            edit("ae\u{301}", 1, &k(KeyCode::Right)),
+            Some(("ae\u{301}".into(), 3))
+        );
+        assert_eq!(edit("👨‍👩‍👧x", 0, &k(KeyCode::Delete)), Some(("x".into(), 0)));
+    }
+
+    #[test]
+    fn custom_measure_clips_paste_and_rejects_typing() {
+        let json = |s: &str| s.len() + s.matches('"').count();
+        let n: Node<String> = input("", "", |s| s).max_bytes(4).max_by(json).id("i");
+        assert_eq!(n.on_paste("\"\"\"x"), Some("\"\"".into()));
+        let n: Node<String> = input("\"\"", "", |s| s).max_bytes(4).max_by(json).id("i");
+        assert_eq!(n.on_key(&k(KeyCode::Char('a'))), Some("\"\"".into()));
     }
 }

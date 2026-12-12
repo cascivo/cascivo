@@ -142,7 +142,7 @@ below: `text-accent_fg`, `bg-surface2`, `border-border_strong`. This table is ch
 | `border-double` `border-thick` `border-plain` | Border line style. |
 | `border-bg` `border-surface` `border-surface2` `border-border` `border-border_strong` `border-fg` `border-muted` `border-accent` `border-accent_fg` `border-success` `border-warning` `border-danger` `border-info` `border-focus` `border-selection` | Border colour from a theme role. A framed node's title takes this colour and is bold only with `border-thick` / `border-double`; without it the title is accent + bold. |
 | `text-fg` `text-muted` `text-accent` `text-accent_fg` `text-success` `text-warning` `text-danger` `text-info` | Text colour from a theme role. |
-| `border-custom-N` `text-custom-N` `bg-custom-N` | App-defined colour slot `N` (0..=255), set with `Theme::with_custom(n, (r, g, b))`; quantized like the built-in roles, `fg` when unset. |
+| `border-custom-N` `text-custom-N` `bg-custom-N` | App-defined colour slot `N` (0..=255), set with `Theme::with_custom(n, (r, g, b))`; quantized like the built-in roles unless `with_custom_at(n, rgb, ansi256, ansi16)` fixes the 256/16-colour value, and `with_custom_for("light", n, rgb)` gives a palette its own value (re-chosen on every theme switch); `fg` when unset. |
 | `bg-bg` `bg-surface` `bg-surface2` `bg-accent` `bg-selection` `bg-success` `bg-warning` `bg-danger` `bg-info` | Background colour from a theme role. |
 | `bold` `italic` `underline` `strike` `dim` `reverse` | Text modifiers; they accumulate. |
 | `text-left` `text-center` `text-right` | Text alignment. |
@@ -242,7 +242,12 @@ assert_eq!(cursor.get(), Some(2));
 `.cursor(&TextCursor)`, `.class("h-6")`, `.id(..)`. Give it a height (`h-N`). Typing and Enter (a
 newline) insert; Backspace, Delete, arrows (Up/Down keep their column), Home/End (Ctrl for the whole
 text) edit and move; every key emits `on_change(new_value)`, so store what you get. Keep one
-`TextCursor` in the app. Lines do not wrap; the view scrolls both ways to keep the cursor visible.
+`TextCursor` in the app (it also holds the undo history). Long lines soft-wrap at the width, cut
+between grapheme clusters (`.wrap(false)` scrolls sideways instead); the view scrolls to keep the
+cursor visible and Up/Down go by displayed row. Editing and moves are by grapheme cluster, so an
+accent or a ZWJ emoji is one step. Ctrl/Alt+Left/Right move by word; Ctrl-W and Ctrl/Alt+Backspace
+delete the word before the cursor, Ctrl/Alt+Delete the one after; Ctrl-Z undoes, Ctrl-Y (or
+Ctrl-Shift-Z) redoes, with a run of typing as one step (`TextCursor::clear_history`).
 `on_submit` fires on Ctrl-Enter / Alt-Enter. It is a text owner: typing and paste reach it first,
 a paste is one `on_change` (`\r\n` → `\n`, tab → four spaces). Click moves the cursor, the wheel
 moves it three lines; it sets the hardware cursor while focused.
@@ -250,7 +255,9 @@ moves it three lines; it sets the hardware cursor while focused.
 `.max_bytes(n)` (also on `input`) caps the text at `n` UTF-8 bytes: an edit past it is rejected
 (the unchanged value is emitted), a paste is clipped to the room left on a char boundary, and
 deleting always works. `byte_counter(value, Some(n))` is a live `used/max` label (`text-danger`
-at the limit) to put beside it.
+at the limit) to put beside it. When the stored form differs (JSON escapes), `.max_by(|s: &str|
+-> usize)` replaces the byte count (the limit is still `.max_bytes(n)`; a paste is clipped against
+it) and `byte_counter_with(used, Some(max))` shows it. `input` edits by grapheme cluster too.
 
 ```rust
 use cascivo_tui::prelude::*;
@@ -405,9 +412,27 @@ offsets are owned by the app, like `list`.
   |i| Msg, |i| cells)`: windowed; the row closure runs only for rows on screen, so 100k rows are
   cheap. Cells are `Cell` (`From<&str>`, `Run`, `Vec<Run>`). Keys: `j/k`, arrows, `PageUp/PageDown`,
   `Home/End`, Enter (`.on_activate`). The selection stays in view; pass `.scroll(&scroll)` to keep the window across frames.
+  Mouse: a click selects (again: activates), `.on_context(|i, col, row| ..)` takes right clicks, the
+  wheel scrolls the view by 3 without moving the selection.
+- Row look, on `vlist`, `vtable` and `tree`: `.paint(|i, area, buf, cx, selected| ..)` draws each
+  visible row yourself (`area` starts after the marker; the background is already the row style),
+  `.row_height(2)` for multi-line rows, `.marker("▶ ")` (`""` for none; `vtable` has none by
+  default), `.selection_class("bg-accent bold")` replaces the default selected look.
+- `Scroll`: `.scroll_by(d)` moves the window and detaches it from the selection until the next key
+  move (or `.follow_once()`); `.row_at(i)` is item `i`'s top-left screen cell (`None` off screen),
+  to anchor a popup at a row.
 - `tree(rows, selected, on_select, on_toggle)` with `TreeNode::flatten(&roots, &open_ids)`. `→`/`l`
   expands or enters, `←`/`h` collapses or goes to the parent, Enter toggles (or `.on_activate`).
-  `TreeNode::secondary` is muted and cut first; `suffix` never cuts.
+  `TreeNode::secondary` is muted and cut first; `suffix` never cuts. Click selects (on `▸`/`▾`:
+  toggles), wheel scrolls.
+- `tree_data(data, selected, |act| Msg)`: a windowed tree over your own `TreeData` (`len()`,
+  `row(i) -> TreeRowRef<'_>`), read only for the rows on screen; pass an `Rc` of your model. Rows:
+  `TreeRowRef::new(label, depth, Branch::..)` plus `.lead("●", Role::Success)`,
+  `.flag("!", Role::Warning)` after the label, `.glyphs("◆◇", Role::Muted)` right-aligned,
+  `.count(12)`, `.suffix(..)`, `.secondary(..)`, `.header(true)` (bold). When short of room the
+  secondary goes first, then glyphs, then the flag, then the label truncates; count and suffix
+  stay. One callback gets `Act::Move(i)`, `Act::Fold(i)`, `Act::Activate(i)` (every Enter, so you
+  decide what Enter on a header does) and `Act::Context { item, column, row }`.
 - `hsplit(a, b, (1, 2))` / `vsplit(..)`: two panes in a weight ratio with a divider.
   `list_detail(vlist, detail).id("files")` pairs a list with its detail (`.stacked()`, `.weights(..)`).
 - `scroll_view(child, content_height, offset, |o| Msg)`: crops a node drawn off-screen; keys
@@ -416,12 +441,15 @@ offsets are owned by the app, like `list`.
 - `diff(text)` (+ `diff_height`, `diff_kinds`): unified diff coloured by role (added `success`,
   removed `danger`, hunk `info`, meta muted).
 - `statusline(left, vec![Seg::new("utf-8").priority(1), ..])`: right-aligned segments; the lowest
-  priority drops first (ties: rightmost) while the left text keeps 12 cells.
+  priority drops first (ties: rightmost) while the left text keeps 12 cells. It paints
+  `bg-surface2 px-1`; `statusline_class("", left, segs)` takes your own classes (empty = plain
+  footer). `statusline_hints(vec![Hint::new("q", "quit"), ..], segs)` puts key hints on the left,
+  fitted with `fit_hints` to the width the segments leave (`statusline_hints_class` for classes).
 - `spinner(frame, label)` (+ `.ascii()`, `spinner_frame(elapsed_ms, fps)`): the app drives `frame`
   from `Cmd::tick`.
 - `rich(vec![Run::new("a").fg(Role::Danger).bold(), "b".into()])`: mixed styles in one node;
   wraps (keeping indentation) unless `truncate`/`nowrap`.
-- `hyperlink(url, label)` (OSC 8) and `clipboard_copy(text)` / `write_clipboard_copy(out, text)`
+- `hyperlink(url, label)` (OSC 8) and `clipboard_copy(text)` / `write_clipboard_copy(out, text)` / `clipboard_copy_truncated(text) -> (seq, cut)` (cuts on a char boundary under `OSC52_MAX`)
   (OSC 52) return escape strings. Write them to the terminal outside a frame; they do not live in
   buffer cells.
 
@@ -545,8 +573,10 @@ run_with(Ui, opts).unwrap();
   focusable node focuses it; after a press, drags and the release go to the pressed node (capture);
   the wheel goes to the node under the pointer; `Runtime::hovered` names the hovered node; a right
   click is `Down(MouseButton::Right)`. Under a modal only its subtree is hit, and a click outside goes
-  to the modal root's handler. `Mouse { kind, column, row, modifiers, area }` carries the receiving
-  node's inner rect; `local()`, `is_click()`, `is_right_click()`, `wheel()` help. Built-ins: `button`
+  to the modal root's handler. `Mouse { kind, column, row, modifiers, area, item }` carries the receiving
+  node's inner rect and, over a `list`/`table`/`vlist`/`vtable`/`tree` row, `item: Some(row)` (also
+  while bubbling and in `App::mouse`, so a context menu knows its row; custom widgets record items
+  with `cx.hit_item(rect, i)`, which adds a `Hit` with `item` set); `local()`, `is_click()`, `is_right_click()`, `wheel()` help. Built-ins: `button`
   click presses; `list`/`table` click selects (again: activates), wheel moves; `tabs` click selects;
   `input` click moves the cursor.
 - **Paste.** With `paste: true` a paste arrives as one event: the text owner's (or focused widget's)
@@ -667,3 +697,11 @@ t.press("+").assert_snapshot("counter_one");
 | a widget never gets focus | It has no `.id(..)`. |
 | a modal paints under the page | It is not the last child of the root. |
 | `render_to_string` returns `Err(TuiError::Class(..))` | A class string in the tree is invalid; the error carries the token and suggestion. |
+
+## Suspend for a child program
+
+`Cmd::suspend(|| { /* run $EDITOR, a pager, a shell */ })` leaves raw mode, the alternate screen,
+mouse, paste, focus and keyboard-enhancement modes, pauses input, runs the closure on the loop
+thread, then restores everything and redraws. The terminal is restored when the closure panics too.
+`TestApp` runs the closure inline. `Cmd`, `Dispatch`, `Placement`, `Resolve`, `ColorDepth` and
+`TuiError` are `#[non_exhaustive]`: add a `_ =>` arm to matches on them.

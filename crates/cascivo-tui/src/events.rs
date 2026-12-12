@@ -50,6 +50,11 @@ pub struct Mouse {
     /// The inner rect (inside border and padding) of the node receiving the event; for a
     /// bubbled event, of the ancestor now handling it.
     pub area: Rect,
+    /// The item (row) under the pointer, when the node the event was routed to recorded
+    /// per-item hits ([`RenderCx::hit_item`](crate::layout::RenderCx::hit_item); `vlist`,
+    /// `vtable`, `table`, `list` and `tree` do). Kept while the event bubbles, so an
+    /// ancestor or [`App::mouse`](crate::App::mouse) can open a context menu for that row.
+    pub item: Option<usize>,
 }
 
 impl Mouse {
@@ -61,6 +66,7 @@ impl Mouse {
             row,
             modifiers: KeyModifiers::NONE,
             area,
+            item: None,
         }
     }
 
@@ -85,6 +91,13 @@ impl Mouse {
         self.kind == MouseEventKind::Down(MouseButton::Right)
     }
 
+    /// Sets [`item`](Self::item).
+    #[must_use]
+    pub fn with_item(mut self, item: Option<usize>) -> Self {
+        self.item = item;
+        self
+    }
+
     /// `Some(1)` for wheel down, `Some(-1)` for wheel up, else `None`.
     pub fn wheel(&self) -> Option<i8> {
         match self.kind {
@@ -104,6 +117,9 @@ pub struct Hit {
     pub area: Rect,
     /// The rect inside border and padding, as passed to [`Mouse::area`].
     pub inner: Rect,
+    /// `Some(i)` for a per-item hit a widget recorded for its item `i` (drawn after the
+    /// node's own hit, so it is the topmost); `None` for the node itself.
+    pub item: Option<usize>,
 }
 
 /// The topmost hit at `(column, row)`: the last entry of `hits` (paint order) whose area
@@ -132,11 +148,13 @@ mod tests {
                 id: "outer".into(),
                 area: Rect::new(0, 0, 10, 10),
                 inner: Rect::new(1, 1, 8, 8),
+                item: None,
             },
             Hit {
                 id: "inner".into(),
                 area: Rect::new(2, 2, 3, 3),
                 inner: Rect::new(2, 2, 3, 3),
+                item: None,
             },
         ];
         assert_eq!(hit_test(&hits, 3, 3).map(|h| h.id.as_str()), Some("inner"));
