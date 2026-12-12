@@ -142,7 +142,7 @@ below: `text-accent_fg`, `bg-surface2`, `border-border_strong`. This table is ch
 | `border-double` `border-thick` `border-plain` | Border line style. |
 | `border-bg` `border-surface` `border-surface2` `border-border` `border-border_strong` `border-fg` `border-muted` `border-accent` `border-accent_fg` `border-success` `border-warning` `border-danger` `border-info` `border-focus` `border-selection` | Border colour from a theme role. A framed node's title takes this colour and is bold only with `border-thick` / `border-double`; without it the title is accent + bold. |
 | `text-fg` `text-muted` `text-accent` `text-accent_fg` `text-success` `text-warning` `text-danger` `text-info` | Text colour from a theme role. |
-| `border-custom-N` `text-custom-N` `bg-custom-N` | App-defined colour slot `N` (0..=255), set with `Theme::with_custom(n, (r, g, b))`; quantized like the built-in roles, `fg` when unset. |
+| `border-custom-N` `text-custom-N` `bg-custom-N` | App-defined colour slot `N` (0..=255), set with `Theme::with_custom(n, (r, g, b))`; quantized like the built-in roles unless `with_custom_at(n, rgb, ansi256, ansi16)` fixes the 256/16-colour value, and `with_custom_for("light", n, rgb)` gives a palette its own value (re-chosen on every theme switch); `fg` when unset. |
 | `bg-bg` `bg-surface` `bg-surface2` `bg-accent` `bg-selection` `bg-success` `bg-warning` `bg-danger` `bg-info` | Background colour from a theme role. |
 | `bold` `italic` `underline` `strike` `dim` `reverse` | Text modifiers; they accumulate. |
 | `text-left` `text-center` `text-right` | Text alignment. |
@@ -439,7 +439,7 @@ offsets are owned by the app, like `list`.
   from `Cmd::tick`.
 - `rich(vec![Run::new("a").fg(Role::Danger).bold(), "b".into()])`: mixed styles in one node;
   wraps (keeping indentation) unless `truncate`/`nowrap`.
-- `hyperlink(url, label)` (OSC 8) and `clipboard_copy(text)` / `write_clipboard_copy(out, text)`
+- `hyperlink(url, label)` (OSC 8) and `clipboard_copy(text)` / `write_clipboard_copy(out, text)` / `clipboard_copy_truncated(text) -> (seq, cut)` (cuts on a char boundary under `OSC52_MAX`)
   (OSC 52) return escape strings. Write them to the terminal outside a frame; they do not live in
   buffer cells.
 
@@ -687,3 +687,11 @@ t.press("+").assert_snapshot("counter_one");
 | a widget never gets focus | It has no `.id(..)`. |
 | a modal paints under the page | It is not the last child of the root. |
 | `render_to_string` returns `Err(TuiError::Class(..))` | A class string in the tree is invalid; the error carries the token and suggestion. |
+
+## Suspend for a child program
+
+`Cmd::suspend(|| { /* run $EDITOR, a pager, a shell */ })` leaves raw mode, the alternate screen,
+mouse, paste, focus and keyboard-enhancement modes, pauses input, runs the closure on the loop
+thread, then restores everything and redraws. The terminal is restored when the closure panics too.
+`TestApp` runs the closure inline. `Cmd`, `Dispatch`, `Placement`, `Resolve`, `ColorDepth` and
+`TuiError` are `#[non_exhaustive]`: add a `_ =>` arm to matches on them.

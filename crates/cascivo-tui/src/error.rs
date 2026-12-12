@@ -38,6 +38,7 @@ impl std::error::Error for ClassError {}
 
 /// Any error this crate can return.
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum TuiError {
     /// A class token failed to resolve.
     Class(ClassError),

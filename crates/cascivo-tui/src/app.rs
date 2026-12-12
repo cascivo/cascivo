@@ -16,6 +16,7 @@ use crate::runtime::Waker;
 /// let c = Cmd::batch([Cmd::Msg(1), Cmd::tick(500, 2), Cmd::Quit]);
 /// assert!(matches!(c, Cmd::Batch(v) if v.len() == 3));
 /// ```
+#[non_exhaustive]
 pub enum Cmd<M> {
     /// Nothing.
     None,
@@ -49,10 +50,18 @@ pub enum Cmd<M> {
     /// Opens or closes the runtime's keymap help overlay ([`App::help`] sections first, then
     /// the built-in ones). While it is open, Esc or `?` closes it and other keys are ignored.
     ToggleHelp,
+    /// Hand the terminal to `f` (an `$EDITOR`, a pager, a child shell): the runtime leaves raw
+    /// mode, the alternate screen, mouse, paste, focus and keyboard-enhancement modes, runs `f`
+    /// on the loop thread (input is paused), restores everything and redraws. The terminal is
+    /// restored even when `f` panics. [`TestApp`](crate::TestApp) just runs `f` inline.
+    Suspend(Suspend),
 }
 
 /// The closure inside [`Cmd::Task`].
 pub type Task<M> = Box<dyn FnOnce() -> M + Send>;
+
+/// The closure inside [`Cmd::Suspend`].
+pub type Suspend = Box<dyn FnOnce() + Send>;
 
 // Hand-written because a `Task` closure has no Debug or PartialEq (and `Cmd` is not Clone).
 impl<M: std::fmt::Debug> std::fmt::Debug for Cmd<M> {
@@ -71,11 +80,12 @@ impl<M: std::fmt::Debug> std::fmt::Debug for Cmd<M> {
             Self::FocusPrev => f.write_str("FocusPrev"),
             Self::Task(_) => f.write_str("Task(..)"),
             Self::ToggleHelp => f.write_str("ToggleHelp"),
+            Self::Suspend(_) => f.write_str("Suspend(..)"),
         }
     }
 }
 
-/// Structural equality; a [`Cmd::Task`] equals nothing, not even itself.
+/// Structural equality; a [`Cmd::Task`] or [`Cmd::Suspend`] equals nothing, not even itself.
 impl<M: PartialEq> PartialEq for Cmd<M> {
     fn eq(&self, other: &Self) -> bool {
         match (self, other) {
@@ -96,6 +106,11 @@ impl<M: PartialEq> PartialEq for Cmd<M> {
 }
 
 impl<M> Cmd<M> {
+    /// [`Cmd::Suspend`] from any closure.
+    pub fn suspend(f: impl FnOnce() + Send + 'static) -> Self {
+        Self::Suspend(Box::new(f))
+    }
+
     /// [`Cmd::None`].
     pub fn none() -> Self {
         Self::None

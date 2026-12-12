@@ -85,7 +85,7 @@ Space-separated tokens, last wins, unknown tokens are errors. `N` = 0..=64.
 - `progress(0.5, "cpu")` `sparkline(&[u64])`
 - `modal(title, body, on_close)` (only while a flag is set, last child) `toasts(&[(Kind, String)])` last child, expire with `Cmd::tick`
 - Layout: a container with no size and no growing child takes its intrinsic size (a one-line `row` is one line); wrapping `text` is measured at the width on offer.
-- Overlays: `.overlay(Placement::Center | BottomRight | At(x, y))`; modal width via `.class("w-9/10")`. Theme: `Theme::default().with_transparent_bg(true).with_custom(n, rgb)` (classes `text-custom-N`); `Cmd::SetTheme("light".into())` keeps both.
+- Overlays: `.overlay(Placement::Center | BottomRight | At(x, y))`; modal width via `.class("w-9/10")`. Theme: `Theme::default().with_transparent_bg(true).with_custom(n, rgb)` (classes `text-custom-N`); `Cmd::SetTheme("light".into())` keeps both; `with_custom_at(n, rgb, a256, Color)` fixes the 256/16-colour fallback, `with_custom_for("light", n, rgb)` a per-palette value. `Cmd::suspend(|| run_editor())` hands the terminal to a child and restores it. `Cmd`/`Dispatch`/`Placement`/`Resolve`/`ColorDepth`/`TuiError` are `#[non_exhaustive]`: matches need `_ =>`. `clipboard_copy_truncated(text)` -> `(seq, cut)`.
 - Focusable widgets need `.id(..)`. Keep `Scroll` and `Cursor` handles in the app.
 - Cmds: `Cmd::none() Cmd::Quit Cmd::Msg(m) Cmd::tick(ms, m) Cmd::batch([..]) Cmd::SetTheme("dark".into())`
   `Cmd::NextTheme Cmd::PrevTheme` `Cmd::focus("id") Cmd::FocusNext Cmd::FocusPrev` (after next view)
