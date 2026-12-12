@@ -68,6 +68,16 @@ jobs:
       - run: cargo test --workspace --exclude cascivo-blitz --locked
       # cascivo-web's axum adapter is feature-gated; its integration test needs the feature on.
       - run: cargo test -p cascivo-web --features axum --locked
+      # cargo package drops nested Cargo.toml dirs and `exclude` globs match at any depth: every
+      # starter file that `include_str!` embeds must be in the crates.io tarball, or publish fails.
+      - name: cascivo-web package keeps the embedded starter files
+        run: |
+          list=$(cargo package -p cascivo-web --list --allow-dirty)
+          missing=0
+          for f in $(grep -o '<- "[^"]*"' crates/cascivo-web/src/starter_dynamic.rs | cut -d'"' -f2); do
+            grep -qxF "starter-dynamic/$f" <<<"$list" || { echo "::error::not packaged: starter-dynamic/$f"; missing=1; }
+          done
+          exit $missing
       # cascivo-worker without its default features (the KV store is feature-gated).
       - run: cargo clippy -p cascivo-worker --no-default-features --all-targets -- -D warnings
       # track-lite-htmx's Cloudflare Worker has its own workspace root, so the lines above skip it.

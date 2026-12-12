@@ -11,7 +11,7 @@ documentation = "https://docs.rs/cascivo-web"
 readme = "README.md"
 keywords = ["static-site", "markdown", "i18n", "rss", "cascivo"]
 categories = ["web-programming", "command-line-utilities", "template-engine"]
-exclude = ["tests/"]
+exclude = ["/tests/"]
 
 [package.metadata.docs.rs]
 all-features = true

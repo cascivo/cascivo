@@ -178,9 +178,15 @@ function version(): void {
     toml = rewriteDependencyVersions(toml, versions)
     writeFileSync(c.manifest, toml)
   }
-  const lock = join(ROOT, 'Cargo.lock')
-  if (existsSync(lock))
+  // Every tracked lockfile, not just the workspace one: example apps outside the workspace
+  // (track-lite-htmx's worker) path-depend on the crates and CI builds them with --locked.
+  const locks = execFileSync('git', ['ls-files', '*Cargo.lock'], { cwd: ROOT, encoding: 'utf8' })
+    .split('\n')
+    .filter(Boolean)
+  for (const rel of locks) {
+    const lock = join(ROOT, rel)
     writeFileSync(lock, rewriteLockVersions(readFileSync(lock, 'utf8'), versions))
+  }
   for (const r of releases) {
     const crate = crates.find((c) => c.name === r.crate)
     if (!crate) continue
