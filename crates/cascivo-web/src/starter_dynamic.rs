@@ -73,7 +73,7 @@ const COMMON: Files = files![
 
 /// The native server; Containers ships the same binary.
 const NATIVE: Files = files![
-    "Cargo.toml" <- "native/Cargo.toml",
+    "Cargo.toml" <- "native/Cargo.toml.tmpl",
     "src/lib.rs" <- "native/src/lib.rs",
     "src/main.rs" <- "native/src/main.rs",
     "src/platform.rs" <- "native/src/platform.rs",
@@ -93,7 +93,7 @@ const CONTAINERS: Files = files![
 ];
 
 const WORKERS: Files = files![
-    "Cargo.toml" <- "workers/Cargo.toml",
+    "Cargo.toml" <- "workers/Cargo.toml.tmpl",
     "README.md" <- "workers/README.md",
     "wrangler.jsonc" <- "workers/wrangler.jsonc",
     "src/lib.rs" <- "workers/src/lib.rs",
