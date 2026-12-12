@@ -89,12 +89,3 @@
   thread and feeds its result to `update` (`TestApp` runs it inline; `run` and `run_with` now require
   `Msg: Send`; `Cmd` is no longer `Clone`); `Cmd::NextTheme` / `Cmd::PrevTheme` cycle the built-in
   themes, and the new `App::theme_changed` hook reports the starting theme and every switch.
-
-## Unreleased
-
-First release: class-string styling, cascivo themes, MVU runtime, `TestApp`, and the widgets
-`card`, `heading`, `statusbar`, `progress`, `sparkline`, `button`, `input`, `list`, `tabs`,
-`table`, `modal`, `toast`, `keyhints`.
-
-Not yet: hex colors, margins,
-absolute overlays, async `Cmd`.
