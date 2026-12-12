@@ -21,7 +21,6 @@
     The command palette shows shortcut hints as `Row` tails.
 
   #### Input and events (#352)
-
   - Mouse: every render records a hit map (`LayoutOut::hits`, `events::Hit`, `hit_test`). Click, wheel,
     drag (with capture), hover (`Runtime::hovered`) and right click route to the topmost node with an
     id (`Widget::on_mouse`, `Node::on_mouse`), bubble to ancestors, then `App::mouse`. A left click
@@ -56,9 +55,8 @@
     cell, muted secondary text and a tail that never truncates.
 
   #### Round 2 (#352)
-
   - `List::on_context(|row, x, y| ..)` emits on a right click over a row; `context_menu(items, (x, y),
-  selected, on_select, on_close)` is a focus-trapping `Placement::At` menu of `Command`s that the app
+selected, on_select, on_close)` is a focus-trapping `Placement::At` menu of `Command`s that the app
     builds per row kind (Enter / second click runs, Esc / outside click closes).
   - Narrow `list_rows` rows cut the label first; status and tail keep their width (regression-tested).
   - `scroll_view_following(child, height, offset, line, ..)` keeps a content row in view; `textarea`
