@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.4.0
+
+### Minor Changes
+
+- - `Theme::with_custom_at(n, rgb, ansi256, ansi16)` fixes a custom slot's 256/16-colour value; `Theme::with_custom_for(theme, n, rgb)` gives a palette its own value, re-chosen on every theme switch (#357 A).
+  - `clipboard_copy_truncated(text)` cuts on a char boundary under `OSC52_MAX` and reports the cut (#357 F).
+  - `#[non_exhaustive]` on `Cmd`, `Dispatch`, `Placement`, `Resolve`, `ColorDepth`, `TuiError`: add a `_ =>` arm to exhaustive matches (#357 G).
+  - `Cmd::Suspend` / `Cmd::suspend(f)` runs `f` with raw mode, alternate screen, mouse, paste, focus and keyboard enhancement off, then restores and redraws, panic included (#357 M).
+
+- - `vlist` / `vtable` / `tree`: row painter `.paint(|i, area, buf, cx, selected| ..)`, `.row_height(h)` for multi-line rows, `.marker(..)` (`""` for none) and `.selection_class(..)`.
+  - `Scroll::scroll_by(d)` detaches the window from the selection until the next key move (`Scroll::follow_once`); `Scroll::row_at(i)` gives a row's screen cell for anchoring popups.
+  - `vlist` and `tree` handle the mouse: a click selects (a second click activates), the wheel scrolls the view without moving the selection; `vlist` gains `.on_context`.
+  - `tree_data(data, selected, on_act)`: a windowed tree over a `TreeData` (`len`, `row(i) -> TreeRowRef`) read only for visible rows, with lead glyph, trailing flag, right-aligned glyph column, count and bold header rows, and one `Act` callback (move, fold, activate, context). `tree` / `TreeNode::flatten` are unchanged.
+  - Per-item hits: `Hit::item` and `Mouse::item` (`RenderCx::hit_item`), set by `list`, `table`, `vlist`, `vtable` and `tree`, so a click or a context menu gets the row. Breaking for code that builds `Hit` or `Mouse` with a struct literal (use `Mouse::new(..).with_item(..)`).
+
+- - `statusline_class` / `statusline_hints` / `statusline_hints_class`: own classes (empty = plain footer) and left key hints fitted to the width the segments leave.
+  - `textarea`: undo/redo (Ctrl-Z, Ctrl-Y), word moves (Ctrl/Alt+Left/Right), word delete (Ctrl-W, Ctrl/Alt+Backspace/Delete).
+  - `textarea` and `input`: `max_by(|s| usize)` custom measure for `max_bytes` (paste clipped against it) and `byte_counter_with(used, max)`.
+  - `textarea` soft-wraps at the width (`.wrap(false)` to scroll sideways); `TextCursor::top` now counts displayed rows.
+  - `textarea` and `input` edit and move by grapheme cluster.
+
 ## 0.3.0
 
 ### Minor Changes
