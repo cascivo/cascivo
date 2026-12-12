@@ -30,5 +30,5 @@ First release: class-string styling, cascivo themes, MVU runtime, `TestApp`, and
 `card`, `heading`, `statusbar`, `progress`, `sparkline`, `button`, `input`, `list`, `tabs`,
 `table`, `modal`, `toast`, `keyhints`.
 
-Not yet: `select`, `tree`, `textarea`, `command_palette`, `spinner`, hex colors, margins,
-absolute overlays, mouse, async `Cmd`.
+Not yet: hex colors, margins,
+absolute overlays, async `Cmd`.

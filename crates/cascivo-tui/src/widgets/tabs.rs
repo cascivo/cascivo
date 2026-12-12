@@ -6,6 +6,7 @@ use std::rc::Rc;
 
 use super::support::{plain, pressed};
 use crate::class::Role;
+use crate::events::Mouse;
 use crate::layout::RenderCx;
 use crate::node::{Node, Widget, str_width};
 
@@ -16,7 +17,8 @@ struct Tabs<M> {
 }
 
 /// A row of tabs. `←`/`→` move the active tab and clamp at the ends (no wrap); `1`-`9` jump
-/// to that tab when it exists. Each emits `on_change(index)`.
+/// to that tab when it exists. Each emits `on_change(index)`. A left click on a tab label
+/// emits `on_change` for that tab.
 ///
 /// The node only joins the focus ring once it has an id. The active tab is bold and
 /// underlined, and reversed while the tabs have focus.
@@ -81,6 +83,23 @@ impl<M> Widget<M> for Tabs<M> {
 
     fn focusable(&self) -> bool {
         true
+    }
+
+    fn on_mouse(&self, ev: &Mouse) -> Option<M> {
+        if !ev.is_click() {
+            return None;
+        }
+        let (x, _) = ev.local()?;
+        // Mirror render: each label is " title " (width + 2) followed by a one-cell gap.
+        let mut start = 0usize;
+        for (i, title) in self.titles.iter().enumerate() {
+            let end = start + str_width(title) + 2;
+            if usize::from(x) < end {
+                return (usize::from(x) >= start).then(|| (self.on_change)(i));
+            }
+            start = end + 1;
+        }
+        None
     }
 
     fn on_key(&self, key: &KeyEvent) -> Option<M> {

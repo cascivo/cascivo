@@ -53,10 +53,14 @@ pub enum Role {
     Focus,
     /// Selected row background (`selection`).
     Selection,
+    /// An app-defined colour slot, set with [`Theme::with_custom`](crate::theme::Theme::with_custom)
+    /// and used in classes as `text-custom-N` / `bg-custom-N` / `border-custom-N`. Quantized
+    /// to the terminal's depth like the built-in roles; unset slots fall back to `fg`.
+    Custom(u8),
 }
 
 impl Role {
-    /// Every role, in theme-table order.
+    /// Every built-in role, in theme-table order ([`Role::Custom`] slots are not listed).
     pub const ALL: [Self; 15] = [
         Self::Bg,
         Self::Surface,
@@ -93,6 +97,7 @@ impl Role {
             Self::Info => "info",
             Self::Focus => "focus",
             Self::Selection => "selection",
+            Self::Custom(_) => "custom",
         }
     }
 
@@ -128,7 +133,7 @@ const BG_ROLES: [Role; 9] = [
 ];
 
 /// Every base class, in documentation order. `N` stands for an integer 0..=64
-/// (`grow-N`: 0..=16). Variant prefixes are listed separately in [`VARIANTS`].
+/// (`grow-N`: 0..=16; `w-N`, `min-w-N`, `max-w-N`: 0..=512). Variant prefixes are listed separately in [`VARIANTS`].
 pub const VOCABULARY: &[&str] = &[
     "gap-N",
     "p-N",
@@ -147,11 +152,17 @@ pub const VOCABULARY: &[&str] = &[
     "w-2/3",
     "w-1/4",
     "w-3/4",
+    "w-4/5",
+    "w-9/10",
     "h-1/2",
     "h-1/3",
     "h-2/3",
     "h-1/4",
     "h-3/4",
+    "h-4/5",
+    "h-9/10",
+    "h-4/5",
+    "h-9/10",
     "min-w-N",
     "min-h-N",
     "max-w-N",
@@ -196,6 +207,7 @@ pub const VOCABULARY: &[&str] = &[
     "border-info",
     "border-focus",
     "border-selection",
+    "border-custom-N",
     "text-fg",
     "text-muted",
     "text-accent",
@@ -204,6 +216,7 @@ pub const VOCABULARY: &[&str] = &[
     "text-warning",
     "text-danger",
     "text-info",
+    "text-custom-N",
     "bg-bg",
     "bg-surface",
     "bg-surface2",
@@ -213,6 +226,7 @@ pub const VOCABULARY: &[&str] = &[
     "bg-warning",
     "bg-danger",
     "bg-info",
+    "bg-custom-N",
     "bold",
     "italic",
     "underline",
@@ -230,12 +244,14 @@ pub const VOCABULARY: &[&str] = &[
     "hidden",
 ];
 
-/// Variant prefixes (`focus:bold`). The first three accept only colour, modifier and
+/// Variant prefixes (`focus:bold`). All but `narrow` accept only colour, modifier and
 /// border classes; `narrow` (terminal narrower than 80 columns) accepts any class.
-pub const VARIANTS: &[&str] = &["focus", "selected", "disabled", "narrow"];
+pub const VARIANTS: &[&str] = &["focus", "hover", "selected", "disabled", "narrow"];
 
 /// Upper bound for `N` in most numeric classes.
 const MAX_N: u32 = 64;
+/// Upper bound for the width classes `w-N`, `min-w-N`, `max-w-N` (wide terminals, big modals).
+const MAX_W: u32 = 512;
 /// Upper bound for `grow-N`.
 const MAX_GROW: u32 = 16;
 
@@ -373,6 +389,8 @@ pub struct ClassStyle {
     pub hidden: bool,
     /// `focus:<class>` overlay.
     pub focus: Option<Box<ClassStyle>>,
+    /// `hover:<class>` overlay (the pointer is over the node).
+    pub hover: Option<Box<ClassStyle>>,
     /// `selected:<class>` overlay.
     pub selected: Option<Box<ClassStyle>>,
     /// `disabled:<class>` overlay.
@@ -427,6 +445,7 @@ impl ClassStyle {
             scroll_y: overlay.scroll_y.or(self.scroll_y),
             hidden: self.hidden || overlay.hidden,
             focus: overlay.focus.clone().or_else(|| self.focus.clone()),
+            hover: overlay.hover.clone().or_else(|| self.hover.clone()),
             selected: overlay.selected.clone().or_else(|| self.selected.clone()),
             disabled: overlay.disabled.clone().or_else(|| self.disabled.clone()),
             narrow: overlay.narrow.clone().or_else(|| self.narrow.clone()),
@@ -477,6 +496,7 @@ fn parse_token(out: &mut ClassStyle, tok: &str) -> Result<(), ClassError> {
         Some(v) => {
             let slot = match v {
                 "focus" => &mut out.focus,
+                "hover" => &mut out.hover,
                 "selected" => &mut out.selected,
                 "disabled" => &mut out.disabled,
                 "narrow" => &mut out.narrow,
@@ -491,7 +511,7 @@ fn parse_token(out: &mut ClassStyle, tok: &str) -> Result<(), ClassError> {
         }
     };
     match apply(target, base) {
-        Ok(false) if matches!(variant, Some("focus" | "selected" | "disabled")) => {
+        Ok(false) if matches!(variant, Some("focus" | "hover" | "selected" | "disabled")) => {
             Err(err("variant not allowed", Some(base.to_owned())))
         }
         Ok(_) => Ok(()),
@@ -557,6 +577,25 @@ fn apply(s: &mut ClassStyle, t: &str) -> Result<bool, Fail> {
             .and_then(Role::from_name)
             .filter(|r| allowed.contains(r))
     };
+    let custom = |prefix: &str| {
+        t.strip_prefix(prefix)
+            .and_then(|v| v.strip_prefix("custom-"))
+            .filter(|v| !v.is_empty() && v.bytes().all(|b| b.is_ascii_digit()))
+            .and_then(|v| v.parse::<u8>().ok())
+            .map(Role::Custom)
+    };
+    if let Some(r) = custom("border-") {
+        s.border_color = Some(r);
+        return Ok(true);
+    }
+    if let Some(r) = custom("text-") {
+        s.fg = Some(r);
+        return Ok(true);
+    }
+    if let Some(r) = custom("bg-") {
+        s.bg = Some(r);
+        return Ok(true);
+    }
     if let Some(r) = role("border-", &Role::ALL) {
         s.border_color = Some(r);
         return Ok(true);
@@ -617,6 +656,8 @@ fn apply_numeric(s: &mut ClassStyle, t: &str) -> Result<(), Fail> {
             "2/3" => Some((2, 3)),
             "1/4" => Some((1, 4)),
             "3/4" => Some((3, 4)),
+            "4/5" => Some((4, 5)),
+            "9/10" => Some((9, 10)),
             _ => None,
         };
         if let Some((a, b)) = ratio {
@@ -632,7 +673,11 @@ fn apply_numeric(s: &mut ClassStyle, t: &str) -> Result<(), Fail> {
     if v.is_empty() || !v.bytes().all(|b| b.is_ascii_digit()) {
         return Err(Fail::Unknown);
     }
-    let max = if p == "grow-" { MAX_GROW } else { MAX_N };
+    let max = match p {
+        "grow-" => MAX_GROW,
+        "w-" | "min-w-" | "max-w-" => MAX_W,
+        _ => MAX_N,
+    };
     let n = v
         .parse::<u32>()
         .ok()
@@ -974,11 +1019,31 @@ mod tests {
     }
 
     #[test]
+    fn wide_widths_and_custom_roles() {
+        assert_eq!(parse("w-300").unwrap().width, Some(Size::Cells(300)));
+        assert_eq!(parse("max-w-512").unwrap().max_w, Some(Size::Cells(512)));
+        assert!(parse("w-513").is_err() && parse("gap-65").is_err());
+        assert_eq!(parse("w-9/10").unwrap().width, Some(Size::Ratio(9, 10)));
+        assert_eq!(parse("h-4/5").unwrap().height, Some(Size::Ratio(4, 5)));
+        let c = parse("text-custom-3 bg-custom-0 border-custom-255 focus:text-custom-7").unwrap();
+        assert_eq!(
+            (c.fg, c.bg, c.border_color),
+            (
+                Some(Role::Custom(3)),
+                Some(Role::Custom(0)),
+                Some(Role::Custom(255))
+            )
+        );
+        assert_eq!(c.focus.unwrap().fg, Some(Role::Custom(7)));
+        assert!(parse("text-custom-256").is_err() && parse("text-custom-").is_err());
+    }
+
+    #[test]
     fn out_of_range() {
         for (tok, sugg) in [
             ("gap-65", "gap-64"),
             ("gap-99", "gap-64"),
-            ("w-99999999999", "w-64"),
+            ("w-99999999999", "w-512"),
             ("grow-17", "grow-16"),
             ("narrow:p-70", "narrow:p-64"),
         ] {

@@ -8,6 +8,7 @@ use ratatui::style::Modifier;
 
 use super::support::{plain, pressed};
 use crate::class::Role;
+use crate::events::Mouse;
 use crate::layout::RenderCx;
 use crate::node::{Node, Widget, str_width};
 
@@ -49,6 +50,7 @@ pub struct Input<M> {
     on_change: Rc<dyn Fn(String) -> M>,
     on_submit: Option<M>,
     cursor: Cursor,
+    max_bytes: Option<usize>,
     class: String,
 }
 
@@ -58,8 +60,14 @@ pub struct Input<M> {
 /// Home and End move it. Every one of those keys emits `on_change(new_value)`; a pure cursor
 /// move emits the unchanged value, so the app just stores whatever it receives. Editing is by
 /// `char`, never splits a UTF-8 sequence, and skips keys held with Ctrl or Alt. A bracketed
-/// paste arrives as an event, not key presses, and is ignored. Enter emits
-/// [`on_submit`](Input::on_submit) if set; Tab and anything else pass through.
+/// paste arrives as one event: the text is inserted at the cursor in a single `on_change`
+/// (control characters, newlines included, are dropped since the field is one line). Enter
+/// emits [`on_submit`](Input::on_submit) if set; Tab and anything else pass through. A
+/// focused input is the text owner, so printable keys and pastes reach it first.
+///
+/// Mouse: a left click moves the cursor to the clicked char (scroll and wide chars
+/// accounted for) and emits `on_change` with the unchanged value so the app redraws. While
+/// focused the input also asks for the terminal's hardware cursor at the cursor cell.
 ///
 /// The node only joins the focus ring once it has an id. Focus shows the cursor cell
 /// reversed, besides the `focus:` colours. Without [`Input::cursor`] the cursor is always at
@@ -82,6 +90,7 @@ pub fn input<M>(
         on_change: Rc::new(on_change),
         on_submit: None,
         cursor: Cursor::default(),
+        max_bytes: None,
         class: String::new(),
     }
 }
@@ -98,6 +107,15 @@ impl<M> Input<M> {
     #[must_use]
     pub fn cursor(mut self, cursor: &Cursor) -> Self {
         self.cursor = cursor.clone();
+        self
+    }
+
+    /// Limits the value to `n` UTF-8 bytes: an insert that would exceed it is rejected (the
+    /// unchanged value is emitted) and a paste is clipped to the room left. See
+    /// [`byte_counter`](super::byte_counter) for a live counter.
+    #[must_use]
+    pub fn max_bytes(mut self, n: usize) -> Self {
+        self.max_bytes = Some(n);
         self
     }
 
@@ -129,6 +147,7 @@ impl<M: Clone + 'static> From<Input<M>> for Node<M> {
                 on_change: i.on_change,
                 on_submit: i.on_submit,
                 cursor: i.cursor,
+                max_bytes: i.max_bytes,
             },
         )
     }
@@ -140,6 +159,21 @@ struct InputW<M> {
     on_change: Rc<dyn Fn(String) -> M>,
     on_submit: Option<M>,
     cursor: Cursor,
+    max_bytes: Option<usize>,
+}
+
+/// First visible char so the cursor cell (at least one column) stays inside `room` columns.
+fn scroll_start(chars: &[char], at: usize, room: usize) -> usize {
+    let mut start = 0;
+    while start < at && chars[start..at].iter().map(char_width).sum::<usize>() + 1 > room {
+        start += 1;
+    }
+    start
+}
+
+fn char_width(c: &char) -> usize {
+    let mut b = [0u8; 4];
+    str_width(c.encode_utf8(&mut b))
 }
 
 fn byte_at(s: &str, chars: usize) -> usize {
@@ -185,16 +219,9 @@ impl<M: Clone> Widget<M> for InputW<M> {
             .cursor
             .get()
             .map_or(chars.len(), |c| c.min(chars.len()));
-        let w = |c: &char| {
-            let mut b = [0u8; 4];
-            str_width(c.encode_utf8(&mut b))
-        };
+        let w = char_width;
         let room = usize::from(area.width);
-        // Scroll horizontally so the cursor cell (at least one column) stays visible.
-        let mut start = 0;
-        while start < at && chars[start..at].iter().map(w).sum::<usize>() + 1 > room {
-            start += 1;
-        }
+        let start = scroll_start(&chars, at, room);
         if chars.is_empty() {
             let muted = base.fg(cx.theme.color(Role::Muted));
             buf.set_stringn(area.x, area.y, &self.placeholder, room, muted);
@@ -209,6 +236,7 @@ impl<M: Clone> Widget<M> for InputW<M> {
                 && dx < area.width
             {
                 let cw = u16::try_from(cw).unwrap_or(1).min(area.width - dx);
+                cx.set_cursor(area.x + dx, area.y);
                 buf.set_style(
                     Rect::new(area.x + dx, area.y, cw, 1),
                     base.add_modifier(Modifier::REVERSED),
@@ -231,6 +259,67 @@ impl<M: Clone> Widget<M> for InputW<M> {
         true
     }
 
+    fn owns_text(&self) -> bool {
+        true
+    }
+
+    fn on_paste(&self, text: &str) -> Option<M> {
+        let mut ins: String = text.chars().filter(|c| !c.is_control()).collect();
+        if ins.is_empty() {
+            return None;
+        }
+        if let Some(m) = self.max_bytes {
+            let mut room = m.saturating_sub(self.value.len());
+            let keep: String = ins
+                .chars()
+                .take_while(|c| {
+                    let fits = c.len_utf8() <= room;
+                    if fits {
+                        room -= c.len_utf8();
+                    }
+                    fits
+                })
+                .collect();
+            if keep.is_empty() {
+                return Some((self.on_change)(self.value.clone()));
+            }
+            ins = keep;
+        }
+        let n = self.value.chars().count();
+        let at = self.cursor.get().map_or(n, |c| c.min(n));
+        let mut v = self.value.clone();
+        v.insert_str(byte_at(&self.value, at), &ins);
+        let to = at + ins.chars().count();
+        // A never-set cursor keeps meaning "end", so only record it when it left the end.
+        if self.cursor.get().is_some() || at != n {
+            self.cursor.set(to);
+        }
+        Some((self.on_change)(v))
+    }
+
+    fn on_mouse(&self, ev: &Mouse) -> Option<M> {
+        if !ev.is_click() {
+            return None;
+        }
+        let (lx, _) = ev.local()?;
+        let chars: Vec<char> = self.value.chars().collect();
+        let n = chars.len();
+        let at = self.cursor.get().map_or(n, |c| c.min(n));
+        let start = scroll_start(&chars, at, usize::from(ev.area.width));
+        let mut col = 0usize;
+        let mut to = n;
+        for (i, c) in chars.iter().enumerate().skip(start) {
+            let end = col + char_width(c).max(1);
+            if usize::from(lx) < end {
+                to = i;
+                break;
+            }
+            col = end;
+        }
+        self.cursor.set(to);
+        Some((self.on_change)(self.value.clone()))
+    }
+
     fn on_key(&self, key: &KeyEvent) -> Option<M> {
         if pressed(key) && key.code == KeyCode::Enter {
             return self.on_submit.clone();
@@ -239,6 +328,12 @@ impl<M: Clone> Widget<M> for InputW<M> {
         let at = self.cursor.get().map_or(n, |c| c.min(n));
         // A cursor handle that was never set keeps meaning "end", so only record moves.
         let (v, to) = edit(&self.value, at, key)?;
+        if self
+            .max_bytes
+            .is_some_and(|m| v.len() > m && v.len() > self.value.len())
+        {
+            return Some((self.on_change)(self.value.clone()));
+        }
         if self.cursor.get().is_some() || to != n {
             self.cursor.set(to);
         }

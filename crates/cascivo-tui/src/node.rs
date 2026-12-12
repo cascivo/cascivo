@@ -22,6 +22,8 @@ use std::rc::Rc;
 
 use ratatui::buffer::Buffer;
 use ratatui::crossterm::event::KeyEvent;
+
+use crate::events::Mouse;
 use ratatui::layout::{Alignment, Direction, Rect};
 use ratatui::text::{Line, Span, Text as RText};
 use ratatui::widgets::{Paragraph, Widget as _, Wrap};
@@ -77,6 +79,27 @@ pub trait Widget<M> {
         let _ = key;
         None
     }
+
+    /// Whether this widget edits text. While it has focus it is the *text owner*: printable
+    /// keys and pastes reach it before anything else (see [`route`](crate::keys::route)).
+    fn owns_text(&self) -> bool {
+        false
+    }
+
+    /// Handles a bracketed paste while this widget is the text owner (or focused).
+    /// `None` lets the runtime feed `text` to [`on_key`](Self::on_key) one char at a time.
+    fn on_paste(&self, text: &str) -> Option<M> {
+        let _ = text;
+        None
+    }
+
+    /// Handles a mouse event over this node, or one it captured with a button press (drag
+    /// and release go to the node the press hit). `None` bubbles it to the nearest ancestor
+    /// with an id. See [`Mouse`].
+    fn on_mouse(&self, ev: &Mouse) -> Option<M> {
+        let _ = ev;
+        None
+    }
 }
 
 /// What a [`Node`] is.
@@ -96,10 +119,16 @@ pub enum Placement {
     Center,
     /// Against the bottom-right corner.
     BottomRight,
+    /// At this offset from the host's top-left corner (`x`, `y` cells), moved back so the
+    /// whole node stays inside the host. For a context menu at the pointer.
+    At(u16, u16),
 }
 
 /// Key handler of a trapping container (see [`Node::trap`]).
 pub(crate) type KeyFn<M> = Rc<dyn Fn(&KeyEvent) -> Option<M>>;
+
+/// Mouse handler of a container (see [`Node::on_mouse`]).
+pub(crate) type MouseFn<M> = Rc<dyn Fn(&Mouse) -> Option<M>>;
 
 /// A view-tree node: a container or a leaf widget, its classes and an optional focus id.
 pub struct Node<M = ()> {
@@ -110,6 +139,8 @@ pub struct Node<M = ()> {
     title: Option<String>,
     overlay: Option<Placement>,
     trap: Option<KeyFn<M>>,
+    text: Option<KeyFn<M>>,
+    mouse: Option<MouseFn<M>>,
 }
 
 impl<M> fmt::Debug for Node<M> {
@@ -136,6 +167,8 @@ impl<M> Node<M> {
             title: None,
             overlay: None,
             trap: None,
+            text: None,
+            mouse: None,
         }
     }
 
@@ -211,6 +244,27 @@ impl<M> Node<M> {
         self
     }
 
+    /// Makes this node the *text owner* even without focus: printable keys (no Ctrl/Alt,
+    /// Shift allowed) and pastes go to `on_key` before the focused widget, so a list can keep
+    /// the arrows while a filter field shown above it takes the typing. Non-printable keys
+    /// (Esc, Enter, Tab, arrows, Backspace, …) reach it only after the focused widget, the
+    /// modal or app keymap and focus movement declined them. The last owner in tree order
+    /// wins; under a modal only owners inside it count. See [`route`](crate::keys::route).
+    #[must_use]
+    pub fn owns_text(mut self, on_key: impl Fn(&KeyEvent) -> Option<M> + 'static) -> Self {
+        self.text = Some(Rc::new(on_key));
+        self
+    }
+
+    /// Handles mouse events that hit this node (it needs an [`id`](Self::id) to be hit) and
+    /// were not taken by a descendant. A leaf's widget [`on_mouse`](Widget::on_mouse) runs
+    /// first.
+    #[must_use]
+    pub fn on_mouse(mut self, f: impl Fn(&Mouse) -> Option<M> + 'static) -> Self {
+        self.mouse = Some(Rc::new(f));
+        self
+    }
+
     /// The border title, if any.
     pub fn border_title(&self) -> Option<&str> {
         self.title.as_deref()
@@ -273,6 +327,64 @@ impl<M> Node<M> {
             NodeKind::Leaf(w) if w.traps_focus() => Some(self),
             _ => None,
         })
+    }
+
+    /// The text owner in this subtree: the last node in tree order made one with
+    /// [`owns_text`](Self::owns_text). (A focused widget whose
+    /// [`Widget::owns_text`] is true is the owner too; [`route`](crate::keys::route) checks
+    /// that first.)
+    pub fn text_owner(&self) -> Option<&Self> {
+        let inner = self.children().iter().rev().find_map(Self::text_owner);
+        inner.or_else(|| self.text.as_ref().map(|_| self))
+    }
+
+    /// Whether this node owns typed text: [`owns_text`](Self::owns_text) or a leaf widget
+    /// whose [`Widget::owns_text`] is true.
+    pub fn is_text_owner(&self) -> bool {
+        self.text.is_some() || matches!(&self.kind, NodeKind::Leaf(w) if w.owns_text())
+    }
+
+    /// Routes a key to this node as text owner: its [`owns_text`](Self::owns_text) handler,
+    /// else [`on_key`](Self::on_key).
+    pub fn on_text_key(&self, key: &KeyEvent) -> Option<M> {
+        match &self.text {
+            Some(f) => f(key),
+            None => self.on_key(key),
+        }
+    }
+
+    /// Routes a paste to this node's leaf widget ([`Widget::on_paste`]).
+    pub fn on_paste(&self, text: &str) -> Option<M> {
+        match &self.kind {
+            NodeKind::Leaf(w) => w.on_paste(text),
+            _ => None,
+        }
+    }
+
+    /// Routes a mouse event to this node: the leaf widget's [`Widget::on_mouse`], then the
+    /// [`on_mouse`](Self::on_mouse) handler.
+    pub fn handle_mouse(&self, ev: &Mouse) -> Option<M> {
+        let w = match &self.kind {
+            NodeKind::Leaf(w) => w.on_mouse(ev),
+            _ => None,
+        };
+        w.or_else(|| self.mouse.as_ref().and_then(|f| f(ev)))
+    }
+
+    /// The nodes from this one down to the node with id `id`, both included; empty when
+    /// `id` is not in the subtree.
+    pub fn path(&self, id: &str) -> Vec<&Self> {
+        if self.id.as_deref() == Some(id) {
+            return vec![self];
+        }
+        for c in self.children() {
+            let mut p = c.path(id);
+            if !p.is_empty() {
+                p.insert(0, self);
+                return p;
+            }
+        }
+        Vec::new()
     }
 
     /// Routes a key to this node's widget ([`Widget::on_key`]) or, for a [`trap`](Self::trap)
@@ -412,6 +524,12 @@ pub(crate) fn truncate(line: &str, max: usize) -> String {
     out
 }
 
+/// A line's leading whitespace as columns, and the rest.
+fn split_indent(line: &str) -> (usize, &str) {
+    let body = line.trim_start();
+    (str_width(&line[..line.len() - body.len()]), body)
+}
+
 /// Rows `text` takes when word-wrapped to `width` cells, matching `Paragraph` with
 /// `Wrap { trim: true }`: whitespace runs stay between words on a line and are dropped at a
 /// break; a word wider than the line is split. At least 1 (an empty text still takes a row).
@@ -422,6 +540,9 @@ pub(crate) fn wrapped_lines(text: &str, width: usize) -> usize {
     let mut rows = 0;
     for line in text.lines() {
         rows += 1;
+        // The indent is kept on every wrapped row, so the body wraps in what is left.
+        let (indent, line) = split_indent(line);
+        let width = width.saturating_sub(indent).max(1);
         let mut used = 0;
         let mut pending_ws = 0;
         let mut chars = line.chars().peekable();
@@ -472,6 +593,32 @@ pub(crate) fn wrapped_lines(text: &str, width: usize) -> usize {
     rows.max(1)
 }
 
+impl TextWidget {
+    /// Wrap with leading whitespace kept: each source line wraps in the width left after its
+    /// indent, and every row of it starts at the indent.
+    fn render_indented(&self, area: Rect, buf: &mut Buffer, cx: &RenderCx<'_>, align: Alignment) {
+        let mut y = area.y;
+        let end = area.y.saturating_add(area.height);
+        for line in self.0.lines() {
+            if y >= end {
+                break;
+            }
+            let (indent, body) = split_indent(line);
+            let indent = u16::try_from(indent)
+                .unwrap_or(u16::MAX)
+                .min(area.width.saturating_sub(1));
+            let rows = u16::try_from(wrapped_lines(line, usize::from(area.width))).unwrap_or(1);
+            let rect = Rect::new(area.x + indent, y, area.width - indent, rows.min(end - y));
+            Paragraph::new(body)
+                .wrap(Wrap { trim: true })
+                .style(cx.style())
+                .alignment(align)
+                .render(rect, buf);
+            y = y.saturating_add(rows);
+        }
+    }
+}
+
 impl<M> Widget<M> for TextWidget {
     fn render(&self, area: Rect, buf: &mut Buffer, cx: &RenderCx<'_>) {
         let align = match cx.class.align {
@@ -480,6 +627,10 @@ impl<M> Widget<M> for TextWidget {
             _ => Alignment::Left,
         };
         let flow = cx.class.flow.unwrap_or(Flow::Wrap);
+        if flow == Flow::Wrap && self.0.lines().any(|l| l.starts_with(char::is_whitespace)) {
+            self.render_indented(area, buf, cx, align);
+            return;
+        }
         let p = if flow == Flow::Truncate {
             let lines: Vec<Line<'_>> = self
                 .0
@@ -555,6 +706,18 @@ mod tests {
         assert_eq!(truncate("hello world", 6), "hello…");
         assert_eq!(truncate("hello", 1), "…");
         assert_eq!(truncate("hello", 0), "");
+    }
+
+    #[test]
+    fn wrapped_text_keeps_indent_on_every_row() {
+        assert_eq!(wrapped_lines("    aaaa bbbb", 8), 2);
+        assert_eq!(wrapped_lines("  ab\n    cd ef", 6), 3);
+        let n: Node = text("  aa bb cc").into();
+        let area = Rect::new(0, 0, 7, 2);
+        let mut buf = Buffer::empty(area);
+        crate::layout::render(&n, area, &mut buf, &crate::theme::Theme::default(), None).unwrap();
+        let row = |y| (0..7).map(|x| buf[(x, y)].symbol()).collect::<String>();
+        assert_eq!((row(0), row(1)), ("  aa bb".into(), "  cc   ".into()));
     }
 
     #[test]

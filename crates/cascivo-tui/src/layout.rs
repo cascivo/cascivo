@@ -16,6 +16,7 @@
 //! not fit are clipped to the parent's inner rect (possibly to zero), never overlapped.
 
 use std::borrow::Cow;
+use std::cell::Cell;
 
 use ratatui::buffer::Buffer;
 use ratatui::layout::{Constraint, Direction, Flex, Layout, Rect};
@@ -25,6 +26,7 @@ use ratatui::widgets::{Block, BorderType, Borders, Clear, Widget as _};
 
 use crate::class::{ClassStyle, Items, Justify, Role, Size};
 use crate::error::{ClassError, TuiError};
+use crate::events::Hit;
 use crate::node::{Node, NodeKind, Placement};
 use crate::theme::{StateFlags, Theme};
 
@@ -43,12 +45,20 @@ pub struct RenderCx<'a> {
     pub class: &'a ClassStyle,
     /// Width of the whole frame in columns.
     pub frame_width: u16,
+    cursor: &'a Cell<Option<(u16, u16)>>,
 }
 
 impl RenderCx<'_> {
     /// The node's text style (fg, bg, modifiers) for its state.
     pub fn style(&self) -> Style {
         self.theme.style_for(self.class, self.state)
+    }
+
+    /// Asks for the terminal's hardware cursor at screen cell `(x, y)` after this frame
+    /// (the last request of a render wins; see [`LayoutOut::cursor`]). Text widgets call it
+    /// only while focused, so the caret follows focus and IME popups open at the caret.
+    pub fn set_cursor(&self, x: u16, y: u16) {
+        self.cursor.set(Some((x, y)));
     }
 }
 
@@ -58,6 +68,13 @@ pub struct LayoutOut {
     /// Focusable ids with their outer rects, in tree order; `hidden` subtrees are skipped.
     /// A clipped node still appears, with a zero-size rect.
     pub focus: Vec<(String, Rect)>,
+    /// The hit map for mouse routing: every visible node with an id (focusable or not), in
+    /// paint order (parents before children, overlays after the flow they cover). See
+    /// [`hit_test`](crate::events::hit_test).
+    pub hits: Vec<Hit>,
+    /// Where a widget asked for the hardware cursor ([`RenderCx::set_cursor`]); `None`
+    /// hides it.
+    pub cursor: Option<(u16, u16)>,
 }
 
 /// Lays out and draws `node` into `area` of `buf`. The frame width for `narrow:` is
@@ -85,17 +102,35 @@ pub fn render<M>(
     theme: &Theme,
     focused: Option<&str>,
 ) -> Result<LayoutOut, TuiError> {
+    render_with(node, area, buf, theme, focused, None)
+}
+
+/// Like [`render`], and the node whose id equals `hovered` gets the `hover:` classes
+/// ([`StateFlags::hovered`]).
+pub fn render_with<M>(
+    node: &Node<M>,
+    area: Rect,
+    buf: &mut Buffer,
+    theme: &Theme,
+    focused: Option<&str>,
+    hovered: Option<&str>,
+) -> Result<LayoutOut, TuiError> {
     validate(node)?;
+    let cursor = Cell::new(None);
     let mut w = Walk {
         theme,
         focused,
+        hovered,
         frame_width: buf.area.width,
         out: LayoutOut::default(),
+        cursor: &cursor,
     };
     if let Some(cs) = w.effective(node) {
         w.draw(node, &cs, area, buf);
     }
-    Ok(w.out)
+    let mut out = w.out;
+    out.cursor = cursor.get();
+    Ok(out)
 }
 
 fn validate<M>(node: &Node<M>) -> Result<(), ClassError> {
@@ -125,8 +160,10 @@ fn cells(s: Size, avail: u16) -> u16 {
 struct Walk<'a> {
     theme: &'a Theme,
     focused: Option<&'a str>,
+    hovered: Option<&'a str>,
     frame_width: u16,
     out: LayoutOut,
+    cursor: &'a Cell<Option<(u16, u16)>>,
 }
 
 impl Walk<'_> {
@@ -234,6 +271,7 @@ impl Walk<'_> {
         let id = node.focus_id();
         let state = StateFlags {
             focused: id.is_some() && id == self.focused,
+            hovered: id.is_some() && id == self.hovered,
             ..StateFlags::default()
         };
         if let (Some(id), true) = (id, node.is_focusable()) {
@@ -254,12 +292,8 @@ impl Walk<'_> {
                     // Two corner cells and one space each side of the title.
                     let max = usize::from(area.width.saturating_sub(4));
                     let t = crate::node::truncate(t, max);
-                    block = block.title(Line::styled(
-                        format!(" {t} "),
-                        Style::new()
-                            .fg(self.theme.color(Role::Accent))
-                            .add_modifier(Modifier::BOLD),
-                    ));
+                    block =
+                        block.title(Line::styled(format!(" {t} "), self.title_style(cs, state)));
                 }
             }
             (&block).render(area, buf);
@@ -275,6 +309,13 @@ impl Walk<'_> {
             )
             .intersection(b)
         };
+        if let Some(id) = id {
+            self.out.hits.push(Hit {
+                id: id.to_owned(),
+                area,
+                inner,
+            });
+        }
         match node.kind() {
             NodeKind::Leaf(w) => {
                 if !inner.is_empty() {
@@ -283,12 +324,33 @@ impl Walk<'_> {
                         state,
                         class: cs,
                         frame_width: self.frame_width,
+                        cursor: self.cursor,
                     };
                     w.render(inner, buf, &cx);
                 }
             }
             NodeKind::Col(ch) => self.stack(ch, Direction::Vertical, cs, inner, buf),
             NodeKind::Row(ch) => self.stack(ch, Direction::Horizontal, cs, inner, buf),
+        }
+    }
+
+    /// Border title: accent + bold by default; with an explicit `border-<role>` the title takes
+    /// that colour and is bold only on `border-thick` / `border-double`.
+    fn title_style(&self, cs: &ClassStyle, state: StateFlags) -> Style {
+        let m = Theme::resolve(cs, state);
+        match m.border_color {
+            Some(role) => {
+                let style = Style::new().fg(self.theme.color(role));
+                match m.border_type {
+                    Some(BorderType::Thick | BorderType::Double) => {
+                        style.add_modifier(Modifier::BOLD)
+                    }
+                    _ => style,
+                }
+            }
+            None => Style::new()
+                .fg(self.theme.color(Role::Accent))
+                .add_modifier(Modifier::BOLD),
         }
     }
 
@@ -336,6 +398,7 @@ impl Walk<'_> {
         );
         let (dx, dy) = match node.placement() {
             Some(Placement::BottomRight) => (host.width - w, host.height - h),
+            Some(Placement::At(x, y)) => (x.min(host.width - w), y.min(host.height - h)),
             _ => ((host.width - w) / 2, (host.height - h) / 2),
         };
         let rect = Rect::new(host.x + dx, host.y + dy, w, h);

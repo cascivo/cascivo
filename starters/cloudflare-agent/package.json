@@ -23,8 +23,8 @@
     "react-dom": "^19.0.0",
     "@ai-sdk/react": "^4.0.0",
     "@cascivo/render": "1.13.0",
-    "@cloudflare/ai-chat": "^0.12.4",
-    "agents": "^0.35.0",
+    "@cloudflare/ai-chat": "^0.12.6",
+    "agents": "^0.36.0",
     "ai": "^7.0.0",
     "workers-ai-provider": "^4.0.0",
     "zod": "^4.0.0"

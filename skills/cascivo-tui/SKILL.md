@@ -69,7 +69,7 @@ Space-separated tokens, last wins, unknown tokens are errors. `N` = 0..=64.
 - Border: `border border-none border-t|r|b|l|x|y rounded border-double|thick|plain border-<role>`
 - Colour: `text-<role>` `bg-<role>` (roles: bg surface surface2 border border_strong fg muted accent accent_fg success warning danger info focus selection; `bg-` takes bg surface surface2 accent selection success warning danger info)
 - Text: `bold italic underline strike dim reverse text-left|center|right truncate wrap nowrap scroll-y clip`
-- Variants: `focus: selected: disabled:` (colour/modifier only), `narrow:` (under 80 cols)
+- Variants: `focus: hover: selected: disabled:` (colour/modifier only), `narrow:` (under 80 cols)
 - `row`/`col` are builders, not classes. Roles are snake_case: `text-accent_fg`.
 
 ## Widget cheatsheet
@@ -77,16 +77,25 @@ Space-separated tokens, last wins, unknown tokens are errors. `N` = 0..=64.
 - `col(class, [..])` `row(class, [..])` `spacer()` `text(s).bold().muted().class(..)` (then `.into()`)
 - `heading(s)` `card(title, class, [..])` `statusbar(left, right)` `keyhints(&keymap)`
 - `button(label, msg).id(..)` `input(value, placeholder, |s| Msg::Name(s)).on_submit(msg).cursor(&c).id(..)` (no built-in padding; add `.class("px-1")`)
+- Text and choice, in `cascivo_tui::widgets`: `textarea(value, placeholder, |s| Msg).cursor(&TextCursor).class("h-6").on_submit(msg).id(..)` (multi-line, text owner, paste, Ctrl-Enter submits, scrolls to the cursor; `.max_bytes(n)` also on `input`, with `byte_counter(value, Some(n))`), `select(items, Option<usize>, |i| Msg).open(bool, |o| Msg).highlight(i, |i| Msg).id(..)` (unfolds in place), `filter(query, placeholder, |s| Msg).on_close(msg).scorer(f)` + `.rank(&items)` (never focused: owns typing while a list keeps the arrows; Esc clears then closes), `command_palette(vec![Command::new(label, msg).hint(..)], query, selected, on_query, on_select, on_close)` (last child, only while open; `selected` indexes the visible rows).
 - `list(Vec<String>, selected, |i| Msg).on_activate(|i| ..).scroll(&Scroll).id(..)`
+- `list_rows(Vec<Row>, selected, |i| Msg)`: `Row::new(label).status("✓11").secondary("path").tail("(3)")` (secondary cut first, then label; status and tail never; `.on_context(|row, x, y| Msg)` on right click, then `context_menu(vec![Command::new(..)], (x, y), sel, on_select, on_close)` as last child, entries per row kind)
 - `table(&[headers], rows, &[Col], selected, |i| Msg)` (same builder) `tabs(&[titles], active, |i| Msg).id(..)`
+- Big/structured views, in `cascivo_tui::widgets`: `vlist`/`vtable(.., len, selected, |i| Msg, |i| cells)` (windowed, 100k rows ok), `tree(TreeNode::flatten(..), sel, on_select, on_toggle)`, `hsplit`/`vsplit`/`list_detail`, `scroll_view(child, height, offset, |o| Msg)` (`scroll_view_following(.., line, ..)` keeps a row in view), `diff(text)`, `statusline(left, [Seg::new(..).priority(n)])`, `spinner(frame, label)`, `rich([Run::new(..).fg(Role::X)])`, `hyperlink`/`clipboard_copy` (write escapes outside a frame).
 - `progress(0.5, "cpu")` `sparkline(&[u64])`
 - `modal(title, body, on_close)` (only while a flag is set, last child) `toasts(&[(Kind, String)])` last child, expire with `Cmd::tick`
 - Layout: a container with no size and no growing child takes its intrinsic size (a one-line `row` is one line); wrapping `text` is measured at the width on offer.
+- Overlays: `.overlay(Placement::Center | BottomRight | At(x, y))`; modal width via `.class("w-9/10")`. Theme: `Theme::default().with_transparent_bg(true).with_custom(n, rgb)` (classes `text-custom-N`); `Cmd::SetTheme("light".into())` keeps both.
 - Focusable widgets need `.id(..)`. Keep `Scroll` and `Cursor` handles in the app.
 - Cmds: `Cmd::none() Cmd::Quit Cmd::Msg(m) Cmd::tick(ms, m) Cmd::batch([..]) Cmd::SetTheme("dark".into())`
   `Cmd::NextTheme Cmd::PrevTheme` `Cmd::focus("id") Cmd::FocusNext Cmd::FocusPrev` (after next view)
   `Cmd::task(|| Msg::Done(work()))` (worker thread; `run` needs `Msg: Send`; TestApp runs inline; `Cmd` is not Clone)
   Active theme: override `fn theme_changed(&mut self, name: &str) -> Cmd<Msg>` (called before init, then per switch).
+- Input (opt in via `run_with(app, RunOptions { mouse: true, paste: true, focus_events: true, ..Default::default() })`):
+  mouse routes to the topmost node with an `.id` (`Node::on_mouse(|m| ..)`, `m.is_click()`, `m.wheel()`, `m.local()`), bubbles up, then `App::mouse`;
+  paste → text owner / `App::paste`; `App::terminal_focus(gained)`; `App::connect(waker)` + `waker.send(msg)` from threads.
+  Filter field over a focused list: `.owns_text(|k| ..)` on the field node (printable keys go to it first). Custom text widget: `owns_text() -> true`, `on_paste`, `cx.set_cursor(x, y)` while focused.
+- Keys: `bind("g g", "top", m)` + `group("g", "goto")` (which-key popup), `pin("esc")` (kept by `keyhints` when narrow), `Cmd::ToggleHelp` + `fn help(&self) -> Vec<HelpSection>` (`HelpSection::new("Files").row("d", "delete").scope("files")`).
 - Themes: arcade brutalist corporate cyberpunk dark flat light midnight minimal pastel terminal warm.
 
 ## Common errors
@@ -110,6 +119,7 @@ t.press("esc").advance(2000);           // virtual clock for Cmd::tick
 assert!(!t.app().confirm);
 ```
 
+Input: `t.click(x, y)`, `t.wheel(x, y, 1)`, `t.drag(a, b)`, `t.paste("..")`, `t.cursor()`; loop driver: `t.waker()`, `t.events([..])`, `t.pump()`, `t.send(m)`, `t.draws()`.
 `render()` returns the screen as text; `cell(x, y)` gives symbol, colour roles and modifiers;
 `render_to_string(&node, cols, rows)` renders one node. A `class` typo makes `render_to_string`
 return `Err`. `t.assert_snapshot("name")` compares the screen with `tests/snapshots/name.txt`, writing it when missing or when `UPDATE_SNAPSHOTS=1`, and panics with a line diff otherwise. Run `cargo test` and fix until it passes, then run the app.

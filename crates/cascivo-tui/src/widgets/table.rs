@@ -5,8 +5,9 @@ use ratatui::crossterm::event::KeyEvent;
 use ratatui::layout::{Direction, Rect};
 use ratatui::style::Modifier;
 
-use super::support::{Nav, Scroll, nav};
+use super::support::{Nav, Pick, Scroll, nav, pick};
 use crate::class::Role;
+use crate::events::Mouse;
 use crate::layout::RenderCx;
 use crate::node::{Node, Widget, truncate};
 
@@ -36,6 +37,12 @@ pub struct Table<M> {
 /// cell; a column without a matching [`Col`] is `Grow(1)`. `j`/`k`/`↓`/`↑` emit
 /// `on_select(row)` and clamp at the ends (no wrap); only the body scrolls. `selected` is the
 /// body row index, owned by the app. Enter emits [`on_activate`](Table::on_activate) if set.
+///
+/// Mouse: a left click on a body row emits `on_select(row)` (header row and scroll offset
+/// accounted for; the header itself ignores clicks); a left click on the already-selected row
+/// emits `on_activate` instead, if set. The wheel moves the selection by one like `j`/`k`. A
+/// right click selects the row too; open a context menu from
+/// [`App::mouse`](crate::App::mouse) or an ancestor's [`Node::on_mouse`](crate::Node::on_mouse).
 ///
 /// The node only joins the focus ring once it has an id. The selected row is bold and
 /// highlighted, and reversed while the table has focus.
@@ -240,6 +247,26 @@ impl<M> Widget<M> for TableW<M> {
 
     fn focusable(&self) -> bool {
         true
+    }
+
+    fn on_mouse(&self, ev: &Mouse) -> Option<M> {
+        let rows = usize::from(ev.area.height.saturating_sub(1));
+        // Row 0 is the sticky header: a press there maps to no body row.
+        let row = ev.local().and_then(|(_, y)| y.checked_sub(1));
+        match pick(
+            ev,
+            self.rows.len(),
+            self.selected,
+            self.scroll.offset(),
+            row,
+            rows,
+        )? {
+            Pick::Select(i) => Some((self.on_select)(i)),
+            Pick::Activate(i) => match &self.on_activate {
+                Some(f) => Some(f(i)),
+                None => Some((self.on_select)(i)),
+            },
+        }
     }
 
     fn on_key(&self, key: &KeyEvent) -> Option<M> {

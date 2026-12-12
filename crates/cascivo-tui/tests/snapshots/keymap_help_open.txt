@@ -1,0 +1,22 @@
+ Top
+› alpha                    ╭ Help ─────────────────╮
+  beta                     │ Global                │
+                           │ /          search     │
+                           │                       │
+                           │ Pane                  │
+                           │ d          delete     │
+                           │                       │
+                           │ Keys                  │
+                           │ ?          help       │
+                           │ esc        back       │
+                           │ q          quit       │
+                           │ g g        top        │
+                           │                       │
+                           │ Focus                 │
+                           │ tab        next       │
+                           │ shift+tab  previous   │
+                           │                       │
+                           │ General               │
+                           │ esc        close help │
+                           │ ctrl+c     quit       │
+                           ╰───────────────────────╯

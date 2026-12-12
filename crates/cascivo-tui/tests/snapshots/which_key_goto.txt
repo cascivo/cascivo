@@ -1,0 +1,12 @@
+page
+› a
+  b
+  c
+
+
+
+                            ╭ g · goto ╮
+                            │ g  top   │
+                            │ e  end   │
+                            │ j  down  │
+                            ╰──────────╯
