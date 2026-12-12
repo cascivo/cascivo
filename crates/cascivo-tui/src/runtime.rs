@@ -413,12 +413,13 @@ impl<A: App> Runtime<A> {
         let modal = view.active_modal();
         let in_scope = |id: &str| modal.is_none_or(|m| m.find(id).is_some());
         let at = |r: Rect| r.contains(ratatui::layout::Position::new(me.column, me.row));
-        let under = self
+        let top = self
             .hits
             .iter()
             .rev()
-            .find(|h| at(h.area) && in_scope(&h.id))
-            .map(|h| h.id.clone());
+            .find(|h| at(h.area) && in_scope(&h.id));
+        let under = top.map(|h| h.id.clone());
+        let under_item = top.and_then(|h| h.item);
         let mut redraw = false;
         if under != self.hovered {
             self.hovered.clone_from(&under);
@@ -442,14 +443,24 @@ impl<A: App> Runtime<A> {
             self.focus.set(id);
             redraw = true;
         }
+        // A per-item hit belongs to the node the pointer is over; a captured drag elsewhere
+        // carries no item.
+        let item = under_item.filter(|_| target == under);
         let ev = |area: Rect| Mouse {
             kind: me.kind,
             column: me.column,
             row: me.row,
             modifiers: me.modifiers,
             area,
+            item,
         };
-        let inner = |id: &str| self.hits.iter().rev().find(|h| h.id == id).map(|h| h.inner);
+        let inner = |id: &str| {
+            self.hits
+                .iter()
+                .rev()
+                .find(|h| h.id == id && h.item.is_none())
+                .map(|h| h.inner)
+        };
         let mut msg = None;
         if let Some(id) = &target {
             for node in modal.unwrap_or(&view).path(id).into_iter().rev() {

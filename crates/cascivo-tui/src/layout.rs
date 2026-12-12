@@ -16,7 +16,7 @@
 //! not fit are clipped to the parent's inner rect (possibly to zero), never overlapped.
 
 use std::borrow::Cow;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 
 use ratatui::buffer::Buffer;
 use ratatui::layout::{Constraint, Direction, Flex, Layout, Rect};
@@ -46,6 +46,7 @@ pub struct RenderCx<'a> {
     /// Width of the whole frame in columns.
     pub frame_width: u16,
     cursor: &'a Cell<Option<(u16, u16)>>,
+    items: &'a RefCell<Vec<(Rect, usize)>>,
 }
 
 impl RenderCx<'_> {
@@ -59,6 +60,13 @@ impl RenderCx<'_> {
     /// only while focused, so the caret follows focus and IME popups open at the caret.
     pub fn set_cursor(&self, x: u16, y: u16) {
         self.cursor.set(Some((x, y)));
+    }
+
+    /// Records that item `item` (a row index, say) was drawn at `area`: the runtime adds a
+    /// [`Hit`] with [`item`](Hit::item) set after this node's own hit, so a mouse event over
+    /// it carries [`Mouse::item`](crate::events::Mouse::item). Ignored for nodes without an id.
+    pub fn hit_item(&self, area: Rect, item: usize) {
+        self.items.borrow_mut().push((area, item));
     }
 }
 
@@ -314,19 +322,31 @@ impl Walk<'_> {
                 id: id.to_owned(),
                 area,
                 inner,
+                item: None,
             });
         }
         match node.kind() {
             NodeKind::Leaf(w) => {
                 if !inner.is_empty() {
+                    let items = RefCell::new(Vec::new());
                     let cx = RenderCx {
                         theme: self.theme,
                         state,
                         class: cs,
                         frame_width: self.frame_width,
                         cursor: self.cursor,
+                        items: &items,
                     };
                     w.render(inner, buf, &cx);
+                    if let Some(id) = id {
+                        let items = items.into_inner().into_iter().map(|(a, i)| Hit {
+                            id: id.to_owned(),
+                            area: a.intersection(inner),
+                            inner: a.intersection(inner),
+                            item: Some(i),
+                        });
+                        self.out.hits.extend(items);
+                    }
                 }
             }
             NodeKind::Col(ch) => self.stack(ch, Direction::Vertical, cs, inner, buf),

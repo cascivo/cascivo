@@ -215,6 +215,10 @@ impl<M> Widget<M> for TableW<M> {
         }
         let sel = self.selected.min(len - 1);
         let off = self.scroll.follow(sel, len, body);
+        self.scroll.set_view(
+            Rect::new(area.x, area.y + 1, area.width, area.height - 1),
+            1,
+        );
         for (row, (i, cells)) in self
             .rows
             .iter()
@@ -234,6 +238,7 @@ impl<M> Widget<M> for TableW<M> {
                 }
             }
             draw(buf, y, cells, style);
+            cx.hit_item(Rect::new(area.x, y, area.width, 1), i);
         }
     }
 

@@ -405,9 +405,27 @@ offsets are owned by the app, like `list`.
   |i| Msg, |i| cells)`: windowed; the row closure runs only for rows on screen, so 100k rows are
   cheap. Cells are `Cell` (`From<&str>`, `Run`, `Vec<Run>`). Keys: `j/k`, arrows, `PageUp/PageDown`,
   `Home/End`, Enter (`.on_activate`). The selection stays in view; pass `.scroll(&scroll)` to keep the window across frames.
+  Mouse: a click selects (again: activates), `.on_context(|i, col, row| ..)` takes right clicks, the
+  wheel scrolls the view by 3 without moving the selection.
+- Row look, on `vlist`, `vtable` and `tree`: `.paint(|i, area, buf, cx, selected| ..)` draws each
+  visible row yourself (`area` starts after the marker; the background is already the row style),
+  `.row_height(2)` for multi-line rows, `.marker("▶ ")` (`""` for none; `vtable` has none by
+  default), `.selection_class("bg-accent bold")` replaces the default selected look.
+- `Scroll`: `.scroll_by(d)` moves the window and detaches it from the selection until the next key
+  move (or `.follow_once()`); `.row_at(i)` is item `i`'s top-left screen cell (`None` off screen),
+  to anchor a popup at a row.
 - `tree(rows, selected, on_select, on_toggle)` with `TreeNode::flatten(&roots, &open_ids)`. `→`/`l`
   expands or enters, `←`/`h` collapses or goes to the parent, Enter toggles (or `.on_activate`).
-  `TreeNode::secondary` is muted and cut first; `suffix` never cuts.
+  `TreeNode::secondary` is muted and cut first; `suffix` never cuts. Click selects (on `▸`/`▾`:
+  toggles), wheel scrolls.
+- `tree_data(data, selected, |act| Msg)`: a windowed tree over your own `TreeData` (`len()`,
+  `row(i) -> TreeRowRef<'_>`), read only for the rows on screen; pass an `Rc` of your model. Rows:
+  `TreeRowRef::new(label, depth, Branch::..)` plus `.lead("●", Role::Success)`,
+  `.flag("!", Role::Warning)` after the label, `.glyphs("◆◇", Role::Muted)` right-aligned,
+  `.count(12)`, `.suffix(..)`, `.secondary(..)`, `.header(true)` (bold). When short of room the
+  secondary goes first, then glyphs, then the flag, then the label truncates; count and suffix
+  stay. One callback gets `Act::Move(i)`, `Act::Fold(i)`, `Act::Activate(i)` (every Enter, so you
+  decide what Enter on a header does) and `Act::Context { item, column, row }`.
 - `hsplit(a, b, (1, 2))` / `vsplit(..)`: two panes in a weight ratio with a divider.
   `list_detail(vlist, detail).id("files")` pairs a list with its detail (`.stacked()`, `.weights(..)`).
 - `scroll_view(child, content_height, offset, |o| Msg)`: crops a node drawn off-screen; keys
@@ -545,8 +563,10 @@ run_with(Ui, opts).unwrap();
   focusable node focuses it; after a press, drags and the release go to the pressed node (capture);
   the wheel goes to the node under the pointer; `Runtime::hovered` names the hovered node; a right
   click is `Down(MouseButton::Right)`. Under a modal only its subtree is hit, and a click outside goes
-  to the modal root's handler. `Mouse { kind, column, row, modifiers, area }` carries the receiving
-  node's inner rect; `local()`, `is_click()`, `is_right_click()`, `wheel()` help. Built-ins: `button`
+  to the modal root's handler. `Mouse { kind, column, row, modifiers, area, item }` carries the receiving
+  node's inner rect and, over a `list`/`table`/`vlist`/`vtable`/`tree` row, `item: Some(row)` (also
+  while bubbling and in `App::mouse`, so a context menu knows its row; custom widgets record items
+  with `cx.hit_item(rect, i)`, which adds a `Hit` with `item` set); `local()`, `is_click()`, `is_right_click()`, `wheel()` help. Built-ins: `button`
   click presses; `list`/`table` click selects (again: activates), wheel moves; `tabs` click selects;
   `input` click moves the cursor.
 - **Paste.** With `paste: true` a paste arrives as one event: the text owner's (or focused widget's)
