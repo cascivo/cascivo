@@ -1,5 +1,11 @@
 # @cascivo/docspack
 
+## 0.3.12
+
+### Patch Changes
+
+- 3db108d: Document the new cascivo-tui input, render, widget and text-entry APIs from #352.
+
 ## 0.3.11
 
 ### Patch Changes
