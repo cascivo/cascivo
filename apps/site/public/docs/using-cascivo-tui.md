@@ -253,6 +253,11 @@ text) edit and move; every key emits `on_change(new_value)`, so store what you g
 a paste is one `on_change` (`\r\n` → `\n`, tab → four spaces). Click moves the cursor, the wheel
 moves it three lines; it sets the hardware cursor while focused.
 
+`.max_bytes(n)` (also on `input`) caps the text at `n` UTF-8 bytes: an edit past it is rejected
+(the unchanged value is emitted), a paste is clipped to the room left on a char boundary, and
+deleting always works. `byte_counter(value, Some(n))` is a live `used/max` label (`text-danger`
+at the limit) to put beside it.
+
 ```rust
 use cascivo_tui::prelude::*;
 
@@ -313,7 +318,14 @@ Enter, `.scroll(&Scroll)`, `.class(..)`, `.id(..)`. Keep one `Scroll` in the app
 
 `list_rows(Vec<Row>, selected, on_select)` takes rows built with `Row::new(label)` plus optional
 `.status("✓11")` (any width; the column is as wide as the widest status), `.secondary("path")`
-(muted, cut before the label) and `.tail("(3)")` (right edge, never cut).
+(muted, cut before the label) and `.tail("(3)")` (right edge, never cut). When the row is
+narrow the label is cut first; status and tail keep their width.
+
+Context menu: `List::on_context(|row, x, y| Msg)` emits on a right click over a row (instead of
+only selecting it). Store the row and position, then add `context_menu(items, (x, y), selected,
+on_select, on_close)` as the last child of a screen-sized root. `items` is a `Vec<Command<M>>`
+the app builds from the row's kind, so each kind gets its own entries. It is an `At` overlay that
+traps focus: arrows move, Enter or a second click runs the entry, Esc or an outside click closes.
 
 ```rust
 use cascivo_tui::prelude::*;
@@ -405,7 +417,8 @@ offsets are owned by the app, like `list`.
 - `hsplit(a, b, (1, 2))` / `vsplit(..)`: two panes in a weight ratio with a divider.
   `list_detail(vlist, detail).id("files")` pairs a list with its detail (`.stacked()`, `.weights(..)`).
 - `scroll_view(child, content_height, offset, |o| Msg)`: crops a node drawn off-screen; keys
-  `j/k`, `PageUp/PageDown`, `Home/End`.
+  `j/k`, `PageUp/PageDown`, `Home/End`. `scroll_view_following(child, height, offset, line, ..)`
+  also keeps content row `line` (a cursor or search hit) in view.
 - `diff(text)` (+ `diff_height`, `diff_kinds`): unified diff coloured by role (added `success`,
   removed `danger`, hunk `info`, meta muted).
 - `statusline(left, vec![Seg::new("utf-8").priority(1), ..])`: right-aligned segments; the lowest

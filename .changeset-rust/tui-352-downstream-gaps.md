@@ -56,7 +56,7 @@ Downstream findings from #352. Breaking: `Dispatch::Prefix` and `Cmd::ToggleHelp
 #### Round 2 (#352)
 
 - `List::on_context(|row, x, y| ..)` emits on a right click over a row; `context_menu(items, (x, y),
-  selected, on_select, on_close)` is a focus-trapping `Placement::At` menu of `Command`s that the app
+selected, on_select, on_close)` is a focus-trapping `Placement::At` menu of `Command`s that the app
   builds per row kind (Enter / second click runs, Esc / outside click closes).
 - Narrow `list_rows` rows cut the label first; status and tail keep their width (regression-tested).
 - `scroll_view_following(child, height, offset, line, ..)` keeps a content row in view; `textarea`
