@@ -1,10 +1,12 @@
 use ratatui::buffer::Buffer;
 use ratatui::layout::{Direction, Rect};
 
+use super::keyhints::fit_hints;
 use super::runs::{Run, draw_runs, runs_width};
 use crate::class::Role;
+use crate::keys::Hint;
 use crate::layout::RenderCx;
-use crate::node::{Node, Widget};
+use crate::node::{Node, Widget, str_width};
 
 /// Cells of the left text that are kept before right segments start being dropped.
 const MIN_LEFT: usize = 12;
@@ -49,8 +51,25 @@ impl Seg {
     }
 }
 
+/// The default look of [`statusline`]: raised surface with one cell of padding.
+const RAISED: &str = "bg-surface2 px-1";
+
+enum Left {
+    Runs(Vec<Run>),
+    Hints(Vec<Hint>),
+}
+
+impl Left {
+    fn width(&self) -> usize {
+        match self {
+            Self::Runs(r) => runs_width(r),
+            Self::Hints(h) => str_width(&fit_hints(h, usize::MAX)),
+        }
+    }
+}
+
 struct Line {
-    left: Vec<Run>,
+    left: Left,
     segs: Vec<Seg>,
 }
 
@@ -72,19 +91,54 @@ struct Line {
 /// assert_eq!(render_to_string(&n, 22, 1).unwrap(), " main      Ln 3  rust");
 /// ```
 pub fn statusline<M>(left: impl Into<String>, segs: Vec<Seg>) -> Node<M> {
-    Node::leaf(
-        "h-1 bg-surface2 px-1",
-        Line {
-            left: vec![Run::new(left)],
-            segs,
-        },
-    )
+    statusline_class(RAISED, left, segs)
+}
+
+/// [`statusline`] with your own classes instead of `bg-surface2 px-1` (the row is always one
+/// high). An empty class is a plain footer on the screen background.
+///
+/// ```
+/// use cascivo_tui::prelude::*;
+/// use cascivo_tui::widgets::{Seg, statusline_class};
+///
+/// let n: Node = statusline_class("", "main", vec![Seg::new("utf-8")]);
+/// assert_eq!(render_to_string(&n, 16, 1).unwrap(), "main       utf-8");
+/// ```
+pub fn statusline_class<M>(class: &str, left: impl Into<String>, segs: Vec<Seg>) -> Node<M> {
+    line(class, Left::Runs(vec![Run::new(left)]), segs)
+}
+
+/// Like [`statusline`] with key hints on the left: they fit the width the segments leave,
+/// dropping whole hints from the end as [`fit_hints`] does (pinned ones last). The segments
+/// drop first only while the hints would otherwise keep less than 12 cells.
+///
+/// ```
+/// use cascivo_tui::keys::Hint;
+/// use cascivo_tui::prelude::*;
+/// use cascivo_tui::widgets::{Seg, statusline_hints};
+///
+/// let hints = vec![Hint::new("q", "quit"), Hint::new("/", "find"), Hint::new("esc", "back")];
+/// let n: Node = statusline_hints(hints, vec![Seg::new("Ln 3")]);
+/// assert_eq!(render_to_string(&n, 27, 1).unwrap(), " q quit · / find      Ln 3");
+/// assert_eq!(render_to_string(&n, 20, 1).unwrap(), " q quit        Ln 3");
+/// ```
+pub fn statusline_hints<M>(hints: Vec<Hint>, segs: Vec<Seg>) -> Node<M> {
+    statusline_hints_class(RAISED, hints, segs)
+}
+
+/// [`statusline_hints`] with your own classes (see [`statusline_class`]).
+pub fn statusline_hints_class<M>(class: &str, hints: Vec<Hint>, segs: Vec<Seg>) -> Node<M> {
+    line(class, Left::Hints(hints), segs)
+}
+
+fn line<M>(class: &str, left: Left, segs: Vec<Seg>) -> Node<M> {
+    Node::leaf(&format!("h-1 {class}"), Line { left, segs })
 }
 
 impl Line {
     /// Indices of the segments that fit in `width`, in original order.
     fn kept(&self, width: usize) -> Vec<usize> {
-        let need = runs_width(&self.left).min(MIN_LEFT);
+        let need = self.left.width().min(MIN_LEFT);
         let mut keep: Vec<usize> = (0..self.segs.len()).collect();
         let total =
             |k: &[usize]| -> usize { k.iter().map(|&i| runs_width(&self.segs[i].runs) + 2).sum() };
@@ -111,7 +165,14 @@ impl<M> Widget<M> for Line {
             .map(|&i| runs_width(&self.segs[i].runs) + 2)
             .sum();
         let left_w = width.saturating_sub(right);
-        draw_runs(buf, area.x, area.y, &self.left, left_w, base, cx.theme);
+        match &self.left {
+            Left::Runs(r) => {
+                draw_runs(buf, area.x, area.y, r, left_w, base, cx.theme);
+            }
+            Left::Hints(h) => {
+                buf.set_stringn(area.x, area.y, fit_hints(h, left_w), left_w, base);
+            }
+        }
         let mut x = area.x + u16::try_from(width - right).unwrap_or(0);
         for &i in &keep {
             x += 2;
@@ -176,5 +237,49 @@ mod tests {
         let t = crate::theme::Theme::default();
         crate::layout::render(&n, buf.area, &mut buf, &t, None).unwrap();
         assert_eq!(buf[(8, 0)].fg, t.color(Role::Danger));
+    }
+
+    #[test]
+    fn plain_class_drops_surface_and_padding() {
+        let n: Node = statusline_class("", "ab", vec![Seg::new("cd")]);
+        assert_eq!(render_to_string(&n, 8, 1).unwrap(), "ab    cd");
+        let mut buf = Buffer::empty(Rect::new(0, 0, 8, 1));
+        let t = crate::theme::Theme::default();
+        crate::layout::render(&n, buf.area, &mut buf, &t, None).unwrap();
+        let raised: Node = statusline("ab", vec![]);
+        let mut b2 = Buffer::empty(Rect::new(0, 0, 8, 1));
+        crate::layout::render(&raised, b2.area, &mut b2, &t, None).unwrap();
+        assert_ne!(buf[(7, 0)].bg, b2[(7, 0)].bg);
+    }
+
+    fn hints() -> Vec<Hint> {
+        vec![
+            Hint::new("q", "quit"),
+            Hint::new("/", "find"),
+            Hint::new("esc", "back").pinned(),
+        ]
+    }
+
+    #[test]
+    fn hints_fit_the_width_the_segments_leave() {
+        let n: Node = statusline_hints(hints(), vec![Seg::new("Ln 3")]);
+        // 2 pad + 4 seg + 2 gap leave 17 of 25 for hints; the full line needs 24.
+        assert_eq!(
+            render_to_string(&n, 25, 1).unwrap(),
+            " q quit · esc back  Ln 3"
+        );
+        assert_eq!(
+            render_to_string(&n, 40, 1).unwrap(),
+            " q quit · / find · esc back        Ln 3"
+        );
+    }
+
+    #[test]
+    fn hints_class_override() {
+        let n: Node = statusline_hints_class("", hints(), vec![]);
+        assert_eq!(
+            render_to_string(&n, 40, 1).unwrap(),
+            "q quit · / find · esc back"
+        );
     }
 }

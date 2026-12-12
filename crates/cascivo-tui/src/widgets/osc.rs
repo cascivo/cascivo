@@ -43,6 +43,31 @@ pub fn clipboard_copy(text: &str) -> Option<String> {
     Some(format!("{ESC}]52;c;{}{ST}", base64(text.as_bytes())))
 }
 
+/// Like [`clipboard_copy`], but a text over [`OSC52_MAX`] bytes is cut on a char boundary
+/// instead of dropped. The flag is `true` when text was cut.
+///
+/// ```
+/// use cascivo_tui::widgets::{OSC52_MAX, clipboard_copy_truncated};
+///
+/// let (seq, cut) = clipboard_copy_truncated("hi");
+/// assert!(!cut && seq.contains("aGk="));
+/// let (_, cut) = clipboard_copy_truncated(&"é".repeat(OSC52_MAX));
+/// assert!(cut);
+/// ```
+pub fn clipboard_copy_truncated(text: &str) -> (String, bool) {
+    if text.len() <= OSC52_MAX {
+        return (format!("{ESC}]52;c;{}{ST}", base64(text.as_bytes())), false);
+    }
+    let mut end = OSC52_MAX;
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    (
+        format!("{ESC}]52;c;{}{ST}", base64(&text.as_bytes()[..end])),
+        true,
+    )
+}
+
 /// Writes [`clipboard_copy`] to `out` and flushes. Returns `Ok(false)` when the text was too
 /// long to send.
 ///
@@ -77,6 +102,20 @@ fn base64(data: &[u8]) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn truncated_copy_cuts_on_a_char_boundary() {
+        let (seq, cut) = clipboard_copy_truncated("hi");
+        assert!(!cut);
+        assert_eq!(Some(seq), clipboard_copy("hi"));
+        // 2-byte chars: OSC52_MAX is even, so use an odd prefix to force a mid-char limit.
+        let text = format!("a{}", "é".repeat(OSC52_MAX));
+        let (seq, cut) = clipboard_copy_truncated(&text);
+        assert!(cut);
+        let kept = (OSC52_MAX - 1) / 2 * 2 + 1; // 'a' + whole 'é's under the cap
+        let expect = clipboard_copy(&text[..kept]).unwrap();
+        assert_eq!(seq, expect);
+    }
+
     use super::*;
 
     #[test]

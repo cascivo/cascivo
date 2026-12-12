@@ -114,6 +114,7 @@ pub enum NodeKind<M> {
 
 /// Where an [`overlay`](Node::overlay) node sits inside its parent's inner rect.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Placement {
     /// Centered.
     Center,

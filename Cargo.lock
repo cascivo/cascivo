@@ -695,6 +695,7 @@ name = "cascivo-tui"
 version = "0.3.0"
 dependencies = [
  "ratatui",
+ "unicode-segmentation",
 ]
 
 [[package]]

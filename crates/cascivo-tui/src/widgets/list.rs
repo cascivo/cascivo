@@ -208,6 +208,7 @@ impl<M> Widget<M> for ListW<M> {
         let sel = self.selected.min(len - 1);
         let rows = usize::from(area.height);
         let off = self.scroll.follow(sel, len, rows);
+        self.scroll.set_view(area, 1);
         let base = cx.style();
         let status_w = self
             .items
@@ -238,6 +239,7 @@ impl<M> Widget<M> for ListW<M> {
                 "  "
             };
             buf.set_style(Rect::new(area.x, y, area.width, 1), style);
+            cx.hit_item(Rect::new(area.x, y, area.width, 1), i);
             let right = area.x + area.width;
             let x = put(buf, area.x, right, y, prefix, style);
             let x = if status_w > 0 {
@@ -309,7 +311,7 @@ impl<M> Widget<M> for ListW<M> {
         let rows = usize::from(ev.area.height);
         let row = ev.local().map(|(_, y)| y);
         if let (true, Some(f), Some(y)) = (ev.is_right_click(), &self.on_context, row) {
-            let i = self.scroll.offset() + usize::from(y);
+            let i = ev.item.unwrap_or(self.scroll.offset() + usize::from(y));
             return (i < self.items.len()).then(|| f(i, ev.column, ev.row));
         }
         match pick(
