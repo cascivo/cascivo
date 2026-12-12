@@ -1,5 +1,11 @@
 # @cascivo/docs
 
+## 0.2.26
+
+### Patch Changes
+
+- 9b4f962: Document the new cascivo-tui APIs from #357: custom colour slots per depth and palette, `Cmd::Suspend`, the statusline and textarea additions, row painters, the windowed `tree_data` and hits for each row.
+
 ## 0.2.25
 
 ### Patch Changes
