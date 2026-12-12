@@ -64,6 +64,7 @@ pub struct TextArea<M> {
     on_change: Rc<dyn Fn(String) -> M>,
     on_submit: Option<M>,
     cursor: TextCursor,
+    max_bytes: Option<usize>,
     class: String,
 }
 
@@ -101,6 +102,7 @@ pub fn textarea<M>(
         on_change: Rc::new(on_change),
         on_submit: None,
         cursor: TextCursor::default(),
+        max_bytes: None,
         class: String::new(),
     }
 }
@@ -117,6 +119,16 @@ impl<M> TextArea<M> {
     #[must_use]
     pub fn cursor(mut self, cursor: &TextCursor) -> Self {
         self.cursor = cursor.clone();
+        self
+    }
+
+    /// Limits the text to `n` UTF-8 bytes. An edit that would exceed it is rejected (the
+    /// unchanged value is emitted); a paste is clipped to the room left, on a char boundary.
+    /// Deleting always works, even when the app set a longer value. Show the usage with
+    /// [`byte_counter`].
+    #[must_use]
+    pub fn max_bytes(mut self, n: usize) -> Self {
+        self.max_bytes = Some(n);
         self
     }
 
@@ -148,6 +160,7 @@ impl<M: Clone + 'static> From<TextArea<M>> for Node<M> {
                 on_change: t.on_change,
                 on_submit: t.on_submit,
                 cursor: t.cursor,
+                max_bytes: t.max_bytes,
             },
         )
     }
@@ -159,6 +172,34 @@ struct TextAreaW<M> {
     on_change: Rc<dyn Fn(String) -> M>,
     on_submit: Option<M>,
     cursor: TextCursor,
+    max_bytes: Option<usize>,
+}
+
+fn byte_len(chars: &[char]) -> usize {
+    chars.iter().map(|c| c.len_utf8()).sum()
+}
+
+/// A live `used/max` counter for a length-limited field (`used` alone without a limit), in
+/// bytes. It turns `text-danger` once the limit is reached. Put it beside or under the field.
+///
+/// ```
+/// use cascivo_tui::prelude::*;
+/// use cascivo_tui::widgets::byte_counter;
+///
+/// let n: Node = byte_counter("héllo", Some(10));
+/// assert_eq!(render_to_string(&n, 8, 1).unwrap(), "6/10");
+/// ```
+pub fn byte_counter<M>(value: &str, max: Option<usize>) -> Node<M> {
+    let label = max.map_or_else(
+        || value.len().to_string(),
+        |m| format!("{}/{m}", value.len()),
+    );
+    let class = if max.is_some_and(|m| value.len() >= m) {
+        "text-danger"
+    } else {
+        "text-muted"
+    };
+    crate::node::text(label).class(class).into()
 }
 
 /// `(start, end)` char ranges of each line, newline excluded. Always at least one line; a
@@ -258,6 +299,12 @@ impl<M> TextAreaW<M> {
             .pos
             .get()
             .map_or(self.chars.len(), |p| p.min(self.chars.len()))
+    }
+
+    /// Whether `e` grows the text past the limit (shrinking an over-long value is fine).
+    fn over(&self, e: &Edit) -> bool {
+        self.max_bytes
+            .is_some_and(|m| byte_len(&e.chars) > m && byte_len(&e.chars) > byte_len(&self.chars))
     }
 
     fn commit(&self, e: Edit) -> M {
@@ -366,6 +413,29 @@ impl<M: Clone> Widget<M> for TextAreaW<M> {
         if ins.is_empty() {
             return None;
         }
+        let mut ins = ins;
+        if let Some(m) = self.max_bytes {
+            let mut room = m.saturating_sub(byte_len(&self.chars));
+            let keep = ins
+                .iter()
+                .take_while(|c| {
+                    let n = c.len_utf8();
+                    let fits = n <= room;
+                    if fits {
+                        room -= n;
+                    }
+                    fits
+                })
+                .count();
+            ins.truncate(keep);
+            if ins.is_empty() {
+                return Some(self.commit(Edit {
+                    chars: self.chars.clone(),
+                    pos: self.pos(),
+                    want: None,
+                }));
+            }
+        }
         let at = self.pos();
         let mut v = self.chars.clone();
         let to = at + ins.len();
@@ -430,6 +500,13 @@ impl<M: Clone> Widget<M> for TextAreaW<M> {
             return self.on_submit.clone();
         }
         let e = edit(&self.chars, self.pos(), self.cursor.0.want.get(), key)?;
+        if self.over(&e) {
+            return Some(self.commit(Edit {
+                chars: self.chars.clone(),
+                pos: self.pos(),
+                want: self.cursor.0.want.get(),
+            }));
+        }
         Some(self.commit(e))
     }
 }

@@ -172,6 +172,58 @@ impl<M: Clone + 'static> From<Palette<M>> for Node<M> {
     }
 }
 
+/// A context menu: a small bordered list of `items` at screen position `at` (usually the
+/// pointer from a [`List::on_context`](super::List::on_context) hook), moved back to stay
+/// inside the host. Entries come from the app per row kind, so the menu needs no other code.
+///
+/// The app owns `selected` (arrows / `j` `k` call `on_select`). Enter or a second click on the
+/// highlighted entry emits that entry's message (close the menu when handling it); Esc or a
+/// click outside emits `on_close`. Like [`modal`](super::modal) it traps focus; add it as the
+/// last child of a screen-sized root while open.
+///
+/// ```
+/// use cascivo_tui::prelude::*;
+/// use cascivo_tui::widgets::{Command, context_menu};
+///
+/// let items = vec![Command::new("Open", 1u8), Command::new("Delete", 2u8).hint("d")];
+/// let ui: Node<u8> = col("", [text("page").into(), context_menu(items, (2, 1), 0, |_| 0, 9)]);
+/// let s = render_to_string(&ui, 20, 6).unwrap();
+/// assert!(s.contains("Open") && s.contains("Delete"));
+/// ```
+pub fn context_menu<M: Clone + 'static>(
+    items: Vec<Command<M>>,
+    at: (u16, u16),
+    selected: usize,
+    on_select: impl Fn(usize) -> M + 'static,
+    on_close: M,
+) -> Node<M> {
+    let rows: Vec<Row> = items
+        .iter()
+        .map(|c| {
+            let r = Row::new(c.label.as_str());
+            if c.hint.is_empty() {
+                r
+            } else {
+                r.tail(c.hint.as_str())
+            }
+        })
+        .collect();
+    let msgs: Vec<M> = items.into_iter().map(|c| c.msg).collect();
+    let height = u16::try_from(rows.len()).unwrap_or(MAX_ROWS).max(1);
+    let listing = list_rows(rows, selected, on_select)
+        .on_activate(move |i| msgs[i.min(msgs.len().saturating_sub(1))].clone())
+        .class(&format!("h-{height}"))
+        .id("context-menu");
+    let close = on_close.clone();
+    let click_close = on_close;
+    col("border rounded bg-surface2", [listing])
+        .overlay(Placement::At(at.0, at.1))
+        .trap(move |k: &KeyEvent| {
+            (k.code == ratatui::crossterm::event::KeyCode::Esc).then(|| close.clone())
+        })
+        .on_mouse(move |ev| (ev.is_click() && ev.local().is_none()).then(|| click_close.clone()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

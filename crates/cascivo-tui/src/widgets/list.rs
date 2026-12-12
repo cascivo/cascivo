@@ -63,9 +63,13 @@ pub struct List<M> {
     selected: usize,
     on_select: Rc<dyn Fn(usize) -> M>,
     on_activate: Option<Rc<dyn Fn(usize) -> M>>,
+    on_context: Option<ContextFn<M>>,
     scroll: Scroll,
     class: String,
 }
+
+/// Right-click hook: row index, then the pointer's screen column and row.
+type ContextFn<M> = Rc<dyn Fn(usize, u16, u16) -> M>;
 
 /// A vertical list with one selected row. `j`/`k`/`↓`/`↑` emit `on_select(index)` for the
 /// neighbouring row and clamp at the ends (no wrap); the viewport scrolls to keep the
@@ -122,6 +126,7 @@ pub fn list_rows<M: 'static>(
         selected,
         on_select: Rc::new(on_select),
         on_activate: None,
+        on_context: None,
         scroll: Scroll::default(),
         class: String::new(),
     }
@@ -132,6 +137,15 @@ impl<M> List<M> {
     #[must_use]
     pub fn on_activate(mut self, f: impl Fn(usize) -> M + 'static) -> Self {
         self.on_activate = Some(Rc::new(f));
+        self
+    }
+
+    /// Emits `f(row, column, screen_row)` on a right click over a row, instead of only
+    /// selecting it: store the position and the row's kind, then show a
+    /// [`context_menu`](super::context_menu) at it with entries for that kind.
+    #[must_use]
+    pub fn on_context(mut self, f: impl Fn(usize, u16, u16) -> M + 'static) -> Self {
+        self.on_context = Some(Rc::new(f));
         self
     }
 
@@ -169,6 +183,7 @@ impl<M: 'static> From<List<M>> for Node<M> {
                 selected: l.selected,
                 on_select: l.on_select,
                 on_activate: l.on_activate,
+                on_context: l.on_context,
                 scroll: l.scroll,
             },
         )
@@ -180,6 +195,7 @@ struct ListW<M> {
     selected: usize,
     on_select: Rc<dyn Fn(usize) -> M>,
     on_activate: Option<Rc<dyn Fn(usize) -> M>>,
+    on_context: Option<ContextFn<M>>,
     scroll: Scroll,
 }
 
@@ -292,6 +308,10 @@ impl<M> Widget<M> for ListW<M> {
     fn on_mouse(&self, ev: &Mouse) -> Option<M> {
         let rows = usize::from(ev.area.height);
         let row = ev.local().map(|(_, y)| y);
+        if let (true, Some(f), Some(y)) = (ev.is_right_click(), &self.on_context, row) {
+            let i = self.scroll.offset() + usize::from(y);
+            return (i < self.items.len()).then(|| f(i, ev.column, ev.row));
+        }
         match pick(
             ev,
             self.items.len(),

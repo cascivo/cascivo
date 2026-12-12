@@ -13,6 +13,7 @@ struct ScrollView<M> {
     child: Node<M>,
     content_height: usize,
     offset: usize,
+    follow: Option<usize>,
     on_scroll: Rc<dyn Fn(usize) -> M>,
     rows: Cell<usize>,
 }
@@ -47,6 +48,40 @@ pub fn scroll_view<M: 'static>(
             child,
             content_height,
             offset,
+            follow: None,
+            on_scroll: Rc::new(on_scroll),
+            rows: Cell::new(1),
+        },
+    )
+}
+
+/// Like [`scroll_view`], but also keeps content row `line` (a cursor, a search hit) in view:
+/// when it lies outside the window starting at `offset`, the window moves the least needed to
+/// show it. Scrolling keys then start from that adjusted window, so `on_scroll` receives the
+/// offset the user actually sees.
+///
+/// ```
+/// use cascivo_tui::prelude::*;
+/// use cascivo_tui::widgets::scroll_view_following;
+///
+/// let body: Node<usize> = col("", (0..10).map(|i| text(format!("line {i}")).into()).collect::<Vec<_>>());
+/// let n = scroll_view_following(body, 10, 0, 6, |o| o).id("v");
+/// assert_eq!(render_to_string(&n, 8, 3).unwrap(), "line 4\nline 5\nline 6");
+/// ```
+pub fn scroll_view_following<M: 'static>(
+    child: Node<M>,
+    content_height: usize,
+    offset: usize,
+    line: usize,
+    on_scroll: impl Fn(usize) -> M + 'static,
+) -> Node<M> {
+    Node::leaf(
+        "grow",
+        ScrollView {
+            child,
+            content_height,
+            offset,
+            follow: Some(line),
             on_scroll: Rc::new(on_scroll),
             rows: Cell::new(1),
         },
@@ -57,13 +92,27 @@ impl<M> ScrollView<M> {
     fn max_offset(&self, view: usize) -> usize {
         self.content_height.saturating_sub(view)
     }
+
+    /// The first visible row: `offset`, moved to include the followed line, clamped.
+    fn effective(&self, view: usize) -> usize {
+        let mut off = self.offset;
+        if let Some(l) = self.follow {
+            let l = l.min(self.content_height.saturating_sub(1));
+            if l < off {
+                off = l;
+            } else if l >= off + view.max(1) {
+                off = l + 1 - view.max(1);
+            }
+        }
+        off.min(self.max_offset(view))
+    }
 }
 
 impl<M> Widget<M> for ScrollView<M> {
     fn render(&self, area: Rect, buf: &mut Buffer, cx: &RenderCx<'_>) {
         let view = usize::from(area.height);
         self.rows.set(view);
-        let off = self.offset.min(self.max_offset(view));
+        let off = self.effective(view);
         let h = u16::try_from(self.content_height.max(view)).unwrap_or(u16::MAX);
         let tmp_area = Rect::new(0, 0, area.width, h);
         let mut tmp = Buffer::empty(tmp_area);
@@ -100,7 +149,7 @@ impl<M> Widget<M> for ScrollView<M> {
         }
         let view = self.rows.get().max(1);
         let max = self.max_offset(view);
-        let cur = self.offset.min(max);
+        let cur = self.effective(view);
         let to = match key.code {
             KeyCode::Char('j') | KeyCode::Down => (cur + 1).min(max),
             KeyCode::Char('k') | KeyCode::Up => cur.saturating_sub(1),

@@ -50,6 +50,7 @@ pub struct Input<M> {
     on_change: Rc<dyn Fn(String) -> M>,
     on_submit: Option<M>,
     cursor: Cursor,
+    max_bytes: Option<usize>,
     class: String,
 }
 
@@ -89,6 +90,7 @@ pub fn input<M>(
         on_change: Rc::new(on_change),
         on_submit: None,
         cursor: Cursor::default(),
+        max_bytes: None,
         class: String::new(),
     }
 }
@@ -105,6 +107,15 @@ impl<M> Input<M> {
     #[must_use]
     pub fn cursor(mut self, cursor: &Cursor) -> Self {
         self.cursor = cursor.clone();
+        self
+    }
+
+    /// Limits the value to `n` UTF-8 bytes: an insert that would exceed it is rejected (the
+    /// unchanged value is emitted) and a paste is clipped to the room left. See
+    /// [`byte_counter`](super::byte_counter) for a live counter.
+    #[must_use]
+    pub fn max_bytes(mut self, n: usize) -> Self {
+        self.max_bytes = Some(n);
         self
     }
 
@@ -136,6 +147,7 @@ impl<M: Clone + 'static> From<Input<M>> for Node<M> {
                 on_change: i.on_change,
                 on_submit: i.on_submit,
                 cursor: i.cursor,
+                max_bytes: i.max_bytes,
             },
         )
     }
@@ -147,6 +159,7 @@ struct InputW<M> {
     on_change: Rc<dyn Fn(String) -> M>,
     on_submit: Option<M>,
     cursor: Cursor,
+    max_bytes: Option<usize>,
 }
 
 /// First visible char so the cursor cell (at least one column) stays inside `room` columns.
@@ -251,9 +264,26 @@ impl<M: Clone> Widget<M> for InputW<M> {
     }
 
     fn on_paste(&self, text: &str) -> Option<M> {
-        let ins: String = text.chars().filter(|c| !c.is_control()).collect();
+        let mut ins: String = text.chars().filter(|c| !c.is_control()).collect();
         if ins.is_empty() {
             return None;
+        }
+        if let Some(m) = self.max_bytes {
+            let mut room = m.saturating_sub(self.value.len());
+            let keep: String = ins
+                .chars()
+                .take_while(|c| {
+                    let fits = c.len_utf8() <= room;
+                    if fits {
+                        room -= c.len_utf8();
+                    }
+                    fits
+                })
+                .collect();
+            if keep.is_empty() {
+                return Some((self.on_change)(self.value.clone()));
+            }
+            ins = keep;
         }
         let n = self.value.chars().count();
         let at = self.cursor.get().map_or(n, |c| c.min(n));
@@ -298,6 +328,12 @@ impl<M: Clone> Widget<M> for InputW<M> {
         let at = self.cursor.get().map_or(n, |c| c.min(n));
         // A cursor handle that was never set keeps meaning "end", so only record moves.
         let (v, to) = edit(&self.value, at, key)?;
+        if self
+            .max_bytes
+            .is_some_and(|m| v.len() > m && v.len() > self.value.len())
+        {
+            return Some((self.on_change)(self.value.clone()));
+        }
         if self.cursor.get().is_some() || to != n {
             self.cursor.set(to);
         }

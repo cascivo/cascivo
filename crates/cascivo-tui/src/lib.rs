@@ -58,9 +58,10 @@ pub mod prelude {
     pub use crate::theme::{ColorDepth, StateFlags, Theme};
     pub use crate::widgets::{
         Cell, Col, Command, Cursor, DiffLine, Kind, Row, Run, Scroll, Seg, TextCursor, TreeNode,
-        button, card, command_palette, diff, filter, fit_hints, heading, hint_bar, hsplit,
-        hyperlink, input, keyhints, keymap_help, list, list_detail, list_rows, modal, progress,
-        rich, scroll_view, select, sparkline, spinner, statusbar, statusline, table, tabs,
-        textarea, toast, toasts, tree, vlist, vsplit, vtable, which_key,
+        button, byte_counter, card, command_palette, context_menu, diff, filter, fit_hints,
+        heading, hint_bar, hsplit, hyperlink, input, keyhints, keymap_help, list, list_detail,
+        list_rows, modal, progress, rich, scroll_view, scroll_view_following, select, sparkline,
+        spinner, statusbar, statusline, table, tabs, textarea, toast, toasts, tree, vlist, vsplit,
+        vtable, which_key,
     };
 }

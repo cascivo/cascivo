@@ -52,3 +52,14 @@ Downstream findings from #352. Breaking: `Dispatch::Prefix` and `Cmd::ToggleHelp
   `Cmd::SetTheme`; wrapped `text` keeps its leading indentation; `w-N`, `min-w-N`, `max-w-N` go to 512
   and `w-4/5`, `w-9/10` (and `h-`) are added; `list_rows` / `Row` give list rows a width-aware status
   cell, muted secondary text and a tail that never truncates.
+
+#### Round 2 (#352)
+
+- `List::on_context(|row, x, y| ..)` emits on a right click over a row; `context_menu(items, (x, y),
+  selected, on_select, on_close)` is a focus-trapping `Placement::At` menu of `Command`s that the app
+  builds per row kind (Enter / second click runs, Esc / outside click closes).
+- Narrow `list_rows` rows cut the label first; status and tail keep their width (regression-tested).
+- `scroll_view_following(child, height, offset, line, ..)` keeps a content row in view; `textarea`
+  already followed its cursor and now has a regression test.
+- `textarea` and `input` gain `.max_bytes(n)` (edits past it rejected, pastes clipped on a char
+  boundary) and `byte_counter(value, max)` is a live `used/max` label.
