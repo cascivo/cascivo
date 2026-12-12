@@ -242,7 +242,12 @@ assert_eq!(cursor.get(), Some(2));
 `.cursor(&TextCursor)`, `.class("h-6")`, `.id(..)`. Give it a height (`h-N`). Typing and Enter (a
 newline) insert; Backspace, Delete, arrows (Up/Down keep their column), Home/End (Ctrl for the whole
 text) edit and move; every key emits `on_change(new_value)`, so store what you get. Keep one
-`TextCursor` in the app. Lines do not wrap; the view scrolls both ways to keep the cursor visible.
+`TextCursor` in the app (it also holds the undo history). Long lines soft-wrap at the width, cut
+between grapheme clusters (`.wrap(false)` scrolls sideways instead); the view scrolls to keep the
+cursor visible and Up/Down go by displayed row. Editing and moves are by grapheme cluster, so an
+accent or a ZWJ emoji is one step. Ctrl/Alt+Left/Right move by word; Ctrl-W and Ctrl/Alt+Backspace
+delete the word before the cursor, Ctrl/Alt+Delete the one after; Ctrl-Z undoes, Ctrl-Y (or
+Ctrl-Shift-Z) redoes, with a run of typing as one step (`TextCursor::clear_history`).
 `on_submit` fires on Ctrl-Enter / Alt-Enter. It is a text owner: typing and paste reach it first,
 a paste is one `on_change` (`\r\n` → `\n`, tab → four spaces). Click moves the cursor, the wheel
 moves it three lines; it sets the hardware cursor while focused.
@@ -250,7 +255,9 @@ moves it three lines; it sets the hardware cursor while focused.
 `.max_bytes(n)` (also on `input`) caps the text at `n` UTF-8 bytes: an edit past it is rejected
 (the unchanged value is emitted), a paste is clipped to the room left on a char boundary, and
 deleting always works. `byte_counter(value, Some(n))` is a live `used/max` label (`text-danger`
-at the limit) to put beside it.
+at the limit) to put beside it. When the stored form differs (JSON escapes), `.max_by(|s: &str|
+-> usize)` replaces the byte count (the limit is still `.max_bytes(n)`; a paste is clipped against
+it) and `byte_counter_with(used, Some(max))` shows it. `input` edits by grapheme cluster too.
 
 ```rust
 use cascivo_tui::prelude::*;
@@ -434,7 +441,10 @@ offsets are owned by the app, like `list`.
 - `diff(text)` (+ `diff_height`, `diff_kinds`): unified diff coloured by role (added `success`,
   removed `danger`, hunk `info`, meta muted).
 - `statusline(left, vec![Seg::new("utf-8").priority(1), ..])`: right-aligned segments; the lowest
-  priority drops first (ties: rightmost) while the left text keeps 12 cells.
+  priority drops first (ties: rightmost) while the left text keeps 12 cells. It paints
+  `bg-surface2 px-1`; `statusline_class("", left, segs)` takes your own classes (empty = plain
+  footer). `statusline_hints(vec![Hint::new("q", "quit"), ..], segs)` puts key hints on the left,
+  fitted with `fit_hints` to the width the segments leave (`statusline_hints_class` for classes).
 - `spinner(frame, label)` (+ `.ascii()`, `spinner_frame(elapsed_ms, fps)`): the app drives `frame`
   from `Cmd::tick`.
 - `rich(vec![Run::new("a").fg(Role::Danger).bold(), "b".into()])`: mixed styles in one node;
