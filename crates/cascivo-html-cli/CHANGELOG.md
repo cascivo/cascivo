@@ -1,5 +1,15 @@
 # cascivo-html-cli
 
+## 0.6.0
+
+### Minor Changes
+
+- Parse errors now print the source line with a caret (`Diagnostic::render`); the tab-indent error names tabs; a table-like node with indented children reports one error instead of a cascade; unknown components without a suggestion point to `cascivo-html guide`. The missing-command usage text lists every subcommand.
+
+### Patch Changes
+
+- Document the public API (`missing_docs` is now a workspace lint), declare an MSRV of 1.88, and build release binaries with thin LTO, one codegen unit and stripped symbols (about 26% smaller).
+
 ## 0.5.0
 
 ### Minor Changes

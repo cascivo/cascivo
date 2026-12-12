@@ -1,5 +1,19 @@
 # cascivo-html
 
+## 0.6.0
+
+### Minor Changes
+
+- Parse errors now print the source line with a caret (`Diagnostic::render`); the tab-indent error names tabs; a table-like node with indented children reports one error instead of a cascade; unknown components without a suggestion point to `cascivo-html guide`. The missing-command usage text lists every subcommand.
+
+### Patch Changes
+
+- Regenerated component catalog and contract: Toast info tone, Alert/Toast Tone vocabulary, ProgressBar/InlineLoading Progress vocabulary, new defaultValue/onOpenChange props.
+
+- Regenerated component CSS and catalog from the round-2 component fixes: no checkbox transition in data-table body rows, hover-card anchors-visible with fallback, cv-toaster sync.
+
+- Document the public API (`missing_docs` is now a workspace lint), declare an MSRV of 1.88, and build release binaries with thin LTO, one codegen unit and stripped symbols (about 26% smaller).
+
 ## 0.5.0
 
 ### Minor Changes
