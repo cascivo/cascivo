@@ -1,6 +1,6 @@
 [package]
 name = "cascivo-blitz"
-version = "0.1.0" # unreleased placeholder: its first changeset (minor) makes 0.1.0
+version = "0.1.1" # unreleased placeholder: its first changeset (minor) makes 0.1.0
 edition.workspace = true
 # Blitz 0.3 beta needs 1.91.
 rust-version = "1.91"
@@ -28,7 +28,7 @@ screenshot = ["dep:blitz-paint", "dep:anyrender", "dep:anyrender_vello_cpu", "de
 cli = ["screenshot"]
 
 [dependencies]
-cascivo-html = { path = "../cascivo-html", version = "0.5.0" }
+cascivo-html = { path = "../cascivo-html", version = "0.6.0" }
 blitz-dom = { version = "=0.3.0-beta.6", default-features = false, features = [
   "svg",
   "woff",
