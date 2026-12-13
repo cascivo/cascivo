@@ -41,6 +41,15 @@ struct CursorState {
     last: Cell<Kind>,
     // Width of the last render, so key handlers can move by displayed row.
     width: Cell<usize>,
+    // The fixed end of a selection (the caret is the moving end).
+    anchor: Cell<Option<usize>>,
+    // Last copied or cut text; shared by every handle of this cursor.
+    clipboard: RefCell<Option<String>>,
+    // Top row chosen by the mouse wheel; the caret does not drag the view back until an edit.
+    free_top: Cell<Option<usize>>,
+    // Total rows and visible rows as of the last render.
+    rows: Cell<usize>,
+    height: Cell<usize>,
 }
 
 /// The cursor, scroll position and undo history of a [`textarea`], kept by the app across
@@ -80,6 +89,47 @@ impl TextCursor {
         self.0.top.get()
     }
 
+    /// The selected char range as `(start, end)` with `start < end`, or `None` when nothing
+    /// is selected.
+    pub fn selection(&self) -> Option<(usize, usize)> {
+        let (a, p) = (self.0.anchor.get()?, self.0.pos.get()?);
+        (a != p).then(|| (a.min(p), a.max(p)))
+    }
+
+    /// Selects from `anchor` to `caret` (both in chars; the caret ends up at `caret`).
+    pub fn select(&self, anchor: usize, caret: usize) {
+        self.0.anchor.set(Some(anchor));
+        self.0.pos.set(Some(caret));
+        self.0.want.set(None);
+        self.0.free_top.set(None);
+    }
+
+    /// The text of the last Ctrl-C or Ctrl-X, so the app can forward it to the system
+    /// clipboard (see [`write_clipboard_copy`](super::write_clipboard_copy)). Ctrl-V pastes it.
+    pub fn clipboard(&self) -> Option<String> {
+        self.0.clipboard.borrow().clone()
+    }
+
+    /// Total displayed rows (a wrapped line counts as several) as of the last render.
+    pub fn rows(&self) -> usize {
+        self.0.rows.get()
+    }
+
+    /// Visible rows as of the last render.
+    pub fn height(&self) -> usize {
+        self.0.height.get()
+    }
+
+    /// Whether rows are scrolled out of view above (for a scroll indicator).
+    pub fn more_above(&self) -> bool {
+        self.0.top.get() > 0
+    }
+
+    /// Whether rows are scrolled out of view below.
+    pub fn more_below(&self) -> bool {
+        self.0.top.get() + self.0.height.get() < self.0.rows.get()
+    }
+
     /// Forgets the undo and redo history.
     pub fn clear_history(&self) {
         self.0.undo.borrow_mut().clear();
@@ -99,6 +149,8 @@ pub struct TextArea<M> {
     max_bytes: Option<usize>,
     measure: Option<Measure>,
     wrap: bool,
+    word: bool,
+    on_copy: Option<Rc<dyn Fn(String) -> M>>,
     class: String,
 }
 
@@ -122,8 +174,17 @@ type Measure = Rc<dyn Fn(&str) -> usize>;
 ///
 /// A focused textarea is the text owner: printable keys and pastes reach it first. A paste
 /// inserts in one `on_change` (`\r\n` becomes `\n`, tabs become four spaces, other control
-/// characters are dropped). A left click moves the cursor; the wheel moves it three lines.
-/// While focused it asks for the terminal's hardware cursor.
+/// characters are dropped). A left click moves the cursor; the wheel scrolls the view three
+/// rows without moving the cursor (the next key, edit or click snaps back to it; the hardware
+/// cursor is not shown while the cursor is out of view). While focused it asks for the
+/// terminal's hardware cursor.
+///
+/// Ctrl-U deletes from the cursor to the start of the line, Ctrl-K to its end (at the end it
+/// joins the next line). Shift with a movement key extends a selection (Ctrl-A selects all);
+/// typing, Enter, Backspace, Delete and paste replace or delete it as one undo step. Ctrl-C
+/// copies, Ctrl-X cuts and Ctrl-V pastes the [`TextCursor::clipboard`]; with no selection
+/// Ctrl-C and Ctrl-X pass through. See [`on_copy`](TextArea::on_copy). Scroll state for an
+/// indicator is on [`TextCursor`] (`rows`, `height`, `more_above`, `more_below`).
 ///
 /// ```
 /// use cascivo_tui::prelude::*;
@@ -146,6 +207,8 @@ pub fn textarea<M>(
         max_bytes: None,
         measure: None,
         wrap: true,
+        word: false,
+        on_copy: None,
         class: String::new(),
     }
 }
@@ -191,6 +254,35 @@ impl<M> TextArea<M> {
         self
     }
 
+    /// Breaks rows after the last space that fits instead of between any two clusters (implies
+    /// [`wrap`](TextArea::wrap)); a word longer than the width still breaks mid-word. Cursor
+    /// movement by row follows the same breaks.
+    ///
+    /// ```
+    /// use cascivo_tui::prelude::*;
+    /// use cascivo_tui::widgets::textarea;
+    ///
+    /// let n: Node<String> = textarea("ab cd", "", |s| s).word_wrap(true).class("h-2").id("n");
+    /// assert_eq!(render_to_string(&n, 4, 2).unwrap(), "ab\ncd");
+    /// ```
+    #[must_use]
+    pub fn word_wrap(mut self, on: bool) -> Self {
+        self.word = on;
+        if on {
+            self.wrap = true;
+        }
+        self
+    }
+
+    /// Emits `f(selected text)` on Ctrl-C instead of the unchanged value, so the app can send
+    /// the text to the system clipboard. The text is also kept in
+    /// [`TextCursor::clipboard`] either way.
+    #[must_use]
+    pub fn on_copy(mut self, f: impl Fn(String) -> M + 'static) -> Self {
+        self.on_copy = Some(Rc::new(f));
+        self
+    }
+
     /// Appends classes.
     #[must_use]
     pub fn class(mut self, class: &str) -> Self {
@@ -222,6 +314,8 @@ impl<M: Clone + 'static> From<TextArea<M>> for Node<M> {
                 max_bytes: t.max_bytes,
                 measure: t.measure,
                 wrap: t.wrap,
+                word: t.word,
+                on_copy: t.on_copy,
             },
         )
     }
@@ -236,6 +330,8 @@ struct TextAreaW<M> {
     max_bytes: Option<usize>,
     measure: Option<Measure>,
     wrap: bool,
+    word: bool,
+    on_copy: Option<Rc<dyn Fn(String) -> M>>,
 }
 
 fn byte_len(chars: &[char]) -> usize {
@@ -277,6 +373,67 @@ pub fn byte_counter_with<M>(used: usize, max: Option<usize>) -> Node<M> {
     crate::node::text(label).class(class).into()
 }
 
+/// Like [`byte_counter_with`], but measures `value` itself at render time with `measure`, so
+/// the app states the measure once. To share one closure with
+/// [`TextArea::max_by`], clone an `Rc`:
+/// `let m = Rc::new(f); textarea(..).max_by({ let m = m.clone(); move |s| m(s) })` and
+/// `byte_counter_by(v, max, { let m = m.clone(); move |s| m(s) })`.
+///
+/// ```
+/// use cascivo_tui::prelude::*;
+/// use cascivo_tui::widgets::byte_counter_by;
+///
+/// let n: Node = byte_counter_by("say \"hi\"", Some(8), |s| s.len() + s.matches('"').count());
+/// assert_eq!(render_to_string(&n, 8, 1).unwrap(), "10/8");
+/// ```
+pub fn byte_counter_by<M>(
+    value: impl Into<String>,
+    max: Option<usize>,
+    measure: impl Fn(&str) -> usize + 'static,
+) -> Node<M> {
+    Node::leaf(
+        "",
+        CounterW {
+            value: value.into(),
+            max,
+            measure: Rc::new(measure),
+        },
+    )
+}
+
+struct CounterW {
+    value: String,
+    max: Option<usize>,
+    measure: Measure,
+}
+
+impl CounterW {
+    /// The label and whether the limit is reached.
+    fn label(&self) -> (String, bool) {
+        let used = (self.measure)(&self.value);
+        let label = self
+            .max
+            .map_or_else(|| used.to_string(), |m| format!("{used}/{m}"));
+        (label, self.max.is_some_and(|m| used >= m))
+    }
+}
+
+impl<M> Widget<M> for CounterW {
+    fn render(&self, area: Rect, buf: &mut Buffer, cx: &RenderCx<'_>) {
+        let (label, full) = self.label();
+        let role = if full { Role::Danger } else { Role::Muted };
+        let style = cx.style().fg(cx.theme.color(role));
+        buf.set_stringn(area.x, area.y, label, usize::from(area.width), style);
+    }
+
+    fn intrinsic(&self, axis: Direction) -> u16 {
+        match axis {
+            Direction::Vertical => 1,
+            Direction::Horizontal => u16::try_from(str_width(&self.label().0)).unwrap_or(u16::MAX),
+        }
+    }
+}
+
 /// `(start, end)` char ranges of each line, newline excluded. Always at least one line; a
 /// trailing newline yields a final empty one.
 fn lines(chars: &[char]) -> Vec<(usize, usize)> {
@@ -295,19 +452,41 @@ fn lines(chars: &[char]) -> Vec<(usize, usize)> {
 /// `(start, end)` char ranges of the displayed rows. Lines wider than `room` columns break
 /// between clusters; a line filled to the last column with the cursor after it gets an empty
 /// row for the cursor.
+#[cfg(test)]
 fn rows(chars: &[char], b: &[usize], room: usize, pos: usize) -> Vec<(usize, usize)> {
+    split(chars, b, room, pos, false)
+}
+
+/// [`rows`] with the break style: `word` prefers the position after the last space (a space
+/// never starts a break itself, it hangs at the row's end) and falls back to a cluster break
+/// for a word wider than the row. Rendering and cursor movement both go through here, so
+/// they cannot disagree about where a row ends.
+fn split(chars: &[char], b: &[usize], room: usize, pos: usize, word: bool) -> Vec<(usize, usize)> {
     let mut out = Vec::new();
     for (s, e) in lines(chars) {
         let mut rs = s;
         let mut x = 0;
+        let mut after_space = None;
         for w in b.windows(2).filter(|w| w[0] >= s && w[1] <= e) {
             let cw = width(&chars[w[0]..w[1]]).max(1);
-            if x + cw > room && x > 0 {
-                out.push((rs, w[0]));
-                rs = w[0];
-                x = 0;
+            let space = word && chars[w[0]] == ' ';
+            if !space && x + cw > room && x > 0 {
+                if let Some(at) = after_space.filter(|a| *a > rs) {
+                    out.push((rs, at));
+                    rs = at;
+                    x = width(&chars[at..w[0]]);
+                }
+                if x + cw > room && x > 0 {
+                    out.push((rs, w[0]));
+                    rs = w[0];
+                    x = 0;
+                }
+                after_space = None;
             }
             x += cw;
+            if space {
+                after_space = Some(w[1]);
+            }
         }
         out.push((rs, e));
         if x >= room && e > rs && pos == e && room != usize::MAX {
@@ -342,6 +521,12 @@ fn pos_at(chars: &[char], b: &[usize], rs: &[(usize, usize)], row: usize, goal: 
     }
 }
 
+/// The `(start, end)` of the logical line holding `pos`.
+fn line_at(chars: &[char], pos: usize) -> (usize, usize) {
+    let ls = lines(chars);
+    ls[ls.iter().rposition(|(s, _)| *s <= pos).unwrap_or(0)]
+}
+
 /// Result of an edit: the new chars, the cursor and the column Up/Down should keep aiming for.
 struct Edit {
     chars: Vec<char>,
@@ -361,14 +546,27 @@ impl Edit {
     }
 }
 
-/// Applies an editing/moving key with the cursor at `pos`; `room` is the wrap width
-/// (`usize::MAX` for none). `None` when the key is not ours.
+#[cfg(test)]
 fn edit(
     chars: &[char],
     pos: usize,
     want: Option<usize>,
     key: &KeyEvent,
     room: usize,
+) -> Option<Edit> {
+    edit_with(chars, pos, want, key, room, false)
+}
+
+/// Applies an editing/moving key with the cursor at `pos`; `room` is the wrap width
+/// (`usize::MAX` for none) and `wrap_words` the row-break style (see [`split`]). `None` when the
+/// key is not ours.
+fn edit_with(
+    chars: &[char],
+    pos: usize,
+    want: Option<usize>,
+    key: &KeyEvent,
+    room: usize,
+    wrap_words: bool,
 ) -> Option<Edit> {
     if !pressed(key) {
         return None;
@@ -399,6 +597,25 @@ fn edit(
             kind = Kind::Other;
             from
         }
+        KeyCode::Char('u') if key.modifiers == KeyModifiers::CONTROL => {
+            let from = line_at(chars, pos).0;
+            v.drain(from..pos);
+            kind = Kind::Other;
+            from
+        }
+        KeyCode::Char('k') if key.modifiers == KeyModifiers::CONTROL => {
+            let end = line_at(chars, pos).1;
+            // At the end of a line the "rest of the line" is the newline, like emacs.
+            v.drain(
+                pos..if end == pos {
+                    (pos + 1).min(chars.len())
+                } else {
+                    end
+                },
+            );
+            kind = Kind::Other;
+            pos
+        }
         KeyCode::Backspace if word => {
             let from = word_prev(chars, &b, pos);
             v.drain(from..pos);
@@ -426,7 +643,7 @@ fn edit(
         KeyCode::Left => prev(&b, pos),
         KeyCode::Right => next(&b, pos),
         KeyCode::Up | KeyCode::Down => {
-            let rs = rows(chars, &b, room, pos);
+            let rs = split(chars, &b, room, pos, wrap_words);
             let (row, col) = locate(chars, &rs, pos);
             let goal = want.unwrap_or(col);
             keep = Some(goal);
@@ -444,8 +661,7 @@ fn edit(
         KeyCode::Home if ctrl => 0,
         KeyCode::End if ctrl => chars.len(),
         KeyCode::Home | KeyCode::End => {
-            let ls = lines(chars);
-            let (s, e) = ls[ls.iter().rposition(|(s, _)| *s <= pos).unwrap_or(0)];
+            let (s, e) = line_at(chars, pos);
             if key.code == KeyCode::Home { s } else { e }
         }
         _ => return None,
@@ -500,6 +716,35 @@ impl<M> TextAreaW<M> {
         })
     }
 
+    /// The selection as a non-empty, ordered char range clamped to the text.
+    fn sel(&self) -> Option<(usize, usize)> {
+        let a = self.cursor.0.anchor.get()?;
+        let a = snap(&bounds(&self.chars), a.min(self.chars.len()));
+        let p = self.pos();
+        (a != p).then(|| (a.min(p), a.max(p)))
+    }
+
+    fn selected(&self, (a, z): (usize, usize)) -> String {
+        self.chars[a..z].iter().collect()
+    }
+
+    /// The text without the range `(a, z)`.
+    fn without(&self, (a, z): (usize, usize)) -> Vec<char> {
+        let mut v = self.chars.clone();
+        v.drain(a..z);
+        v
+    }
+
+    /// An edit that replaces the selection `r` (one undo step).
+    fn replace_sel(&self, r: (usize, usize)) -> Edit {
+        Edit {
+            chars: self.without(r),
+            pos: r.0,
+            want: None,
+            kind: Kind::Other,
+        }
+    }
+
     fn set_pos(&self, pos: usize, want: Option<usize>) {
         let end = pos == self.chars.len();
         // A never-set cursor keeps meaning "end", so only record it once it left the end.
@@ -526,6 +771,8 @@ impl<M> TextAreaW<M> {
             st.last.set(e.kind);
         }
         self.set_pos(e.pos, e.want);
+        st.anchor.set(None);
+        st.free_top.set(None);
         (self.on_change)(e.chars.into_iter().collect())
     }
 
@@ -540,6 +787,8 @@ impl<M> TextAreaW<M> {
         };
         let snap = from.borrow_mut().pop();
         st.last.set(Kind::Move);
+        st.anchor.set(None);
+        st.free_top.set(None);
         match snap {
             Some((chars, pos)) => {
                 to.borrow_mut().push((self.chars.clone(), self.pos()));
@@ -562,17 +811,24 @@ impl<M: Clone> Widget<M> for TextAreaW<M> {
         }
         let b = bounds(&self.chars);
         let pos = self.pos();
-        let rs = rows(&self.chars, &b, self.room(area.width), pos);
+        let rs = split(&self.chars, &b, self.room(area.width), pos, self.word);
         let (row, _) = locate(&self.chars, &rs, pos);
         let st = &self.cursor.0;
         let mut top = st.top.get().min(rs.len().saturating_sub(1));
-        if row < top {
+        if let Some(free) = st.free_top.get() {
+            // Wheel scrolling: the caret may be out of view.
+            top = free.min(rs.len().saturating_sub(h));
+            st.free_top.set(Some(top));
+        } else if row < top {
             top = row;
         } else if row >= top + h {
             top = row + 1 - h;
         }
         st.top.set(top);
+        st.rows.set(rs.len());
+        st.height.set(h);
         st.width.set(room);
+        let sel = self.sel();
         let rstart = rs[row].0;
         let mut left = 0;
         if !self.wrap {
@@ -596,11 +852,16 @@ impl<M: Clone> Widget<M> for TextAreaW<M> {
                     break;
                 }
                 let g: String = self.chars[w[0]..w[1]].iter().collect();
-                buf.set_string(area.x + u16::try_from(x).unwrap_or(0), y, g, base);
+                let style = if sel.is_some_and(|(a, z)| w[0] >= a && w[0] < z) {
+                    base.add_modifier(Modifier::REVERSED)
+                } else {
+                    base
+                };
+                buf.set_string(area.x + u16::try_from(x).unwrap_or(0), y, g, style);
                 x += cw;
             }
         }
-        if cx.state.focused {
+        if cx.state.focused && (top..top + h).contains(&row) {
             let from = if self.wrap { rstart } else { left };
             let x = width(&self.chars[from..pos]);
             let under = self.chars.get(pos).filter(|c| **c != '\n');
@@ -653,9 +914,13 @@ impl<M: Clone> Widget<M> for TextAreaW<M> {
         if ins.is_empty() {
             return None;
         }
-        let at = self.pos();
+        // A selection is replaced: splice into the text without it.
+        let (base, at) = match self.sel() {
+            Some(r) => (self.without(r), r.0),
+            None => (self.chars.clone(), self.pos()),
+        };
         let splice = |ins: &[char], k: usize| {
-            let mut v = self.chars.clone();
+            let mut v = base.clone();
             v.splice(at..at, ins[..k].iter().copied());
             v
         };
@@ -677,23 +942,25 @@ impl<M: Clone> Widget<M> for TextAreaW<M> {
 
     fn on_mouse(&self, ev: &Mouse) -> Option<M> {
         let room = self.room(ev.area.width);
+        let st = &self.cursor.0;
         if let Some(w) = ev.wheel() {
-            let k = KeyEvent::new(
-                if w > 0 { KeyCode::Down } else { KeyCode::Up },
-                KeyModifiers::NONE,
-            );
-            let mut e = Edit::same(&self.chars, self.pos(), self.cursor.0.want.get());
-            for _ in 0..3 {
-                e = edit(&e.chars, e.pos, e.want, &k, room)?;
-            }
-            return Some(self.commit(e));
+            // Scroll the view only; the caret and the text stay put.
+            let max = st.rows.get().saturating_sub(st.height.get());
+            let from = st.free_top.get().unwrap_or_else(|| st.top.get());
+            let to = if w > 0 {
+                (from + 3).min(max)
+            } else {
+                from.saturating_sub(3)
+            };
+            st.free_top.set(Some(to));
+            return Some((self.on_change)(self.chars.iter().collect()));
         }
         if !ev.is_click() {
             return None;
         }
         let (lx, ly) = ev.local()?;
         let b = bounds(&self.chars);
-        let rs = rows(&self.chars, &b, room, self.pos());
+        let rs = split(&self.chars, &b, room, self.pos(), self.word);
         let row = (self.cursor.0.top.get() + usize::from(ly)).min(rs.len() - 1);
         let mut shown = rs.clone();
         if !self.wrap {
@@ -722,16 +989,85 @@ impl<M: Clone> Widget<M> for TextAreaW<M> {
             match c {
                 'z' if !shift => return Some(self.travel(false)),
                 'Z' | 'z' | 'y' | 'Y' => return Some(self.travel(true)),
+                'a' if !shift => {
+                    let m = self.commit(Edit::same(&self.chars, self.chars.len(), None));
+                    self.cursor.select(0, self.chars.len());
+                    return Some(m);
+                }
+                'c' | 'x' if !shift => {
+                    let r = self.sel()?;
+                    let text = self.selected(r);
+                    *self.cursor.0.clipboard.borrow_mut() = Some(text.clone());
+                    if c == 'x' {
+                        return Some(self.commit(self.replace_sel(r)));
+                    }
+                    return Some(match &self.on_copy {
+                        Some(f) => f(text),
+                        None => (self.on_change)(self.chars.iter().collect()),
+                    });
+                }
+                'v' if !shift => {
+                    let text = self.cursor.clipboard()?;
+                    return self.on_paste(&text);
+                }
                 _ => {}
             }
         }
+        if pressed(key)
+            && let Some(r) = self.sel()
+        {
+            // Edits over a selection replace it in one undo step.
+            let e = match key.code {
+                KeyCode::Backspace | KeyCode::Delete => Some(self.replace_sel(r)),
+                KeyCode::Char(c) if plain(key) && !c.is_control() => {
+                    edit_with(&self.without(r), r.0, None, key, usize::MAX, false)
+                }
+                KeyCode::Enter if plain(key) => {
+                    edit_with(&self.without(r), r.0, None, key, usize::MAX, false)
+                }
+                _ => None,
+            };
+            if let Some(mut e) = e {
+                e.kind = Kind::Other;
+                if self.over(&e) {
+                    return Some(self.commit(Edit::same(&self.chars, self.pos(), None)));
+                }
+                return Some(self.commit(e));
+            }
+        }
+        let extend = pressed(key)
+            && key.modifiers.contains(KeyModifiers::SHIFT)
+            && matches!(
+                key.code,
+                KeyCode::Left
+                    | KeyCode::Right
+                    | KeyCode::Up
+                    | KeyCode::Down
+                    | KeyCode::Home
+                    | KeyCode::End
+            );
+        if extend {
+            let a = self.cursor.0.anchor.get().unwrap_or_else(|| self.pos());
+            let e = edit_with(
+                &self.chars,
+                self.pos(),
+                self.cursor.0.want.get(),
+                key,
+                self.last_room(),
+                self.word,
+            )?;
+            let m = self.commit(e);
+            self.cursor.0.anchor.set(Some(a));
+            return Some(m);
+        }
         // No terminal width here: Up/Down in a key handler follow the last rendered rows.
-        let e = edit(
+        let e = edit_with(
             &self.chars,
             self.pos(),
             self.cursor.0.want.get(),
             key,
             self.last_room(),
+            self.word,
         )?;
         if self.over(&e) {
             return Some(self.commit(Edit::same(
@@ -1008,5 +1344,229 @@ mod tests {
     fn counter_with_measure() {
         let n: Node = byte_counter_with(7, Some(10));
         assert_eq!(render_to_string(&n, 8, 1).unwrap(), "7/10");
+    }
+
+    fn ctl(c: char) -> KeyEvent {
+        key(KeyCode::Char(c), KeyModifiers::CONTROL)
+    }
+
+    fn shift(code: KeyCode) -> KeyEvent {
+        key(code, KeyModifiers::SHIFT)
+    }
+
+    #[test]
+    fn ctrl_u_and_k_kill_line_halves() {
+        let t = cs("ab\ncdef\ngh");
+        let u = edit(&t, 5, None, &ctl('u'), usize::MAX).unwrap();
+        assert_eq!(
+            (u.chars.iter().collect::<String>(), u.pos),
+            ("ab\nef\ngh".into(), 3)
+        );
+        let kk = edit(&t, 5, None, &ctl('k'), usize::MAX).unwrap();
+        assert_eq!(
+            (kk.chars.iter().collect::<String>(), kk.pos),
+            ("ab\ncd\ngh".into(), 5)
+        );
+        // At the end of a line Ctrl-K joins the next one; at the very end it does nothing.
+        let j = edit(&t, 2, None, &ctl('k'), usize::MAX).unwrap();
+        assert_eq!(j.chars.iter().collect::<String>(), "abcdef\ngh");
+        let end = edit(&t, 11, None, &ctl('k'), usize::MAX).unwrap();
+        assert_eq!(end.chars.iter().collect::<String>(), "ab\ncdef\ngh");
+    }
+
+    #[test]
+    fn ctrl_u_k_are_one_undo_step() {
+        let c = TextCursor::default();
+        let build = |v: &str| -> Node<String> { textarea(v, "", |s| s).cursor(&c).id("t") };
+        c.set(2);
+        let v = build("abcd").on_key(&ctl('u')).unwrap();
+        assert_eq!(v, "cd");
+        assert_eq!(build(&v).on_key(&ctl('z')), Some("abcd".into()));
+    }
+
+    #[test]
+    fn shift_moves_select_and_plain_moves_clear() {
+        let c = TextCursor::default();
+        let build = |v: &str| -> Node<String> { textarea(v, "", |s| s).cursor(&c).id("t") };
+        c.set(1);
+        build("abcd").on_key(&shift(KeyCode::Right));
+        build("abcd").on_key(&shift(KeyCode::Right));
+        assert_eq!(c.selection(), Some((1, 3)));
+        build("abcd").on_key(&shift(KeyCode::Left));
+        assert_eq!(c.selection(), Some((1, 2)));
+        build("abcd").on_key(&k(KeyCode::Right));
+        assert_eq!(c.selection(), None);
+        // Word and document variants extend too.
+        c.set(0);
+        build("ab cd").on_key(&key(
+            KeyCode::Right,
+            KeyModifiers::SHIFT | KeyModifiers::CONTROL,
+        ));
+        assert_eq!(c.selection(), Some((0, 2)));
+        build("ab cd").on_key(&key(
+            KeyCode::End,
+            KeyModifiers::SHIFT | KeyModifiers::CONTROL,
+        ));
+        assert_eq!(c.selection(), Some((0, 5)));
+    }
+
+    #[test]
+    fn select_all_and_typing_replaces_in_one_undo_step() {
+        let c = TextCursor::default();
+        let build = |v: &str| -> Node<String> { textarea(v, "", |s| s).cursor(&c).id("t") };
+        build("abc").on_key(&ctl('a'));
+        assert_eq!(c.selection(), Some((0, 3)));
+        let v = build("abc").on_key(&k(KeyCode::Char('x'))).unwrap();
+        assert_eq!(v, "x");
+        assert_eq!(c.selection(), None);
+        assert_eq!(build(&v).on_key(&ctl('z')), Some("abc".into()));
+        c.select(1, 2);
+        assert_eq!(
+            build("abc").on_key(&k(KeyCode::Backspace)),
+            Some("ac".into())
+        );
+        c.select(2, 0);
+        assert_eq!(c.selection(), Some((0, 2)));
+        assert_eq!(build("abc").on_key(&k(KeyCode::Enter)), Some("\nc".into()));
+        c.select(0, 1);
+        assert_eq!(build("abc").on_paste("zz"), Some("zzbc".into()));
+        c.select(0, 1);
+        assert_eq!(build("abc").on_key(&k(KeyCode::Delete)), Some("bc".into()));
+    }
+
+    #[test]
+    fn copy_cut_paste_use_the_shared_clipboard() {
+        let c = TextCursor::default();
+        let build = |v: &str| -> Node<String> { textarea(v, "", |s| s).cursor(&c).id("t") };
+        // Nothing selected: the keys bubble.
+        assert_eq!(build("abc").on_key(&ctl('c')), None);
+        assert_eq!(build("abc").on_key(&ctl('x')), None);
+        assert_eq!(build("abc").on_key(&ctl('v')), None);
+        c.select(0, 2);
+        assert_eq!(build("abc").on_key(&ctl('c')), Some("abc".into()));
+        assert_eq!(c.clipboard().as_deref(), Some("ab"));
+        c.select(1, 3);
+        assert_eq!(build("abc").on_key(&ctl('x')), Some("a".into()));
+        assert_eq!(c.clipboard().as_deref(), Some("bc"));
+        c.set(1);
+        assert_eq!(build("a").on_key(&ctl('v')), Some("abc".into()));
+        // Clones share the clipboard.
+        assert_eq!(c.clone().clipboard().as_deref(), Some("bc"));
+    }
+
+    #[test]
+    fn on_copy_gets_the_selection() {
+        let c = TextCursor::default();
+        let n: Node<String> = textarea("hello", "", |s| s)
+            .cursor(&c)
+            .on_copy(|s| format!("copied:{s}"))
+            .id("t");
+        c.select(1, 3);
+        assert_eq!(n.on_key(&ctl('c')), Some("copied:el".into()));
+    }
+
+    #[test]
+    fn selection_renders_reversed() {
+        let c = TextCursor::default();
+        c.select(1, 3);
+        let n: Node<String> = textarea("abcd", "", |s| s).cursor(&c).class("h-1").id("t");
+        let area = Rect::new(0, 0, 4, 1);
+        let mut out = Buffer::empty(area);
+        crate::layout::render(&n, area, &mut out, &crate::theme::Theme::default(), None).unwrap();
+        let rev = |x| out[(x, 0)].modifier.contains(Modifier::REVERSED);
+        assert!(!rev(0) && rev(1) && rev(2) && !rev(3));
+    }
+
+    #[test]
+    fn scroll_state_is_exposed() {
+        let c = TextCursor::default();
+        assert!(!c.more_above() && !c.more_below());
+        let n: Node<String> = textarea("a\nb\nc\nd", "", |s| s)
+            .cursor(&c)
+            .class("h-2")
+            .id("t");
+        render_to_string(&n, 4, 2).unwrap();
+        assert_eq!((c.rows(), c.height(), c.top()), (4, 2, 2));
+        assert!(c.more_above() && !c.more_below());
+        c.set(0);
+        render_to_string(&n, 4, 2).unwrap();
+        assert!(!c.more_above() && c.more_below());
+    }
+
+    fn wheel(down: bool) -> crate::events::Mouse {
+        use ratatui::crossterm::event::MouseEventKind;
+        crate::events::Mouse::new(
+            if down {
+                MouseEventKind::ScrollDown
+            } else {
+                MouseEventKind::ScrollUp
+            },
+            0,
+            0,
+            Rect::new(0, 0, 4, 2),
+        )
+    }
+
+    #[test]
+    fn wheel_scrolls_without_moving_the_caret() {
+        let c = TextCursor::default();
+        let text = "1\n2\n3\n4\n5\n6\n7\n8";
+        let n: Node<String> = textarea(text, "", |s| s).cursor(&c).class("h-2").id("t");
+        c.set(0);
+        render_to_string(&n, 4, 2).unwrap();
+        assert_eq!(c.top(), 0);
+        assert_eq!(n.handle_mouse(&wheel(true)), Some(text.into()));
+        assert_eq!(c.get(), Some(0));
+        assert_eq!(render_to_string(&n, 4, 2).unwrap(), "4\n5");
+        // Clamped to rows - height.
+        for _ in 0..5 {
+            n.handle_mouse(&wheel(true));
+        }
+        assert_eq!(render_to_string(&n, 4, 2).unwrap(), "7\n8");
+        n.handle_mouse(&wheel(false));
+        assert_eq!(render_to_string(&n, 4, 2).unwrap(), "4\n5");
+        // A key snaps back to the caret.
+        n.on_key(&k(KeyCode::Right));
+        assert_eq!(render_to_string(&n, 4, 2).unwrap(), "1\n2");
+    }
+
+    #[test]
+    fn word_wrap_breaks_after_spaces() {
+        let t = cs("hello world foo");
+        let b = bounds(&t);
+        assert_eq!(split(&t, &b, 8, 0, true), vec![(0, 6), (6, 12), (12, 15)]);
+        // Default keeps the grapheme break.
+        assert_eq!(split(&t, &b, 8, 0, false), vec![(0, 8), (8, 15)]);
+        // A word wider than the row still breaks mid-word.
+        let l = cs("abcdefgh ij");
+        assert_eq!(
+            split(&l, &bounds(&l), 4, 0, true),
+            vec![(0, 4), (4, 9), (9, 11)]
+        );
+        // Up/Down use the same rows.
+        let u = edit_with(&t, 8, None, &k(KeyCode::Up), 8, true).unwrap();
+        assert_eq!(u.pos, 2);
+    }
+
+    #[test]
+    fn word_wrap_renders() {
+        let n: Node<String> = textarea("hello world", "", |s| s)
+            .word_wrap(true)
+            .class("h-2")
+            .id("t");
+        assert_eq!(render_to_string(&n, 8, 2).unwrap(), "hello\nworld");
+    }
+
+    #[test]
+    fn counter_by_measures_at_render() {
+        let json = |s: &str| s.len() + s.matches('"').count();
+        let a: Node = byte_counter_by("say \"hi\"", Some(8), json);
+        let b: Node = byte_counter_with(json("say \"hi\""), Some(8));
+        assert_eq!(
+            render_to_string(&a, 8, 1).unwrap(),
+            render_to_string(&b, 8, 1).unwrap()
+        );
+        let n: Node = byte_counter_by("ab", None, str::len);
+        assert_eq!(render_to_string(&n, 8, 1).unwrap(), "2");
     }
 }

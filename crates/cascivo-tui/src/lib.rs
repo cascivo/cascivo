@@ -14,6 +14,7 @@ pub mod keys;
 pub mod layout;
 pub mod node;
 pub mod runtime;
+pub mod term;
 pub mod testing;
 pub mod theme;
 mod theme_gen;
@@ -34,6 +35,8 @@ pub use help::HelpSection;
 pub use keys::{Chord, Dispatch, Hint, Keymap, Route, dispatch, route};
 pub use node::{Node, Placement, col, row, spacer, text};
 pub use runtime::{RunOptions, Runtime, StepOut, Waker, run, run_with};
+pub use runtime::{kitty_keyboard_supported, suspend_terminal};
+pub use term::{CursorShape, DrawHook, DrawPhase, LoopStats};
 pub use testing::{CellView, TestApp, render_to_string};
 pub use theme::Theme;
 pub use widgets::{

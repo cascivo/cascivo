@@ -16,6 +16,7 @@ const MIN_LEFT: usize = 12;
 pub struct Seg {
     runs: Vec<Run>,
     priority: u8,
+    pinned: bool,
 }
 
 impl Seg {
@@ -24,12 +25,25 @@ impl Seg {
         Self {
             runs: vec![Run::new(text)],
             priority: 0,
+            pinned: false,
         }
     }
 
     /// A segment of mixed-style runs.
     pub fn runs(runs: Vec<Run>) -> Self {
-        Self { runs, priority: 0 }
+        Self {
+            runs,
+            priority: 0,
+            pinned: false,
+        }
+    }
+
+    /// Never dropped for width, as [`Hint::pinned`] keeps a hint: the left text truncates
+    /// instead, and a [`Statusline::max_segments`] cap does not remove it either.
+    #[must_use]
+    pub fn pinned(mut self) -> Self {
+        self.pinned = true;
+        self
     }
 
     /// Higher stays longer when the bar is too narrow. Ties drop the rightmost first.
@@ -71,7 +85,12 @@ impl Left {
 struct Line {
     left: Left,
     segs: Vec<Seg>,
+    sep: String,
+    max_segs: Option<usize>,
 }
+
+/// The two spaces between segments when no [`Statusline::separator`] is set.
+const GAP: &str = "  ";
 
 /// A one-row bar on the raised surface: `left` text, then right-aligned segments separated by
 /// two spaces. When the row is too narrow, segments are dropped lowest priority first (a tie
@@ -132,23 +151,142 @@ pub fn statusline_hints_class<M>(class: &str, hints: Vec<Hint>, segs: Vec<Seg>) 
 }
 
 fn line<M>(class: &str, left: Left, segs: Vec<Seg>) -> Node<M> {
-    Node::leaf(&format!("h-1 {class}"), Line { left, segs })
+    Statusline {
+        class: class.to_string(),
+        line: Line {
+            left,
+            segs,
+            sep: GAP.to_string(),
+            max_segs: None,
+        },
+    }
+    .into()
+}
+
+/// A [`statusline`] with options the plain functions do not take: a segment
+/// [`separator`](Self::separator) and a [`max_segments`](Self::max_segments) cap. Converts into
+/// a [`Node`] with `.into()`.
+///
+/// ```
+/// use cascivo_tui::prelude::*;
+/// use cascivo_tui::widgets::{Seg, Statusline};
+///
+/// let n: Node = Statusline::new("main")
+///     .segs(vec![Seg::new("utf-8"), Seg::new("Ln 3")])
+///     .separator(" · ")
+///     .into();
+/// assert_eq!(render_to_string(&n, 24, 1).unwrap(), " main      utf-8 · Ln 3");
+/// ```
+pub struct Statusline {
+    class: String,
+    line: Line,
+}
+
+impl Statusline {
+    /// Plain `left` text on the raised surface, no segments yet.
+    pub fn new(left: impl Into<String>) -> Self {
+        Self::with_left(Left::Runs(vec![Run::new(left)]))
+    }
+
+    /// Key hints on the left, as [`statusline_hints`].
+    pub fn hints(hints: Vec<Hint>) -> Self {
+        Self::with_left(Left::Hints(hints))
+    }
+
+    fn with_left(left: Left) -> Self {
+        Self {
+            class: RAISED.to_string(),
+            line: Line {
+                left,
+                segs: Vec::new(),
+                sep: GAP.to_string(),
+                max_segs: None,
+            },
+        }
+    }
+
+    /// The right-aligned segments.
+    #[must_use]
+    pub fn segs(mut self, segs: Vec<Seg>) -> Self {
+        self.line.segs = segs;
+        self
+    }
+
+    /// Your own classes instead of `bg-surface2 px-1` (see [`statusline_class`]).
+    #[must_use]
+    pub fn class(mut self, class: &str) -> Self {
+        self.class = class.to_string();
+        self
+    }
+
+    /// Drawn between two segments instead of two spaces, e.g. `" · "`. The gap between the
+    /// left text and the first segment stays at least two spaces.
+    #[must_use]
+    pub fn separator(mut self, sep: impl Into<String>) -> Self {
+        self.line.sep = sep.into();
+        self
+    }
+
+    /// The segments (with their separators) get at most `cells`; the left text gets the
+    /// rest. Segments over the cap drop in priority order; [`pinned`](Seg::pinned) ones stay.
+    ///
+    /// ```
+    /// use cascivo_tui::prelude::*;
+    /// use cascivo_tui::widgets::{Seg, Statusline};
+    ///
+    /// let n: Node = Statusline::new("main")
+    ///     .segs(vec![Seg::new("utf-8"), Seg::new("Ln 3").priority(1)])
+    ///     .max_segments(6)
+    ///     .into();
+    /// assert_eq!(render_to_string(&n, 30, 1).unwrap(), " main                    Ln 3");
+    /// ```
+    #[must_use]
+    pub fn max_segments(mut self, cells: usize) -> Self {
+        self.line.max_segs = Some(cells);
+        self
+    }
+}
+
+impl<M> From<Statusline> for Node<M> {
+    fn from(s: Statusline) -> Self {
+        Node::leaf(&format!("h-1 {}", s.class), s.line)
+    }
 }
 
 impl Line {
+    /// Cells the segments `keep` take on the right: the two-space lead, the segments and the
+    /// separators between them.
+    fn right_width(&self, keep: &[usize]) -> usize {
+        if keep.is_empty() {
+            return 0;
+        }
+        let segs: usize = keep.iter().map(|&i| runs_width(&self.segs[i].runs)).sum();
+        GAP.len() + segs + str_width(&self.sep) * (keep.len() - 1)
+    }
+
     /// Indices of the segments that fit in `width`, in original order.
     fn kept(&self, width: usize) -> Vec<usize> {
         let need = self.left.width().min(MIN_LEFT);
         let mut keep: Vec<usize> = (0..self.segs.len()).collect();
-        let total =
-            |k: &[usize]| -> usize { k.iter().map(|&i| runs_width(&self.segs[i].runs) + 2).sum() };
-        while !keep.is_empty() && need + total(&keep) > width {
-            // Lowest priority, rightmost on a tie.
-            let drop = keep
+        let over = |k: &[usize]| {
+            let r = self.right_width(k);
+            // The cap counts the segments, not the two-space lead.
+            need + r > width
+                || self
+                    .max_segs
+                    .is_some_and(|m| r.saturating_sub(GAP.len()) > m)
+        };
+        while over(&keep) {
+            // Lowest priority, rightmost on a tie; pinned segments never drop.
+            let Some(drop) = keep
                 .iter()
                 .enumerate()
+                .filter(|&(_, &i)| !self.segs[i].pinned)
                 .min_by_key(|&(pos, &i)| (self.segs[i].priority, std::cmp::Reverse(pos)))
-                .map_or(0, |(pos, _)| pos);
+                .map(|(pos, _)| pos)
+            else {
+                break;
+            };
             keep.remove(drop);
         }
         keep
@@ -160,10 +298,7 @@ impl<M> Widget<M> for Line {
         let base = cx.style();
         let width = usize::from(area.width);
         let keep = self.kept(width);
-        let right: usize = keep
-            .iter()
-            .map(|&i| runs_width(&self.segs[i].runs) + 2)
-            .sum();
+        let right = self.right_width(&keep).min(width);
         let left_w = width.saturating_sub(right);
         match &self.left {
             Left::Runs(r) => {
@@ -174,8 +309,19 @@ impl<M> Widget<M> for Line {
             }
         }
         let mut x = area.x + u16::try_from(width - right).unwrap_or(0);
-        for &i in &keep {
-            x += 2;
+        let end = area.x + area.width;
+        for (n, &i) in keep.iter().enumerate() {
+            if n == 0 {
+                x += 2;
+            } else {
+                let room = usize::from(end.saturating_sub(x));
+                buf.set_stringn(x, area.y, &self.sep, room, base);
+                x += u16::try_from(str_width(&self.sep)).unwrap_or(0);
+            }
+            if x >= end {
+                break;
+            }
+            let width = usize::from(end - x);
             let used = draw_runs(buf, x, area.y, &self.segs[i].runs, width, base, cx.theme);
             x += u16::try_from(used).unwrap_or(0);
         }
@@ -280,6 +426,73 @@ mod tests {
         assert_eq!(
             render_to_string(&n, 40, 1).unwrap(),
             "q quit · / find · esc back"
+        );
+    }
+
+    #[test]
+    fn pinned_segment_survives_and_left_truncates() {
+        let n: Node = statusline(
+            "left text here",
+            vec![Seg::new("aaa").priority(9), Seg::new("pin").pinned()],
+        );
+        // Unpinned: `pin` (priority 0) would drop first; pinned, `aaa` drops instead.
+        assert_eq!(render_to_string(&n, 21, 1).unwrap(), " left text here  pin");
+        // Nothing else to drop: the left text truncates.
+        assert_eq!(render_to_string(&n, 10, 1).unwrap(), " le…  pin");
+    }
+
+    #[test]
+    fn pinned_segment_wider_than_row_is_clipped() {
+        let n: Node = statusline("l", vec![Seg::new("abcdefgh").pinned()]);
+        assert_eq!(render_to_string(&n, 6, 1).unwrap(), "   a…");
+    }
+
+    #[test]
+    fn separator_between_segments_only() {
+        let n: Node = Statusline::new("x")
+            .segs(vec![Seg::new("a"), Seg::new("b"), Seg::new("c")])
+            .separator(" | ")
+            .class("")
+            .into();
+        assert_eq!(render_to_string(&n, 14, 1).unwrap(), "x    a | b | c");
+        // The separator counts toward the width: 1 + 2 + 3*1 + 2*3 = 12 > 11, `c` drops.
+        assert_eq!(render_to_string(&n, 11, 1).unwrap(), "x     a | b");
+    }
+
+    #[test]
+    fn segments_cap_drops_by_priority_but_keeps_pinned() {
+        let segs = vec![
+            Seg::new("aaa").priority(2),
+            Seg::new("bbb").priority(1),
+            Seg::new("ccc").pinned(),
+        ];
+        let n: Node = Statusline::new("left")
+            .segs(segs.clone())
+            .class("")
+            .max_segments(8)
+            .into();
+        // aaa + 2 + ccc = 8 fits the cap; bbb (lowest unpinned) drops.
+        assert_eq!(
+            render_to_string(&n, 40, 1).unwrap().trim_end(),
+            format!("left{}aaa  ccc", " ".repeat(28))
+        );
+        let n: Node = Statusline::new("left")
+            .segs(segs)
+            .class("")
+            .max_segments(1)
+            .into();
+        assert!(render_to_string(&n, 40, 1).unwrap().ends_with("  ccc"));
+    }
+
+    #[test]
+    fn hints_builder_matches_function() {
+        let a: Node = statusline_hints(hints(), vec![Seg::new("Ln 3")]);
+        let b: Node = Statusline::hints(hints())
+            .segs(vec![Seg::new("Ln 3")])
+            .into();
+        assert_eq!(
+            render_to_string(&a, 30, 1).unwrap(),
+            render_to_string(&b, 30, 1).unwrap()
         );
     }
 }

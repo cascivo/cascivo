@@ -8,7 +8,7 @@ use ratatui::style::{Modifier, Style};
 
 use super::rows::RowLook;
 use super::runs::{Run, draw_runs};
-use super::support::{Nav, Scroll, nav, plain, pressed};
+use super::support::{Nav, NavKeys, Scroll, nav, plain, pressed};
 use super::table::{Col, column_widths};
 use crate::class::Role;
 use crate::events::Mouse;
@@ -48,6 +48,9 @@ type ContextFn<M> = Rc<dyn Fn(usize, u16, u16) -> M>;
 
 /// A windowed list or table under construction; converts into a [`Node`] with `.into()` or
 /// [`VList::id`].
+///
+/// `VList` is also a [`Widget`]: an app widget can hold one and call its `render`, `on_key`
+/// and `on_mouse` from its own (row hits then belong to the app widget's node).
 pub struct VList<M> {
     len: usize,
     selected: usize,
@@ -59,6 +62,9 @@ pub struct VList<M> {
     scroll: Scroll,
     class: String,
     look: RowLook,
+    keys: NavKeys,
+    /// Body items at the last render, for page keys.
+    rows: StdCell<usize>,
 }
 
 /// A windowed list of `len` rows. `row(i)` is called only for the rows on screen, so a
@@ -96,6 +102,8 @@ pub fn vlist<M: 'static>(
         scroll: Scroll::default(),
         class: String::new(),
         look: RowLook::default(),
+        keys: NavKeys::default(),
+        rows: StdCell::new(1),
     }
 }
 
@@ -208,6 +216,23 @@ impl<M> VList<M> {
         self
     }
 
+    /// Like [`selection_class`](Self::selection_class), with one class while the list has
+    /// focus and another while it does not. An invalid `unfocused` falls back to `focused`,
+    /// an invalid `focused` to the default highlight.
+    #[must_use]
+    pub fn selection_classes(mut self, focused: &str, unfocused: &str) -> Self {
+        self.look.set_selection_by_focus(focused, unfocused);
+        self
+    }
+
+    /// Which optional navigation keys to handle ([`NavKeys::arrows_only`] for a list under a
+    /// text field; `jump` adds `g`/`G`).
+    #[must_use]
+    pub fn nav_keys(mut self, keys: NavKeys) -> Self {
+        self.keys = keys;
+        self
+    }
+
     /// Keeps the scroll window in `scroll`.
     #[must_use]
     pub fn scroll(mut self, scroll: &Scroll) -> Self {
@@ -235,26 +260,14 @@ impl<M> VList<M> {
 impl<M: 'static> From<VList<M>> for Node<M> {
     fn from(v: VList<M>) -> Self {
         let class = format!("grow scroll-y {}", v.class);
-        Node::leaf(
-            class.trim(),
-            VListW {
-                v,
-                rows: StdCell::new(1),
-            },
-        )
+        Node::leaf(class.trim(), v)
     }
 }
 
-struct VListW<M> {
-    v: VList<M>,
-    /// Body items at the last render, for page keys.
-    rows: StdCell<usize>,
-}
-
-impl<M> VListW<M> {
+impl<M> VList<M> {
     /// The marker string a table or list draws by default.
     fn default_marker(&self) -> &'static str {
-        if self.v.header.is_some() { "" } else { "› " }
+        if self.header.is_some() { "" } else { "› " }
     }
 
     /// Draws `cells` on line `y` from `x`, `w` wide: one label for a list, columns for a table.
@@ -269,7 +282,7 @@ impl<M> VListW<M> {
         style: Style,
         theme: &Theme,
     ) {
-        match &self.v.header {
+        match &self.header {
             None => {
                 if let Some(c) = cells.first() {
                     draw_runs(buf, x, y, &c.0, usize::from(w), style, theme);
@@ -295,24 +308,24 @@ impl<M> VListW<M> {
             Some(i) => i,
             None => {
                 let (_, y) = ev.local()?;
-                let y = usize::from(y).checked_sub(usize::from(self.v.header.is_some()))?;
-                self.v.scroll.offset() + y / usize::from(self.v.look.height.max(1))
+                let y = usize::from(y).checked_sub(usize::from(self.header.is_some()))?;
+                self.scroll.offset() + y / usize::from(self.look.height.max(1))
             }
         };
-        (i < self.v.len).then_some(i)
+        (i < self.len).then_some(i)
     }
 }
 
-impl<M> Widget<M> for VListW<M> {
+impl<M> Widget<M> for VList<M> {
     fn render(&self, area: Rect, buf: &mut Buffer, cx: &RenderCx<'_>) {
-        let look = &self.v.look;
+        let look = &self.look;
         let h = look.height.max(1);
         let mw = look.marker_width(self.default_marker());
         let inner_w = area.width.saturating_sub(mw);
         let base = cx.style();
         let mut top = area.y;
         let mut body_h = area.height;
-        if let Some((hd, _)) = &self.v.header {
+        if let Some((hd, _)) = &self.header {
             let head = base
                 .bg(cx.theme.color(Role::Surface2))
                 .add_modifier(Modifier::BOLD);
@@ -333,14 +346,14 @@ impl<M> Widget<M> for VListW<M> {
         let body = Rect::new(area.x, top, area.width, body_h);
         let visible = usize::from(body_h / h);
         self.rows.set(visible.max(1));
-        self.v.scroll.set_view(body, h);
-        if self.v.len == 0 || visible == 0 {
+        self.scroll.set_view(body, h);
+        if self.len == 0 || visible == 0 {
             return;
         }
-        let sel = self.v.selected.min(self.v.len - 1);
-        let off = self.v.scroll.follow(sel, self.v.len, visible);
+        let sel = self.selected.min(self.len - 1);
+        let off = self.scroll.follow(sel, self.len, visible);
         let marker = look.marker(self.default_marker());
-        for r in 0..visible.min(self.v.len - off) {
+        for r in 0..visible.min(self.len - off) {
             let i = off + r;
             let y = top.saturating_add(u16::try_from(r).unwrap_or(0).saturating_mul(h));
             let rect = Rect::new(area.x, y, area.width, h);
@@ -355,7 +368,7 @@ impl<M> Widget<M> for VListW<M> {
             let x = area.x.saturating_add(mw);
             match &look.paint {
                 Some(p) => p(i, Rect::new(x, y, inner_w, h), buf, cx, i == sel),
-                None => self.draw_cells(buf, x, y, inner_w, &(self.v.row)(i), style, cx.theme),
+                None => self.draw_cells(buf, x, y, inner_w, &(self.row)(i), style, cx.theme),
             }
         }
     }
@@ -363,8 +376,8 @@ impl<M> Widget<M> for VListW<M> {
     fn intrinsic(&self, axis: Direction) -> u16 {
         match axis {
             Direction::Vertical => {
-                let n = self.v.len * usize::from(self.v.look.height.max(1))
-                    + usize::from(self.v.header.is_some());
+                let n = self.len * usize::from(self.look.height.max(1))
+                    + usize::from(self.header.is_some());
                 u16::try_from(n).unwrap_or(u16::MAX)
             }
             Direction::Horizontal => 0,
@@ -376,40 +389,43 @@ impl<M> Widget<M> for VListW<M> {
     }
 
     fn on_mouse(&self, ev: &Mouse) -> Option<M> {
-        let len = self.v.len;
+        let len = self.len;
         if len == 0 {
             return None;
         }
-        let sel = self.v.selected.min(len - 1);
+        let sel = self.selected.min(len - 1);
         if let Some(w) = ev.wheel() {
-            self.v.scroll.scroll_by(isize::from(w) * 3);
+            self.scroll.scroll_by(isize::from(w) * 3);
             // Re-emit the unchanged selection so the runtime redraws at the new offset.
-            return Some((self.v.on_select)(sel));
+            return Some((self.on_select)(sel));
         }
         if !(ev.is_click() || ev.is_right_click()) {
             return None;
         }
         let i = self.index_at(ev)?;
-        if let (true, Some(f)) = (ev.is_right_click(), &self.v.on_context) {
+        if let (true, Some(f)) = (ev.is_right_click(), &self.on_context) {
             return Some(f(i, ev.column, ev.row));
         }
         if ev.is_click() && i == sel {
-            return match &self.v.on_activate {
+            return match &self.on_activate {
                 Some(f) => Some(f(i)),
-                None => Some((self.v.on_select)(i)),
+                None => Some((self.on_select)(i)),
             };
         }
-        Some((self.v.on_select)(i))
+        Some((self.on_select)(i))
     }
 
     fn on_key(&self, key: &KeyEvent) -> Option<M> {
-        let len = self.v.len;
+        let len = self.len;
         if len == 0 || !pressed(key) || !plain(key) {
             return None;
         }
-        let sel = self.v.selected.min(len - 1);
+        let sel = self.selected.min(len - 1);
         let page = self.rows.get().max(1);
         let to = match key.code {
+            KeyCode::Char('j' | 'k') if !self.keys.vim => return None,
+            KeyCode::Char('g') if self.keys.jump => 0,
+            KeyCode::Char('G') if self.keys.jump => len - 1,
             KeyCode::Home => 0,
             KeyCode::End => len - 1,
             KeyCode::PageUp => sel.saturating_sub(page),
@@ -417,15 +433,15 @@ impl<M> Widget<M> for VListW<M> {
             _ => {
                 return match nav(key, len, sel)? {
                     Nav::Move(i) => {
-                        self.v.scroll.follow_once();
-                        Some((self.v.on_select)(i))
+                        self.scroll.follow_once();
+                        Some((self.on_select)(i))
                     }
-                    Nav::Activate => self.v.on_activate.as_ref().map(|f| f(sel)),
+                    Nav::Activate => self.on_activate.as_ref().map(|f| f(sel)),
                 };
             }
         };
-        self.v.scroll.follow_once();
-        Some((self.v.on_select)(to))
+        self.scroll.follow_once();
+        Some((self.on_select)(to))
     }
 }
 
@@ -692,5 +708,90 @@ mod tests {
         let up = mouse(MouseEventKind::ScrollUp, 1, 1, a);
         assert_eq!(n.handle_mouse(&up), Some(0));
         assert_eq!(sc.offset(), 0);
+    }
+
+    /// An app widget that embeds a `VList` and forwards to it.
+    struct Wrap(VList<usize>);
+    impl Widget<usize> for Wrap {
+        fn render(&self, area: Rect, buf: &mut Buffer, cx: &RenderCx<'_>) {
+            self.0.render(area, buf, cx);
+        }
+        fn focusable(&self) -> bool {
+            true
+        }
+        fn on_key(&self, key: &KeyEvent) -> Option<usize> {
+            self.0.on_key(key)
+        }
+        fn on_mouse(&self, ev: &Mouse) -> Option<usize> {
+            self.0.on_mouse(ev)
+        }
+    }
+
+    #[test]
+    fn vlist_embeds_in_an_app_widget() {
+        let v = vlist(5, 1, |i| i, |i| vec![format!("r{i}").into()]);
+        let n: Node<usize> = Node::leaf("", Wrap(v)).id("w");
+        assert_eq!(render_to_string(&n, 6, 3).unwrap(), "  r0\n› r1\n  r2");
+        let area = Rect::new(0, 0, 6, 3);
+        let mut buf = Buffer::empty(area);
+        let out = crate::layout::render(&n, area, &mut buf, &Theme::default(), None).unwrap();
+        let items: Vec<_> = out.hits.iter().filter_map(|h| h.item).collect();
+        assert_eq!(items, vec![0, 1, 2]);
+        assert_eq!(n.on_key(&key(KeyCode::Down)), Some(2));
+        assert_eq!(n.handle_mouse(&mouse(LEFT, 1, 2, area)), Some(2));
+    }
+
+    #[test]
+    fn item_sink_redirects_row_hits() {
+        struct Sink(VList<usize>);
+        impl Widget<usize> for Sink {
+            fn render(&self, area: Rect, buf: &mut Buffer, cx: &RenderCx<'_>) {
+                let rows = RefCell::new(Vec::new());
+                self.0.render(area, buf, &cx.with_item_sink(&rows));
+                let rows = rows.into_inner();
+                assert_eq!(rows.len(), 3);
+                assert_eq!(rows[1], (Rect::new(area.x, area.y + 1, area.width, 1), 1));
+            }
+        }
+        let n: Node<usize> = Node::leaf("", Sink(vlist(9, 0, |i| i, |_| vec![]))).id("s");
+        let area = Rect::new(0, 0, 4, 3);
+        let mut buf = Buffer::empty(area);
+        let out = crate::layout::render(&n, area, &mut buf, &Theme::default(), None).unwrap();
+        // Nothing was forwarded, so the runtime's hit map has the node only.
+        assert!(out.hits.iter().all(|h| h.item.is_none()));
+    }
+
+    #[test]
+    fn nav_keys_arrows_only_and_jump() {
+        let n: Node<usize> = vlist(10, 4, |i| i, |_| vec![])
+            .nav_keys(NavKeys::arrows_only().jump(true))
+            .id("v");
+        assert_eq!(n.on_key(&key(KeyCode::Char('j'))), None);
+        assert_eq!(n.on_key(&key(KeyCode::Char('k'))), None);
+        assert_eq!(n.on_key(&key(KeyCode::Down)), Some(5));
+        assert_eq!(n.on_key(&key(KeyCode::Char('g'))), Some(0));
+        let shift_g =
+            KeyEvent::new_with_kind(KeyCode::Char('G'), KeyModifiers::SHIFT, KeyEventKind::Press);
+        assert_eq!(n.on_key(&shift_g), Some(9));
+        // Defaults unchanged: vim on, g free.
+        let d: Node<usize> = vlist(10, 4, |i| i, |_| vec![]).id("v");
+        assert_eq!(d.on_key(&key(KeyCode::Char('j'))), Some(5));
+        assert_eq!(d.on_key(&key(KeyCode::Char('g'))), None);
+    }
+
+    #[test]
+    fn selection_classes_follow_focus() {
+        let n: Node<usize> = vlist(2, 1, |i| i, |i| vec![format!("r{i}").into()])
+            .selection_classes("bg-danger", "bg-success")
+            .id("v");
+        let t = Theme::default();
+        let area = Rect::new(0, 0, 6, 2);
+        let mut b = Buffer::empty(area);
+        crate::layout::render(&n, area, &mut b, &t, Some("v")).unwrap();
+        assert_eq!(b[(3, 1)].bg, t.color(Role::Danger));
+        let mut b = Buffer::empty(area);
+        crate::layout::render(&n, area, &mut b, &t, None).unwrap();
+        assert_eq!(b[(3, 1)].bg, t.color(Role::Success));
+        assert_ne!(b[(3, 0)].bg, t.color(Role::Success));
     }
 }

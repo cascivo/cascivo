@@ -82,6 +82,34 @@ impl Scroll {
         Some((v.x, v.y.checked_add(dy)?))
     }
 
+    /// [`set_view`](Self::set_view) with `body` and `row_h`, then [`follow`](Self::follow):
+    /// the item range to draw this frame. Rows that fit are `body.height / row_h`.
+    ///
+    /// ```
+    /// use cascivo_tui::widgets::Scroll;
+    /// use ratatui::layout::Rect;
+    ///
+    /// let s = Scroll::default();
+    /// assert_eq!(s.window(Rect::new(0, 0, 10, 3), 1, 10, 5), 3..6);
+    /// assert_eq!(s.row_at(4), Some((0, 1)));
+    /// ```
+    pub fn window(
+        &self,
+        body: Rect,
+        row_h: u16,
+        len: usize,
+        selected: usize,
+    ) -> std::ops::Range<usize> {
+        self.set_view(body, row_h);
+        let rows = self.rows();
+        if len == 0 || rows == 0 {
+            self.0.len.set(len);
+            return 0..0;
+        }
+        let off = self.follow(selected.min(len - 1), len, rows);
+        off..(off + rows).min(len)
+    }
+
     /// Whole rows that fit the last rendered view.
     fn rows(&self) -> usize {
         let s = &self.0;
@@ -89,14 +117,16 @@ impl Scroll {
     }
 
     /// Records the body rect and row height of this render (for `row_at` / `scroll_by`).
-    pub(super) fn set_view(&self, body: Rect, row_h: u16) {
+    /// Call it from your own widget's `render` before [`follow`](Self::follow) when you keep
+    /// the window math in an app-owned view.
+    pub fn set_view(&self, body: Rect, row_h: u16) {
         self.0.view.set(body);
         self.0.row_h.set(row_h.max(1));
     }
 
     /// Moves the window the least needed so `selected` is inside `rows` rows of `len` items
     /// (only clamps while detached); returns the new offset.
-    pub(super) fn follow(&self, selected: usize, len: usize, rows: usize) -> usize {
+    pub fn follow(&self, selected: usize, len: usize, rows: usize) -> usize {
         let s = &self.0;
         let rows = rows.max(1);
         let mut off = s.off.get();
@@ -111,6 +141,89 @@ impl Scroll {
         s.off.set(off);
         s.len.set(len);
         off
+    }
+}
+
+/// Which navigation keys a [`vlist`](super::vlist) / [`tree`](super::tree) handles beyond the
+/// arrows, `Home`/`End` and `Enter`. The default keeps the historical behaviour: vim keys on,
+/// the rest off.
+///
+/// ```
+/// use cascivo_tui::widgets::NavKeys;
+///
+/// let k = NavKeys::arrows_only().jump(true);
+/// assert!(!k.vim && k.jump && !k.page);
+/// assert!(NavKeys::default().vim);
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct NavKeys {
+    /// `j`/`k` move (and `h`/`l` fold in a tree). Off for a list under a text field.
+    pub vim: bool,
+    /// `g` / `G` jump to the first / last row.
+    pub jump: bool,
+    /// `PageUp` / `PageDown` in a tree (a `vlist` always pages).
+    pub page: bool,
+    /// `Space` folds the selected branch in a tree.
+    pub space_fold: bool,
+}
+
+impl Default for NavKeys {
+    fn default() -> Self {
+        Self {
+            vim: true,
+            jump: false,
+            page: false,
+            space_fold: false,
+        }
+    }
+}
+
+impl NavKeys {
+    /// Arrows, `Home`/`End` and `Enter` only: letters stay free for a text field.
+    pub fn arrows_only() -> Self {
+        Self {
+            vim: false,
+            ..Self::default()
+        }
+    }
+
+    /// Every optional key on: vim, `g`/`G`, pages and `Space` folding.
+    pub fn all() -> Self {
+        Self {
+            vim: true,
+            jump: true,
+            page: true,
+            space_fold: true,
+        }
+    }
+
+    /// Sets [`vim`](Self::vim).
+    #[must_use]
+    pub fn vim(mut self, on: bool) -> Self {
+        self.vim = on;
+        self
+    }
+
+    /// Sets [`jump`](Self::jump).
+    #[must_use]
+    pub fn jump(mut self, on: bool) -> Self {
+        self.jump = on;
+        self
+    }
+
+    /// Sets [`page`](Self::page).
+    #[must_use]
+    pub fn page(mut self, on: bool) -> Self {
+        self.page = on;
+        self
+    }
+
+    /// Sets [`space_fold`](Self::space_fold).
+    #[must_use]
+    pub fn space_fold(mut self, on: bool) -> Self {
+        self.space_fold = on;
+        self
     }
 }
 
@@ -225,6 +338,22 @@ mod tests {
         assert_eq!(s.offset(), 96);
         s.follow_once();
         assert_eq!(s.follow(0, 100, 4), 0);
+    }
+
+    #[test]
+    fn window_is_public_range_math() {
+        let s = Scroll::default();
+        let body = Rect::new(0, 2, 10, 4);
+        assert_eq!(s.window(body, 1, 100, 0), 0..4);
+        assert_eq!(s.window(body, 1, 100, 9), 6..10);
+        // Stays put while the selection moves inside it.
+        assert_eq!(s.window(body, 1, 100, 7), 6..10);
+        assert_eq!(s.row_at(7), Some((0, 3)));
+        assert_eq!(s.window(body, 1, 3, 2), 0..3);
+        assert_eq!(s.window(body, 1, 0, 0), 0..0);
+        assert_eq!(s.window(Rect::new(0, 0, 10, 0), 1, 5, 0), 0..0);
+        s.scroll_by(-10);
+        assert_eq!(s.window(body, 2, 50, 40), 0..2);
     }
 
     #[test]

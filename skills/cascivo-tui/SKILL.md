@@ -123,3 +123,34 @@ Input: `t.click(x, y)`, `t.wheel(x, y, 1)`, `t.drag(a, b)`, `t.paste("..")`, `t.
 `render()` returns the screen as text; `cell(x, y)` gives symbol, colour roles and modifiers;
 `render_to_string(&node, cols, rows)` renders one node. A `class` typo makes `render_to_string`
 return `Err`. `t.assert_snapshot("name")` compares the screen with `tests/snapshots/name.txt`, writing it when missing or when `UPDATE_SNAPSHOTS=1`, and panics with a line diff otherwise. Run `cargo test` and fix until it passes, then run the app.
+
+## Statusline, theme and text fields (#362)
+
+- `Seg::pinned()` never drops. `Statusline::new(left)` / `::hints(h)`, then `.segs(..)`, `.separator(" · ")`, `.max_segments(cells)`, `.class(..)` and `.into()`.
+- `Theme::with_custom_at_for("light", n, rgb, ansi256, ansi16)`: per-palette depth fallbacks.
+- `input` and `textarea` keys:
+  - Ctrl/Alt word moves and deletes, Ctrl+U/K kill, Ctrl+Z/Y undo/redo.
+  - Shift+moves and Ctrl+A select. Ctrl+C/X/V use an internal clipboard and return `None` with no selection.
+  - `Cursor`/`TextCursor` give `selection()`, `select(a, c)`, `clipboard()`. `.on_copy(f)` makes Ctrl+C a message.
+- `textarea`: `TextCursor::rows()`, `height()`, `more_above()`, `more_below()`. `.word_wrap(true)`. The wheel scrolls without moving the caret.
+- `byte_counter_by(value, max, measure)` measures once, at render time.
+- Own event loop: `layout::render` returns `LayoutOut { cursor, hits }`. Call `Node::on_paste` on the focused node and `Node::handle_mouse` on the node `events::hit_test` finds, using `Mouse::new(.., hit.inner)`.
+
+## Embedding list widgets
+
+`VList` and `Tree` implement `Widget`: hold one in your widget and forward `render` / `on_key` /
+`on_mouse`. `cx.with_item_sink(&cell)` collects row hits for your own router. `Scroll::window(body,
+row_h, len, sel)` is the public window math. `.nav_keys(NavKeys::arrows_only().jump(true))` frees
+`j`/`k`; `Tree` adds `.page`, `.space_fold`, `.directed_fold(true)` (`Act::Expand` / `Act::Collapse`).
+`.selection_classes(focused, unfocused)` matches an app's selection look. `TreeRowRef`:
+`.label_role`, `.alert(n, role)`, `.glyph_cells(&[..])`, `.min_label(n)`, `.keep_suffix(true)`.
+
+## Own loops and pre-routing hooks
+
+- `App::intercept_key(&k, focused) -> Option<Msg>` runs before widgets and keymaps (no modal; ctrl+c still quits); `App::raw_mouse(&ev, hit)` sees the full mouse event before bubbling; `App::resolve_key(&k, &route)` replaces `keys::route` (stable API) for own chord engines.
+- `Mouse::clicks` (1/2/3 within `CLICK_INTERVAL`), `m.is_double_click()`.
+- `Cmd::emit(bytes)` writes raw sequences (OSC 52) after the frame; `Cmd::MouseMotion(bool)` / `RunOptions::hover` toggle hover reports.
+- `RunOptions { sync_updates, min_frame, panic_hook: Some(|t| redact(t)), draw_hook, .. }`; `Runtime::stats()`, `Runtime::kitty()`, `Runtime::cursor_shape()`.
+- `cx.set_cursor_shape(CursorShape::Bar, true)` in `render`; reset on exit.
+- `suspend_terminal(&opts, || child())` for hosts with their own loop (`Cmd::suspend` inside `run`).
+- Tests: `TestApp::new(..).keyboard(KeyEncoding::Legacy)` (`ctrl+i` arrives as Tab), `t.key_event(ev)`, `t.take_emitted()`, `t.snapshot(&RoleLayers)`, `t.assert_snapshot_as("name", &RoleLayers)`.

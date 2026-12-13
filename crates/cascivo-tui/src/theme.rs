@@ -82,7 +82,16 @@ struct Custom {
     rgb: (u8, u8, u8),
     ansi256: Option<u8>,
     ansi16: Option<Color>,
-    per_theme: Vec<(&'static str, (u8, u8, u8))>,
+    per_theme: Vec<(&'static str, Variant)>,
+}
+
+/// A [`Custom`] slot's value on one named palette, with optional per-depth overrides that win
+/// over the slot's own.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Variant {
+    rgb: (u8, u8, u8),
+    ansi256: Option<u8>,
+    ansi16: Option<Color>,
 }
 
 /// A resolved palette at a given colour depth.
@@ -218,12 +227,59 @@ impl Theme {
     /// ```
     #[must_use]
     pub fn with_custom_for(mut self, theme: &'static str, n: u8, rgb: (u8, u8, u8)) -> Self {
-        let c = self.slot(n, rgb);
-        match c.per_theme.iter_mut().find(|(t, _)| *t == theme) {
-            Some(e) => e.1 = rgb,
-            None => c.per_theme.push((theme, rgb)),
-        }
+        self.variant(theme, n, rgb).rgb = rgb;
         self
+    }
+
+    /// [`Theme::with_custom_for`] with exact fallbacks, as [`Theme::with_custom_at`] gives
+    /// them: while the palette named `theme` is active, `ansi256` is the index used at
+    /// [`ColorDepth::Ansi256`] and `ansi16` the colour at [`ColorDepth::Ansi16`]. Other
+    /// palettes keep the slot's own fallbacks, so a light palette can have its own index.
+    ///
+    /// ```
+    /// use cascivo_tui::prelude::*;
+    /// use ratatui::style::Color;
+    ///
+    /// let t = Theme::by_name("dark").unwrap().clone()
+    ///     .with_custom_at(0, (200, 160, 255), 183, Color::LightMagenta)
+    ///     .with_custom_at_for("light", 0, (90, 40, 160), 55, Color::Magenta);
+    /// let at256 = |t: &Theme| t.quantize(ColorDepth::Ansi256).color(Role::Custom(0));
+    /// assert_eq!(at256(&t), Color::Indexed(183));
+    /// assert_eq!(at256(&t.carry_over_to("light")), Color::Indexed(55));
+    /// ```
+    #[must_use]
+    pub fn with_custom_at_for(
+        mut self,
+        theme: &'static str,
+        n: u8,
+        rgb: (u8, u8, u8),
+        ansi256: u8,
+        ansi16: Color,
+    ) -> Self {
+        let v = self.variant(theme, n, rgb);
+        v.rgb = rgb;
+        v.ansi256 = Some(ansi256);
+        v.ansi16 = Some(ansi16);
+        self
+    }
+
+    fn variant(&mut self, theme: &'static str, n: u8, rgb: (u8, u8, u8)) -> &mut Variant {
+        let c = self.slot(n, rgb);
+        let i = match c.per_theme.iter().position(|(t, _)| *t == theme) {
+            Some(i) => i,
+            None => {
+                c.per_theme.push((
+                    theme,
+                    Variant {
+                        rgb,
+                        ansi256: None,
+                        ansi16: None,
+                    },
+                ));
+                c.per_theme.len() - 1
+            }
+        };
+        &mut c.per_theme[i].1
     }
 
     /// This theme's colour settings on the built-in palette `name`; `self` when unknown.
@@ -275,23 +331,25 @@ impl Theme {
             Role::Bg if self.transparent => return Color::Reset,
             Role::Custom(n) => match self.custom.get(usize::from(n)).and_then(Option::as_ref) {
                 Some(c) => {
+                    let v = c
+                        .per_theme
+                        .iter()
+                        .find(|(t, _)| *t == self.name)
+                        .map(|(_, v)| v);
                     match self.depth {
                         ColorDepth::Ansi256 => {
-                            if let Some(i) = c.ansi256 {
+                            if let Some(i) = v.and_then(|v| v.ansi256).or(c.ansi256) {
                                 return Color::Indexed(i);
                             }
                         }
                         ColorDepth::Ansi16 => {
-                            if let Some(col) = c.ansi16 {
+                            if let Some(col) = v.and_then(|v| v.ansi16).or(c.ansi16) {
                                 return col;
                             }
                         }
                         _ => {}
                     }
-                    c.per_theme
-                        .iter()
-                        .find(|(t, _)| *t == self.name)
-                        .map_or(c.rgb, |(_, v)| *v)
+                    v.map_or(c.rgb, |v| v.rgb)
                 }
                 None => self.colors[5],
             },
@@ -460,6 +518,37 @@ mod tests {
             Color::Indexed(141)
         );
         assert_eq!(t.color(Role::Custom(0)), Color::Rgb(0xa3, 0x71, 0xf7));
+    }
+
+    #[test]
+    fn custom_per_palette_fallbacks() {
+        let t = Theme::by_name("dark")
+            .unwrap()
+            .clone()
+            .with_custom_at(2, (1, 2, 3), 100, Color::Blue)
+            .with_custom_at_for("light", 2, (9, 8, 7), 200, Color::Red);
+        let at = |t: &Theme, d| t.quantize(d).color(Role::Custom(2));
+        assert_eq!(at(&t, ColorDepth::Ansi256), Color::Indexed(100));
+        assert_eq!(at(&t, ColorDepth::Ansi16), Color::Blue);
+        let l = t.carry_over_to("light");
+        assert_eq!(at(&l, ColorDepth::Ansi256), Color::Indexed(200));
+        assert_eq!(at(&l, ColorDepth::Ansi16), Color::Red);
+        assert_eq!(l.color(Role::Custom(2)), Color::Rgb(9, 8, 7));
+        // A palette value without its own fallbacks keeps the slot's.
+        let m = t
+            .with_custom_for("light", 2, (4, 4, 4))
+            .carry_over_to("light");
+        assert_eq!(at(&m, ColorDepth::Ansi256), Color::Indexed(200));
+        let k = Theme::by_name("dark")
+            .unwrap()
+            .clone()
+            .with_custom_at(3, (1, 2, 3), 100, Color::Blue)
+            .with_custom_for("light", 3, (4, 4, 4))
+            .carry_over_to("light");
+        assert_eq!(
+            k.quantize(ColorDepth::Ansi256).color(Role::Custom(3)),
+            Color::Indexed(100)
+        );
     }
 
     #[test]

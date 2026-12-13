@@ -147,6 +147,142 @@ fn line_diff(want: &str, got: &str) -> String {
         .join("\n")
 }
 
+/// How [`TestApp`] delivers key presses: as a terminal with or without the kitty keyboard
+/// protocol would send them ([`TestApp::keyboard`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KeyEncoding {
+    /// Every chord arrives as written (the kitty protocol disambiguates them);
+    /// [`Runtime::kitty`] reports `true`.
+    Kitty,
+    /// Chords a legacy terminal cannot tell apart arrive as what it sends: `ctrl+i` as Tab,
+    /// `ctrl+m` as Enter, `ctrl+[` as Esc, `ctrl+space` and `ctrl+2` as `ctrl+space`,
+    /// `ctrl+backspace` as `ctrl+h`, Shift dropped from `ctrl+<letter>` and from Enter,
+    /// Backspace, Esc and Space; Ctrl dropped from Enter and Tab.
+    Legacy,
+}
+
+impl KeyEncoding {
+    /// The key event a terminal in this mode reports for `key`.
+    ///
+    /// ```
+    /// use cascivo_tui::testing::KeyEncoding;
+    /// use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+    ///
+    /// let ctrl_i = KeyEvent::new(KeyCode::Char('i'), KeyModifiers::CONTROL);
+    /// assert_eq!(KeyEncoding::Legacy.encode(ctrl_i).code, KeyCode::Tab);
+    /// assert_eq!(KeyEncoding::Kitty.encode(ctrl_i), ctrl_i);
+    /// ```
+    pub fn encode(self, key: KeyEvent) -> KeyEvent {
+        if self == Self::Kitty {
+            return key;
+        }
+        let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
+        let shift = KeyModifiers::SHIFT;
+        let rest = key.modifiers - KeyModifiers::CONTROL - shift;
+        let with = |code, mods| KeyEvent::new(code, mods);
+        match key.code {
+            KeyCode::Char('i' | 'I') if ctrl => with(KeyCode::Tab, rest),
+            KeyCode::Char('m' | 'M') if ctrl => with(KeyCode::Enter, rest),
+            KeyCode::Char('[') if ctrl => with(KeyCode::Esc, rest),
+            KeyCode::Char(' ' | '2') if ctrl => {
+                with(KeyCode::Char(' '), rest | KeyModifiers::CONTROL)
+            }
+            KeyCode::Backspace if ctrl => with(KeyCode::Char('h'), rest | KeyModifiers::CONTROL),
+            KeyCode::Char(c) if ctrl && c.is_ascii_alphabetic() => with(
+                KeyCode::Char(c.to_ascii_lowercase()),
+                rest | KeyModifiers::CONTROL,
+            ),
+            KeyCode::Enter | KeyCode::Tab => {
+                with(key.code, key.modifiers - KeyModifiers::CONTROL - shift)
+            }
+            KeyCode::Backspace | KeyCode::Esc | KeyCode::Char(' ') => {
+                with(key.code, key.modifiers - shift)
+            }
+            _ => key,
+        }
+    }
+}
+
+/// Turns a drawn screen into snapshot text, for [`TestApp::snapshot`] and
+/// [`TestApp::assert_snapshot_as`]. Closures `Fn(&Buffer, &Theme) -> String` implement it.
+pub trait SnapshotFormat {
+    /// The text for `buf`, drawn with `theme`.
+    fn format(&self, buf: &Buffer, theme: &Theme) -> String;
+
+    /// The snapshot file extension (`txt` by default).
+    fn extension(&self) -> &str {
+        "txt"
+    }
+}
+
+impl<F: Fn(&Buffer, &Theme) -> String> SnapshotFormat for F {
+    fn format(&self, buf: &Buffer, theme: &Theme) -> String {
+        self(buf, theme)
+    }
+}
+
+/// The screen text under the module's trimming rule (what [`TestApp::assert_snapshot`] uses).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct PlainText;
+
+impl SnapshotFormat for PlainText {
+    fn format(&self, buf: &Buffer, _: &Theme) -> String {
+        buffer_text(buf)
+    }
+}
+
+/// The screen text, then one block per row listing its style runs: `<row>: <from>..<to>
+/// fg=<role> bg=<role> +MODIFIER`, with colours named by theme role (as [`CellView`] does).
+/// Runs that are all blank with the default style are left out, so a role change shows up as
+/// a one-line diff.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct RoleLayers;
+
+impl SnapshotFormat for RoleLayers {
+    fn format(&self, buf: &Buffer, theme: &Theme) -> String {
+        let mut out = buffer_text(buf);
+        out.push_str("\n--- styles");
+        let name = |c: Color| match role_of(theme, c) {
+            Some(r) => r.name().to_owned(),
+            None => c.to_string(),
+        };
+        let a = buf.area;
+        for y in a.y..a.y + a.height {
+            let mut x = a.x;
+            while x < a.x + a.width {
+                let c = &buf[(x, y)];
+                let key = (c.fg, c.bg, c.modifier);
+                let from = x;
+                let mut blank = true;
+                while x < a.x + a.width && {
+                    let d = &buf[(x, y)];
+                    (d.fg, d.bg, d.modifier) == key
+                } {
+                    blank &= buf[(x, y)].symbol() == " ";
+                    x += 1;
+                }
+                let plain = key == (Color::Reset, Color::Reset, Modifier::empty());
+                if blank && plain {
+                    continue;
+                }
+                out.push_str(&format!(
+                    "\n{y}: {from}..{x} fg={} bg={}",
+                    name(key.0),
+                    name(key.1)
+                ));
+                for (m, _) in key.2.iter_names() {
+                    out.push_str(&format!(" +{m}"));
+                }
+            }
+        }
+        out
+    }
+
+    fn extension(&self) -> &str {
+        "styles.txt"
+    }
+}
+
 /// A headless harness: an [`App`] in a [`Runtime`] on a fixed grid with a virtual clock.
 ///
 /// Every action redraws. Time only moves with [`advance`](Self::advance), so
@@ -188,6 +324,7 @@ pub struct TestApp<A: App> {
     waker: Waker<A::Msg>,
     rx: Receiver<Incoming<A::Msg>>,
     draws: usize,
+    keyboard: Option<KeyEncoding>,
 }
 
 impl<A: App> TestApp<A> {
@@ -205,6 +342,7 @@ impl<A: App> TestApp<A> {
             waker,
             rx,
             draws: 0,
+            keyboard: None,
         };
         t.redraw();
         t
@@ -268,16 +406,44 @@ impl<A: App> TestApp<A> {
     pub fn press(&mut self, chord: &str) -> &mut Self {
         let c = Chord::parse(chord)
             .unwrap_or_else(|e| panic!("TestApp::press: invalid chord \"{chord}\": {e}"));
-        self.rt.step(Event::Key(c.to_key_event()), self.now);
+        self.rt
+            .step(Event::Key(self.encode(c.to_key_event())), self.now);
         self.redraw();
         self
+    }
+
+    /// Delivers keys as a terminal in `enc` mode would ([`KeyEncoding`]) and sets
+    /// [`Runtime::kitty`] to match. Without it keys arrive as written and `kitty()` is `false`.
+    #[must_use]
+    pub fn keyboard(mut self, enc: KeyEncoding) -> Self {
+        self.keyboard = Some(enc);
+        self.rt.set_kitty(enc == KeyEncoding::Kitty);
+        self
+    }
+
+    fn encode(&self, k: KeyEvent) -> KeyEvent {
+        self.keyboard.map_or(k, |e| e.encode(k))
+    }
+
+    /// Feeds one raw key event (any kind: press, repeat, release), unencoded, then redraws.
+    pub fn key_event(&mut self, key: KeyEvent) -> &mut Self {
+        self.rt.step(Event::Key(key), self.now);
+        self.redraw();
+        self
+    }
+
+    /// Takes the [`Cmd::Emit`](crate::Cmd::Emit) bytes queued since the last call, in order
+    /// (the real loop writes them to the terminal after the frame).
+    pub fn take_emitted(&mut self) -> Vec<Vec<u8>> {
+        self.rt.take_emitted()
     }
 
     /// Types `s` one character at a time (uppercase letters carry shift, as [`Chord`] does).
     pub fn type_text(&mut self, s: &str) -> &mut Self {
         for ch in s.chars() {
             let k = Chord::from_event(&KeyEvent::new(KeyCode::Char(ch), KeyModifiers::NONE));
-            self.rt.step(Event::Key(k.to_key_event()), self.now);
+            self.rt
+                .step(Event::Key(self.encode(k.to_key_event())), self.now);
             self.redraw();
         }
         self
@@ -413,19 +579,37 @@ impl<A: App> TestApp<A> {
     /// On a mismatch, an unreadable or unwritable snapshot, an invalid `name` (it must be a
     /// plain file stem), or a view error (like [`render`](Self::render)).
     pub fn assert_snapshot(&mut self, name: &str) -> &mut Self {
+        self.assert_snapshot_as(name, &PlainText)
+    }
+
+    /// Draws afresh and formats the screen with `fmt` (e.g. [`RoleLayers`]).
+    ///
+    /// # Errors
+    /// The view's class error or the keymap's bad chord, as [`render`](Self::render).
+    pub fn snapshot(&mut self, fmt: &dyn SnapshotFormat) -> Result<String, TuiError> {
+        self.render()?;
+        Ok(fmt.format(&self.buf, self.rt.theme()))
+    }
+
+    /// [`assert_snapshot`](Self::assert_snapshot) with a [`SnapshotFormat`]; the file is
+    /// `tests/snapshots/<name>.<fmt.extension()>`.
+    ///
+    /// # Panics
+    /// As [`assert_snapshot`](Self::assert_snapshot).
+    pub fn assert_snapshot_as(&mut self, name: &str, fmt: &dyn SnapshotFormat) -> &mut Self {
         assert!(
             !name.is_empty() && !name.contains(['/', '\\']) && !name.starts_with('.'),
             "TestApp::assert_snapshot: invalid name \"{name}\""
         );
         let screen = self
-            .render()
+            .snapshot(fmt)
             .unwrap_or_else(|e| panic!("TestApp::assert_snapshot(\"{name}\"): {e}"));
         let dir = std::path::PathBuf::from(
             std::env::var_os("CARGO_MANIFEST_DIR").unwrap_or_else(|| ".".into()),
         )
         .join("tests")
         .join("snapshots");
-        let path = dir.join(format!("{name}.txt"));
+        let path = dir.join(format!("{name}.{}", fmt.extension()));
         let update = std::env::var("UPDATE_SNAPSHOTS").is_ok_and(|v| v == "1");
         if update || !path.exists() {
             std::fs::create_dir_all(&dir)

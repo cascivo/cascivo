@@ -16,7 +16,7 @@
 //! not fit are clipped to the parent's inner rect (possibly to zero), never overlapped.
 
 use std::borrow::Cow;
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 
 use ratatui::buffer::Buffer;
 use ratatui::layout::{Constraint, Direction, Flex, Layout, Rect};
@@ -28,6 +28,7 @@ use crate::class::{ClassStyle, Items, Justify, Role, Size};
 use crate::error::{ClassError, TuiError};
 use crate::events::Hit;
 use crate::node::{Node, NodeKind, Placement};
+use crate::term::{Caret, CursorShape};
 use crate::theme::{StateFlags, Theme};
 
 /// Frames narrower than this many columns apply `narrow:` classes.
@@ -45,7 +46,7 @@ pub struct RenderCx<'a> {
     pub class: &'a ClassStyle,
     /// Width of the whole frame in columns.
     pub frame_width: u16,
-    cursor: &'a Cell<Option<(u16, u16)>>,
+    cursor: &'a Caret,
     items: &'a RefCell<Vec<(Rect, usize)>>,
 }
 
@@ -59,7 +60,14 @@ impl RenderCx<'_> {
     /// (the last request of a render wins; see [`LayoutOut::cursor`]). Text widgets call it
     /// only while focused, so the caret follows focus and IME popups open at the caret.
     pub fn set_cursor(&self, x: u16, y: u16) {
-        self.cursor.set(Some((x, y)));
+        self.cursor.pos.set(Some((x, y)));
+    }
+
+    /// Asks for this cursor shape (and blink) after this frame; the last request of a render
+    /// wins ([`LayoutOut::cursor_shape`]). The terminal loop resets the user's shape on exit
+    /// and while suspended.
+    pub fn set_cursor_shape(&self, shape: CursorShape, blink: bool) {
+        self.cursor.shape.set(Some((shape, blink)));
     }
 
     /// Records that item `item` (a row index, say) was drawn at `area`: the runtime adds a
@@ -67,6 +75,47 @@ impl RenderCx<'_> {
     /// it carries [`Mouse::item`](crate::events::Mouse::item). Ignored for nodes without an id.
     pub fn hit_item(&self, area: Rect, item: usize) {
         self.items.borrow_mut().push((area, item));
+    }
+}
+
+impl<'a> RenderCx<'a> {
+    /// A copy of this context whose [`hit_item`](Self::hit_item) calls go to `sink` instead
+    /// of the runtime's hit map: render an embedded widget (a [`VList`](crate::widgets::VList),
+    /// a [`Tree`](crate::widgets::Tree)) with it to route its per-row hits yourself. Forward
+    /// the ones you keep with `cx.hit_item`. A plain [`render`] already returns the hits in
+    /// [`LayoutOut::hits`] (an item hit has [`Hit::item`] set).
+    ///
+    /// ```
+    /// use cascivo_tui::prelude::*;
+    /// use ratatui::{buffer::Buffer, layout::Rect};
+    /// use std::cell::RefCell;
+    ///
+    /// struct Wrap(cascivo_tui::widgets::VList<usize>);
+    /// impl Widget<usize> for Wrap {
+    ///     fn render(&self, area: Rect, buf: &mut Buffer, cx: &RenderCx<'_>) {
+    ///         let rows = RefCell::new(Vec::new());
+    ///         self.0.render(area, buf, &cx.with_item_sink(&rows));
+    ///         // Keep only even rows clickable.
+    ///         for (r, i) in rows.into_inner().into_iter().filter(|(_, i)| i % 2 == 0) {
+    ///             cx.hit_item(r, i);
+    ///         }
+    ///     }
+    /// }
+    /// let n: Node<usize> = Node::leaf("", Wrap(vlist(3, 0, |i| i, |i| vec![format!("{i}").into()])))
+    ///     .id("w");
+    /// let area = Rect::new(0, 0, 5, 3);
+    /// let out = render(&n, area, &mut Buffer::empty(area), &Theme::default(), None).unwrap();
+    /// let items: Vec<_> = out.hits.iter().filter_map(|h| h.item).collect();
+    /// assert_eq!(items, vec![0, 2]);
+    /// ```
+    pub fn with_item_sink<'b>(&self, sink: &'b RefCell<Vec<(Rect, usize)>>) -> RenderCx<'b>
+    where
+        'a: 'b,
+    {
+        RenderCx {
+            items: sink,
+            ..*self
+        }
     }
 }
 
@@ -83,6 +132,9 @@ pub struct LayoutOut {
     /// Where a widget asked for the hardware cursor ([`RenderCx::set_cursor`]); `None`
     /// hides it.
     pub cursor: Option<(u16, u16)>,
+    /// The cursor shape a widget asked for ([`RenderCx::set_cursor_shape`]); `None` keeps
+    /// the terminal's default.
+    pub cursor_shape: Option<(CursorShape, bool)>,
 }
 
 /// Lays out and draws `node` into `area` of `buf`. The frame width for `narrow:` is
@@ -124,7 +176,7 @@ pub fn render_with<M>(
     hovered: Option<&str>,
 ) -> Result<LayoutOut, TuiError> {
     validate(node)?;
-    let cursor = Cell::new(None);
+    let cursor = Caret::default();
     let mut w = Walk {
         theme,
         focused,
@@ -137,7 +189,8 @@ pub fn render_with<M>(
         w.draw(node, &cs, area, buf);
     }
     let mut out = w.out;
-    out.cursor = cursor.get();
+    out.cursor = cursor.pos.get();
+    out.cursor_shape = cursor.shape.get();
     Ok(out)
 }
 
@@ -171,7 +224,7 @@ struct Walk<'a> {
     hovered: Option<&'a str>,
     frame_width: u16,
     out: LayoutOut,
-    cursor: &'a Cell<Option<(u16, u16)>>,
+    cursor: &'a Caret,
 }
 
 impl Walk<'_> {

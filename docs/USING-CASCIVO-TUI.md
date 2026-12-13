@@ -705,3 +705,178 @@ mouse, paste, focus and keyboard-enhancement modes, pauses input, runs the closu
 thread, then restores everything and redraws. The terminal is restored when the closure panics too.
 `TestApp` runs the closure inline. `Cmd`, `Dispatch`, `Placement`, `Resolve`, `ColorDepth` and
 `TuiError` are `#[non_exhaustive]`: add a `_ =>` arm to matches on them.
+
+## Statusline, theme and text fields (#362)
+
+**Statusline.** `Seg::pinned()` keeps a segment at any width (the left text truncates instead).
+The `Statusline` builder adds what the plain functions do not take:
+
+```rust
+# use cascivo_tui::prelude::*;
+# type Msg = ();
+use cascivo_tui::widgets::{Seg, Statusline};
+let bar: Node<Msg> = Statusline::new("main")          // or Statusline::hints(hints)
+    .segs(vec![Seg::new("utf-8"), Seg::new("Ln 3").pinned()])
+    .separator(" · ")                                   // between segments; default two spaces
+    .max_segments(20)                                   // segments get at most 20 cells
+    .class("bg-surface2 px-1")                          // the default
+    .into();
+```
+
+Over the cap, segments drop in priority order as they do for width; pinned ones stay.
+
+**Theme.** `Theme::with_custom_at_for("light", n, rgb, ansi256, ansi16)` gives a palette its own
+256- and 16-colour fallback for `Role::Custom(n)`. Other palettes keep the `with_custom_at` values.
+
+**Text fields.** `input` and `textarea` share these keys:
+
+| Keys | Action |
+| --- | --- |
+| Ctrl/Alt+Left/Right | word move |
+| Ctrl+W, Ctrl/Alt+Backspace, Ctrl/Alt+Delete | word delete |
+| Ctrl+U / Ctrl+K | kill to line start / end (`textarea`: Ctrl+K at a line end joins the next line) |
+| Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z | undo, redo (`input` gained these; `Cursor::clear_history`) |
+| Shift + any move, Ctrl+A | select |
+| Ctrl+C, Ctrl+X, Ctrl+V | copy, cut, paste the field's own clipboard |
+
+Typing, paste, Backspace and Delete replace the selection in one undo step. Ctrl+C and Ctrl+X
+with no selection return `None`, so an app's `ctrl+c` quit still works. `Cursor` and
+`TextCursor` expose `selection()`, `select(anchor, caret)` and `clipboard()`.
+`.on_copy(|text| Msg::Copied(text))` turns Ctrl+C into a message. The app can then pass the
+text to the system clipboard with `write_clipboard_copy`.
+
+`textarea` also has:
+
+- `TextCursor::top()`, `rows()`, `height()`, `more_above()` and `more_below()` for "more" marks.
+- A mouse wheel that scrolls the view and leaves the caret where it is. The next key or click
+  scrolls back to the caret.
+- `.word_wrap(true)` to break rows after spaces. A word wider than the field still breaks.
+- `byte_counter_by(value, max, measure)`, which takes the measure closure and runs it once, at
+  render time. To share one closure with `max_by`, put it in an `Rc`.
+
+**Own event loop.** A host that does not use `Runtime` can still drive a widget:
+
+1. `layout::render` returns a `LayoutOut`. Show the caret at `out.cursor` with
+   `Frame::set_cursor_position`, or hide it when it is `None`.
+2. For a paste, call `root.path(focused_id).last()?.on_paste(text)`.
+3. For mouse input, call `events::hit_test(&out.hits, col, row)`, build
+   `Mouse::new(kind, col, row, hit.inner)` and call `handle_mouse` on `root.path(&hit.id)`'s last
+   node. On `None`, try its ancestors.
+
+`tests/own_loop_362.rs` is a working example.
+
+## Embedding list widgets (#362)
+
+`VList` (from `vlist` / `vtable`) and `Tree` (from `tree` / `tree_data`) implement `Widget`
+themselves. Keep one in your own widget and forward `render`, `on_key` and `on_mouse` to it;
+row hits then belong to your node. Copy `cx` and set `state.focused` to drive the focus look.
+
+```rust
+# use cascivo_tui::prelude::*;
+# use cascivo_tui::widgets::{Act, Tree, TreeRow, tree_data};
+# use ratatui::{buffer::Buffer, crossterm::event::KeyEvent, layout::Rect};
+# use std::cell::RefCell;
+# type Msg = Act;
+struct Files(Tree<Msg>);
+impl Widget<Msg> for Files {
+    fn render(&self, area: Rect, buf: &mut Buffer, cx: &RenderCx<'_>) {
+        let rows = RefCell::new(Vec::new());
+        self.0.render(area, buf, &cx.with_item_sink(&rows)); // per-row hits come to you
+        for (r, i) in rows.into_inner() {
+            cx.hit_item(r, i); // forward the ones you keep
+        }
+    }
+    fn focusable(&self) -> bool { true }
+    fn on_key(&self, k: &KeyEvent) -> Option<Msg> { self.0.on_key(k) }
+    fn on_mouse(&self, m: &Mouse) -> Option<Msg> { self.0.on_mouse(m) }
+}
+let n: Node<Msg> = Node::leaf("", Files(tree_data(Vec::<TreeRow>::new(), 0, |a| a))).id("files");
+# let _ = n;
+```
+
+- `RenderCx::with_item_sink(&RefCell<Vec<(Rect, usize)>>)`: a context whose `hit_item` calls
+  go to your vector. A plain `render` returns the hits in `LayoutOut::hits` (`Hit::item` set).
+- `Scroll::window(body, row_h, len, selected) -> Range<usize>`: the rows to draw this frame,
+  with the same offset, detach (`scroll_by`) and `row_at` as the widgets. `Scroll::set_view`
+  and `Scroll::follow` are public too.
+- `.nav_keys(NavKeys)` on `VList` and `Tree`: `NavKeys::arrows_only()` frees `j`/`k` (and
+  `h`/`l` in a tree) for a list under a text field; `.jump(true)` adds `g`/`G`; in a tree
+  `.page(true)` adds `PageUp`/`PageDown` and `.space_fold(true)` folds on `Space`.
+  `NavKeys::all()` turns every key on. The default keeps the old keys.
+- `.selection_classes(focused, unfocused)` on `VList` and `Tree`: one selection class while
+  focused, another while not.
+- `Tree::directed_fold(true)` emits `Act::Expand(i)` / `Act::Collapse(i)` instead of
+  `Act::Fold(i)`, for owners that keep the fold state. A `tree`'s `on_toggle` gets both.
+- `TreeRowRef`: `.label_role(Role)`, `.alert(n, Role)` (drawn before `count`),
+  `.glyph_cells(&[(&str, Role)])` (one colour per cell; replaces `glyphs`), and
+  `.min_label(n)`: count, then alert, then suffix give way before the label is cut below `n`
+  cells. `.keep_suffix(true)` keeps a short `a/b` suffix.
+
+## Own loops, pre-routing hooks and loop control
+
+For apps that embed a terminal emulator, keep their own text field or chord engine, or run their
+own event loop. Everything here is opt-in; defaults keep the behaviour above.
+
+```rust,no_run
+use std::time::Duration;
+use cascivo_tui::prelude::*;
+use cascivo_tui::term::{DrawHook, DrawPhase};
+use ratatui::crossterm::event::{KeyEvent, MouseEvent};
+
+#[derive(Clone)]
+enum Msg { Pty(KeyEvent), Mouse(MouseEvent), Copy(String) }
+struct Ui { pty_focused: bool }
+impl App for Ui {
+    type Msg = Msg;
+    fn update(&mut self, m: Msg) -> Cmd<Msg> {
+        match m {
+            // OSC 52: written after this frame, in order with drawing.
+            Msg::Copy(b64) => Cmd::emit(format!("\x1b]52;c;{b64}\x07")),
+            _ => Cmd::none(),
+        }
+    }
+    fn view(&self) -> Node<Msg> { text("pty").into() }
+    // Before widgets and keymaps (not under a modal; ctrl+c still quits).
+    fn intercept_key(&self, k: &KeyEvent, _focused: Option<&str>) -> Option<Msg> {
+        self.pty_focused.then(|| Msg::Pty(*k))
+    }
+    // The full event before node handlers; `hit` is the target id.
+    fn raw_mouse(&self, ev: &MouseEvent, hit: Option<&str>) -> Option<Msg> {
+        (hit == Some("pty")).then(|| Msg::Mouse(*ev))
+    }
+}
+
+let opts = RunOptions {
+    mouse: true,
+    hover: Some(false),                        // no motion reports; Cmd::MouseMotion(bool) switches
+    sync_updates: true,                        // DEC 2026 around each frame
+    min_frame: Some(Duration::from_millis(16)), // coalesce bursts into one draw per 16 ms
+    panic_hook: Some(|t| t.replace("secret", "***")),
+    draw_hook: Some(DrawHook::new(|p| if let DrawPhase::End(d) = p { let _ = d; })),
+    kitty_keyboard: true,                      // queried (CSI ? u); Runtime::kitty() has the answer
+    ..Default::default()
+};
+run_with(Ui { pty_focused: true }, opts).unwrap();
+```
+
+- **Terminal hand-over from your own loop.** `suspend_terminal(&opts, || child())` leaves raw mode,
+  the alternate screen and the modes `opts` enabled (and resets the cursor shape), runs the closure,
+  restores them (also on panic) and returns its value. Inside `run` use `Cmd::Suspend`, which pauses
+  the input thread first. `kitty_keyboard_supported()` runs the kitty query for your own loop.
+- **Click count.** `Mouse::clicks` is 1, 2 or 3 for presses on the same node and item within
+  `events::CLICK_INTERVAL` (500 ms); the drags and release repeat it, moves and wheel are 0.
+  `m.is_double_click()`.
+- **Key engine.** `keys::route` is a stable embedding API (its layer order is semver). Override
+  `App::resolve_key(key, route)` for your own chord matching and call `route` for the rest;
+  returning `Dispatch::Prefix` keeps the chord pending.
+- **Cursor shape.** `cx.set_cursor_shape(CursorShape::Bar, blink)` in `render` (last request wins;
+  `LayoutOut::cursor_shape`, `Runtime::cursor_shape()`); the loop writes DECSCUSR when it changes and
+  restores the user's shape on exit, on suspend and on panic.
+- **Stats.** `Runtime::stats()` → `LoopStats { draws, last_draw, max_draw, total_draw, wakes, events,
+  last_latency, max_latency }` (wall clock; assert on counts in tests). `Runtime::set_draw_hook`.
+- **Testing.** `TestApp::keyboard(KeyEncoding::Legacy)` delivers keys as a legacy terminal sends them
+  (`ctrl+i` → Tab, `ctrl+m` → Enter, Shift dropped from `ctrl+<letter>`), `KeyEncoding::Kitty` as
+  written (and `runtime().kitty()` is true); `t.key_event(ev)` feeds a raw event (release, repeat).
+  `t.take_emitted()` returns `Cmd::Emit` bytes. `t.snapshot(&RoleLayers)` adds per-row style runs
+  (`fg=`/`bg=` roles) under the text; `t.assert_snapshot_as("name", &fmt)` writes
+  `name.<fmt.extension()>`. Any `Fn(&Buffer, &Theme) -> String` is a `SnapshotFormat`.
