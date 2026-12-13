@@ -11,6 +11,7 @@ use ratatui::style::{Modifier, Style};
 use crate::class::{ClassStyle, Role, parse};
 use crate::layout::RenderCx;
 use crate::node::str_width;
+use crate::theme::ColorDepth;
 
 /// Paints one row: `(index, area, buf, cx, selected)`. `area` is the row's rect after the
 /// marker (and, in a tree, after the indent and branch glyph), [`row_height`] lines high; the
@@ -29,6 +30,8 @@ pub(super) struct RowLook {
     pub selection: Option<ClassStyle>,
     /// Selection style while the widget is not focused; `None` uses `selection`.
     pub selection_blur: Option<ClassStyle>,
+    /// Selection style at [`ColorDepth::None`]; wins over the other two there.
+    pub selection_mono: Option<ClassStyle>,
     pub paint: Option<RowPainter>,
 }
 
@@ -39,6 +42,7 @@ impl Default for RowLook {
             height: 1,
             selection: None,
             selection_blur: None,
+            selection_mono: None,
             paint: None,
         }
     }
@@ -68,6 +72,11 @@ impl RowLook {
         self.selection_blur = parse(unfocused).ok();
     }
 
+    /// Selection class used only when the theme has no colour ([`ColorDepth::None`]).
+    pub fn set_selection_mono(&mut self, class: &str) {
+        self.selection_mono = parse(class).ok();
+    }
+
     /// The style of a row: `cx.style()`, and for the selected row the selection class (with
     /// the node's state, so `focus:` variants work) or the default: selection background,
     /// bold, reversed while focused.
@@ -76,8 +85,9 @@ impl RowLook {
         if !selected {
             return base;
         }
-        let class = match (&self.selection_blur, cx.state.focused) {
-            (Some(blur), false) => Some(blur),
+        let class = match (&self.selection_mono, &self.selection_blur, cx.state.focused) {
+            (Some(mono), _, _) if cx.theme.depth() == ColorDepth::None => Some(mono),
+            (_, Some(blur), false) => Some(blur),
             _ => self.selection.as_ref(),
         };
         match class {

@@ -169,3 +169,12 @@ row_h, len, sel)` is the public window math. `.nav_keys(NavKeys::arrows_only().j
 - `term::set_cursor_shape(&mut out, CursorShape::Bar, blink)`, `term::reset_cursor_shape(&mut out)`.
 - `suspend_terminal_with(&opts, SuspendHooks::new().before(pause).after(resume).hide_cursor(true), || child())`.
 - `testing::plain_text(&buf)`, `testing::role_layers(&buf, &theme)`, `testing::assert_buffer_snapshot("name", &buf, &theme, &RoleLayers)`.
+
+## Lists and trees for own loops (#366)
+
+- `Scroll::scroll_by_deferred(d)` queues a wheel delta, applied and clamped at the next render; `pending()`, `detach()`.
+- `NavKeys::apply(&key, selected, len, page) -> Option<usize>`: list keys for your own table or select (`Enter` is yours).
+- `.selection_mono("reverse")` on `VList` / `Tree`: selection class used only at `ColorDepth::None` (`NO_COLOR`).
+- `Tree`: `.indent(cells)`, `.fold_column(FoldColumn::Always | Auto | Never)`, `.paint_row(|i, area, buf, cx, sel| ..)` (painter owns the row, clicks no longer fold), `.page_size(n)`.
+- `TreeData::columns(i) -> Vec<TreeCol>`: right-hand columns, `TreeCol::new` / `muted` + `.role .gap .drop_order .keep`; lowest `drop_order` drops first, `keep(true)` never.
+- `tree_key(&key, &data, selected, page) -> Option<Act>` and `tree_key_with(.., NavKeys, directed)`: tree keys without a `Tree`.
