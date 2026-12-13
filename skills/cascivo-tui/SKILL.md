@@ -161,3 +161,11 @@ row_h, len, sel)` is the public window math. `.nav_keys(NavKeys::arrows_only().j
 - `textarea(..).caret_cell(true)`: the last column of each wrapped row stays free for the caret (fixes the caret lost at a full row with `word_wrap`).
 - `textarea(..).submit_key(Chord::parse("enter")?)`: replaces Ctrl/Alt-Enter for `on_submit`; repeatable. With Enter as the key, Shift-Enter inserts a newline.
 - Own loop, one node: `node.cursor_at(rect)`, `node.handle_mouse_in(mouse, rect)` (`Mouse::area` = `node.inner_area(rect)`), `node.on_paste(text)`.
+
+## Own widget trees, clicks, cursor shape, suspend hooks, snapshots (#366)
+
+- Own tree, kit loop: `impl driver::Surface { update, render(area, buf, &DrawCx) -> Painted { hits, focus, cursor, cursor_shape }, event(&ev, &EventCx) }`; drive it with `driver::Driver::new(s, theme, w, h)` (`start`/`step`/`draw`/`take_emitted`) or `driver::run(s, opts)`. Gets `Cmd` handling, hover, capture, click counts, Tab focus, stats, draw hook, pacing.
+- `events::ClickCounter::new().count(kind, target, now)` → 1/2/3; `reset()`, `with_interval(d)`.
+- `term::set_cursor_shape(&mut out, CursorShape::Bar, blink)`, `term::reset_cursor_shape(&mut out)`.
+- `suspend_terminal_with(&opts, SuspendHooks::new().before(pause).after(resume).hide_cursor(true), || child())`.
+- `testing::plain_text(&buf)`, `testing::role_layers(&buf, &theme)`, `testing::assert_buffer_snapshot("name", &buf, &theme, &RoleLayers)`.

@@ -6,6 +6,7 @@
 
 pub mod app;
 pub mod class;
+pub mod driver;
 pub mod error;
 pub mod events;
 pub mod focus;
@@ -28,16 +29,21 @@ mod guide_doctests {}
 
 pub use app::{App, Cmd, Task};
 pub use class::{ClassCache, ClassStyle, Role, Size};
+pub use driver::{Driver, Surface};
 pub use error::{ClassError, TuiError};
+pub use events::ClickCounter;
 pub use events::Mouse;
 pub use focus::Focus;
 pub use help::HelpSection;
 pub use keys::{Chord, Dispatch, Hint, Keymap, Route, dispatch, route};
 pub use node::{Node, Placement, col, row, spacer, text};
 pub use runtime::{RunOptions, Runtime, StepOut, Waker, run, run_with};
+pub use runtime::{SuspendHooks, suspend_terminal_with};
 pub use runtime::{kitty_keyboard_supported, suspend_terminal};
 pub use term::{CursorShape, DrawHook, DrawPhase, LoopStats};
+pub use term::{reset_cursor_shape, set_cursor_shape};
 pub use testing::{CellView, TestApp, render_to_string};
+pub use testing::{assert_buffer_snapshot, plain_text, role_layers};
 pub use theme::Theme;
 pub use widgets::{
     Col, Cursor, Kind, Scroll, button, card, fit_hints, heading, hint_bar, input, keyhints,

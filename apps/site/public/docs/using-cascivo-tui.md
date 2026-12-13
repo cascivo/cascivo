@@ -949,3 +949,114 @@ let rect = Rect::new(0, 0, 10, 3);
 assert_eq!(n.cursor_at(rect), Some((3, 1)));
 assert_eq!(n.on_paste("c"), Some("abc".into()));
 ```
+
+## Own widget trees, click counts, cursor shape, suspend hooks and snapshots (#366)
+
+`Runtime` drives a kit `App` and its `Node` tree. An app with its own widget tree implements
+`driver::Surface` instead and gets the same loop from `driver::Driver` (pure, clock-injected) or
+`driver::run(surface, opts)` (full screen): `Cmd` handling (ticks, tasks, `Cmd::Emit`, suspends,
+themes, focus moves, `MAX_CHAIN`), hover and mouse capture, click counts, focus on a left press and
+on `Tab`/`BackTab`, `LoopStats`, the draw hook, pacing (`min_frame`, `sync_updates`) and the cursor
+shape. `Runtime` runs on the same core, so both behave alike.
+
+```rust
+# use cascivo_tui::prelude::*;
+use cascivo_tui::driver::{DrawCx, Driver, EventCx, Painted, Surface};
+use cascivo_tui::events::Hit;
+use ratatui::buffer::Buffer;
+use ratatui::crossterm::event::{Event, KeyCode};
+use ratatui::layout::Rect;
+use ratatui::style::Style;
+use std::time::Duration;
+
+struct Rows { picked: Option<usize> }
+enum Msg { Pick(usize), Copy }
+
+impl Surface for Rows {
+    type Msg = Msg;
+    fn update(&mut self, m: Msg) -> Cmd<Msg> {
+        match m {
+            Msg::Pick(i) => { self.picked = Some(i); Cmd::none() }
+            Msg::Copy => Cmd::emit(b"\x1b]52;c;aGk=\x07".to_vec()), // written after the frame
+        }
+    }
+    // Paint however you like; report the hit map, the focus ring and the cursor.
+    fn render(&mut self, area: Rect, buf: &mut Buffer, cx: &DrawCx<'_>) -> Painted {
+        let mut p = Painted::default();
+        for i in 0..area.height {
+            let id = format!("row{i}");
+            let mark = if cx.focused == Some(id.as_str()) { ">" } else { " " };
+            buf.set_string(area.x, area.y + i, format!("{mark}row {i}"), Style::new());
+            let r = Rect::new(area.x, area.y + i, area.width, 1);
+            p.hits.push(Hit { id: id.clone(), area: r, inner: r, item: Some(i.into()) });
+            p.focus.push(id);
+        }
+        p
+    }
+    // `cx.mouse` carries the target's inner area, the item and the click count.
+    fn event(&mut self, ev: &Event, cx: &EventCx<'_>) -> Option<Msg> {
+        match ev {
+            Event::Key(k) if k.code == KeyCode::Char('y') => Some(Msg::Copy),
+            Event::Mouse(_) => cx.mouse.filter(|m| m.is_double_click())?.item.map(Msg::Pick),
+            _ => None, // unhandled Tab / BackTab move focus over the ring
+        }
+    }
+}
+
+let mut d = Driver::new(Rows { picked: None }, Theme::default(), 10, 3);
+d.start(Duration::ZERO);
+let mut buf = Buffer::empty(Rect::new(0, 0, 10, 3));
+d.draw(buf.area, &mut buf);
+assert_eq!(d.focused(), Some("row0"));
+assert_eq!(d.hit_at(0, 2).map(|h| h.id.as_str()), Some("row2"));
+// Full screen instead: cascivo_tui::driver::run(Rows { picked: None }, RunOptions::default())
+```
+
+- **Click counting outside a runtime.** `events::ClickCounter<T>` counts presses on the same
+  button and target `T` (any `PartialEq`: an id, `(id, row)`) within `CLICK_INTERVAL`
+  (`with_interval(d)` to change it): `c.count(kind, target, now)` → 1–3 for a press, the press's
+  count for its drags and release, 0 otherwise; `c.last()`, `c.reset()`.
+- **Cursor shape from your own loop.** `term::set_cursor_shape(&mut out, CursorShape::Bar, blink)`
+  writes DECSCUSR and flushes; `term::reset_cursor_shape(&mut out)` restores the user's shape (on
+  exit, before a child runs).
+- **Suspend hooks.** `suspend_terminal_with(&opts, hooks, || child())` with
+  `SuspendHooks::new().before(|| reader.pause()).after(|| reader.resume()).hide_cursor(true)`:
+  `before` runs before the terminal is left (stop your own input thread so it does not steal the
+  child's input), `after` once it is back, also when the child panicked; `hide_cursor(true)` hides
+  the cursor again on re-entry.
+- **Snapshots of any buffer.** `testing::plain_text(&buf)` and `testing::role_layers(&buf, &theme)`
+  are the `PlainText` and `RoleLayers` formats as functions;
+  `testing::assert_buffer_snapshot("name", &buf, &theme, &RoleLayers)` compares with
+  `tests/snapshots/name.<ext>` exactly like `TestApp::assert_snapshot_as` (`UPDATE_SNAPSHOTS=1`
+  rewrites).
+
+```rust
+# use cascivo_tui::prelude::*;
+use cascivo_tui::events::ClickCounter;
+use cascivo_tui::term::{CursorShape, reset_cursor_shape, set_cursor_shape};
+use cascivo_tui::testing::{plain_text, role_layers};
+use cascivo_tui::{SuspendHooks, suspend_terminal_with};
+use ratatui::{buffer::Buffer, layout::Rect};
+use ratatui::crossterm::event::{MouseButton, MouseEventKind};
+use std::time::Duration;
+
+let down = MouseEventKind::Down(MouseButton::Left);
+let mut clicks = ClickCounter::new();
+clicks.count(down, ("list", 3), Duration::ZERO);
+assert_eq!(clicks.count(down, ("list", 3), Duration::from_millis(120)), 2);
+
+let mut out = Vec::new();
+set_cursor_shape(&mut out, CursorShape::Bar, true).unwrap();
+reset_cursor_shape(&mut out).unwrap();
+
+let mut buf = Buffer::empty(Rect::new(0, 0, 8, 1));
+buf.set_string(0, 0, "ready", ratatui::style::Style::new());
+assert_eq!(plain_text(&buf), "ready");
+assert!(role_layers(&buf, &Theme::default()).starts_with("ready\n--- styles"));
+
+fn shell_out(opts: &RunOptions) {
+    let hooks = SuspendHooks::new().before(|| { /* pause reader */ }).hide_cursor(true);
+    suspend_terminal_with(opts, hooks, || { /* run $EDITOR */ });
+}
+# let _ = shell_out;
+```

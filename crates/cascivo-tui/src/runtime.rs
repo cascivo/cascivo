@@ -8,22 +8,24 @@ use std::time::{Duration, Instant};
 
 use ratatui::buffer::Buffer;
 use ratatui::crossterm::event::{
-    self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEvent,
-    MouseEventKind,
+    self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseEvent,
 };
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Style};
 use ratatui::widgets::{Paragraph, Widget as _, Wrap};
 
 use crate::app::{App, Cmd, Task};
+use crate::driver::{Call, Core, Looped, Pointer};
 use crate::error::TuiError;
-use crate::events::{CLICK_INTERVAL, Hit, Mouse};
-use crate::focus::Focus;
+use crate::events::{Hit, Mouse};
 use crate::help::help_sections;
 use crate::keys::{Chord, Dispatch, Keymap, Route};
 use crate::layout::render_with;
 use crate::node::{Node, Placement, col};
-use crate::term::{CURSOR_SHAPE_RESET, CursorShape, DrawHook, DrawPhase, LoopStats, PanicFilter};
+use crate::term::{
+    CURSOR_SHAPE_RESET, CursorShape, DrawHook, LoopStats, PanicFilter, reset_cursor_shape,
+    set_cursor_shape,
+};
 use crate::theme::{ColorDepth, Theme};
 use crate::widgets::{keymap_help, which_key};
 
@@ -37,14 +39,6 @@ pub struct StepOut {
     pub redraw: bool,
     /// The app asked to quit (or `ctrl+c`).
     pub quit: bool,
-}
-
-/// A focus move requested by a [`Cmd`], applied once the next view has built the ring.
-#[derive(Debug, Clone, PartialEq, Eq)]
-enum FocusReq {
-    Id(String),
-    Next,
-    Prev,
 }
 
 /// Options for [`run_with`]. The terminal features are opt-in and switched off again on
@@ -130,11 +124,11 @@ pub(crate) fn channel<M>() -> (Waker<M>, mpsc::Receiver<Incoming<M>>) {
     (Waker { tx }, rx)
 }
 
-/// Feeds one incoming item to the runtime.
-pub(crate) fn feed<A: App>(rt: &mut Runtime<A>, inc: Incoming<A::Msg>, now: Duration) -> StepOut {
+/// Feeds one incoming item to a driver.
+pub(crate) fn feed<L: Looped>(rt: &mut L, inc: Incoming<L::Msg>, now: Duration) -> StepOut {
     match inc {
         Incoming::Event(e) => rt.step(e, now),
-        Incoming::Msg(m) => rt.apply(Cmd::Msg(m), now),
+        Incoming::Msg(m) => rt.message(m, now),
         Incoming::Fail(_) => StepOut::default(),
     }
 }
@@ -145,13 +139,13 @@ pub(crate) fn feed<A: App>(rt: &mut Runtime<A>, inc: Incoming<A::Msg>, now: Dura
 ///
 /// # Errors
 /// The input thread's I/O failure, when one is queued.
-pub(crate) fn drain<A: App>(
-    rt: &mut Runtime<A>,
-    first: Incoming<A::Msg>,
-    rx: &mpsc::Receiver<Incoming<A::Msg>>,
+pub(crate) fn drain<L: Looped>(
+    rt: &mut L,
+    first: Incoming<L::Msg>,
+    rx: &mpsc::Receiver<Incoming<L::Msg>>,
     mut now: impl FnMut() -> Duration,
 ) -> Result<StepOut, std::io::Error> {
-    rt.stats.wakes += 1;
+    rt.core_mut().stats.wakes += 1;
     let mut o = StepOut::default();
     let mut next = Some(first);
     while let Some(inc) = next.take() {
@@ -181,42 +175,11 @@ pub(crate) fn drain<A: App>(
 /// error panel and returns `Ok`; keys then go nowhere except `ctrl+c` and `q`, which quit.
 pub struct Runtime<A: App> {
     app: A,
-    focus: Focus,
-    theme: Theme,
-    size: (u16, u16),
-    ring: Vec<String>,
-    ticks: Vec<(Duration, A::Msg)>,
-    focus_req: Vec<FocusReq>,
-    tasks: Vec<Task<A::Msg>>,
-    suspends: Vec<crate::app::Suspend>,
-    fault: Option<String>,
-    view_error: Option<TuiError>,
-    quit: bool,
-    hits: Vec<Hit>,
-    cursor: Option<(u16, u16)>,
+    core: Core<A::Msg>,
     pending: Vec<Chord>,
-    hovered: Option<String>,
-    capture: Option<String>,
     help: bool,
     term_focused: bool,
-    last_click: Option<ClickMark>,
-    emitted: Vec<Vec<u8>>,
-    motion: Option<bool>,
-    kitty: bool,
-    cursor_shape: Option<(CursorShape, bool)>,
-    stats: LoopStats,
-    input_at: Option<Instant>,
-    draw_hook: Option<DrawHook>,
-}
-
-/// The last press, for [`Mouse::clicks`].
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct ClickMark {
-    at: Duration,
-    button: MouseButton,
-    id: Option<String>,
-    item: Option<usize>,
-    count: u8,
+    view_error: Option<TuiError>,
 }
 
 impl<A: App> Runtime<A> {
@@ -224,90 +187,69 @@ impl<A: App> Runtime<A> {
     pub fn new(app: A, theme: Theme, cols: u16, rows: u16) -> Self {
         Self {
             app,
-            focus: Focus::default(),
-            theme,
-            size: (cols, rows),
-            ring: Vec::new(),
-            ticks: Vec::new(),
-            focus_req: Vec::new(),
-            tasks: Vec::new(),
-            suspends: Vec::new(),
-            fault: None,
-            view_error: None,
-            quit: false,
-            hits: Vec::new(),
-            cursor: None,
+            core: Core::new(theme, cols, rows),
             pending: Vec::new(),
-            hovered: None,
-            capture: None,
             help: false,
             term_focused: true,
-            last_click: None,
-            emitted: Vec::new(),
-            motion: None,
-            kitty: false,
-            cursor_shape: None,
-            stats: LoopStats::default(),
-            input_at: None,
-            draw_hook: None,
+            view_error: None,
         }
     }
 
     /// Takes the [`Cmd::Emit`] bytes queued since the last call, in command order. The loop
     /// writes them after each draw.
     pub fn take_emitted(&mut self) -> Vec<Vec<u8>> {
-        std::mem::take(&mut self.emitted)
+        std::mem::take(&mut self.core.emitted)
     }
 
     /// The mouse motion setting of the last [`Cmd::MouseMotion`] (or
     /// [`set_mouse_motion`](Self::set_mouse_motion)); `None` when never set (reports on).
     pub fn mouse_motion(&self) -> Option<bool> {
-        self.motion
+        self.core.motion
     }
 
     /// Sets the mouse motion setting, as [`Cmd::MouseMotion`] does.
     pub fn set_mouse_motion(&mut self, on: bool) {
-        self.motion = Some(on);
+        self.core.motion = Some(on);
     }
 
     /// Whether the terminal confirmed the kitty keyboard protocol (and its flags were
     /// pushed). `false` without [`RunOptions::kitty_keyboard`], and in a plain `Runtime`
     /// until [`set_kitty`](Self::set_kitty).
     pub fn kitty(&self) -> bool {
-        self.kitty
+        self.core.kitty
     }
 
     /// Records whether the kitty keyboard protocol is active (the loop does this after its
     /// query; a custom loop or a test can too).
     pub fn set_kitty(&mut self, on: bool) {
-        self.kitty = on;
+        self.core.kitty = on;
     }
 
     /// The cursor shape the last draw asked for
     /// ([`RenderCx::set_cursor_shape`](crate::layout::RenderCx::set_cursor_shape)).
     pub fn cursor_shape(&self) -> Option<(CursorShape, bool)> {
-        self.cursor_shape
+        self.core.cursor_shape
     }
 
     /// Draw and loop counters (see [`LoopStats`]).
     pub fn stats(&self) -> LoopStats {
-        self.stats
+        self.core.stats
     }
 
     /// Installs a probe called around every [`draw`](Self::draw); `None` removes it.
     pub fn set_draw_hook(&mut self, hook: Option<DrawHook>) {
-        self.draw_hook = hook;
+        self.core.draw_hook = hook;
     }
 
     /// The hit map of the last [`draw`](Self::draw) (see [`events`](crate::events)).
     pub fn hits(&self) -> &[Hit] {
-        &self.hits
+        &self.core.hits
     }
 
     /// Where the last draw asked for the hardware cursor
     /// ([`RenderCx::set_cursor`](crate::layout::RenderCx::set_cursor)); `None` hides it.
     pub fn cursor(&self) -> Option<(u16, u16)> {
-        self.cursor
+        self.core.cursor
     }
 
     /// The chords of an unfinished key sequence (empty when none).
@@ -317,7 +259,7 @@ impl<A: App> Runtime<A> {
 
     /// The id of the node under the mouse pointer, as of the last mouse event.
     pub fn hovered(&self) -> Option<&str> {
-        self.hovered.as_deref()
+        self.core.hovered.as_deref()
     }
 
     /// Whether the keymap help overlay is open ([`Cmd::ToggleHelp`]).
@@ -342,33 +284,33 @@ impl<A: App> Runtime<A> {
 
     /// The focused id.
     pub fn focused(&self) -> Option<&str> {
-        self.focus.current()
+        self.core.focus.current()
     }
 
     /// The theme.
     pub fn theme(&self) -> &Theme {
-        &self.theme
+        &self.core.theme
     }
 
     /// Switches theme (takes effect on the next draw). Unlike the theme commands this does not
     /// call [`App::theme_changed`].
     pub fn set_theme(&mut self, theme: Theme) {
-        self.theme = theme;
+        self.core.theme = theme;
     }
 
     /// The last known size `(cols, rows)`.
     pub fn size(&self) -> (u16, u16) {
-        self.size
+        self.core.size
     }
 
     /// Whether quit was requested.
     pub fn quit_requested(&self) -> bool {
-        self.quit
+        self.core.quit
     }
 
     /// The runtime fault (e.g. chain too deep), if any.
     pub fn fault(&self) -> Option<&str> {
-        self.fault.as_deref()
+        self.core.fault.as_deref()
     }
 
     /// The class or keymap error behind the last [`draw`](Self::draw)'s error panel, if any.
@@ -382,28 +324,28 @@ impl<A: App> Runtime<A> {
     /// (on a worker thread, or inline in tests) and feeds the result back with
     /// `apply(Cmd::Msg(result), now)`.
     pub fn take_tasks(&mut self) -> Vec<Task<A::Msg>> {
-        std::mem::take(&mut self.tasks)
+        std::mem::take(&mut self.core.tasks)
     }
 
     /// Takes the [`Cmd::Suspend`] closures queued since the last call. The caller runs each
     /// with the terminal handed over (see [`run`]); [`TestApp`](crate::TestApp) runs them inline.
     pub fn take_suspends(&mut self) -> Vec<crate::app::Suspend> {
-        std::mem::take(&mut self.suspends)
+        std::mem::take(&mut self.core.suspends)
     }
 
     /// Whether [`Cmd::Task`] closures are waiting to be taken.
     pub(crate) fn has_tasks(&self) -> bool {
-        !self.tasks.is_empty()
+        !self.core.tasks.is_empty()
     }
 
     /// Earliest pending tick deadline.
     pub fn next_deadline(&self) -> Option<Duration> {
-        self.ticks.iter().map(|(d, _)| *d).min()
+        self.core.next_deadline()
     }
 
     /// Runs [`App::theme_changed`] with the starting theme, then [`App::init`], at time `now`.
     pub fn start(&mut self, now: Duration) -> StepOut {
-        let told = self.app.theme_changed(self.theme.name());
+        let told = self.app.theme_changed(self.core.theme.name());
         let init = self.app.init();
         self.apply(Cmd::Batch(vec![told, init]), now)
     }
@@ -415,21 +357,15 @@ impl<A: App> Runtime<A> {
     /// mouse event is routed by the hit map (see [`events`](crate::events)); focus in/out
     /// calls [`App::terminal_focus`].
     pub fn step(&mut self, ev: Event, now: Duration) -> StepOut {
-        if self.motion == Some(false)
-            && matches!(&ev, Event::Mouse(m) if m.kind == MouseEventKind::Moved)
-        {
+        if !self.core.admit(&ev) {
             return self.idle();
-        }
-        self.stats.events += 1;
-        if self.input_at.is_none() {
-            self.input_at = Some(Instant::now());
         }
         match ev {
             Event::Resize(w, h) => {
-                self.size = (w, h);
+                self.core.size = (w, h);
                 StepOut {
                     redraw: true,
-                    quit: self.quit,
+                    quit: self.core.quit,
                 }
             }
             Event::Key(k) if k.kind == KeyEventKind::Press => self.key(&k, now),
@@ -446,15 +382,12 @@ impl<A: App> Runtime<A> {
     }
 
     fn idle(&self) -> StepOut {
-        StepOut {
-            redraw: false,
-            quit: self.quit,
-        }
+        self.core.idle()
     }
 
     /// Whether events must be ignored: a fault or a broken view/keymap shows the error panel.
     fn broken(&self, view: &Node<A::Msg>, keymap: &Keymap<A::Msg>) -> bool {
-        self.fault.is_some() || view.style().is_err() || keymap.error().is_some()
+        self.core.fault.is_some() || view.style().is_err() || keymap.error().is_some()
     }
 
     fn paste(&mut self, text: &str, now: Duration) -> StepOut {
@@ -464,7 +397,7 @@ impl<A: App> Runtime<A> {
         if self.help || self.broken(&view, &keymap) {
             return self.idle();
         }
-        let focused = self.focus.current().and_then(|id| view.find(id));
+        let focused = self.core.focus.current().and_then(|id| view.find(id));
         let r = Route {
             root: &view,
             focused,
@@ -490,11 +423,11 @@ impl<A: App> Runtime<A> {
         let mut out = self.idle();
         let none = Keymap::new();
         for ch in text.chars().filter(|c| !c.is_control()) {
-            if self.quit {
+            if self.core.quit {
                 break;
             }
             let view = self.app.view();
-            let focused = self.focus.current().and_then(|id| view.find(id));
+            let focused = self.core.focus.current().and_then(|id| view.find(id));
             let r = Route {
                 root: &view,
                 focused,
@@ -514,46 +447,18 @@ impl<A: App> Runtime<A> {
 
     fn mouse(&mut self, me: MouseEvent, now: Duration) -> StepOut {
         let view = self.app.view();
-        if self.help || self.fault.is_some() || view.style().is_err() {
+        if self.help || self.core.fault.is_some() || view.style().is_err() {
             return self.idle();
         }
         let modal = view.active_modal();
         let in_scope = |id: &str| modal.is_none_or(|m| m.find(id).is_some());
-        let at = |r: Rect| r.contains(ratatui::layout::Position::new(me.column, me.row));
-        let top = self
-            .hits
-            .iter()
-            .rev()
-            .find(|h| at(h.area) && in_scope(&h.id));
-        let under = top.map(|h| h.id.clone());
-        let under_item = top.and_then(|h| h.item);
-        let mut redraw = false;
-        if under != self.hovered {
-            self.hovered.clone_from(&under);
-            redraw = true;
-        }
-        let captured = match me.kind {
-            MouseEventKind::Drag(_) | MouseEventKind::Up(_) => self.capture.clone(),
-            _ => None,
-        };
-        let target = captured.or_else(|| under.clone());
-        match me.kind {
-            MouseEventKind::Down(_) => self.capture.clone_from(&under),
-            MouseEventKind::Up(_) => self.capture = None,
-            _ => {}
-        }
-        if me.kind == MouseEventKind::Down(MouseButton::Left)
-            && let Some(id) = &target
-            && self.ring.contains(id)
-            && self.focus.current() != Some(id.as_str())
-        {
-            self.focus.set(id);
-            redraw = true;
-        }
-        // A per-item hit belongs to the node the pointer is over; a captured drag elsewhere
-        // carries no item.
-        let item = under_item.filter(|_| target == under);
-        let clicks = self.count_clicks(me.kind, target.as_ref(), item, now);
+        let Pointer {
+            under,
+            target,
+            item,
+            clicks,
+            redraw,
+        } = self.core.pointer(&me, in_scope, now);
         let ev = |area: Rect| Mouse {
             kind: me.kind,
             column: me.column,
@@ -563,13 +468,7 @@ impl<A: App> Runtime<A> {
             item,
             clicks,
         };
-        let inner = |id: &str| {
-            self.hits
-                .iter()
-                .rev()
-                .find(|h| h.id == id && h.item.is_none())
-                .map(|h| h.inner)
-        };
+        let inner = |id: &str| self.core.inner(id);
         let mut msg = self.app.raw_mouse(&me, target.as_deref());
         if msg.is_none()
             && let Some(id) = &target
@@ -589,7 +488,7 @@ impl<A: App> Runtime<A> {
             let area = m.focus_id().and_then(inner).unwrap_or_default();
             msg = m.handle_mouse(&ev(area));
         }
-        let screen = Rect::new(0, 0, self.size.0, self.size.1);
+        let screen = Rect::new(0, 0, self.core.size.0, self.core.size.1);
         let msg = msg.or_else(|| self.app.mouse(&ev(screen), under.as_deref()));
         match msg {
             Some(m) => {
@@ -601,77 +500,41 @@ impl<A: App> Runtime<A> {
             }
             None => StepOut {
                 redraw,
-                quit: self.quit,
+                quit: self.core.quit,
             },
-        }
-    }
-
-    /// The click count of a press (1–3, same button, node and item within
-    /// [`CLICK_INTERVAL`]); drags and the release repeat it; other events get 0.
-    fn count_clicks(
-        &mut self,
-        kind: MouseEventKind,
-        target: Option<&String>,
-        item: Option<usize>,
-        now: Duration,
-    ) -> u8 {
-        match kind {
-            MouseEventKind::Down(button) => {
-                let count = match &self.last_click {
-                    Some(c)
-                        if c.button == button
-                            && c.id.as_ref() == target
-                            && c.item == item
-                            && c.count < 3
-                            && now.saturating_sub(c.at) <= CLICK_INTERVAL =>
-                    {
-                        c.count + 1
-                    }
-                    _ => 1,
-                };
-                self.last_click = Some(ClickMark {
-                    at: now,
-                    button,
-                    id: target.cloned(),
-                    item,
-                    count,
-                });
-                count
-            }
-            MouseEventKind::Drag(_) | MouseEventKind::Up(_) => {
-                self.last_click.as_ref().map_or(0, |c| c.count)
-            }
-            _ => 0,
         }
     }
 
     /// Delivers every tick due at `now`, earliest first (ties in schedule order).
     pub fn poll_ticks(&mut self, now: Duration) -> StepOut {
-        let mut due: Vec<(Duration, A::Msg)> = Vec::new();
-        let mut i = 0;
-        while i < self.ticks.len() {
-            if self.ticks.get(i).is_some_and(|(d, _)| *d <= now) {
-                due.push(self.ticks.remove(i));
-            } else {
-                i += 1;
+        let (app, help, pending) = (&mut self.app, &mut self.help, &mut self.pending);
+        self.core
+            .poll_ticks(now, &mut |c| Self::call(app, help, pending, c))
+    }
+
+    /// The app side of a command: `update`, `theme_changed`, the help toggle.
+    fn call(
+        app: &mut A,
+        help: &mut bool,
+        pending: &mut Vec<Chord>,
+        c: Call<'_, A::Msg>,
+    ) -> Cmd<A::Msg> {
+        match c {
+            Call::Update(m) => app.update(m),
+            Call::ThemeChanged(name) => app.theme_changed(name),
+            Call::ToggleHelp => {
+                *help = !*help;
+                pending.clear();
+                Cmd::none()
             }
         }
-        due.sort_by_key(|(d, _)| *d); // stable
-        let cmds = due.into_iter().map(|(_, m)| Cmd::Msg(m)).collect();
-        if self.quit {
-            return StepOut {
-                redraw: false,
-                quit: true,
-            };
-        }
-        self.apply(Cmd::Batch(cmds), now)
     }
 
     fn key(&mut self, k: &KeyEvent, now: Duration) -> StepOut {
         let ctrl_c = k.modifiers == KeyModifiers::CONTROL
             && matches!(k.code, event::KeyCode::Char('c' | 'C'));
         if ctrl_c {
-            self.quit = true;
+            self.core.quit = true;
             return StepOut {
                 redraw: false,
                 quit: true,
@@ -681,7 +544,7 @@ impl<A: App> Runtime<A> {
         let keymap = self.app.keys();
         if self.broken(&view, &keymap) {
             let q = k.modifiers.is_empty() && k.code == event::KeyCode::Char('q');
-            self.quit |= q;
+            self.core.quit |= q;
             return self.idle();
         }
         if self.help {
@@ -689,11 +552,11 @@ impl<A: App> Runtime<A> {
             self.help &= !close;
             return StepOut {
                 redraw: close,
-                quit: self.quit,
+                quit: self.core.quit,
             };
         }
         if view.active_modal().is_none()
-            && let Some(m) = self.app.intercept_key(k, self.focus.current())
+            && let Some(m) = self.app.intercept_key(k, self.core.focus.current())
         {
             let had_pending = !self.pending.is_empty();
             self.pending.clear();
@@ -701,7 +564,7 @@ impl<A: App> Runtime<A> {
             out.redraw |= had_pending;
             return out;
         }
-        let focused = self.focus.current().and_then(|id| view.find(id));
+        let focused = self.core.focus.current().and_then(|id| view.find(id));
         let d = self.app.resolve_key(
             k,
             &Route {
@@ -716,24 +579,24 @@ impl<A: App> Runtime<A> {
             self.pending.push(Chord::from_event(k));
             return StepOut {
                 redraw: true,
-                quit: self.quit,
+                quit: self.core.quit,
             };
         }
         self.pending.clear();
         let mut out = match d {
             Dispatch::Msg(m) => self.apply(Cmd::Msg(m), now),
             Dispatch::FocusNext => {
-                self.focus.next(&self.ring);
+                self.core.focus.next(&self.core.ring);
                 StepOut {
                     redraw: true,
-                    quit: self.quit,
+                    quit: self.core.quit,
                 }
             }
             Dispatch::FocusPrev => {
-                self.focus.prev(&self.ring);
+                self.core.focus.prev(&self.core.ring);
                 StepOut {
                     redraw: true,
-                    quit: self.quit,
+                    quit: self.core.quit,
                 }
             }
             Dispatch::Prefix | Dispatch::Unhandled => self.idle(),
@@ -749,92 +612,9 @@ impl<A: App> Runtime<A> {
     /// processing and sets [`fault`](Self::fault). `Quit` stops after the commands already
     /// reached; later siblings are dropped.
     pub fn apply(&mut self, cmd: Cmd<A::Msg>, now: Duration) -> StepOut {
-        let mut stack = vec![(cmd, 0usize)];
-        let mut redraw = false;
-        while let Some((c, depth)) = stack.pop() {
-            match c {
-                Cmd::None => {}
-                Cmd::Quit => {
-                    self.quit = true;
-                    break;
-                }
-                Cmd::Tick(d, m) => self.ticks.push((now + d, m)),
-                Cmd::SetTheme(name) => match Theme::by_name(&name) {
-                    Some(t) => {
-                        redraw = true;
-                        let next = self.switch_theme(t);
-                        stack.push((next, depth + 1));
-                    }
-                    None => {
-                        self.fault = Some(format!(
-                            "unknown theme \"{name}\"; available: {}",
-                            Theme::names().join(", ")
-                        ));
-                        break;
-                    }
-                },
-                Cmd::NextTheme | Cmd::PrevTheme => {
-                    let names = Theme::names();
-                    let at = names.iter().position(|n| *n == self.theme.name());
-                    let i = match (at, matches!(c, Cmd::NextTheme)) {
-                        (Some(i), true) => (i + 1) % names.len(),
-                        (Some(i), false) => (i + names.len() - 1) % names.len(),
-                        (None, _) => 0,
-                    };
-                    if let Some(t) = names.get(i).and_then(|n| Theme::by_name(n)) {
-                        redraw = true;
-                        let next = self.switch_theme(t);
-                        stack.push((next, depth + 1));
-                    }
-                }
-                Cmd::Focus(id) => {
-                    self.focus_req.push(FocusReq::Id(id));
-                    redraw = true;
-                }
-                Cmd::FocusNext => {
-                    self.focus_req.push(FocusReq::Next);
-                    redraw = true;
-                }
-                Cmd::FocusPrev => {
-                    self.focus_req.push(FocusReq::Prev);
-                    redraw = true;
-                }
-                Cmd::Task(f) => self.tasks.push(f),
-                Cmd::Suspend(f) => {
-                    self.suspends.push(f);
-                    redraw = true;
-                }
-                Cmd::Emit(b) => self.emitted.push(b),
-                Cmd::MouseMotion(on) => self.motion = Some(on),
-                Cmd::ToggleHelp => {
-                    self.help = !self.help;
-                    self.pending.clear();
-                    redraw = true;
-                }
-                Cmd::Batch(v) => stack.extend(v.into_iter().rev().map(|c| (c, depth))),
-                Cmd::Msg(m) => {
-                    redraw = true;
-                    if depth >= MAX_CHAIN {
-                        self.fault = Some(format!(
-                            "message chain deeper than {MAX_CHAIN}: update keeps returning Cmd::Msg"
-                        ));
-                        break;
-                    }
-                    let next = self.app.update(m);
-                    stack.push((next, depth + 1));
-                }
-            }
-        }
-        StepOut {
-            redraw,
-            quit: self.quit,
-        }
-    }
-
-    /// Installs `t` at the current colour depth and tells the app.
-    fn switch_theme(&mut self, t: &Theme) -> Cmd<A::Msg> {
-        self.theme = self.theme.carry_over(t).quantize(self.theme.depth());
-        self.app.theme_changed(t.name())
+        let (app, help, pending) = (&mut self.app, &mut self.help, &mut self.pending);
+        self.core
+            .apply(cmd, now, &mut |c| Self::call(app, help, pending, c))
     }
 
     /// Renders the view into `buf` over `area`, then reconciles focus with the new ring.
@@ -842,34 +622,14 @@ impl<A: App> Runtime<A> {
     /// When focus moved during reconciliation the frame is rendered again so the focus
     /// style shows. Errors (class, keymap, fault) become a full-area error panel and `Ok`.
     pub fn draw(&mut self, area: Rect, buf: &mut Buffer) -> Result<(), TuiError> {
-        let began = Instant::now();
-        if let Some(h) = &self.draw_hook {
-            h.call(DrawPhase::Begin);
-        }
-        self.size = (area.width, area.height);
+        let began = self.core.begin_draw(area);
         self.view_error = None;
-        let msg = self.fault.clone().or_else(|| self.try_draw(area, buf));
+        let msg = self.core.fault.clone().or_else(|| self.try_draw(area, buf));
         if let Some(m) = msg {
-            self.ring.clear();
-            self.hits.clear();
-            self.cursor = None;
-            self.cursor_shape = None;
+            self.core.clear_layers();
             error_panel(&m, area, buf);
         }
-        let took = began.elapsed();
-        let s = &mut self.stats;
-        s.draws += 1;
-        s.last_draw = took;
-        s.max_draw = s.max_draw.max(took);
-        s.total_draw += took;
-        if let Some(t) = self.input_at.take() {
-            let lat = t.elapsed();
-            s.last_latency = Some(lat);
-            s.max_latency = s.max_latency.max(lat);
-        }
-        if let Some(h) = &self.draw_hook {
-            h.call(DrawPhase::End(took));
-        }
+        self.core.end_draw(began);
         Ok(())
     }
 
@@ -885,50 +645,36 @@ impl<A: App> Runtime<A> {
             &view,
             area,
             buf,
-            &self.theme,
-            self.focus.current(),
-            self.hovered.as_deref(),
+            &self.core.theme,
+            self.core.focus.current(),
+            self.core.hovered.as_deref(),
         ) {
             Ok(o) => o,
             Err(e) => return Some(self.keep(e)),
         };
         let modal = view.active_modal();
         let mut layers = (out.hits, out.cursor, out.cursor_shape);
-        self.ring = out
+        let ring = out
             .focus
             .into_iter()
             .map(|(id, _)| id)
             .filter(|id| modal.is_none_or(|m| m.find(id).is_some()))
             .collect();
-        let before = self.focus.current().map(str::to_owned);
-        self.focus.sync(&self.ring);
-        for req in std::mem::take(&mut self.focus_req) {
-            match req {
-                FocusReq::Id(id) if self.ring.contains(&id) => self.focus.set(&id),
-                FocusReq::Id(_) => {}
-                FocusReq::Next => {
-                    self.focus.next(&self.ring);
-                }
-                FocusReq::Prev => {
-                    self.focus.prev(&self.ring);
-                }
-            }
-        }
-        if self.focus.current() != before.as_deref() {
+        if self.core.reconcile(ring) {
             buf.reset();
             match render_with(
                 &view,
                 area,
                 buf,
-                &self.theme,
-                self.focus.current(),
-                self.hovered.as_deref(),
+                &self.core.theme,
+                self.core.focus.current(),
+                self.core.hovered.as_deref(),
             ) {
                 Ok(o) => layers = (o.hits, o.cursor, o.cursor_shape),
                 Err(e) => return Some(self.keep(e)),
             }
         }
-        (self.hits, self.cursor, self.cursor_shape) = layers;
+        (self.core.hits, self.core.cursor, self.core.cursor_shape) = layers;
         self.draw_layers(&view, area, buf);
         None
     }
@@ -939,6 +685,7 @@ impl<A: App> Runtime<A> {
         let popup: Option<(Node<()>, Placement)> = if self.help {
             let keymap = self.app.keys();
             let path: Vec<&str> = self
+                .core
                 .focus
                 .current()
                 .map(|id| view.path(id))
@@ -947,7 +694,7 @@ impl<A: App> Runtime<A> {
                 .filter_map(Node::focus_id)
                 .collect();
             let sections = help_sections(self.app.help(), &keymap, &path);
-            self.cursor = None;
+            self.core.cursor = None;
             Some((keymap_help(&sections), Placement::Center))
         } else if self.pending.is_empty() {
             None
@@ -967,7 +714,7 @@ impl<A: App> Runtime<A> {
         if let Some((node, at)) = popup {
             let layer: Node<()> = col("", [node.overlay(at)]);
             // The popup's classes are fixed and valid, so this cannot fail.
-            let _ = render_with(&layer, area, buf, &self.theme, None, None);
+            let _ = render_with(&layer, area, buf, &self.core.theme, None, None);
         }
     }
 
@@ -980,7 +727,36 @@ impl<A: App> Runtime<A> {
     }
 }
 
-fn error_panel(msg: &str, area: Rect, buf: &mut Buffer) {
+impl<A: App> Looped for Runtime<A> {
+    type Msg = A::Msg;
+    fn core(&self) -> &Core<A::Msg> {
+        &self.core
+    }
+    fn core_mut(&mut self) -> &mut Core<A::Msg> {
+        &mut self.core
+    }
+    fn connect(&mut self, waker: Waker<A::Msg>) {
+        self.app.connect(waker);
+    }
+    fn start(&mut self, now: Duration) -> StepOut {
+        Runtime::start(self, now)
+    }
+    fn step(&mut self, ev: Event, now: Duration) -> StepOut {
+        Runtime::step(self, ev, now)
+    }
+    fn message(&mut self, msg: A::Msg, now: Duration) -> StepOut {
+        self.apply(Cmd::Msg(msg), now)
+    }
+    fn poll_ticks(&mut self, now: Duration) -> StepOut {
+        Runtime::poll_ticks(self, now)
+    }
+    fn draw(&mut self, area: Rect, buf: &mut Buffer) {
+        // Infallible: errors are painted as a panel.
+        let _ = Runtime::draw(self, area, buf);
+    }
+}
+
+pub(crate) fn error_panel(msg: &str, area: Rect, buf: &mut Buffer) {
     let st = Style::new().fg(Color::White).bg(Color::Red);
     buf.set_style(area, st);
     let body = format!("cascivo-tui error\n\n{msg}\n\nPress q or ctrl+c to quit.");
@@ -1012,6 +788,20 @@ pub fn run_with<A: App>(app: A, opts: RunOptions) -> Result<(), TuiError>
 where
     A::Msg: Send,
 {
+    run_looped(opts, |theme, cols, rows| {
+        Runtime::new(app, theme, cols, rows)
+    })
+}
+
+/// The terminal side of [`run_with`] and [`driver::run`](crate::driver::run), for any
+/// driver `make` builds from the resolved theme and the terminal size.
+pub(crate) fn run_looped<L: Looped>(
+    opts: RunOptions,
+    make: impl FnOnce(Theme, u16, u16) -> L,
+) -> Result<(), TuiError>
+where
+    L::Msg: Send + 'static,
+{
     let name = opts
         .theme
         .clone()
@@ -1031,7 +821,7 @@ where
     install_panic_hook(features, opts.panic_hook);
     let res = features
         .enable()
-        .and_then(|()| event_loop(&mut term, app, theme, &opts, features));
+        .and_then(|()| event_loop(&mut term, make, theme, &opts, features));
     features.disable();
     let restored = ratatui::try_restore();
     res.and(restored.map_err(Into::into))
@@ -1057,6 +847,114 @@ pub fn kitty_keyboard_supported() -> Result<bool, TuiError> {
 pub fn suspend_terminal<R>(opts: &RunOptions, f: impl FnOnce() -> R) -> R {
     let features = Features::declared(opts);
     run_suspended(f, || leave_terminal(features), || enter_terminal(features))
+}
+
+/// Extra steps around [`suspend_terminal_with`], for a host whose own input reader must
+/// stop while a child owns the terminal, or that draws without ratatui hiding the cursor.
+///
+/// ```
+/// use cascivo_tui::runtime::SuspendHooks;
+///
+/// let hooks = SuspendHooks::new()
+///     .before(|| { /* pause the input thread */ })
+///     .after(|| { /* resume it, redraw */ })
+///     .hide_cursor(true);
+/// # let _ = hooks;
+/// ```
+#[derive(Default)]
+pub struct SuspendHooks<'a> {
+    before: Option<Box<dyn FnOnce() + 'a>>,
+    after: Option<Box<dyn FnOnce() + 'a>>,
+    hide_cursor: bool,
+}
+
+impl std::fmt::Debug for SuspendHooks<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SuspendHooks")
+            .field("before", &self.before.is_some())
+            .field("after", &self.after.is_some())
+            .field("hide_cursor", &self.hide_cursor)
+            .finish()
+    }
+}
+
+impl<'a> SuspendHooks<'a> {
+    /// No hooks; [`suspend_terminal_with`] then behaves as [`suspend_terminal`].
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Runs `f` before the terminal is left (pause an input reader here).
+    #[must_use]
+    pub fn before(mut self, f: impl FnOnce() + 'a) -> Self {
+        self.before = Some(Box::new(f));
+        self
+    }
+
+    /// Runs `f` after the terminal is taken back, also when the closure panicked (resume
+    /// the reader, force a full redraw).
+    #[must_use]
+    pub fn after(mut self, f: impl FnOnce() + 'a) -> Self {
+        self.after = Some(Box::new(f));
+        self
+    }
+
+    /// Hides the cursor again on re-entry (leaving shows it for the child).
+    #[must_use]
+    pub fn hide_cursor(mut self, on: bool) -> Self {
+        self.hide_cursor = on;
+        self
+    }
+}
+
+/// [`suspend_terminal`] with [`SuspendHooks`]: `before`, leave, `f`, enter (hiding the
+/// cursor when asked), `after`. Enter and `after` run even when `f` panics, which then
+/// resumes.
+pub fn suspend_terminal_with<R>(
+    opts: &RunOptions,
+    hooks: SuspendHooks<'_>,
+    f: impl FnOnce() -> R,
+) -> R {
+    use ratatui::crossterm::{cursor::Hide, execute};
+    let features = Features::declared(opts);
+    run_hooked(
+        hooks,
+        f,
+        || leave_terminal(features),
+        |hide| {
+            enter_terminal(features);
+            if hide {
+                let _ = execute!(std::io::stdout(), Hide);
+            }
+        },
+    )
+}
+
+/// [`run_suspended`] between the hooks; `enter` gets the `hide_cursor` flag.
+fn run_hooked<R>(
+    hooks: SuspendHooks<'_>,
+    f: impl FnOnce() -> R,
+    leave: impl FnOnce(),
+    enter: impl FnOnce(bool),
+) -> R {
+    let SuspendHooks {
+        before,
+        after,
+        hide_cursor,
+    } = hooks;
+    if let Some(b) = before {
+        b();
+    }
+    let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        run_suspended(f, leave, || enter(hide_cursor))
+    }));
+    if let Some(a) = after {
+        a();
+    }
+    match res {
+        Ok(r) => r,
+        Err(p) => std::panic::resume_unwind(p),
+    }
 }
 
 /// The opt-in terminal modes of [`RunOptions`].
@@ -1144,11 +1042,9 @@ fn install_panic_hook(features: Features, filter: Option<PanicFilter>) {
     let prev = std::panic::take_hook();
     std::panic::set_hook(panic_hook(
         move || {
-            use std::io::Write as _;
             features.disable();
             let mut out = std::io::stdout();
-            let _ = out.write_all(CURSOR_SHAPE_RESET.as_bytes());
-            let _ = out.flush();
+            let _ = reset_cursor_shape(&mut out);
         },
         filter,
         prev,
@@ -1276,33 +1172,33 @@ fn spawn_input<M: Send + 'static>(
     });
 }
 
-fn event_loop<A: App>(
+fn event_loop<L: Looped>(
     term: &mut ratatui::DefaultTerminal,
-    app: A,
+    make: impl FnOnce(Theme, u16, u16) -> L,
     theme: Theme,
     opts: &RunOptions,
     features: Features,
 ) -> Result<(), TuiError>
 where
-    A::Msg: Send,
+    L::Msg: Send + 'static,
 {
     use ratatui::crossterm::execute;
     use ratatui::crossterm::style::Print;
     use ratatui::crossterm::terminal::{BeginSynchronizedUpdate, EndSynchronizedUpdate};
-    use std::io::Write as _;
     use std::sync::Arc;
     use std::sync::atomic::{AtomicBool, Ordering};
     let tick_rate = opts.tick_rate;
     let clock = Instant::now();
     let sz = term.size()?;
-    let (waker, rx) = channel::<A::Msg>();
-    let mut rt = Runtime::new(app, theme, sz.width, sz.height);
-    rt.set_kitty(features.kitty);
-    rt.set_draw_hook(opts.draw_hook.clone());
+    let (waker, rx) = channel::<L::Msg>();
+    let mut rt = make(theme, sz.width, sz.height);
+    let core = rt.core_mut();
+    core.kitty = features.kitty;
+    core.draw_hook.clone_from(&opts.draw_hook);
     if let Some(on) = opts.hover {
-        rt.set_mouse_motion(on);
+        core.motion = Some(on);
     }
-    rt.app_mut().connect(waker.clone());
+    rt.connect(waker.clone());
     let stop = Arc::new(AtomicBool::new(false));
     let gate = Arc::new(InputGate::default());
     spawn_input(waker.tx.clone(), Arc::clone(&stop), Arc::clone(&gate));
@@ -1315,19 +1211,19 @@ where
         let mut owed = true;
         let mut last_draw: Option<Duration> = None;
         while !out.quit {
-            for task in rt.take_tasks() {
+            for task in std::mem::take(&mut rt.core_mut().tasks) {
                 spawn_task(task, waker.clone());
             }
             let mut stdout = std::io::stdout();
-            let want = rt.mouse_motion().unwrap_or(true);
+            let want = rt.core().motion.unwrap_or(true);
             if features.mouse && want != motion {
                 let seq = if want { "\x1b[?1003h" } else { "\x1b[?1003l" };
                 execute!(stdout, Print(seq))?;
                 motion = want;
             }
-            let suspends = rt.take_suspends();
+            let suspends = std::mem::take(&mut rt.core_mut().suspends);
             if !suspends.is_empty() {
-                write_emitted(&mut stdout, rt.take_emitted())?;
+                write_emitted(&mut stdout, std::mem::take(&mut rt.core_mut().emitted))?;
                 gate.pause();
                 for f in suspends {
                     run_suspended(f, || leave_terminal(features), || enter_terminal(features));
@@ -1348,15 +1244,17 @@ where
                 term.draw(|f| {
                     let area = f.area();
                     // Infallible: errors are painted as a panel.
-                    let _ = rt.draw(area, f.buffer_mut());
-                    if let Some((x, y)) = rt.cursor() {
+                    rt.draw(area, f.buffer_mut());
+                    if let Some((x, y)) = rt.core().cursor {
                         f.set_cursor_position((x, y));
                     }
                 })?;
-                if rt.cursor_shape() != shape {
-                    shape = rt.cursor_shape();
-                    let seq = shape.map_or(CURSOR_SHAPE_RESET, |(s, b)| s.sequence(b));
-                    execute!(stdout, Print(seq))?;
+                if rt.core().cursor_shape != shape {
+                    shape = rt.core().cursor_shape;
+                    match shape {
+                        Some((s, blink)) => set_cursor_shape(&mut stdout, s, blink)?,
+                        None => reset_cursor_shape(&mut stdout)?,
+                    }
                 }
                 if opts.sync_updates {
                     execute!(stdout, EndSynchronizedUpdate)?;
@@ -1364,7 +1262,7 @@ where
                 owed = false;
                 last_draw = Some(clock.elapsed());
             }
-            write_emitted(&mut stdout, rt.take_emitted())?;
+            write_emitted(&mut stdout, std::mem::take(&mut rt.core_mut().emitted))?;
             let now = clock.elapsed();
             let frame = if owed {
                 crate::term::frame_wait(last_draw, now, opts.min_frame)
@@ -1372,7 +1270,7 @@ where
                 None
             };
             let wait = [
-                rt.next_deadline().map(|d| d.saturating_sub(now)),
+                rt.core().next_deadline().map(|d| d.saturating_sub(now)),
                 tick_rate,
                 frame,
             ]
@@ -1383,7 +1281,7 @@ where
             out = match rx.recv_timeout(wait) {
                 Ok(first) => drain(&mut rt, first, &rx, || clock.elapsed())?,
                 Err(mpsc::RecvTimeoutError::Timeout) => {
-                    rt.stats.wakes += 1;
+                    rt.core_mut().stats.wakes += 1;
                     let o = rt.poll_ticks(clock.elapsed());
                     StepOut {
                         redraw: o.redraw || tick_rate.is_some(),
@@ -1399,14 +1297,15 @@ where
             owed |= out.redraw;
         }
         // Bytes queued by the update that quit still go out, before the terminal is restored.
-        write_emitted(&mut std::io::stdout(), rt.take_emitted())?;
+        write_emitted(
+            &mut std::io::stdout(),
+            std::mem::take(&mut rt.core_mut().emitted),
+        )?;
         Ok(())
     })();
     stop.store(true, Ordering::Relaxed);
     if shape.is_some() {
-        let mut stdout = std::io::stdout();
-        let _ = stdout.write_all(CURSOR_SHAPE_RESET.as_bytes());
-        let _ = stdout.flush();
+        let _ = reset_cursor_shape(&mut std::io::stdout());
     }
     res
 }
@@ -1916,6 +1815,35 @@ mod tests {
         );
         assert_eq!(v, 42);
         assert_eq!(*log.borrow(), ["leave", "f", "enter"]);
+    }
+
+    #[test]
+    fn suspend_hooks_wrap_leave_and_enter_even_on_panic() {
+        use std::cell::RefCell;
+        let log = RefCell::new(Vec::new());
+        let push = |s: &str| log.borrow_mut().push(s.to_owned());
+        let hooks = SuspendHooks::new()
+            .before(|| push("before"))
+            .after(|| push("after"))
+            .hide_cursor(true);
+        let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            run_hooked(
+                hooks,
+                || -> () {
+                    push("child");
+                    panic!("child failed")
+                },
+                || push("leave"),
+                |hide| push(if hide { "enter+hide" } else { "enter" }),
+            )
+        }));
+        assert!(r.is_err());
+        assert_eq!(
+            *log.borrow(),
+            ["before", "leave", "child", "enter+hide", "after"]
+        );
+        let n = run_hooked(SuspendHooks::new(), || 7, || {}, |hide| assert!(!hide));
+        assert_eq!(n, 7);
     }
 
     #[test]
