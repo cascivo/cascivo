@@ -1,0 +1,181 @@
+//! Terminal-facing types of the loop: cursor shape, loop statistics and the draw probe.
+//!
+//! The runtime stays pure; these describe what [`run_with`](crate::run_with) does to the real
+//! terminal, and what it measured.
+
+use std::cell::Cell;
+use std::sync::Arc;
+use std::time::Duration;
+
+/// A hardware cursor shape ([`RenderCx::set_cursor_shape`](crate::layout::RenderCx::set_cursor_shape)).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum CursorShape {
+    /// A full cell block.
+    Block,
+    /// A thin vertical bar (insert mode).
+    Bar,
+    /// An underline.
+    Underline,
+}
+
+impl CursorShape {
+    /// The DECSCUSR sequence for this shape (`CSI n SP q`).
+    ///
+    /// ```
+    /// use cascivo_tui::term::CursorShape;
+    ///
+    /// assert_eq!(CursorShape::Bar.sequence(true), "\x1b[5 q");
+    /// assert_eq!(CursorShape::Block.sequence(false), "\x1b[2 q");
+    /// ```
+    pub fn sequence(self, blink: bool) -> &'static str {
+        match (self, blink) {
+            (Self::Block, true) => "\x1b[1 q",
+            (Self::Block, false) => "\x1b[2 q",
+            (Self::Underline, true) => "\x1b[3 q",
+            (Self::Underline, false) => "\x1b[4 q",
+            (Self::Bar, true) => "\x1b[5 q",
+            (Self::Bar, false) => "\x1b[6 q",
+        }
+    }
+}
+
+/// The user's own cursor shape (DECSCUSR 0), written on exit and before a suspend.
+pub const CURSOR_SHAPE_RESET: &str = "\x1b[0 q";
+
+/// Where widgets leave their cursor requests during one render.
+#[derive(Debug, Default)]
+pub(crate) struct Caret {
+    pub(crate) pos: Cell<Option<(u16, u16)>>,
+    pub(crate) shape: Cell<Option<(CursorShape, bool)>>,
+}
+
+/// What [`Runtime::stats`](crate::Runtime::stats) measured. Times are wall-clock (unlike the
+/// runtime's injected clock), so they vary between runs; assert on counts in tests.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct LoopStats {
+    /// Frames drawn by [`Runtime::draw`](crate::Runtime::draw).
+    pub draws: u64,
+    /// Duration of the last draw (view, layout, render).
+    pub last_draw: Duration,
+    /// Longest draw so far.
+    pub max_draw: Duration,
+    /// Sum of all draws (divide by `draws` for the mean).
+    pub total_draw: Duration,
+    /// Loop wake-ups: a batch of incoming events, messages or task results, or a timeout.
+    pub wakes: u64,
+    /// Terminal events fed through [`Runtime::step`](crate::Runtime::step).
+    pub events: u64,
+    /// From the first event after a draw to the end of the next draw.
+    pub last_latency: Option<Duration>,
+    /// Longest input-to-draw latency so far.
+    pub max_latency: Duration,
+}
+
+/// The phase reported to a [`DrawHook`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DrawPhase {
+    /// [`Runtime::draw`](crate::Runtime::draw) is about to build the view.
+    Begin,
+    /// The draw finished, after this long.
+    End(Duration),
+}
+
+/// A probe called around every [`Runtime::draw`](crate::Runtime::draw)
+/// ([`RunOptions::draw_hook`](crate::RunOptions::draw_hook),
+/// [`Runtime::set_draw_hook`](crate::Runtime::set_draw_hook)).
+///
+/// ```
+/// use cascivo_tui::term::{DrawHook, DrawPhase};
+///
+/// let hook = DrawHook::new(|p| if let DrawPhase::End(d) = p { let _ = d; });
+/// hook.call(DrawPhase::Begin);
+/// ```
+#[derive(Clone)]
+pub struct DrawHook(Arc<dyn Fn(DrawPhase) + Send + Sync>);
+
+impl DrawHook {
+    /// A hook from any closure.
+    pub fn new(f: impl Fn(DrawPhase) + Send + Sync + 'static) -> Self {
+        Self(Arc::new(f))
+    }
+
+    /// Calls the hook.
+    pub fn call(&self, phase: DrawPhase) {
+        (self.0)(phase);
+    }
+}
+
+impl std::fmt::Debug for DrawHook {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("DrawHook(..)")
+    }
+}
+
+/// Redacts the panic text printed after the terminal is restored
+/// ([`RunOptions::panic_hook`](crate::RunOptions::panic_hook)).
+pub type PanicFilter = fn(&str) -> String;
+
+/// The text the default hook would print: `thread '<name>' panicked at <location>:\n<message>`.
+pub(crate) fn panic_text(info: &std::panic::PanicHookInfo<'_>) -> String {
+    let payload = info.payload();
+    let msg = payload
+        .downcast_ref::<&str>()
+        .map(|s| (*s).to_owned())
+        .or_else(|| payload.downcast_ref::<String>().cloned())
+        .unwrap_or_else(|| "Box<dyn Any>".to_owned());
+    let thread = std::thread::current();
+    let name = thread.name().unwrap_or("<unnamed>");
+    match info.location() {
+        Some(l) => format!("thread '{name}' panicked at {l}:\n{msg}"),
+        None => format!("thread '{name}' panicked:\n{msg}"),
+    }
+}
+
+/// How long the next frame must wait so frames are at least `min_frame` apart; `None` draws
+/// now. `last` is when the previous frame was drawn.
+///
+/// ```
+/// use std::time::Duration;
+/// use cascivo_tui::term::frame_wait;
+///
+/// let ms = Duration::from_millis;
+/// assert_eq!(frame_wait(Some(ms(100)), ms(110), Some(ms(16))), Some(ms(6)));
+/// assert_eq!(frame_wait(Some(ms(100)), ms(130), Some(ms(16))), None);
+/// assert_eq!(frame_wait(None, ms(0), Some(ms(16))), None);
+/// ```
+pub fn frame_wait(
+    last: Option<Duration>,
+    now: Duration,
+    min_frame: Option<Duration>,
+) -> Option<Duration> {
+    let due = last? + min_frame?;
+    (due > now).then(|| due - now)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shapes_cover_all_decscusr_codes() {
+        let all = [CursorShape::Block, CursorShape::Underline, CursorShape::Bar];
+        let codes: Vec<&str> = all
+            .iter()
+            .flat_map(|s| [s.sequence(true), s.sequence(false)])
+            .collect();
+        assert_eq!(
+            codes,
+            [
+                "\x1b[1 q", "\x1b[2 q", "\x1b[3 q", "\x1b[4 q", "\x1b[5 q", "\x1b[6 q"
+            ]
+        );
+    }
+
+    #[test]
+    fn frame_wait_without_min_frame_draws_now() {
+        let ms = Duration::from_millis;
+        assert_eq!(frame_wait(Some(ms(5)), ms(6), None), None);
+        assert_eq!(frame_wait(Some(ms(5)), ms(21), Some(ms(16))), None);
+        assert_eq!(frame_wait(Some(ms(5)), ms(5), Some(ms(16))), Some(ms(16)));
+    }
+}

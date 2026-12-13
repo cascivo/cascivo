@@ -144,3 +144,13 @@ row_h, len, sel)` is the public window math. `.nav_keys(NavKeys::arrows_only().j
 `j`/`k`; `Tree` adds `.page`, `.space_fold`, `.directed_fold(true)` (`Act::Expand` / `Act::Collapse`).
 `.selection_classes(focused, unfocused)` matches an app's selection look. `TreeRowRef`:
 `.label_role`, `.alert(n, role)`, `.glyph_cells(&[..])`, `.min_label(n)`, `.keep_suffix(true)`.
+
+## Own loops and pre-routing hooks
+
+- `App::intercept_key(&k, focused) -> Option<Msg>` runs before widgets and keymaps (no modal; ctrl+c still quits); `App::raw_mouse(&ev, hit)` sees the full mouse event before bubbling; `App::resolve_key(&k, &route)` replaces `keys::route` (stable API) for own chord engines.
+- `Mouse::clicks` (1/2/3 within `CLICK_INTERVAL`), `m.is_double_click()`.
+- `Cmd::emit(bytes)` writes raw sequences (OSC 52) after the frame; `Cmd::MouseMotion(bool)` / `RunOptions::hover` toggle hover reports.
+- `RunOptions { sync_updates, min_frame, panic_hook: Some(|t| redact(t)), draw_hook, .. }`; `Runtime::stats()`, `Runtime::kitty()`, `Runtime::cursor_shape()`.
+- `cx.set_cursor_shape(CursorShape::Bar, true)` in `render`; reset on exit.
+- `suspend_terminal(&opts, || child())` for hosts with their own loop (`Cmd::suspend` inside `run`).
+- Tests: `TestApp::new(..).keyboard(KeyEncoding::Legacy)` (`ctrl+i` arrives as Tab), `t.key_event(ev)`, `t.take_emitted()`, `t.snapshot(&RoleLayers)`, `t.assert_snapshot_as("name", &RoleLayers)`.
