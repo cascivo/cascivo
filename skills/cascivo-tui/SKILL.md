@@ -178,3 +178,9 @@ row_h, len, sel)` is the public window math. `.nav_keys(NavKeys::arrows_only().j
 - `Tree`: `.indent(cells)`, `.fold_column(FoldColumn::Always | Auto | Never)`, `.paint_row(|i, area, buf, cx, sel| ..)` (painter owns the row, clicks no longer fold), `.page_size(n)`.
 - `TreeData::columns(i) -> Vec<TreeCol>`: right-hand columns, `TreeCol::new` / `muted` + `.role .gap .drop_order .keep`; lowest `drop_order` drops first, `keep(true)` never.
 - `tree_key(&key, &data, selected, page) -> Option<Act>` and `tree_key_with(.., NavKeys, directed)`: tree keys without a `Tree`.
+
+## Statusline and text fields (#370)
+
+- `Statusline::lead_gap(n)`: cells before the first right segment (default 2). `Statusline::hint_separator(sep)` + `fit_hints_sep(hints, width, sep)`: separator between left hints (default `·`).
+- `TextCursor::row_starts() -> Vec<usize>`: `char` offset each displayed row starts at, last render.
+- `textarea` submit chords (`submit_key`, default Ctrl/Alt-Enter) ignore `KeyEventKind::Repeat`: a held key submits once.

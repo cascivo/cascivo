@@ -5,7 +5,7 @@ use crate::keys::{Hint, Keymap};
 use crate::layout::RenderCx;
 use crate::node::{Node, Widget, str_width, truncate};
 
-const SEP: &str = " · ";
+pub(super) const SEP: &str = " · ";
 
 fn hint_text(h: &Hint) -> String {
     if h.label.is_empty() {
@@ -37,12 +37,25 @@ fn hint_text(h: &Hint) -> String {
 /// assert_eq!(fit_hints(&hints, 5), "esc …");
 /// ```
 pub fn fit_hints(hints: &[Hint], width: usize) -> String {
+    fit_hints_sep(hints, width, SEP)
+}
+
+/// [`fit_hints`] with your own separator between hints instead of ` · `.
+///
+/// ```
+/// use cascivo_tui::keys::Hint;
+/// use cascivo_tui::widgets::fit_hints_sep;
+///
+/// let hints = vec![Hint::new("q", "quit"), Hint::new("esc", "back")];
+/// assert_eq!(fit_hints_sep(&hints, 40, "  "), "q quit  esc back");
+/// ```
+pub fn fit_hints_sep(hints: &[Hint], width: usize, sep: &str) -> String {
     let mut keep: Vec<(String, bool)> = hints.iter().map(|h| (hint_text(h), h.pinned)).collect();
     let joined = |keep: &[(String, bool)]| {
         keep.iter()
             .map(|(t, _)| t.as_str())
             .collect::<Vec<_>>()
-            .join(SEP)
+            .join(sep)
     };
     let mut line = joined(&keep);
     while str_width(&line) > width {
