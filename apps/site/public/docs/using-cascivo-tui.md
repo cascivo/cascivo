@@ -886,3 +886,59 @@ last_latency, max_latency }` (wall clock; assert on counts in tests). `Runtime::
   `t.take_emitted()` returns `Cmd::Emit` bytes. `t.snapshot(&RoleLayers)` adds per-row style runs
   (`fg=`/`bg=` roles) under the text; `t.assert_snapshot_as("name", &fmt)` writes
   `name.<fmt.extension()>`. Any `Fn(&Buffer, &Theme) -> String` is a `SnapshotFormat`.
+
+## Lists and trees for own loops (#366)
+
+For an app that owns its loop, selection and widgets, and drives `VList` / `Tree` from outside.
+
+- **Deferred scroll.** `Scroll::scroll_by_deferred(d)` queues a move (negative is up) and detaches
+  the window; the next render applies it clamped to that frame's length, so a wheel burst while the
+  content grows or shrinks lands right. `offset()` keeps the last rendered value, `pending()` is the
+  queued delta, `detach()` freezes the window without moving it (until `follow_once`).
+- **Nav keys without a widget.** `NavKeys::apply(&key, selected, len, page) -> Option<usize>` gives
+  the index a key moves to in a flat collection (`None`: not handled, or `len` is 0). Same keys as a
+  `vlist`; `Enter` is yours.
+- **Monochrome selection.** `VList::selection_mono(class)` / `Tree::selection_mono(class)`: the class
+  used only at `ColorDepth::None` (e.g. `NO_COLOR`), whatever the focus (`"reverse"`).
+- **Tree look.** `.indent(cells)` (default 2, `0` flattens), `.fold_column(FoldColumn::Always | Auto |
+Never)` (`Auto` draws the `▸`/`▾` column only when some row can fold), `.paint_row(|i, area, buf, cx,
+selected| ..)` (the painter owns the whole row; a click no longer folds).
+- **Right-hand columns.** Override `TreeData::columns(i) -> Vec<TreeCol>`; they replace `alert`,
+  `count`, `suffix` and glyphs. `TreeCol::new(text)` / `TreeCol::muted(text)` with `.role`, `.gap`,
+  `.drop_order` (lowest drops first, ties rightmost) and `.keep(true)` (never drops; the label
+  truncates instead).
+- **Tree keys without a tree.** `tree_key(&key, &data, selected, page) -> Option<Act>`;
+  `tree_key_with(.., keys: NavKeys, directed: bool)` picks the optional keys and `Expand` / `Collapse`.
+  `Tree::page_size(n)` sets the `PageUp`/`PageDown` step.
+
+```rust
+# use cascivo_tui::prelude::*;
+# use cascivo_tui::widgets::{NavKeys, Scroll};
+# use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+let k = |c| KeyEvent::new(c, KeyModifiers::NONE);
+let nav = NavKeys::default().page(true);
+assert_eq!(nav.apply(&k(KeyCode::Down), 3, 10, 4), Some(4));
+assert_eq!(nav.apply(&k(KeyCode::PageDown), 8, 10, 4), Some(9));
+
+let s = Scroll::default();
+s.scroll_by_deferred(5);
+s.scroll_by_deferred(2);
+assert_eq!((s.offset(), s.pending()), (0, 7));
+assert_eq!(s.follow(0, 100, 10), 7); // applied at the next render
+```
+
+```rust
+# use cascivo_tui::prelude::*;
+# use cascivo_tui::widgets::{Act, Branch, TreeCol, TreeData, TreeRowRef, tree_data};
+struct Inbox;
+impl TreeData for Inbox {
+    fn len(&self) -> usize { 1 }
+    fn row(&self, _: usize) -> TreeRowRef<'_> { TreeRowRef::new("inbox", 0, Branch::Leaf) }
+    fn columns(&self, _: usize) -> Vec<TreeCol> {
+        vec![TreeCol::new("▲").role(Role::Danger).drop_order(1), TreeCol::muted("2/9").keep(true)]
+    }
+}
+let n: Node<Act> = tree_data(Inbox, 0, |a| a).marker("").id("t");
+assert_eq!(render_to_string(&n, 14, 1).unwrap(), "  inbox  ▲ 2/9");
+assert_eq!(render_to_string(&n, 10, 1).unwrap(), "  inb… 2/9");
+```
