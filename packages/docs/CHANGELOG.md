@@ -1,5 +1,13 @@
 # @cascivo/docs
 
+## 0.2.27
+
+### Patch Changes
+
+- 9f69735: Document the cascivo-tui runtime APIs from #362: pre-routing hooks, click counts, frame pacing, raw host bytes, cursor shape, loop stats and the `TestApp` key encodings and snapshot formats.
+- 9f69735: Document the cascivo-tui statusline, theme and text-field additions from #362, and how a host with its own event loop forwards paste, mouse and cursor to a widget.
+- 9f69735: Document the cascivo-tui embedding APIs from #362: widgets as `Widget`, `Scroll::window`, the hit sink, `NavKeys`, directed folds, richer tree rows and focus-aware selection classes.
+
 ## 0.2.26
 
 ### Patch Changes
