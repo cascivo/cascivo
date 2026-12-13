@@ -70,6 +70,47 @@ impl RenderCx<'_> {
     }
 }
 
+impl<'a> RenderCx<'a> {
+    /// A copy of this context whose [`hit_item`](Self::hit_item) calls go to `sink` instead
+    /// of the runtime's hit map: render an embedded widget (a [`VList`](crate::widgets::VList),
+    /// a [`Tree`](crate::widgets::Tree)) with it to route its per-row hits yourself. Forward
+    /// the ones you keep with `cx.hit_item`. A plain [`render`] already returns the hits in
+    /// [`LayoutOut::hits`] (an item hit has [`Hit::item`] set).
+    ///
+    /// ```
+    /// use cascivo_tui::prelude::*;
+    /// use ratatui::{buffer::Buffer, layout::Rect};
+    /// use std::cell::RefCell;
+    ///
+    /// struct Wrap(cascivo_tui::widgets::VList<usize>);
+    /// impl Widget<usize> for Wrap {
+    ///     fn render(&self, area: Rect, buf: &mut Buffer, cx: &RenderCx<'_>) {
+    ///         let rows = RefCell::new(Vec::new());
+    ///         self.0.render(area, buf, &cx.with_item_sink(&rows));
+    ///         // Keep only even rows clickable.
+    ///         for (r, i) in rows.into_inner().into_iter().filter(|(_, i)| i % 2 == 0) {
+    ///             cx.hit_item(r, i);
+    ///         }
+    ///     }
+    /// }
+    /// let n: Node<usize> = Node::leaf("", Wrap(vlist(3, 0, |i| i, |i| vec![format!("{i}").into()])))
+    ///     .id("w");
+    /// let area = Rect::new(0, 0, 5, 3);
+    /// let out = render(&n, area, &mut Buffer::empty(area), &Theme::default(), None).unwrap();
+    /// let items: Vec<_> = out.hits.iter().filter_map(|h| h.item).collect();
+    /// assert_eq!(items, vec![0, 2]);
+    /// ```
+    pub fn with_item_sink<'b>(&self, sink: &'b RefCell<Vec<(Rect, usize)>>) -> RenderCx<'b>
+    where
+        'a: 'b,
+    {
+        RenderCx {
+            items: sink,
+            ..*self
+        }
+    }
+}
+
 /// By-products of a render pass.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct LayoutOut {

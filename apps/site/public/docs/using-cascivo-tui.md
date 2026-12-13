@@ -712,59 +712,49 @@ thread, then restores everything and redraws. The terminal is restored when the 
 `TestApp` runs the closure inline. `Cmd`, `Dispatch`, `Placement`, `Resolve`, `ColorDepth` and
 `TuiError` are `#[non_exhaustive]`: add a `_ =>` arm to matches on them.
 
-## Statusline, theme and text fields (#362)
+## Embedding list widgets (#362)
 
-**Statusline.** `Seg::pinned()` keeps a segment at any width (the left text truncates instead).
-The `Statusline` builder adds what the plain functions do not take:
+`VList` (from `vlist` / `vtable`) and `Tree` (from `tree` / `tree_data`) implement `Widget`
+themselves. Keep one in your own widget and forward `render`, `on_key` and `on_mouse` to it;
+row hits then belong to your node. Copy `cx` and set `state.focused` to drive the focus look.
 
 ```rust
-use cascivo_tui::widgets::{Seg, Statusline};
-let bar: Node<Msg> = Statusline::new("main")          // or Statusline::hints(hints)
-    .segs(vec![Seg::new("utf-8"), Seg::new("Ln 3").pinned()])
-    .separator(" · ")                                   // between segments; default two spaces
-    .max_segments(20)                                   // segments get at most 20 cells
-    .class("bg-surface2 px-1")                          // the default
-    .into();
+# use cascivo_tui::prelude::*;
+# use cascivo_tui::widgets::{Act, Tree, TreeRow, tree_data};
+# use ratatui::{buffer::Buffer, crossterm::event::KeyEvent, layout::Rect};
+# use std::cell::RefCell;
+# type Msg = Act;
+struct Files(Tree<Msg>);
+impl Widget<Msg> for Files {
+    fn render(&self, area: Rect, buf: &mut Buffer, cx: &RenderCx<'_>) {
+        let rows = RefCell::new(Vec::new());
+        self.0.render(area, buf, &cx.with_item_sink(&rows)); // per-row hits come to you
+        for (r, i) in rows.into_inner() {
+            cx.hit_item(r, i); // forward the ones you keep
+        }
+    }
+    fn focusable(&self) -> bool { true }
+    fn on_key(&self, k: &KeyEvent) -> Option<Msg> { self.0.on_key(k) }
+    fn on_mouse(&self, m: &Mouse) -> Option<Msg> { self.0.on_mouse(m) }
+}
+let n: Node<Msg> = Node::leaf("", Files(tree_data(Vec::<TreeRow>::new(), 0, |a| a))).id("files");
+# let _ = n;
 ```
 
-Over the cap, segments drop in priority order as they do for width; pinned ones stay.
-
-**Theme.** `Theme::with_custom_at_for("light", n, rgb, ansi256, ansi16)` gives a palette its own
-256- and 16-colour fallback for `Role::Custom(n)`. Other palettes keep the `with_custom_at` values.
-
-**Text fields.** `input` and `textarea` share these keys:
-
-| Keys                                        | Action                                                                          |
-| ------------------------------------------- | ------------------------------------------------------------------------------- |
-| Ctrl/Alt+Left/Right                         | word move                                                                       |
-| Ctrl+W, Ctrl/Alt+Backspace, Ctrl/Alt+Delete | word delete                                                                     |
-| Ctrl+U / Ctrl+K                             | kill to line start / end (`textarea`: Ctrl+K at a line end joins the next line) |
-| Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z              | undo, redo (`input` gained these; `Cursor::clear_history`)                      |
-| Shift + any move, Ctrl+A                    | select                                                                          |
-| Ctrl+C, Ctrl+X, Ctrl+V                      | copy, cut, paste the field's own clipboard                                      |
-
-Typing, paste, Backspace and Delete replace the selection in one undo step. Ctrl+C and Ctrl+X
-with no selection return `None`, so an app's `ctrl+c` quit still works. `Cursor` and
-`TextCursor` expose `selection()`, `select(anchor, caret)` and `clipboard()`.
-`.on_copy(|text| Msg::Copied(text))` turns Ctrl+C into a message. The app can then pass the
-text to the system clipboard with `write_clipboard_copy`.
-
-`textarea` also has:
-
-- `TextCursor::top()`, `rows()`, `height()`, `more_above()` and `more_below()` for "more" marks.
-- A mouse wheel that scrolls the view and leaves the caret where it is. The next key or click
-  scrolls back to the caret.
-- `.word_wrap(true)` to break rows after spaces. A word wider than the field still breaks.
-- `byte_counter_by(value, max, measure)`, which takes the measure closure and runs it once, at
-  render time. To share one closure with `max_by`, put it in an `Rc`.
-
-**Own event loop.** A host that does not use `Runtime` can still drive a widget:
-
-1. `layout::render` returns a `LayoutOut`. Show the caret at `out.cursor` with
-   `Frame::set_cursor_position`, or hide it when it is `None`.
-2. For a paste, call `root.path(focused_id).last()?.on_paste(text)`.
-3. For mouse input, call `events::hit_test(&out.hits, col, row)`, build
-   `Mouse::new(kind, col, row, hit.inner)` and call `handle_mouse` on `root.path(&hit.id)`'s last
-   node. On `None`, try its ancestors.
-
-`tests/own_loop_362.rs` is a working example.
+- `RenderCx::with_item_sink(&RefCell<Vec<(Rect, usize)>>)`: a context whose `hit_item` calls
+  go to your vector. A plain `render` returns the hits in `LayoutOut::hits` (`Hit::item` set).
+- `Scroll::window(body, row_h, len, selected) -> Range<usize>`: the rows to draw this frame,
+  with the same offset, detach (`scroll_by`) and `row_at` as the widgets. `Scroll::set_view`
+  and `Scroll::follow` are public too.
+- `.nav_keys(NavKeys)` on `VList` and `Tree`: `NavKeys::arrows_only()` frees `j`/`k` (and
+  `h`/`l` in a tree) for a list under a text field; `.jump(true)` adds `g`/`G`; in a tree
+  `.page(true)` adds `PageUp`/`PageDown` and `.space_fold(true)` folds on `Space`.
+  `NavKeys::all()` turns every key on. The default keeps the old keys.
+- `.selection_classes(focused, unfocused)` on `VList` and `Tree`: one selection class while
+  focused, another while not.
+- `Tree::directed_fold(true)` emits `Act::Expand(i)` / `Act::Collapse(i)` instead of
+  `Act::Fold(i)`, for owners that keep the fold state. A `tree`'s `on_toggle` gets both.
+- `TreeRowRef`: `.label_role(Role)`, `.alert(n, Role)` (drawn before `count`),
+  `.glyph_cells(&[(&str, Role)])` (one colour per cell; replaces `glyphs`), and
+  `.min_label(n)`: count, then alert, then suffix give way before the label is cut below `n`
+  cells. `.keep_suffix(true)` keeps a short `a/b` suffix.

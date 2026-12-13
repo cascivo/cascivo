@@ -135,3 +135,12 @@ return `Err`. `t.assert_snapshot("name")` compares the screen with `tests/snapsh
 - `textarea`: `TextCursor::rows()`, `height()`, `more_above()`, `more_below()`. `.word_wrap(true)`. The wheel scrolls without moving the caret.
 - `byte_counter_by(value, max, measure)` measures once, at render time.
 - Own event loop: `layout::render` returns `LayoutOut { cursor, hits }`. Call `Node::on_paste` on the focused node and `Node::handle_mouse` on the node `events::hit_test` finds, using `Mouse::new(.., hit.inner)`.
+
+## Embedding list widgets
+
+`VList` and `Tree` implement `Widget`: hold one in your widget and forward `render` / `on_key` /
+`on_mouse`. `cx.with_item_sink(&cell)` collects row hits for your own router. `Scroll::window(body,
+row_h, len, sel)` is the public window math. `.nav_keys(NavKeys::arrows_only().jump(true))` frees
+`j`/`k`; `Tree` adds `.page`, `.space_fold`, `.directed_fold(true)` (`Act::Expand` / `Act::Collapse`).
+`.selection_classes(focused, unfocused)` matches an app's selection look. `TreeRowRef`:
+`.label_role`, `.alert(n, role)`, `.glyph_cells(&[..])`, `.min_label(n)`, `.keep_suffix(true)`.

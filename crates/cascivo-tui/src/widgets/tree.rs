@@ -7,11 +7,12 @@ use ratatui::layout::{Direction, Rect};
 use ratatui::style::Modifier;
 
 use super::rows::RowLook;
-use super::support::{Scroll, plain, pressed};
+use super::support::{NavKeys, Scroll, plain, pressed};
 use crate::class::Role;
 use crate::events::Mouse;
 use crate::layout::RenderCx;
 use crate::node::{Node, Widget, str_width, truncate};
+use std::cell::Cell as StdCell;
 
 /// A node of the data a [`tree`] shows. Build it nested; [`flatten`](TreeNode::flatten) turns
 /// it into the visible rows.
@@ -148,6 +149,11 @@ pub enum Act {
     Fold(usize),
     /// Open / act on this row.
     Activate(usize),
+    /// Expand this (closed) row; sent instead of [`Fold`](Act::Fold) when
+    /// [`Tree::directed_fold`] is on, for owners that keep fold state themselves.
+    Expand(usize),
+    /// Collapse this (open) row; see [`Expand`](Act::Expand).
+    Collapse(usize),
     /// A right click over a row, at this screen position.
     Context {
         /// The row.
@@ -232,6 +238,19 @@ pub struct TreeRowRef<'a> {
     pub count: Option<usize>,
     /// Draw the label bold (a section header).
     pub header: bool,
+    /// The label's colour role; `None` uses the row style.
+    pub label_role: Option<Role>,
+    /// An alert count in a role colour, painted before [`count`](Self::count); never cut
+    /// unless [`min_label`](Self::min_label) asks.
+    pub alert: Option<(usize, Role)>,
+    /// Right-aligned status cells, each in its own role colour, drawn back to back; when
+    /// non-empty they replace [`glyphs`](Self::glyphs) and drop at the same point.
+    pub glyph_cells: &'a [(&'a str, Role)],
+    /// Keep at least this many label cells: `count`, then `alert`, then `suffix` give way
+    /// before the label is cut below it. `None` (default): those columns never give way.
+    pub min_label: Option<usize>,
+    /// With [`min_label`](Self::min_label), keep the suffix anyway (a short `a/b` tally).
+    pub keep_suffix: bool,
 }
 
 impl<'a> TreeRowRef<'a> {
@@ -248,6 +267,11 @@ impl<'a> TreeRowRef<'a> {
             glyphs: None,
             count: None,
             header: false,
+            label_role: None,
+            alert: None,
+            glyph_cells: &[],
+            min_label: None,
+            keep_suffix: false,
         }
     }
 
@@ -299,6 +323,41 @@ impl<'a> TreeRowRef<'a> {
         self.header = on;
         self
     }
+
+    /// Colours the label with `role`.
+    #[must_use]
+    pub fn label_role(mut self, role: Role) -> Self {
+        self.label_role = Some(role);
+        self
+    }
+
+    /// Sets an alert count in `role`, drawn before the muted count.
+    #[must_use]
+    pub fn alert(mut self, n: usize, role: Role) -> Self {
+        self.alert = Some((n, role));
+        self
+    }
+
+    /// Sets right-aligned status cells, one role each (replaces [`glyphs`](Self::glyphs)).
+    #[must_use]
+    pub fn glyph_cells(mut self, cells: &'a [(&'a str, Role)]) -> Self {
+        self.glyph_cells = cells;
+        self
+    }
+
+    /// Keeps at least `n` label cells before cutting it: count, alert, then suffix give way.
+    #[must_use]
+    pub fn min_label(mut self, n: usize) -> Self {
+        self.min_label = Some(n);
+        self
+    }
+
+    /// Keeps the suffix even under [`min_label`](Self::min_label).
+    #[must_use]
+    pub fn keep_suffix(mut self, on: bool) -> Self {
+        self.keep_suffix = on;
+        self
+    }
 }
 
 /// How a tree turns an [`Act`] into a message.
@@ -314,6 +373,9 @@ enum Handler<M> {
 }
 
 /// A tree under construction; converts into a [`Node`] with `.into()` or [`Tree::id`].
+///
+/// `Tree` is also a [`Widget`]: an app widget can hold one and call its `render`, `on_key`
+/// and `on_mouse` from its own.
 pub struct Tree<M> {
     data: Box<dyn TreeData>,
     selected: usize,
@@ -321,6 +383,10 @@ pub struct Tree<M> {
     scroll: Scroll,
     class: String,
     look: RowLook,
+    keys: NavKeys,
+    directed: bool,
+    /// Rows that fit at the last render, for page keys.
+    rows: StdCell<usize>,
 }
 
 /// An expandable tree over the visible `rows` (see [`TreeNode::flatten`]); the app owns the
@@ -366,6 +432,9 @@ pub fn tree<M: 'static>(
         scroll: Scroll::default(),
         class: String::new(),
         look: RowLook::default(),
+        keys: NavKeys::default(),
+        directed: false,
+        rows: StdCell::new(1),
     }
 }
 
@@ -402,6 +471,9 @@ pub fn tree_data<M: 'static>(
         scroll: Scroll::default(),
         class: String::new(),
         look: RowLook::default(),
+        keys: NavKeys::default(),
+        directed: false,
+        rows: StdCell::new(1),
     }
 }
 
@@ -453,6 +525,31 @@ impl<M> Tree<M> {
         self
     }
 
+    /// Like [`selection_class`](Self::selection_class), with one class while the tree has
+    /// focus and another while it does not. An invalid `unfocused` falls back to `focused`,
+    /// an invalid `focused` to the default highlight.
+    #[must_use]
+    pub fn selection_classes(mut self, focused: &str, unfocused: &str) -> Self {
+        self.look.set_selection_by_focus(focused, unfocused);
+        self
+    }
+
+    /// Which optional keys to handle: [`NavKeys::arrows_only`] frees `h`/`j`/`k`/`l`; `jump`
+    /// adds `g`/`G`, `page` adds `PageUp`/`PageDown`, `space_fold` folds on `Space`.
+    #[must_use]
+    pub fn nav_keys(mut self, keys: NavKeys) -> Self {
+        self.keys = keys;
+        self
+    }
+
+    /// Emits [`Act::Expand`] / [`Act::Collapse`] instead of [`Act::Fold`] (a [`tree`]'s
+    /// `on_toggle` still gets both).
+    #[must_use]
+    pub fn directed_fold(mut self, on: bool) -> Self {
+        self.directed = on;
+        self
+    }
+
     /// Keeps the scroll window in `scroll`.
     #[must_use]
     pub fn scroll(mut self, scroll: &Scroll) -> Self {
@@ -480,12 +577,8 @@ impl<M> Tree<M> {
 impl<M: 'static> From<Tree<M>> for Node<M> {
     fn from(t: Tree<M>) -> Self {
         let class = format!("grow scroll-y {}", t.class);
-        Node::leaf(class.trim(), TreeW { t })
+        Node::leaf(class.trim(), t)
     }
-}
-
-struct TreeW<M> {
-    t: Tree<M>,
 }
 
 /// Writes `s` from `x`, clipped at `limit`; returns the column after it.
@@ -501,17 +594,26 @@ fn cols(n: usize) -> u16 {
     u16::try_from(n).unwrap_or(u16::MAX)
 }
 
-impl<M> TreeW<M> {
+impl<M> Tree<M> {
     fn parent(&self, i: usize) -> Option<usize> {
-        let d = self.t.data.row(i).depth;
-        (0..i).rev().find(|&j| self.t.data.row(j).depth < d)
+        let d = self.data.row(i).depth;
+        (0..i).rev().find(|&j| self.data.row(j).depth < d)
     }
 
     const DEFAULT_MARKER: &'static str = "› ";
 
+    /// The fold act for row `i`: [`Act::Fold`], or the directed one.
+    fn fold_act(&self, i: usize) -> Act {
+        match (self.directed, self.data.row(i).state) {
+            (true, Branch::Closed) => Act::Expand(i),
+            (true, Branch::Open) => Act::Collapse(i),
+            _ => Act::Fold(i),
+        }
+    }
+
     /// Turns an [`Act`] into the app's message under the tree's handler.
     fn dispatch(&self, act: Act) -> Option<M> {
-        match &self.t.handler {
+        match &self.handler {
             Handler::Act(f) => Some(f(act)),
             Handler::Legacy {
                 on_select,
@@ -519,10 +621,10 @@ impl<M> TreeW<M> {
                 on_activate,
             } => match act {
                 Act::Move(i) | Act::Context { item: i, .. } => Some(on_select(i)),
-                Act::Fold(i) => Some(on_toggle(i)),
+                Act::Fold(i) | Act::Expand(i) | Act::Collapse(i) => Some(on_toggle(i)),
                 Act::Activate(i) => match on_activate {
                     Some(f) => Some(f(i)),
-                    None if self.t.data.row(i).state == Branch::Leaf => None,
+                    None if self.data.row(i).state == Branch::Leaf => None,
                     None => Some(on_toggle(i)),
                 },
             },
@@ -535,10 +637,10 @@ impl<M> TreeW<M> {
             Some(i) => i,
             None => {
                 let (_, y) = ev.local()?;
-                self.t.scroll.offset() + usize::from(y) / usize::from(self.t.look.height.max(1))
+                self.scroll.offset() + usize::from(y) / usize::from(self.look.height.max(1))
             }
         };
-        (i < self.t.data.len()).then_some(i)
+        (i < self.data.len()).then_some(i)
     }
 
     /// Draws one row's built-in layout on line `y`; `x0` is after marker, indent and glyph.
@@ -565,31 +667,71 @@ impl<M> TreeW<M> {
                 style.fg(cx.theme.color(role)),
             );
         }
-        // Count and suffix sit at the right edge and are never cut.
-        let count = row.count.map(|n| format!(" {n}")).unwrap_or_default();
-        let suffix = if row.suffix.is_empty() {
+        // Alert, count and suffix sit at the right edge and are never cut (unless
+        // `min_label` lets them give way).
+        let mut alert = row
+            .alert
+            .map(|(n, role)| (format!(" {n}"), role))
+            .unwrap_or((String::new(), Role::Muted));
+        let mut count = row.count.map(|n| format!(" {n}")).unwrap_or_default();
+        let mut suffix = if row.suffix.is_empty() {
             String::new()
         } else {
             format!(" {}", row.suffix)
         };
-        let fixed = str_width(&count) + str_width(&suffix);
         let avail = usize::from(right.saturating_sub(x0));
+        let l = str_width(row.label);
+        if let Some(min) = row.min_label {
+            let need = l.min(min);
+            let fixed = |a: &str, c: &str, s: &str| str_width(a) + str_width(c) + str_width(s);
+            if avail.saturating_sub(fixed(&alert.0, &count, &suffix)) < need {
+                count.clear();
+            }
+            if avail.saturating_sub(fixed(&alert.0, &count, &suffix)) < need {
+                alert.0.clear();
+            }
+            if !row.keep_suffix && avail.saturating_sub(fixed(&alert.0, &count, &suffix)) < need {
+                suffix.clear();
+            }
+        }
+        let fixed = str_width(&alert.0) + str_width(&count) + str_width(&suffix);
         let body = avail.saturating_sub(fixed);
         let body_end = x0.saturating_add(cols(body));
         let fx = right.saturating_sub(cols(fixed)).max(x0);
+        let fx = put(
+            buf,
+            fx,
+            right,
+            y,
+            &alert.0,
+            style.fg(cx.theme.color(alert.1)),
+        );
         let fx = put(buf, fx, right, y, &count, muted);
         put(buf, fx, right, y, &suffix, style);
 
-        let label_style = if row.header {
-            style.add_modifier(Modifier::BOLD)
-        } else {
-            style
+        let mut label_style = match row.label_role {
+            Some(r) => style.fg(cx.theme.color(r)),
+            None => style,
         };
-        let l = str_width(row.label);
+        if row.header {
+            label_style = label_style.add_modifier(Modifier::BOLD);
+        }
         let flag = row.flag.filter(|(s, _)| !s.is_empty());
-        let glyphs = row.glyphs.filter(|(s, _)| !s.is_empty());
+        let single: [(&str, Role); 1];
+        let cells: &[(&str, Role)] = if row.glyph_cells.is_empty() {
+            match row.glyphs.filter(|(s, _)| !s.is_empty()) {
+                Some(g) => {
+                    single = [g];
+                    &single
+                }
+                None => &[],
+            }
+        } else {
+            row.glyph_cells
+        };
+        let gw: usize = cells.iter().map(|(s, _)| str_width(s)).sum();
         let mut fp = flag.map_or(0, |(s, _)| 1 + str_width(s));
-        let mut gp = glyphs.map_or(0, |(s, _)| 1 + str_width(s));
+        let mut gp = if gw == 0 { 0 } else { 1 + gw };
         // Drop order when short of room: secondary, glyphs, flag, then the label truncates.
         // Dropping any extra means the secondary is already gone.
         let mut dropped = false;
@@ -626,25 +768,28 @@ impl<M> TreeW<M> {
                 muted,
             );
         }
-        if let (Some((s, role)), true) = (glyphs, gp > 0) {
-            let gx = body_end.saturating_sub(cols(gp - 1));
-            put(buf, gx, body_end, y, s, style.fg(cx.theme.color(role)));
+        if gp > 0 {
+            let mut gx = body_end.saturating_sub(cols(gp - 1));
+            for (s, role) in cells {
+                gx = put(buf, gx, body_end, y, s, style.fg(cx.theme.color(*role)));
+            }
         }
     }
 }
 
-impl<M> Widget<M> for TreeW<M> {
+impl<M> Widget<M> for Tree<M> {
     fn render(&self, area: Rect, buf: &mut Buffer, cx: &RenderCx<'_>) {
-        let look = &self.t.look;
+        let look = &self.look;
         let h = look.height.max(1);
-        self.t.scroll.set_view(area, h);
-        let len = self.t.data.len();
+        self.scroll.set_view(area, h);
+        let len = self.data.len();
         let visible = usize::from(area.height / h);
+        self.rows.set(visible.max(1));
         if len == 0 || visible == 0 {
             return;
         }
-        let sel = self.t.selected.min(len - 1);
-        let off = self.t.scroll.follow(sel, len, visible);
+        let sel = self.selected.min(len - 1);
+        let off = self.scroll.follow(sel, len, visible);
         let marker = look.marker(Self::DEFAULT_MARKER);
         let mw = look.marker_width(Self::DEFAULT_MARKER);
         let right = area.x.saturating_add(area.width);
@@ -655,7 +800,7 @@ impl<M> Widget<M> for TreeW<M> {
             let style = look.row_style(cx, i == sel);
             buf.set_style(rect, style);
             cx.hit_item(rect, i);
-            let row = self.t.data.row(i);
+            let row = self.data.row(i);
             let blank = " ".repeat(usize::from(mw));
             let m = if i == sel { marker } else { blank.as_str() };
             let glyph = match row.state {
@@ -681,7 +826,7 @@ impl<M> Widget<M> for TreeW<M> {
     fn intrinsic(&self, axis: Direction) -> u16 {
         match axis {
             Direction::Vertical => {
-                let n = self.t.data.len() * usize::from(self.t.look.height.max(1));
+                let n = self.data.len() * usize::from(self.look.height.max(1));
                 u16::try_from(n).unwrap_or(u16::MAX)
             }
             Direction::Horizontal => 0,
@@ -693,13 +838,13 @@ impl<M> Widget<M> for TreeW<M> {
     }
 
     fn on_mouse(&self, ev: &Mouse) -> Option<M> {
-        let len = self.t.data.len();
+        let len = self.data.len();
         if len == 0 {
             return None;
         }
-        let sel = self.t.selected.min(len - 1);
+        let sel = self.selected.min(len - 1);
         if let Some(w) = ev.wheel() {
-            self.t.scroll.scroll_by(isize::from(w) * 3);
+            self.scroll.scroll_by(isize::from(w) * 3);
             // The unchanged selection: tells the runtime to redraw at the new offset.
             return self.dispatch(Act::Move(sel));
         }
@@ -714,13 +859,13 @@ impl<M> Widget<M> for TreeW<M> {
                 row: ev.row,
             });
         }
-        let row = self.t.data.row(i);
+        let row = self.data.row(i);
         if row.state != Branch::Leaf {
-            let gx = self.t.look.marker_width(Self::DEFAULT_MARKER) + cols(2 * row.depth);
+            let gx = self.look.marker_width(Self::DEFAULT_MARKER) + cols(2 * row.depth);
             if let Some((lx, _)) = ev.local()
                 && (gx..gx + 2).contains(&lx)
             {
-                return self.dispatch(Act::Fold(i));
+                return self.dispatch(self.fold_act(i));
             }
         }
         self.dispatch(if i == sel {
@@ -731,23 +876,34 @@ impl<M> Widget<M> for TreeW<M> {
     }
 
     fn on_key(&self, key: &KeyEvent) -> Option<M> {
-        let len = self.t.data.len();
+        let len = self.data.len();
         if len == 0 || !pressed(key) || !plain(key) {
             return None;
         }
         let last = len - 1;
-        let sel = self.t.selected.min(last);
-        let state = self.t.data.row(sel).state;
+        let sel = self.selected.min(last);
+        let state = self.data.row(sel).state;
         let go = |i: usize| {
-            self.t.scroll.follow_once();
+            self.scroll.follow_once();
             self.dispatch(Act::Move(i))
         };
-        let fold = || self.dispatch(Act::Fold(sel));
+        let fold = || self.dispatch(self.fold_act(sel));
+        let k = self.keys;
+        let page = self.rows.get().max(1);
         match key.code {
+            KeyCode::Char('j' | 'k' | 'h' | 'l') if !k.vim => None,
             KeyCode::Char('j') | KeyCode::Down => go((sel + 1).min(last)),
             KeyCode::Char('k') | KeyCode::Up => go(sel.saturating_sub(1)),
             KeyCode::Home => go(0),
             KeyCode::End => go(last),
+            KeyCode::Char('g') if k.jump => go(0),
+            KeyCode::Char('G') if k.jump => go(last),
+            KeyCode::PageUp if k.page => go(sel.saturating_sub(page)),
+            KeyCode::PageDown if k.page => go((sel + page).min(last)),
+            KeyCode::Char(' ') if k.space_fold => match state {
+                Branch::Leaf => None,
+                _ => fold(),
+            },
             KeyCode::Right | KeyCode::Char('l') => match state {
                 Branch::Closed => fold(),
                 Branch::Open => go((sel + 1).min(last)),
@@ -1145,5 +1301,193 @@ mod tests {
         let n = node(&["a"], 1, false);
         render_to_string(&n, 20, 5).unwrap();
         assert_eq!(n.handle_mouse(&a(LEFT, 9, 1)), None);
+    }
+
+    /// Fixed borrowed rows for `tree_data` tests.
+    struct Fixed(Vec<TreeRowRef<'static>>);
+    impl TreeData for Fixed {
+        fn len(&self) -> usize {
+            self.0.len()
+        }
+        fn row(&self, i: usize) -> TreeRowRef<'_> {
+            self.0[i]
+        }
+    }
+
+    fn one(r: TreeRowRef<'static>) -> Node<Act> {
+        // Row 1 is selected so row 0 draws with the blank marker.
+        tree_data(
+            Fixed(vec![r, TreeRowRef::new("z", 0, Branch::Leaf)]),
+            1,
+            |a| a,
+        )
+        .id("t")
+    }
+
+    fn first_line(n: &Node<Act>, w: u16) -> String {
+        render_to_string(n, w, 2)
+            .unwrap()
+            .lines()
+            .next()
+            .unwrap()
+            .to_owned()
+    }
+
+    fn buf(n: &Node<Act>, w: u16, focused: Option<&str>) -> Buffer {
+        let area = Rect::new(0, 0, w, 2);
+        let mut b = Buffer::empty(area);
+        crate::layout::render(n, area, &mut b, &Theme::default(), focused).unwrap();
+        b
+    }
+
+    #[test]
+    fn tree_embeds_in_an_app_widget() {
+        struct Wrap(Tree<Act>);
+        impl Widget<Act> for Wrap {
+            fn render(&self, area: Rect, buf: &mut Buffer, cx: &RenderCx<'_>) {
+                self.0.render(area, buf, cx);
+            }
+            fn focusable(&self) -> bool {
+                true
+            }
+            fn on_key(&self, key: &KeyEvent) -> Option<Act> {
+                self.0.on_key(key)
+            }
+            fn on_mouse(&self, ev: &Mouse) -> Option<Act> {
+                self.0.on_mouse(ev)
+            }
+        }
+        let rows = vec![
+            TreeRow::new_for_test("a", 0, Branch::Open),
+            TreeRow::new_for_test("a1", 1, Branch::Leaf),
+        ];
+        let n: Node<Act> = Node::leaf("", Wrap(tree_data(rows, 0, |a| a))).id("w");
+        assert_eq!(render_to_string(&n, 10, 2).unwrap(), "› ▾ a\n      a1");
+        assert_eq!(n.on_key(&key(KeyCode::Down)), Some(Act::Move(1)));
+        let area = Rect::new(0, 0, 10, 2);
+        let ev = Mouse::new(
+            ratatui::crossterm::event::MouseEventKind::Down(
+                ratatui::crossterm::event::MouseButton::Left,
+            ),
+            2,
+            0,
+            area,
+        );
+        assert_eq!(n.handle_mouse(&ev), Some(Act::Fold(0)));
+    }
+
+    #[test]
+    fn nav_keys_in_tree() {
+        let rows: Vec<TreeRow> = (0..10)
+            .map(|i| TreeRow::new_for_test(&format!("r{i}"), 0, Branch::Leaf))
+            .collect();
+        let n: Node<Act> = tree_data(rows.clone(), 4, |a| a)
+            .nav_keys(NavKeys::all().vim(false))
+            .id("t");
+        render_to_string(&n, 8, 3).unwrap();
+        for c in ['j', 'k', 'h', 'l'] {
+            assert_eq!(n.on_key(&key(KeyCode::Char(c))), None, "{c}");
+        }
+        assert_eq!(n.on_key(&key(KeyCode::Down)), Some(Act::Move(5)));
+        assert_eq!(n.on_key(&key(KeyCode::Char('g'))), Some(Act::Move(0)));
+        assert_eq!(n.on_key(&key(KeyCode::Char('G'))), Some(Act::Move(9)));
+        assert_eq!(n.on_key(&key(KeyCode::PageDown)), Some(Act::Move(7)));
+        assert_eq!(n.on_key(&key(KeyCode::PageUp)), Some(Act::Move(1)));
+        // Space on a leaf does nothing.
+        assert_eq!(n.on_key(&key(KeyCode::Char(' '))), None);
+        // Defaults: no g, no pages, no space.
+        let d: Node<Act> = tree_data(rows, 4, |a| a).id("t");
+        render_to_string(&d, 8, 3).unwrap();
+        assert_eq!(d.on_key(&key(KeyCode::Char('j'))), Some(Act::Move(5)));
+        assert_eq!(d.on_key(&key(KeyCode::Char('g'))), None);
+        assert_eq!(d.on_key(&key(KeyCode::PageDown)), None);
+        assert_eq!(d.on_key(&key(KeyCode::Char(' '))), None);
+    }
+
+    #[test]
+    fn directed_fold_and_space() {
+        let closed = || {
+            vec![
+                TreeRow::new_for_test("a", 0, Branch::Closed),
+                TreeRow::new_for_test("b", 0, Branch::Leaf),
+            ]
+        };
+        let n: Node<Act> = tree_data(closed(), 0, |a| a)
+            .directed_fold(true)
+            .nav_keys(NavKeys::default().space_fold(true))
+            .id("t");
+        assert_eq!(n.on_key(&key(KeyCode::Right)), Some(Act::Expand(0)));
+        assert_eq!(n.on_key(&key(KeyCode::Char(' '))), Some(Act::Expand(0)));
+        let open = vec![
+            TreeRow::new_for_test("a", 0, Branch::Open),
+            TreeRow::new_for_test("a1", 1, Branch::Leaf),
+        ];
+        let n: Node<Act> = tree_data(open, 0, |a| a).directed_fold(true).id("t");
+        assert_eq!(n.on_key(&key(KeyCode::Left)), Some(Act::Collapse(0)));
+        // A `tree` still gets on_toggle for both.
+        let l: Node<Msg> = tree(closed(), 0, Msg::Sel, Msg::Tog)
+            .directed_fold(true)
+            .id("t");
+        assert_eq!(l.on_key(&key(KeyCode::Right)), Some(Msg::Tog(0)));
+        // Without directed_fold, Space folds with Act::Fold.
+        let f: Node<Act> = tree_data(closed(), 0, |a| a)
+            .nav_keys(NavKeys::default().space_fold(true))
+            .id("t");
+        assert_eq!(f.on_key(&key(KeyCode::Char(' '))), Some(Act::Fold(0)));
+    }
+
+    #[test]
+    fn row_alert_label_role_and_glyph_cells() {
+        const CELLS: &[(&str, Role)] = &[("A", Role::Success), ("B", Role::Danger)];
+        let t = Theme::default();
+        let n = one(TreeRowRef::new("x", 0, Branch::Leaf)
+            .alert(3, Role::Danger)
+            .count(5));
+        assert_eq!(first_line(&n, 12), "    x    3 5");
+        let b = buf(&n, 12, None);
+        assert_eq!(b[(9, 0)].fg, t.color(Role::Danger));
+        assert_eq!(b[(11, 0)].fg, t.color(Role::Muted));
+
+        let n = one(TreeRowRef::new("x", 0, Branch::Leaf)
+            .label_role(Role::Accent)
+            .glyph_cells(CELLS));
+        assert_eq!(first_line(&n, 10), "    x   AB");
+        let b = buf(&n, 10, None);
+        assert_eq!(b[(4, 0)].fg, t.color(Role::Accent));
+        assert_eq!(b[(8, 0)].fg, t.color(Role::Success));
+        assert_eq!(b[(9, 0)].fg, t.color(Role::Danger));
+    }
+
+    #[test]
+    fn min_label_lets_columns_give_way() {
+        let base = || {
+            TreeRowRef::new("abcdef", 0, Branch::Leaf)
+                .count(12)
+                .suffix("3/4")
+        };
+        // Default: count and suffix never give way.
+        assert_eq!(first_line(&one(base()), 14), "    ab… 12 3/4");
+        // The count goes first.
+        assert_eq!(first_line(&one(base().min_label(4)), 14), "    abcdef 3/4");
+        // Then the suffix, unless kept.
+        assert_eq!(first_line(&one(base().min_label(4)), 10), "    abcdef");
+        assert_eq!(
+            first_line(&one(base().min_label(4).keep_suffix(true)), 10),
+            "    a… 3/4"
+        );
+    }
+
+    #[test]
+    fn tree_selection_classes_follow_focus() {
+        let t = Theme::default();
+        let rows = vec![
+            TreeRow::new_for_test("a", 0, Branch::Leaf),
+            TreeRow::new_for_test("b", 0, Branch::Leaf),
+        ];
+        let n: Node<Act> = tree_data(rows, 1, |a| a)
+            .selection_classes("bg-danger", "bg-success")
+            .id("t");
+        assert_eq!(buf(&n, 8, Some("t"))[(4, 1)].bg, t.color(Role::Danger));
+        assert_eq!(buf(&n, 8, None)[(4, 1)].bg, t.color(Role::Success));
     }
 }
