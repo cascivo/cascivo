@@ -23,6 +23,8 @@
 //! [`Node::on_mouse`]: crate::Node::on_mouse
 //! [`Runtime::hovered`]: crate::Runtime::hovered
 
+use std::time::Duration;
+
 use ratatui::crossterm::event::{KeyModifiers, MouseButton, MouseEventKind};
 use ratatui::layout::Rect;
 
@@ -125,6 +127,87 @@ impl Mouse {
             MouseEventKind::ScrollDown => Some(1),
             MouseEventKind::ScrollUp => Some(-1),
             _ => None,
+        }
+    }
+}
+
+/// Counts double and triple clicks for a loop that routes the mouse itself (the
+/// [`Runtime`](crate::Runtime) uses one per app). A press on the same button and target within
+/// [`CLICK_INTERVAL`] of the previous press counts up to 3, then starts again at 1; drags and the
+/// release repeat the count of their press; moves and wheel count 0. `T` is whatever identifies
+/// a target in the app (a node id, a `(id, row)` pair, …).
+///
+/// ```
+/// use cascivo_tui::events::ClickCounter;
+/// use ratatui::crossterm::event::{MouseButton, MouseEventKind};
+/// use std::time::Duration;
+///
+/// let down = MouseEventKind::Down(MouseButton::Left);
+/// let ms = Duration::from_millis;
+/// let mut c = ClickCounter::new();
+/// assert_eq!(c.count(down, "row-3", ms(0)), 1);
+/// assert_eq!(c.count(down, "row-3", ms(200)), 2);
+/// assert_eq!(c.count(MouseEventKind::Up(MouseButton::Left), "row-3", ms(250)), 2);
+/// assert_eq!(c.count(down, "row-4", ms(300)), 1);
+/// ```
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ClickCounter<T> {
+    last: Option<(Duration, MouseButton, T, u8)>,
+    interval: Duration,
+}
+
+impl<T> Default for ClickCounter<T> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl<T> ClickCounter<T> {
+    /// A counter with the default [`CLICK_INTERVAL`].
+    pub fn new() -> Self {
+        Self::with_interval(CLICK_INTERVAL)
+    }
+
+    /// A counter that still counts presses `interval` apart as one multi-click.
+    pub fn with_interval(interval: Duration) -> Self {
+        Self {
+            last: None,
+            interval,
+        }
+    }
+
+    /// The count of the last press (0 before any).
+    pub fn last(&self) -> u8 {
+        self.last.as_ref().map_or(0, |l| l.3)
+    }
+
+    /// Forgets the last press, so the next one counts 1.
+    pub fn reset(&mut self) {
+        self.last = None;
+    }
+}
+
+impl<T: PartialEq> ClickCounter<T> {
+    /// The click count of `kind` on `target` at time `now` (any monotonic clock).
+    pub fn count(&mut self, kind: MouseEventKind, target: T, now: Duration) -> u8 {
+        match kind {
+            MouseEventKind::Down(button) => {
+                let count = match &self.last {
+                    Some((at, b, t, n))
+                        if *b == button
+                            && *t == target
+                            && *n < 3
+                            && now.saturating_sub(*at) <= self.interval =>
+                    {
+                        n + 1
+                    }
+                    _ => 1,
+                };
+                self.last = Some((now, button, target, count));
+                count
+            }
+            MouseEventKind::Drag(_) | MouseEventKind::Up(_) => self.last(),
+            _ => 0,
         }
     }
 }

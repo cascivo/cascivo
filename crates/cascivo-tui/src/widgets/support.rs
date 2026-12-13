@@ -38,6 +38,8 @@ struct ScrollState {
     /// Body rect and row height at the last render, for `row_at` and `scroll_by` clamping.
     view: Cell<Rect>,
     row_h: Cell<u16>,
+    /// Rows queued by `scroll_by_deferred`, applied and clamped by the next `follow`.
+    pending: Cell<isize>,
 }
 
 impl Scroll {
@@ -54,6 +56,40 @@ impl Scroll {
         let off = s.off.get().saturating_add_signed(d).min(max);
         s.off.set(off);
         s.detached.set(true);
+    }
+
+    /// Queues a move of `d` rows (negative is up) and detaches the window. Unlike
+    /// [`scroll_by`](Self::scroll_by) nothing moves now: the next render applies the delta
+    /// and clamps it against that frame's length, so a wheel burst that arrives while the
+    /// content grows or shrinks lands where it should. [`offset`](Self::offset) keeps the
+    /// last rendered value until then; [`pending`](Self::pending) is the queued delta.
+    ///
+    /// ```
+    /// use cascivo_tui::widgets::Scroll;
+    ///
+    /// let s = Scroll::default();
+    /// s.scroll_by_deferred(5);
+    /// s.scroll_by_deferred(2);
+    /// assert_eq!((s.offset(), s.pending()), (0, 7));
+    /// assert_eq!(s.follow(0, 100, 10), 7); // applied at the next render
+    /// assert_eq!(s.pending(), 0);
+    /// ```
+    pub fn scroll_by_deferred(&self, d: isize) {
+        let s = &self.0;
+        s.pending.set(s.pending.get().saturating_add(d));
+        s.detached.set(true);
+    }
+
+    /// The delta queued by [`scroll_by_deferred`](Self::scroll_by_deferred) and not yet
+    /// applied by a render.
+    pub fn pending(&self) -> isize {
+        self.0.pending.get()
+    }
+
+    /// Detaches the window from the selection without moving it: renders keep the offset
+    /// (clamped to the content) until [`follow_once`](Self::follow_once).
+    pub fn detach(&self) {
+        self.0.detached.set(true);
     }
 
     /// Re-attaches the window to the selection: the next render scrolls the least needed to
@@ -129,7 +165,7 @@ impl Scroll {
     pub fn follow(&self, selected: usize, len: usize, rows: usize) -> usize {
         let s = &self.0;
         let rows = rows.max(1);
-        let mut off = s.off.get();
+        let mut off = s.off.get().saturating_add_signed(s.pending.replace(0));
         if !s.detached.get() {
             if selected < off {
                 off = selected;
@@ -224,6 +260,47 @@ impl NavKeys {
     pub fn space_fold(mut self, on: bool) -> Self {
         self.space_fold = on;
         self
+    }
+
+    /// The index `key` moves a selection to in a flat collection of `len` rows, or `None`
+    /// when these keys do not handle it (or `len` is 0). Use it to drive an app's own table,
+    /// select or settings list with the same keys as a [`vlist`](super::vlist).
+    ///
+    /// `↑`/`↓` move by one and clamp, `Home`/`End` jump; `j`/`k` with [`vim`](Self::vim),
+    /// `g`/`G` with [`jump`](Self::jump), `PageUp`/`PageDown` by `page` rows with
+    /// [`page`](Self::page). Releases and Ctrl/Alt chords are ignored; `Enter` is left to the
+    /// caller.
+    ///
+    /// ```
+    /// use cascivo_tui::widgets::NavKeys;
+    /// use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+    ///
+    /// let k = |c| KeyEvent::new(c, KeyModifiers::NONE);
+    /// let nav = NavKeys::default().page(true);
+    /// assert_eq!(nav.apply(&k(KeyCode::Down), 3, 10, 4), Some(4));
+    /// assert_eq!(nav.apply(&k(KeyCode::PageDown), 8, 10, 4), Some(9));
+    /// assert_eq!(nav.apply(&k(KeyCode::Char('G')), 0, 10, 4), None); // jump is off
+    /// ```
+    pub fn apply(&self, key: &KeyEvent, selected: usize, len: usize, page: usize) -> Option<usize> {
+        if len == 0 || !pressed(key) || !plain(key) {
+            return None;
+        }
+        let last = len - 1;
+        let sel = selected.min(last);
+        let page = page.max(1);
+        match key.code {
+            KeyCode::Down => Some((sel + 1).min(last)),
+            KeyCode::Up => Some(sel.saturating_sub(1)),
+            KeyCode::Char('j') if self.vim => Some((sel + 1).min(last)),
+            KeyCode::Char('k') if self.vim => Some(sel.saturating_sub(1)),
+            KeyCode::Home => Some(0),
+            KeyCode::End => Some(last),
+            KeyCode::Char('g') if self.jump => Some(0),
+            KeyCode::Char('G') if self.jump => Some(last),
+            KeyCode::PageUp if self.page => Some(sel.saturating_sub(page)),
+            KeyCode::PageDown if self.page => Some((sel + page).min(last)),
+            _ => None,
+        }
     }
 }
 
@@ -354,6 +431,63 @@ mod tests {
         assert_eq!(s.window(Rect::new(0, 0, 10, 0), 1, 5, 0), 0..0);
         s.scroll_by(-10);
         assert_eq!(s.window(body, 2, 50, 40), 0..2);
+    }
+
+    #[test]
+    fn deferred_scroll_clamps_at_next_render() {
+        let s = Scroll::default();
+        s.set_view(Rect::new(0, 0, 10, 4), 1);
+        assert_eq!(s.follow(0, 10, 4), 0);
+        // The content grows to 100 before the next render: the eager form clamps at 6.
+        s.scroll_by_deferred(50);
+        assert!(s.is_detached());
+        assert_eq!(s.offset(), 0);
+        assert_eq!(s.follow(0, 100, 4), 50);
+        assert_eq!(s.pending(), 0);
+        // And shrinks: clamped against the new length.
+        s.scroll_by_deferred(10);
+        assert_eq!(s.follow(0, 20, 4), 16);
+        s.scroll_by_deferred(-100);
+        assert_eq!(s.follow(0, 20, 4), 0);
+    }
+
+    #[test]
+    fn detach_keeps_offset_until_follow_once() {
+        let s = Scroll::default();
+        assert_eq!(s.follow(9, 20, 4), 6);
+        s.detach();
+        assert!(s.is_detached());
+        assert_eq!(s.follow(0, 20, 4), 6);
+        assert_eq!(s.follow(0, 8, 4), 4); // still clamps
+        s.follow_once();
+        assert_eq!(s.follow(0, 8, 4), 0);
+    }
+
+    #[test]
+    fn nav_keys_apply_honours_flags() {
+        use ratatui::crossterm::event::KeyEvent;
+        let k = |c| KeyEvent::new(c, KeyModifiers::NONE);
+        let all = NavKeys::all();
+        let none = NavKeys::arrows_only();
+        assert_eq!(all.apply(&k(KeyCode::Down), 9, 10, 3), Some(9));
+        assert_eq!(all.apply(&k(KeyCode::Up), 0, 10, 3), Some(0));
+        assert_eq!(all.apply(&k(KeyCode::Char('j')), 2, 10, 3), Some(3));
+        assert_eq!(none.apply(&k(KeyCode::Char('j')), 2, 10, 3), None);
+        assert_eq!(all.apply(&k(KeyCode::Char('g')), 5, 10, 3), Some(0));
+        assert_eq!(all.apply(&k(KeyCode::Char('G')), 5, 10, 3), Some(9));
+        assert_eq!(none.apply(&k(KeyCode::Char('G')), 5, 10, 3), None);
+        assert_eq!(all.apply(&k(KeyCode::PageUp), 5, 10, 3), Some(2));
+        assert_eq!(all.apply(&k(KeyCode::PageDown), 5, 10, 0), Some(6));
+        assert_eq!(none.apply(&k(KeyCode::PageDown), 5, 10, 3), None);
+        assert_eq!(none.apply(&k(KeyCode::Home), 5, 10, 3), Some(0));
+        assert_eq!(none.apply(&k(KeyCode::End), 50, 10, 3), Some(9));
+        assert_eq!(all.apply(&k(KeyCode::Enter), 5, 10, 3), None);
+        assert_eq!(all.apply(&k(KeyCode::Down), 0, 0, 3), None);
+        let ctrl = KeyEvent::new(KeyCode::Down, KeyModifiers::CONTROL);
+        assert_eq!(all.apply(&ctrl, 0, 10, 3), None);
+        let mut rel = k(KeyCode::Down);
+        rel.kind = KeyEventKind::Release;
+        assert_eq!(all.apply(&rel, 0, 10, 3), None);
     }
 
     #[test]

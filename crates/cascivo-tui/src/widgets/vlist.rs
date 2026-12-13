@@ -225,6 +225,16 @@ impl<M> VList<M> {
         self
     }
 
+    /// The selection class used instead when the terminal has no colour
+    /// ([`ColorDepth::None`](crate::theme::ColorDepth::None), e.g. `NO_COLOR`), whatever the
+    /// focus: `"reverse"` keeps a colour theme's selection plain and still marks the row in
+    /// monochrome. `focus:` variants work. An invalid class is ignored.
+    #[must_use]
+    pub fn selection_mono(mut self, class: &str) -> Self {
+        self.look.set_selection_mono(class);
+        self
+    }
+
     /// Which optional navigation keys to handle ([`NavKeys::arrows_only`] for a list under a
     /// text field; `jump` adds `g`/`G`).
     #[must_use]
@@ -793,5 +803,27 @@ mod tests {
         crate::layout::render(&n, area, &mut b, &t, None).unwrap();
         assert_eq!(b[(3, 1)].bg, t.color(Role::Success));
         assert_ne!(b[(3, 0)].bg, t.color(Role::Success));
+    }
+
+    #[test]
+    fn selection_mono_applies_only_without_colour() {
+        use crate::theme::ColorDepth;
+        let n: Node<usize> = vlist(2, 1, |i| i, |i| vec![format!("r{i}").into()])
+            .selection_classes("bg-danger", "bg-success")
+            .selection_mono("reverse")
+            .id("v");
+        let area = Rect::new(0, 0, 6, 2);
+        let colour = Theme::default();
+        let mut b = Buffer::empty(area);
+        crate::layout::render(&n, area, &mut b, &colour, Some("v")).unwrap();
+        assert_eq!(b[(3, 1)].bg, colour.color(Role::Danger));
+        assert!(!b[(3, 1)].modifier.contains(Modifier::REVERSED));
+        let mono = colour.quantize(ColorDepth::None);
+        for focus in [Some("v"), None] {
+            let mut b = Buffer::empty(area);
+            crate::layout::render(&n, area, &mut b, &mono, focus).unwrap();
+            assert!(b[(3, 1)].modifier.contains(Modifier::REVERSED), "{focus:?}");
+            assert!(!b[(3, 0)].modifier.contains(Modifier::REVERSED));
+        }
     }
 }

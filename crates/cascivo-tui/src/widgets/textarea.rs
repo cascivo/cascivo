@@ -10,6 +10,7 @@ use super::graphemes::{bounds, clip, next, prev, snap, width, word_next, word_pr
 use super::support::{plain, pressed};
 use crate::class::Role;
 use crate::events::Mouse;
+use crate::keys::Chord;
 use crate::layout::RenderCx;
 use crate::node::{Node, Widget, str_width};
 
@@ -150,6 +151,8 @@ pub struct TextArea<M> {
     measure: Option<Measure>,
     wrap: bool,
     word: bool,
+    caret_cell: bool,
+    submit_keys: Option<Vec<Chord>>,
     on_copy: Option<Rc<dyn Fn(String) -> M>>,
     class: String,
 }
@@ -208,6 +211,8 @@ pub fn textarea<M>(
         measure: None,
         wrap: true,
         word: false,
+        caret_cell: false,
+        submit_keys: None,
         on_copy: None,
         class: String::new(),
     }
@@ -274,6 +279,59 @@ impl<M> TextArea<M> {
         self
     }
 
+    /// Keeps the last column of every wrapped row free, so the caret always has a cell at
+    /// the end of a row whose text fills the field (with [`word_wrap`](Self::word_wrap) the
+    /// caret before a space that hangs past the edge has none otherwise). Text wraps one
+    /// column earlier; a caret still past the edge (after several hanging spaces) is drawn
+    /// on the last column. No effect without [`wrap`](Self::wrap).
+    ///
+    /// ```
+    /// use cascivo_tui::prelude::*;
+    /// use cascivo_tui::widgets::{TextCursor, textarea};
+    /// use ratatui::{buffer::Buffer, layout::Rect};
+    ///
+    /// let c = TextCursor::default();
+    /// c.set(4); // after "abcd", before the space
+    /// let n: Node<String> = textarea("abcd efgh", "", |s| s)
+    ///     .word_wrap(true)
+    ///     .caret_cell(true)
+    ///     .cursor(&c)
+    ///     .class("h-2")
+    ///     .id("n");
+    /// let area = Rect::new(0, 0, 5, 2);
+    /// let out = render(&n, area, &mut Buffer::empty(area), &Theme::default(), Some("n")).unwrap();
+    /// assert_eq!(out.cursor, Some((4, 0)));
+    /// ```
+    #[must_use]
+    pub fn caret_cell(mut self, on: bool) -> Self {
+        self.caret_cell = on;
+        self
+    }
+
+    /// Fires [`on_submit`](Self::on_submit) on `chord` instead of Ctrl-Enter / Alt-Enter.
+    /// Call it again to add more chords. With plain `enter` as a submit key, Enter sends and
+    /// Shift-Enter still inserts a newline; with your own chord (`ctrl+s`), Enter keeps
+    /// inserting newlines.
+    ///
+    /// ```
+    /// use cascivo_tui::prelude::*;
+    /// use cascivo_tui::widgets::textarea;
+    ///
+    /// let enter = Chord::parse("enter").unwrap();
+    /// let n: Node<String> = textarea("hi", "", |s| s)
+    ///     .on_submit("send".into())
+    ///     .submit_key(enter)
+    ///     .id("n");
+    /// assert_eq!(n.on_key(&enter.to_key_event()), Some("send".into()));
+    /// let shift = Chord::parse("shift+enter").unwrap().to_key_event();
+    /// assert_eq!(n.on_key(&shift), Some("hi\n".into()));
+    /// ```
+    #[must_use]
+    pub fn submit_key(mut self, chord: Chord) -> Self {
+        self.submit_keys.get_or_insert_with(Vec::new).push(chord);
+        self
+    }
+
     /// Emits `f(selected text)` on Ctrl-C instead of the unchanged value, so the app can send
     /// the text to the system clipboard. The text is also kept in
     /// [`TextCursor::clipboard`] either way.
@@ -315,6 +373,8 @@ impl<M: Clone + 'static> From<TextArea<M>> for Node<M> {
                 measure: t.measure,
                 wrap: t.wrap,
                 word: t.word,
+                caret_cell: t.caret_cell,
+                submit_keys: t.submit_keys,
                 on_copy: t.on_copy,
             },
         )
@@ -331,6 +391,8 @@ struct TextAreaW<M> {
     measure: Option<Measure>,
     wrap: bool,
     word: bool,
+    caret_cell: bool,
+    submit_keys: Option<Vec<Chord>>,
     on_copy: Option<Rc<dyn Fn(String) -> M>>,
 }
 
@@ -696,7 +758,8 @@ impl<M> TextAreaW<M> {
     /// The wrap width for a field `w` columns wide.
     fn room(&self, w: u16) -> usize {
         if self.wrap {
-            usize::from(w).max(1)
+            let reserve = u16::from(self.caret_cell && w > 1);
+            usize::from(w - reserve).max(1)
         } else {
             usize::MAX
         }
@@ -863,7 +926,10 @@ impl<M: Clone> Widget<M> for TextAreaW<M> {
         }
         if cx.state.focused && (top..top + h).contains(&row) {
             let from = if self.wrap { rstart } else { left };
-            let x = width(&self.chars[from..pos]);
+            let mut x = width(&self.chars[from..pos]);
+            if self.caret_cell && self.wrap {
+                x = x.min(room.saturating_sub(1));
+            }
             let under = self.chars.get(pos).filter(|c| **c != '\n');
             let w = under.map_or(1, |_| width(&self.chars[pos..next(&b, pos)]).max(1));
             if let (Ok(dx), Ok(dy)) = (u16::try_from(x), u16::try_from(row - top))
@@ -972,7 +1038,14 @@ impl<M: Clone> Widget<M> for TextAreaW<M> {
     }
 
     fn on_key(&self, key: &KeyEvent) -> Option<M> {
-        if pressed(key)
+        if let Some(keys) = &self.submit_keys {
+            if let Some(m) = &self.on_submit
+                && pressed(key)
+                && keys.iter().any(|c| c.matches(key))
+            {
+                return Some(m.clone());
+            }
+        } else if pressed(key)
             && key.code == KeyCode::Enter
             && key
                 .modifiers
@@ -1568,5 +1641,80 @@ mod tests {
         );
         let n: Node = byte_counter_by("ab", None, str::len);
         assert_eq!(render_to_string(&n, 8, 1).unwrap(), "2");
+    }
+
+    fn caret(n: &Node<String>, w: u16, h: u16) -> Option<(u16, u16)> {
+        let area = Rect::new(0, 0, w, h);
+        let t = crate::theme::Theme::default();
+        crate::layout::render(n, area, &mut Buffer::empty(area), &t, Some("t"))
+            .unwrap()
+            .cursor
+    }
+
+    #[test]
+    fn caret_cell_keeps_a_cell_at_a_full_row_end() {
+        let c = TextCursor::default();
+        c.set(4);
+        let mk = |on: bool| -> Node<String> {
+            textarea("abcd efgh", "", |s| s)
+                .word_wrap(true)
+                .caret_cell(on)
+                .cursor(&c)
+                .class("h-2")
+                .id("t")
+        };
+        // Width 4: "abcd" fills the row and its space hangs past the edge, so the caret
+        // after `d` has no cell.
+        assert_eq!(caret(&mk(false), 4, 2), None);
+        // Reserved: text wraps at 3, the caret lands on a visible cell.
+        assert!(caret(&mk(true), 4, 3).is_some_and(|(x, _)| x < 4));
+        // Width 5 reserves the fifth column: "abcd" fits, the caret sits in that column.
+        assert_eq!(caret(&mk(true), 5, 2), Some((4, 0)));
+        assert_eq!(render_to_string(&mk(true), 5, 2).unwrap(), "abcd\nefgh");
+        // Several hanging spaces: the caret is drawn on the last column, not lost.
+        c.set(6);
+        let n: Node<String> = textarea("abcd   efgh", "", |s| s)
+            .word_wrap(true)
+            .caret_cell(true)
+            .cursor(&c)
+            .class("h-2")
+            .id("t");
+        assert_eq!(caret(&n, 5, 2), Some((4, 0)));
+        // Grapheme wrap too: "abcdefgh" in 5 columns breaks at 4.
+        c.set(0);
+        let n: Node<String> = textarea("abcdefgh", "", |s| s)
+            .caret_cell(true)
+            .cursor(&c)
+            .class("h-2")
+            .id("t");
+        assert_eq!(render_to_string(&n, 5, 2).unwrap(), "abcd\nefgh");
+    }
+
+    #[test]
+    fn submit_key_replaces_ctrl_enter() {
+        let enter = Chord::parse("enter").unwrap();
+        let n: Node<String> = textarea("ab", "", |s| s)
+            .on_submit("SUB".into())
+            .submit_key(Chord::parse("ctrl+s").unwrap())
+            .submit_key(enter)
+            .id("t");
+        let ctrl_s = KeyEvent::new(KeyCode::Char('s'), KeyModifiers::CONTROL);
+        assert_eq!(n.on_key(&ctrl_s), Some("SUB".into()));
+        assert_eq!(n.on_key(&k(KeyCode::Enter)), Some("SUB".into()));
+        // Ctrl-Enter no longer submits; it is not an editing key either.
+        let ctrl = KeyEvent::new(KeyCode::Enter, KeyModifiers::CONTROL);
+        assert_eq!(n.on_key(&ctrl), None);
+        let shift = KeyEvent::new(KeyCode::Enter, KeyModifiers::SHIFT);
+        assert_eq!(n.on_key(&shift), Some("ab\n".into()));
+        // Own chord only: Enter still inserts a newline.
+        let n: Node<String> = textarea("ab", "", |s| s)
+            .on_submit("SUB".into())
+            .submit_key(Chord::parse("ctrl+s").unwrap())
+            .id("t");
+        assert_eq!(n.on_key(&k(KeyCode::Enter)), Some("ab\n".into()));
+        assert_eq!(n.on_key(&ctrl_s), Some("SUB".into()));
+        // Without on_submit the chord is an ordinary key: Enter edits.
+        let n: Node<String> = textarea("ab", "", |s| s).submit_key(enter).id("t");
+        assert_eq!(n.on_key(&k(KeyCode::Enter)), Some("ab\n".into()));
     }
 }

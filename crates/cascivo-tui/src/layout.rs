@@ -175,6 +175,29 @@ pub fn render_with<M>(
     focused: Option<&str>,
     hovered: Option<&str>,
 ) -> Result<LayoutOut, TuiError> {
+    walk(node, area, buf, theme, focused, hovered, false)
+}
+
+/// [`render`] with `node` itself drawn as focused whether or not it has an id (its
+/// descendants are not): what [`Node::cursor_at`] needs for a node a host loop drives.
+pub(crate) fn render_root_focused<M>(
+    node: &Node<M>,
+    area: Rect,
+    buf: &mut Buffer,
+    theme: &Theme,
+) -> Result<LayoutOut, TuiError> {
+    walk(node, area, buf, theme, None, None, true)
+}
+
+fn walk<M>(
+    node: &Node<M>,
+    area: Rect,
+    buf: &mut Buffer,
+    theme: &Theme,
+    focused: Option<&str>,
+    hovered: Option<&str>,
+    focus_root: bool,
+) -> Result<LayoutOut, TuiError> {
     validate(node)?;
     let cursor = Caret::default();
     let mut w = Walk {
@@ -184,6 +207,7 @@ pub fn render_with<M>(
         frame_width: buf.area.width,
         out: LayoutOut::default(),
         cursor: &cursor,
+        focus_root,
     };
     if let Some(cs) = w.effective(node) {
         w.draw(node, &cs, area, buf);
@@ -225,6 +249,8 @@ struct Walk<'a> {
     frame_width: u16,
     out: LayoutOut,
     cursor: &'a Caret,
+    // Draw the next node (the root) as focused; cleared by the first `draw`.
+    focus_root: bool,
 }
 
 impl Walk<'_> {
@@ -330,8 +356,9 @@ impl Walk<'_> {
             return;
         }
         let id = node.focus_id();
+        let root = std::mem::take(&mut self.focus_root);
         let state = StateFlags {
-            focused: id.is_some() && id == self.focused,
+            focused: root || (id.is_some() && id == self.focused),
             hovered: id.is_some() && id == self.hovered,
             ..StateFlags::default()
         };

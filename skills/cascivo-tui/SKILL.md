@@ -154,3 +154,27 @@ row_h, len, sel)` is the public window math. `.nav_keys(NavKeys::arrows_only().j
 - `cx.set_cursor_shape(CursorShape::Bar, true)` in `render`; reset on exit.
 - `suspend_terminal(&opts, || child())` for hosts with their own loop (`Cmd::suspend` inside `run`).
 - Tests: `TestApp::new(..).keyboard(KeyEncoding::Legacy)` (`ctrl+i` arrives as Tab), `t.key_event(ev)`, `t.take_emitted()`, `t.snapshot(&RoleLayers)`, `t.assert_snapshot_as("name", &RoleLayers)`.
+
+## Statusline gaps, group caps and text-field driving (#366)
+
+- `Seg::gap_before("  ")` replaces the separator before one segment. `Seg::group("keys")` + `Statusline::max_group("keys", cells)` caps one group; only that group drops, by priority.
+- `textarea(..).caret_cell(true)`: the last column of each wrapped row stays free for the caret (fixes the caret lost at a full row with `word_wrap`).
+- `textarea(..).submit_key(Chord::parse("enter")?)`: replaces Ctrl/Alt-Enter for `on_submit`; repeatable. With Enter as the key, Shift-Enter inserts a newline.
+- Own loop, one node: `node.cursor_at(rect)`, `node.handle_mouse_in(mouse, rect)` (`Mouse::area` = `node.inner_area(rect)`), `node.on_paste(text)`.
+
+## Own widget trees, clicks, cursor shape, suspend hooks, snapshots (#366)
+
+- Own tree, kit loop: `impl driver::Surface { update, render(area, buf, &DrawCx) -> Painted { hits, focus, cursor, cursor_shape }, event(&ev, &EventCx) }`; drive it with `driver::Driver::new(s, theme, w, h)` (`start`/`step`/`draw`/`take_emitted`) or `driver::run(s, opts)`. Gets `Cmd` handling, hover, capture, click counts, Tab focus, stats, draw hook, pacing.
+- `events::ClickCounter::new().count(kind, target, now)` → 1/2/3; `reset()`, `with_interval(d)`.
+- `term::set_cursor_shape(&mut out, CursorShape::Bar, blink)`, `term::reset_cursor_shape(&mut out)`.
+- `suspend_terminal_with(&opts, SuspendHooks::new().before(pause).after(resume).hide_cursor(true), || child())`.
+- `testing::plain_text(&buf)`, `testing::role_layers(&buf, &theme)`, `testing::assert_buffer_snapshot("name", &buf, &theme, &RoleLayers)`.
+
+## Lists and trees for own loops (#366)
+
+- `Scroll::scroll_by_deferred(d)` queues a wheel delta, applied and clamped at the next render; `pending()`, `detach()`.
+- `NavKeys::apply(&key, selected, len, page) -> Option<usize>`: list keys for your own table or select (`Enter` is yours).
+- `.selection_mono("reverse")` on `VList` / `Tree`: selection class used only at `ColorDepth::None` (`NO_COLOR`).
+- `Tree`: `.indent(cells)`, `.fold_column(FoldColumn::Always | Auto | Never)`, `.paint_row(|i, area, buf, cx, sel| ..)` (painter owns the row, clicks no longer fold), `.page_size(n)`.
+- `TreeData::columns(i) -> Vec<TreeCol>`: right-hand columns, `TreeCol::new` / `muted` + `.role .gap .drop_order .keep`; lowest `drop_order` drops first, `keep(true)` never.
+- `tree_key(&key, &data, selected, page) -> Option<Act>` and `tree_key_with(.., NavKeys, directed)`: tree keys without a `Tree`.

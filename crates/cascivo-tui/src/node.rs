@@ -667,6 +667,77 @@ impl<M> Widget<M> for TextWidget {
     }
 }
 
+/// Driving a node from a host's own event loop, without [`App`](crate::App): the runtime
+/// computes the caret and the mouse area from its last render; these compute them for one
+/// node and the rect it is drawn into.
+impl<M> Node<M> {
+    /// Where this node puts the hardware cursor when drawn focused into `area` (its outer
+    /// rect, border and padding included), or `None` when it asks for none. The node is drawn
+    /// into a scratch buffer as if focused, id or not (draw it into the same `area` in your
+    /// frame, so a scrolling text widget agrees on its view). Call it on the text node
+    /// itself: a container's children are not drawn focused.
+    ///
+    /// ```
+    /// use cascivo_tui::prelude::*;
+    /// use cascivo_tui::widgets::textarea;
+    /// use ratatui::layout::Rect;
+    ///
+    /// let n: Node<String> = textarea("ab\ncd", "", |s| s).class("h-3 border").into();
+    /// assert_eq!(n.cursor_at(Rect::new(10, 5, 8, 5)), Some((13, 7)));
+    /// ```
+    pub fn cursor_at(&self, area: Rect) -> Option<(u16, u16)> {
+        let mut buf = Buffer::empty(area);
+        let theme = crate::theme::Theme::default();
+        crate::layout::render_root_focused(self, area, &mut buf, &theme)
+            .ok()?
+            .cursor
+    }
+
+    /// The rect inside this node's border and padding when drawn into `area` (base classes;
+    /// `narrow:` variants are not applied): the [`Mouse::area`] its widget expects.
+    pub fn inner_area(&self, area: Rect) -> Rect {
+        let Ok(cs) = self.style() else {
+            return area;
+        };
+        let b = cs.borders.unwrap_or(ratatui::widgets::Borders::NONE);
+        let side = |on: bool, pad: Option<u16>| u16::from(on).saturating_add(pad.unwrap_or(0));
+        let p = cs.padding;
+        let l = side(b.contains(ratatui::widgets::Borders::LEFT), p.left);
+        let r = side(b.contains(ratatui::widgets::Borders::RIGHT), p.right);
+        let t = side(b.contains(ratatui::widgets::Borders::TOP), p.top);
+        let bo = side(b.contains(ratatui::widgets::Borders::BOTTOM), p.bottom);
+        Rect::new(
+            area.x.saturating_add(l),
+            area.y.saturating_add(t),
+            area.width.saturating_sub(l.saturating_add(r)),
+            area.height.saturating_sub(t.saturating_add(bo)),
+        )
+    }
+
+    /// [`handle_mouse`](Self::handle_mouse) for a node drawn into `area` (its outer rect):
+    /// sets [`Mouse::area`] to [`inner_area`](Self::inner_area) first, so a host loop can pass
+    /// the terminal's column and row as they are.
+    ///
+    /// ```
+    /// use cascivo_tui::prelude::*;
+    /// use cascivo_tui::events::Mouse;
+    /// use cascivo_tui::widgets::{TextCursor, textarea};
+    /// use ratatui::crossterm::event::{MouseButton, MouseEventKind};
+    /// use ratatui::layout::Rect;
+    ///
+    /// let c = TextCursor::default();
+    /// let n: Node<String> = textarea("hello", "", |s| s).cursor(&c).class("border").into();
+    /// let area = Rect::new(0, 0, 10, 3);
+    /// let click = Mouse::new(MouseEventKind::Down(MouseButton::Left), 3, 1, Rect::default());
+    /// assert_eq!(n.handle_mouse_in(click, area), Some("hello".into()));
+    /// assert_eq!(c.get(), Some(2));
+    /// ```
+    pub fn handle_mouse_in(&self, mut ev: Mouse, area: Rect) -> Option<M> {
+        ev.area = self.inner_area(area);
+        self.handle_mouse(&ev)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -726,5 +797,41 @@ mod tests {
         let w = TextWidget("ab\nlonger".into());
         assert_eq!(Widget::<()>::intrinsic(&w, Direction::Horizontal), 6);
         assert_eq!(Widget::<()>::intrinsic(&w, Direction::Vertical), 2);
+    }
+
+    #[test]
+    fn host_loop_cursor_mouse_and_paste() {
+        use crate::widgets::{TextCursor, input, textarea};
+        use ratatui::crossterm::event::{MouseButton, MouseEventKind};
+        let c = TextCursor::default();
+        // No id: still drawn focused, so the caret is reported.
+        let n: Node<String> = textarea("ab\ncd", "", |s| s)
+            .cursor(&c)
+            .class("h-3 border px-1")
+            .into();
+        let area = Rect::new(2, 1, 10, 5);
+        // Border + px-1: text starts at (4, 2); caret after "cd" on the second row.
+        assert_eq!(n.inner_area(area), Rect::new(4, 2, 6, 3));
+        assert_eq!(n.cursor_at(area), Some((6, 3)));
+        // A click at screen (5, 2) is column 1 of the first row.
+        let click = Mouse::new(
+            MouseEventKind::Down(MouseButton::Left),
+            5,
+            2,
+            Rect::default(),
+        );
+        assert_eq!(n.handle_mouse_in(click, area), Some("ab\ncd".into()));
+        assert_eq!(c.get(), Some(1));
+        assert_eq!(n.cursor_at(area), Some((5, 2)));
+        assert_eq!(n.on_paste("X"), Some("aXb\ncd".into()));
+        // Not a text widget: no caret; a container is not focused through its root.
+        let t: Node<String> = text("hi").into();
+        assert_eq!(t.cursor_at(area), None);
+        let wrap: Node<String> = col("", [input("v", "", |s| s).into()]);
+        assert_eq!(wrap.cursor_at(area), None);
+        // A bad class: no caret, area unchanged.
+        let bad: Node<String> = text("x").class("nope").into();
+        assert_eq!(bad.cursor_at(area), None);
+        assert_eq!(bad.inner_area(area), area);
     }
 }

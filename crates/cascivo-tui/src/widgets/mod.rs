@@ -69,4 +69,5 @@ pub use textarea::{
     TextArea, TextCursor, byte_counter, byte_counter_by, byte_counter_with, textarea,
 };
 pub use tree::{Act, Branch, Tree, TreeData, TreeNode, TreeRow, TreeRowRef, tree, tree_data};
+pub use tree::{FoldColumn, TreeCol, tree_key, tree_key_with};
 pub use vlist::{Cell, VList, vlist, vtable};

@@ -886,3 +886,233 @@ last_latency, max_latency }` (wall clock; assert on counts in tests). `Runtime::
   `t.take_emitted()` returns `Cmd::Emit` bytes. `t.snapshot(&RoleLayers)` adds per-row style runs
   (`fg=`/`bg=` roles) under the text; `t.assert_snapshot_as("name", &fmt)` writes
   `name.<fmt.extension()>`. Any `Fn(&Buffer, &Theme) -> String` is a `SnapshotFormat`.
+
+## Statusline gaps, group caps and text-field driving (#366)
+
+**Statusline.** `Seg::gap_before(gap)` draws `gap` before that segment instead of the separator
+(not when it is the first segment shown). `Seg::group(name)` with `Statusline::max_group(name,
+cells)` caps one group of segments; over the cap, only that group drops segments, in priority
+order. Pinned segments stay.
+
+```rust
+# use cascivo_tui::prelude::*;
+use cascivo_tui::widgets::{Seg, Statusline};
+let bar: Node = Statusline::new("")
+    .segs(vec![
+        Seg::new("5h 62%"),
+        Seg::new("menu").gap_before("  ").group("keys"),
+        Seg::new("quit").group("keys"),
+    ])
+    .separator(" · ")
+    .max_group("keys", 20)
+    .class("")
+    .into();
+assert_eq!(render_to_string(&bar, 21, 1).unwrap(), "  5h 62%  menu · quit");
+```
+
+**Textarea.**
+
+- `.caret_cell(true)` keeps the last column of each wrapped row free. Then the caret has a cell
+  at the end of a row that the text fills. Without it, `word_wrap` can put the caret before a
+  hanging space, past the edge.
+- `.submit_key(chord)` replaces Ctrl-Enter and Alt-Enter as the `on_submit` key. Call it again
+  to add more chords. With `Chord::parse("enter")`, Enter submits and Shift-Enter inserts a
+  newline.
+
+```rust
+# use cascivo_tui::prelude::*;
+use cascivo_tui::widgets::textarea;
+let n: Node<String> = textarea("hi", "", |s| s)
+    .on_submit("send".into())
+    .submit_key(Chord::parse("ctrl+s").unwrap())
+    .word_wrap(true)
+    .caret_cell(true)
+    .into();
+let ctrl_s = Chord::parse("ctrl+s").unwrap().to_key_event();
+assert_eq!(n.on_key(&ctrl_s), Some("send".into()));
+```
+
+**Own loop, one node.** If you draw a text node into a rect yourself, you do not need the hit
+map:
+
+- `node.cursor_at(rect)` gives the caret cell when the node is drawn focused into `rect`.
+- `node.handle_mouse_in(mouse, rect)` sets `Mouse::area` to `node.inner_area(rect)` (inside the
+  border and padding) and routes the event.
+- `node.on_paste(text)` routes a paste.
+
+```rust
+# use cascivo_tui::prelude::*;
+use cascivo_tui::widgets::textarea;
+use ratatui::layout::Rect;
+let n: Node<String> = textarea("ab", "", |s| s).class("border").into();
+let rect = Rect::new(0, 0, 10, 3);
+assert_eq!(n.cursor_at(rect), Some((3, 1)));
+assert_eq!(n.on_paste("c"), Some("abc".into()));
+```
+
+## Own widget trees, click counts, cursor shape, suspend hooks and snapshots (#366)
+
+`Runtime` drives a kit `App` and its `Node` tree. An app with its own widget tree implements
+`driver::Surface` instead and gets the same loop from `driver::Driver` (pure, clock-injected) or
+`driver::run(surface, opts)` (full screen): `Cmd` handling (ticks, tasks, `Cmd::Emit`, suspends,
+themes, focus moves, `MAX_CHAIN`), hover and mouse capture, click counts, focus on a left press and
+on `Tab`/`BackTab`, `LoopStats`, the draw hook, pacing (`min_frame`, `sync_updates`) and the cursor
+shape. `Runtime` runs on the same core, so both behave alike.
+
+```rust
+# use cascivo_tui::prelude::*;
+use cascivo_tui::driver::{DrawCx, Driver, EventCx, Painted, Surface};
+use cascivo_tui::events::Hit;
+use ratatui::buffer::Buffer;
+use ratatui::crossterm::event::{Event, KeyCode};
+use ratatui::layout::Rect;
+use ratatui::style::Style;
+use std::time::Duration;
+
+struct Rows { picked: Option<usize> }
+enum Msg { Pick(usize), Copy }
+
+impl Surface for Rows {
+    type Msg = Msg;
+    fn update(&mut self, m: Msg) -> Cmd<Msg> {
+        match m {
+            Msg::Pick(i) => { self.picked = Some(i); Cmd::none() }
+            Msg::Copy => Cmd::emit(b"\x1b]52;c;aGk=\x07".to_vec()), // written after the frame
+        }
+    }
+    // Paint however you like; report the hit map, the focus ring and the cursor.
+    fn render(&mut self, area: Rect, buf: &mut Buffer, cx: &DrawCx<'_>) -> Painted {
+        let mut p = Painted::default();
+        for i in 0..area.height {
+            let id = format!("row{i}");
+            let mark = if cx.focused == Some(id.as_str()) { ">" } else { " " };
+            buf.set_string(area.x, area.y + i, format!("{mark}row {i}"), Style::new());
+            let r = Rect::new(area.x, area.y + i, area.width, 1);
+            p.hits.push(Hit { id: id.clone(), area: r, inner: r, item: Some(i.into()) });
+            p.focus.push(id);
+        }
+        p
+    }
+    // `cx.mouse` carries the target's inner area, the item and the click count.
+    fn event(&mut self, ev: &Event, cx: &EventCx<'_>) -> Option<Msg> {
+        match ev {
+            Event::Key(k) if k.code == KeyCode::Char('y') => Some(Msg::Copy),
+            Event::Mouse(_) => cx.mouse.filter(|m| m.is_double_click())?.item.map(Msg::Pick),
+            _ => None, // unhandled Tab / BackTab move focus over the ring
+        }
+    }
+}
+
+let mut d = Driver::new(Rows { picked: None }, Theme::default(), 10, 3);
+d.start(Duration::ZERO);
+let mut buf = Buffer::empty(Rect::new(0, 0, 10, 3));
+d.draw(buf.area, &mut buf);
+assert_eq!(d.focused(), Some("row0"));
+assert_eq!(d.hit_at(0, 2).map(|h| h.id.as_str()), Some("row2"));
+// Full screen instead: cascivo_tui::driver::run(Rows { picked: None }, RunOptions::default())
+```
+
+- **Click counting outside a runtime.** `events::ClickCounter<T>` counts presses on the same
+  button and target `T` (any `PartialEq`: an id, `(id, row)`) within `CLICK_INTERVAL`
+  (`with_interval(d)` to change it): `c.count(kind, target, now)` → 1–3 for a press, the press's
+  count for its drags and release, 0 otherwise; `c.last()`, `c.reset()`.
+- **Cursor shape from your own loop.** `term::set_cursor_shape(&mut out, CursorShape::Bar, blink)`
+  writes DECSCUSR and flushes; `term::reset_cursor_shape(&mut out)` restores the user's shape (on
+  exit, before a child runs).
+- **Suspend hooks.** `suspend_terminal_with(&opts, hooks, || child())` with
+  `SuspendHooks::new().before(|| reader.pause()).after(|| reader.resume()).hide_cursor(true)`:
+  `before` runs before the terminal is left (stop your own input thread so it does not steal the
+  child's input), `after` once it is back, also when the child panicked; `hide_cursor(true)` hides
+  the cursor again on re-entry.
+- **Snapshots of any buffer.** `testing::plain_text(&buf)` and `testing::role_layers(&buf, &theme)`
+  are the `PlainText` and `RoleLayers` formats as functions;
+  `testing::assert_buffer_snapshot("name", &buf, &theme, &RoleLayers)` compares with
+  `tests/snapshots/name.<ext>` exactly like `TestApp::assert_snapshot_as` (`UPDATE_SNAPSHOTS=1`
+  rewrites).
+
+```rust
+# use cascivo_tui::prelude::*;
+use cascivo_tui::events::ClickCounter;
+use cascivo_tui::term::{CursorShape, reset_cursor_shape, set_cursor_shape};
+use cascivo_tui::testing::{plain_text, role_layers};
+use cascivo_tui::{SuspendHooks, suspend_terminal_with};
+use ratatui::{buffer::Buffer, layout::Rect};
+use ratatui::crossterm::event::{MouseButton, MouseEventKind};
+use std::time::Duration;
+
+let down = MouseEventKind::Down(MouseButton::Left);
+let mut clicks = ClickCounter::new();
+clicks.count(down, ("list", 3), Duration::ZERO);
+assert_eq!(clicks.count(down, ("list", 3), Duration::from_millis(120)), 2);
+
+let mut out = Vec::new();
+set_cursor_shape(&mut out, CursorShape::Bar, true).unwrap();
+reset_cursor_shape(&mut out).unwrap();
+
+let mut buf = Buffer::empty(Rect::new(0, 0, 8, 1));
+buf.set_string(0, 0, "ready", ratatui::style::Style::new());
+assert_eq!(plain_text(&buf), "ready");
+assert!(role_layers(&buf, &Theme::default()).starts_with("ready\n--- styles"));
+
+fn shell_out(opts: &RunOptions) {
+    let hooks = SuspendHooks::new().before(|| { /* pause reader */ }).hide_cursor(true);
+    suspend_terminal_with(opts, hooks, || { /* run $EDITOR */ });
+}
+# let _ = shell_out;
+```
+
+## Lists and trees for own loops (#366)
+
+For an app that owns its loop, selection and widgets, and drives `VList` / `Tree` from outside.
+
+- **Deferred scroll.** `Scroll::scroll_by_deferred(d)` queues a move (negative is up) and detaches
+  the window; the next render applies it clamped to that frame's length, so a wheel burst while the
+  content grows or shrinks lands right. `offset()` keeps the last rendered value, `pending()` is the
+  queued delta, `detach()` freezes the window without moving it (until `follow_once`).
+- **Nav keys without a widget.** `NavKeys::apply(&key, selected, len, page) -> Option<usize>` gives
+  the index a key moves to in a flat collection (`None`: not handled, or `len` is 0). Same keys as a
+  `vlist`; `Enter` is yours.
+- **Monochrome selection.** `VList::selection_mono(class)` / `Tree::selection_mono(class)`: the class
+  used only at `ColorDepth::None` (e.g. `NO_COLOR`), whatever the focus (`"reverse"`).
+- **Tree look.** `.indent(cells)` (default 2, `0` flattens), `.fold_column(FoldColumn::Always | Auto |
+Never)` (`Auto` draws the `▸`/`▾` column only when some row can fold), `.paint_row(|i, area, buf, cx,
+selected| ..)` (the painter owns the whole row; a click no longer folds).
+- **Right-hand columns.** Override `TreeData::columns(i) -> Vec<TreeCol>`; they replace `alert`,
+  `count`, `suffix` and glyphs. `TreeCol::new(text)` / `TreeCol::muted(text)` with `.role`, `.gap`,
+  `.drop_order` (lowest drops first, ties rightmost) and `.keep(true)` (never drops; the label
+  truncates instead).
+- **Tree keys without a tree.** `tree_key(&key, &data, selected, page) -> Option<Act>`;
+  `tree_key_with(.., keys: NavKeys, directed: bool)` picks the optional keys and `Expand` / `Collapse`.
+  `Tree::page_size(n)` sets the `PageUp`/`PageDown` step.
+
+```rust
+# use cascivo_tui::prelude::*;
+# use cascivo_tui::widgets::{NavKeys, Scroll};
+# use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+let k = |c| KeyEvent::new(c, KeyModifiers::NONE);
+let nav = NavKeys::default().page(true);
+assert_eq!(nav.apply(&k(KeyCode::Down), 3, 10, 4), Some(4));
+assert_eq!(nav.apply(&k(KeyCode::PageDown), 8, 10, 4), Some(9));
+
+let s = Scroll::default();
+s.scroll_by_deferred(5);
+s.scroll_by_deferred(2);
+assert_eq!((s.offset(), s.pending()), (0, 7));
+assert_eq!(s.follow(0, 100, 10), 7); // applied at the next render
+```
+
+```rust
+# use cascivo_tui::prelude::*;
+# use cascivo_tui::widgets::{Act, Branch, TreeCol, TreeData, TreeRowRef, tree_data};
+struct Inbox;
+impl TreeData for Inbox {
+    fn len(&self) -> usize { 1 }
+    fn row(&self, _: usize) -> TreeRowRef<'_> { TreeRowRef::new("inbox", 0, Branch::Leaf) }
+    fn columns(&self, _: usize) -> Vec<TreeCol> {
+        vec![TreeCol::new("▲").role(Role::Danger).drop_order(1), TreeCol::muted("2/9").keep(true)]
+    }
+}
+let n: Node<Act> = tree_data(Inbox, 0, |a| a).marker("").id("t");
+assert_eq!(render_to_string(&n, 14, 1).unwrap(), "  inbox  ▲ 2/9");
+assert_eq!(render_to_string(&n, 10, 1).unwrap(), "  inb… 2/9");
+```

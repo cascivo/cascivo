@@ -42,6 +42,40 @@ impl CursorShape {
 /// The user's own cursor shape (DECSCUSR 0), written on exit and before a suspend.
 pub const CURSOR_SHAPE_RESET: &str = "\x1b[0 q";
 
+/// Writes the DECSCUSR sequence for `shape` to `w` and flushes, for a loop that owns its
+/// terminal (the [`Runtime`](crate::Runtime) does this after each draw from what widgets asked
+/// via [`RenderCx::set_cursor_shape`](crate::layout::RenderCx::set_cursor_shape)).
+///
+/// ```
+/// use cascivo_tui::term::{CursorShape, reset_cursor_shape, set_cursor_shape};
+///
+/// let mut out = Vec::new();
+/// set_cursor_shape(&mut out, CursorShape::Bar, false).unwrap();
+/// reset_cursor_shape(&mut out).unwrap();
+/// assert_eq!(out, b"\x1b[6 q\x1b[0 q");
+/// ```
+///
+/// # Errors
+/// Write failures of `w`.
+pub fn set_cursor_shape(
+    w: &mut impl std::io::Write,
+    shape: CursorShape,
+    blink: bool,
+) -> std::io::Result<()> {
+    w.write_all(shape.sequence(blink).as_bytes())?;
+    w.flush()
+}
+
+/// Restores the user's own cursor shape ([`CURSOR_SHAPE_RESET`]) and flushes; call it on exit
+/// and before handing the terminal to a child.
+///
+/// # Errors
+/// Write failures of `w`.
+pub fn reset_cursor_shape(w: &mut impl std::io::Write) -> std::io::Result<()> {
+    w.write_all(CURSOR_SHAPE_RESET.as_bytes())?;
+    w.flush()
+}
+
 /// Where widgets leave their cursor requests during one render.
 #[derive(Debug, Default)]
 pub(crate) struct Caret {
