@@ -880,3 +880,66 @@ run_with(Ui { pty_focused: true }, opts).unwrap();
   `t.take_emitted()` returns `Cmd::Emit` bytes. `t.snapshot(&RoleLayers)` adds per-row style runs
   (`fg=`/`bg=` roles) under the text; `t.assert_snapshot_as("name", &fmt)` writes
   `name.<fmt.extension()>`. Any `Fn(&Buffer, &Theme) -> String` is a `SnapshotFormat`.
+
+## Statusline gaps, group caps and text-field driving (#366)
+
+**Statusline.** `Seg::gap_before(gap)` draws `gap` before that segment instead of the separator
+(not when it is the first segment shown). `Seg::group(name)` with `Statusline::max_group(name,
+cells)` caps one group of segments; over the cap, only that group drops segments, in priority
+order. Pinned segments stay.
+
+```rust
+# use cascivo_tui::prelude::*;
+use cascivo_tui::widgets::{Seg, Statusline};
+let bar: Node = Statusline::new("")
+    .segs(vec![
+        Seg::new("5h 62%"),
+        Seg::new("menu").gap_before("  ").group("keys"),
+        Seg::new("quit").group("keys"),
+    ])
+    .separator(" · ")
+    .max_group("keys", 20)
+    .class("")
+    .into();
+assert_eq!(render_to_string(&bar, 21, 1).unwrap(), "  5h 62%  menu · quit");
+```
+
+**Textarea.**
+
+- `.caret_cell(true)` keeps the last column of each wrapped row free. Then the caret has a cell
+  at the end of a row that the text fills. Without it, `word_wrap` can put the caret before a
+  hanging space, past the edge.
+- `.submit_key(chord)` replaces Ctrl-Enter and Alt-Enter as the `on_submit` key. Call it again
+  to add more chords. With `Chord::parse("enter")`, Enter submits and Shift-Enter inserts a
+  newline.
+
+```rust
+# use cascivo_tui::prelude::*;
+use cascivo_tui::widgets::textarea;
+let n: Node<String> = textarea("hi", "", |s| s)
+    .on_submit("send".into())
+    .submit_key(Chord::parse("ctrl+s").unwrap())
+    .word_wrap(true)
+    .caret_cell(true)
+    .into();
+let ctrl_s = Chord::parse("ctrl+s").unwrap().to_key_event();
+assert_eq!(n.on_key(&ctrl_s), Some("send".into()));
+```
+
+**Own loop, one node.** If you draw a text node into a rect yourself, you do not need the hit
+map:
+
+- `node.cursor_at(rect)` gives the caret cell when the node is drawn focused into `rect`.
+- `node.handle_mouse_in(mouse, rect)` sets `Mouse::area` to `node.inner_area(rect)` (inside the
+  border and padding) and routes the event.
+- `node.on_paste(text)` routes a paste.
+
+```rust
+# use cascivo_tui::prelude::*;
+use cascivo_tui::widgets::textarea;
+use ratatui::layout::Rect;
+let n: Node<String> = textarea("ab", "", |s| s).class("border").into();
+let rect = Rect::new(0, 0, 10, 3);
+assert_eq!(n.cursor_at(rect), Some((3, 1)));
+assert_eq!(n.on_paste("c"), Some("abc".into()));
+```

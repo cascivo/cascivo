@@ -17,6 +17,8 @@ pub struct Seg {
     runs: Vec<Run>,
     priority: u8,
     pinned: bool,
+    gap: Option<String>,
+    group: Option<String>,
 }
 
 impl Seg {
@@ -26,6 +28,8 @@ impl Seg {
             runs: vec![Run::new(text)],
             priority: 0,
             pinned: false,
+            gap: None,
+            group: None,
         }
     }
 
@@ -35,6 +39,8 @@ impl Seg {
             runs,
             priority: 0,
             pinned: false,
+            gap: None,
+            group: None,
         }
     }
 
@@ -50,6 +56,33 @@ impl Seg {
     #[must_use]
     pub fn priority(mut self, p: u8) -> Self {
         self.priority = p;
+        self
+    }
+
+    /// Drawn between the previous kept segment and this one instead of the
+    /// [`Statusline::separator`]; ignored when this is the first segment shown.
+    ///
+    /// ```
+    /// use cascivo_tui::prelude::*;
+    /// use cascivo_tui::widgets::{Seg, Statusline};
+    ///
+    /// let n: Node = Statusline::new("")
+    ///     .segs(vec![Seg::new("5h 62%"), Seg::new("menu").gap_before("  "), Seg::new("quit")])
+    ///     .separator(" · ")
+    ///     .class("")
+    ///     .into();
+    /// assert_eq!(render_to_string(&n, 21, 1).unwrap(), "  5h 62%  menu · quit");
+    /// ```
+    #[must_use]
+    pub fn gap_before(mut self, gap: impl Into<String>) -> Self {
+        self.gap = Some(gap.into());
+        self
+    }
+
+    /// Puts the segment in a named group that [`Statusline::max_group`] can cap.
+    #[must_use]
+    pub fn group(mut self, name: impl Into<String>) -> Self {
+        self.group = Some(name.into());
         self
     }
 
@@ -87,6 +120,7 @@ struct Line {
     segs: Vec<Seg>,
     sep: String,
     max_segs: Option<usize>,
+    group_caps: Vec<(String, usize)>,
 }
 
 /// The two spaces between segments when no [`Statusline::separator`] is set.
@@ -158,6 +192,7 @@ fn line<M>(class: &str, left: Left, segs: Vec<Seg>) -> Node<M> {
             segs,
             sep: GAP.to_string(),
             max_segs: None,
+            group_caps: Vec::new(),
         },
     }
     .into()
@@ -201,6 +236,7 @@ impl Statusline {
                 segs: Vec::new(),
                 sep: GAP.to_string(),
                 max_segs: None,
+                group_caps: Vec::new(),
             },
         }
     }
@@ -245,6 +281,32 @@ impl Statusline {
         self.line.max_segs = Some(cells);
         self
     }
+
+    /// Like [`max_segments`](Self::max_segments) for the segments in group `name` only
+    /// ([`Seg::group`]): their widths plus the gaps between two of them that sit side by
+    /// side get at most `cells`. Over the cap, the group's segments drop in priority order;
+    /// [`pinned`](Seg::pinned) ones stay. Other segments are not affected.
+    ///
+    /// ```
+    /// use cascivo_tui::prelude::*;
+    /// use cascivo_tui::widgets::{Seg, Statusline};
+    ///
+    /// let n: Node = Statusline::new("main")
+    ///     .segs(vec![
+    ///         Seg::new("a.rs").group("files"),
+    ///         Seg::new("b.rs").group("files").priority(1),
+    ///         Seg::new("Ln 3"),
+    ///     ])
+    ///     .max_group("files", 6)
+    ///     .class("")
+    ///     .into();
+    /// assert_eq!(render_to_string(&n, 20, 1).unwrap(), "main      b.rs  Ln 3");
+    /// ```
+    #[must_use]
+    pub fn max_group(mut self, name: impl Into<String>, cells: usize) -> Self {
+        self.line.group_caps.push((name.into(), cells));
+        self
+    }
 }
 
 impl<M> From<Statusline> for Node<M> {
@@ -261,7 +323,39 @@ impl Line {
             return 0;
         }
         let segs: usize = keep.iter().map(|&i| runs_width(&self.segs[i].runs)).sum();
-        GAP.len() + segs + str_width(&self.sep) * (keep.len() - 1)
+        let gaps: usize = keep[1..].iter().map(|&i| str_width(self.gap(i))).sum();
+        GAP.len() + segs + gaps
+    }
+
+    /// The gap drawn before segment `i` when it is not the first one shown.
+    fn gap(&self, i: usize) -> &str {
+        self.segs[i].gap.as_deref().unwrap_or(&self.sep)
+    }
+
+    /// Cells group `name` takes among `keep`: its segments and the gaps between two of its
+    /// segments that are next to each other.
+    fn group_width(&self, keep: &[usize], name: &str) -> usize {
+        let inside = |i: usize| self.segs[i].group.as_deref() == Some(name);
+        let mut w = 0;
+        for (n, &i) in keep.iter().enumerate() {
+            if inside(i) {
+                w += runs_width(&self.segs[i].runs);
+                if n > 0 && inside(keep[n - 1]) {
+                    w += str_width(self.gap(i));
+                }
+            }
+        }
+        w
+    }
+
+    /// Position in `keep` of the segment to drop next among those `pick` accepts: lowest
+    /// priority, rightmost on a tie; pinned segments never drop.
+    fn victim(&self, keep: &[usize], pick: impl Fn(usize) -> bool) -> Option<usize> {
+        keep.iter()
+            .enumerate()
+            .filter(|&(_, &i)| !self.segs[i].pinned && pick(i))
+            .min_by_key(|&(pos, &i)| (self.segs[i].priority, std::cmp::Reverse(pos)))
+            .map(|(pos, _)| pos)
     }
 
     /// Indices of the segments that fit in `width`, in original order.
@@ -276,15 +370,19 @@ impl Line {
                     .max_segs
                     .is_some_and(|m| r.saturating_sub(GAP.len()) > m)
         };
+        // Group caps first: they only ever drop their own segments.
+        for (name, cap) in &self.group_caps {
+            while self.group_width(&keep, name) > *cap {
+                let Some(drop) =
+                    self.victim(&keep, |i| self.segs[i].group.as_deref() == Some(name))
+                else {
+                    break;
+                };
+                keep.remove(drop);
+            }
+        }
         while over(&keep) {
-            // Lowest priority, rightmost on a tie; pinned segments never drop.
-            let Some(drop) = keep
-                .iter()
-                .enumerate()
-                .filter(|&(_, &i)| !self.segs[i].pinned)
-                .min_by_key(|&(pos, &i)| (self.segs[i].priority, std::cmp::Reverse(pos)))
-                .map(|(pos, _)| pos)
-            else {
+            let Some(drop) = self.victim(&keep, |_| true) else {
                 break;
             };
             keep.remove(drop);
@@ -315,8 +413,9 @@ impl<M> Widget<M> for Line {
                 x += 2;
             } else {
                 let room = usize::from(end.saturating_sub(x));
-                buf.set_stringn(x, area.y, &self.sep, room, base);
-                x += u16::try_from(str_width(&self.sep)).unwrap_or(0);
+                let gap = self.gap(i);
+                buf.set_stringn(x, area.y, gap, room, base);
+                x += u16::try_from(str_width(gap)).unwrap_or(0);
             }
             if x >= end {
                 break;
@@ -494,5 +593,75 @@ mod tests {
             render_to_string(&a, 30, 1).unwrap(),
             render_to_string(&b, 30, 1).unwrap()
         );
+    }
+
+    #[test]
+    fn gap_before_overrides_the_separator_for_one_segment() {
+        let segs = vec![
+            Seg::new("5h 62%"),
+            Seg::new("menu").gap_before("  "),
+            Seg::new("quit"),
+        ];
+        let n: Node = Statusline::new("x")
+            .segs(segs.clone())
+            .separator(" · ")
+            .class("")
+            .into();
+        assert_eq!(
+            render_to_string(&n, 22, 1).unwrap(),
+            "x  5h 62%  menu · quit"
+        );
+        // The gap counts toward the width: 1 + 2 + 6 + 2 + 4 = 15 fits 15, `quit` drops.
+        assert_eq!(render_to_string(&n, 15, 1).unwrap(), "x  5h 62%  menu");
+        // When `5h 62%` drops, `menu` comes first and its gap is not drawn.
+        let n: Node = Statusline::new("x")
+            .segs(vec![
+                Seg::new("5h 62%"),
+                Seg::new("menu").gap_before(" | ").priority(1),
+            ])
+            .class("")
+            .into();
+        assert_eq!(render_to_string(&n, 8, 1).unwrap(), "x   menu");
+    }
+
+    #[test]
+    fn group_cap_drops_only_its_group() {
+        let segs = vec![
+            Seg::new("aaa").group("g").priority(1),
+            Seg::new("bbb").group("g").priority(2),
+            Seg::new("zz"),
+            Seg::new("ccc").group("g").pinned(),
+        ];
+        let n: Node = Statusline::new("l")
+            .segs(segs.clone())
+            .class("")
+            .max_group("g", 8)
+            .into();
+        // Group: aaa + bbb + ccc (bbb and aaa adjacent: +2) is 11 > 8; aaa drops (lowest);
+        // bbb and ccc are not adjacent, so 6 fits. `zz` (priority 0) stays.
+        assert_eq!(
+            render_to_string(&n, 30, 1)
+                .unwrap()
+                .trim_start_matches('l')
+                .trim_start(),
+            "bbb  zz  ccc"
+        );
+        // A cap of 0 drops every unpinned group member; the pinned one stays.
+        let n: Node = Statusline::new("l")
+            .segs(segs)
+            .class("")
+            .max_group("g", 0)
+            .into();
+        assert!(
+            render_to_string(&n, 30, 1)
+                .unwrap()
+                .ends_with("    zz  ccc")
+        );
+        // A cap on an unknown group changes nothing.
+        let a: Node = Statusline::new("l")
+            .segs(vec![Seg::new("a"), Seg::new("b")])
+            .max_group("nope", 0)
+            .into();
+        assert_eq!(render_to_string(&a, 10, 1).unwrap(), " l   a  b");
     }
 }

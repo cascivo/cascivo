@@ -154,3 +154,10 @@ row_h, len, sel)` is the public window math. `.nav_keys(NavKeys::arrows_only().j
 - `cx.set_cursor_shape(CursorShape::Bar, true)` in `render`; reset on exit.
 - `suspend_terminal(&opts, || child())` for hosts with their own loop (`Cmd::suspend` inside `run`).
 - Tests: `TestApp::new(..).keyboard(KeyEncoding::Legacy)` (`ctrl+i` arrives as Tab), `t.key_event(ev)`, `t.take_emitted()`, `t.snapshot(&RoleLayers)`, `t.assert_snapshot_as("name", &RoleLayers)`.
+
+## Statusline gaps, group caps and text-field driving (#366)
+
+- `Seg::gap_before("  ")` replaces the separator before one segment. `Seg::group("keys")` + `Statusline::max_group("keys", cells)` caps one group; only that group drops, by priority.
+- `textarea(..).caret_cell(true)`: the last column of each wrapped row stays free for the caret (fixes the caret lost at a full row with `word_wrap`).
+- `textarea(..).submit_key(Chord::parse("enter")?)`: replaces Ctrl/Alt-Enter for `on_submit`; repeatable. With Enter as the key, Shift-Enter inserts a newline.
+- Own loop, one node: `node.cursor_at(rect)`, `node.handle_mouse_in(mouse, rect)` (`Mouse::area` = `node.inner_area(rect)`), `node.on_paste(text)`.
