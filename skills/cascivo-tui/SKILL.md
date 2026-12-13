@@ -178,3 +178,12 @@ row_h, len, sel)` is the public window math. `.nav_keys(NavKeys::arrows_only().j
 - `Tree`: `.indent(cells)`, `.fold_column(FoldColumn::Always | Auto | Never)`, `.paint_row(|i, area, buf, cx, sel| ..)` (painter owns the row, clicks no longer fold), `.page_size(n)`.
 - `TreeData::columns(i) -> Vec<TreeCol>`: right-hand columns, `TreeCol::new` / `muted` + `.role .gap .drop_order .keep`; lowest `drop_order` drops first, `keep(true)` never.
 - `tree_key(&key, &data, selected, page) -> Option<Act>` and `tree_key_with(.., NavKeys, directed)`: tree keys without a `Tree`.
+
+## Loop driver (#370)
+
+- `RunOptions { pass_ctrl_c: true, .. }` (or `set_pass_ctrl_c`): surface/app sees `ctrl+c` first; quits only if unhandled.
+- `RunOptions { fixed_viewport: true, .. }`: no size query per frame; sized from `Event::Resize`.
+- `RunOptions { frame_hook: Some(FrameHook::new(|s: FrameStats| ..)), .. }`: after each flush, `render`, `flush`, `latency` (input → flush). Own loops: `Driver::frame_done(began, flushed)`.
+- `Cmd::suspend_map(|| run_editor(), |code| Msg::Edited(code))`; own loops: `take_handovers()` + `Handover::run()`.
+- `let (waker, inbox) = inbox();` before the loop, then `run_with_inbox(app, opts, (waker, inbox))` / `driver::run_with_inbox`.
+- `ClickCounter::count_at(kind, target, Instant::now())`.

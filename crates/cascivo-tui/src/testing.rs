@@ -714,8 +714,10 @@ impl<A: App> TestApp<A> {
         let now = self.now;
         // Bounded like `run_tasks`: a task that always schedules another cannot hang a test.
         for _ in 0..MAX_CHAIN {
-            for f in self.rt.take_suspends() {
-                f();
+            for h in self.rt.take_handovers() {
+                if let Some(m) = h.run() {
+                    self.waker.send(m);
+                }
             }
             // Tasks run inline and report back through the queue, as worker threads would.
             for task in self.rt.take_tasks() {

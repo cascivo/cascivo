@@ -23,8 +23,8 @@ use crate::keys::{Chord, Dispatch, Keymap, Route};
 use crate::layout::render_with;
 use crate::node::{Node, Placement, col};
 use crate::term::{
-    CURSOR_SHAPE_RESET, CursorShape, DrawHook, LoopStats, PanicFilter, reset_cursor_shape,
-    set_cursor_shape,
+    CURSOR_SHAPE_RESET, CursorShape, DrawHook, FrameHook, FrameStats, LoopStats, PanicFilter,
+    reset_cursor_shape, set_cursor_shape,
 };
 use crate::theme::{ColorDepth, Theme};
 use crate::widgets::{keymap_help, which_key};
@@ -76,6 +76,18 @@ pub struct RunOptions {
     pub panic_hook: Option<PanicFilter>,
     /// Called around every draw ([`DrawPhase`]), for probes and profilers.
     pub draw_hook: Option<DrawHook>,
+    /// Let the app see `ctrl+c` first: a [`Surface`](crate::Surface) gets it in `event` and
+    /// the loop quits only when `event` returns `None`; an [`App`] gets it through its keys
+    /// and the loop quits only when nothing handles it. Off (the default), `ctrl+c` always
+    /// quits before the app sees it. On an error panel `ctrl+c` always quits.
+    pub pass_ctrl_c: bool,
+    /// Draw into a fixed viewport sized once at start and again on each `Event::Resize` (and
+    /// after a [`Cmd::Suspend`]), instead of a full-screen one that queries the terminal size
+    /// on every frame.
+    pub fixed_viewport: bool,
+    /// Called after each frame is flushed to the terminal ([`FrameStats`]), for perf gates
+    /// that need per-input samples.
+    pub frame_hook: Option<FrameHook>,
 }
 
 /// What the event loop receives: a terminal event or a message from a [`Waker`] or task.
@@ -116,6 +128,29 @@ impl<M> Waker<M> {
     pub fn send(&self, msg: M) -> bool {
         self.tx.send(Incoming::Msg(msg)).is_ok()
     }
+}
+
+/// The receiving end of a [`Waker`] made before the loop starts ([`inbox`]); hand both to
+/// [`run_with_inbox`] or [`driver::run_with_inbox`](crate::driver::run_with_inbox).
+pub struct Inbox<M>(pub(crate) mpsc::Receiver<Incoming<M>>);
+
+impl<M> std::fmt::Debug for Inbox<M> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Inbox")
+    }
+}
+
+/// A [`Waker`] and its [`Inbox`], made before the loop starts, so background work started
+/// before the first frame can already send. Messages sent early wait in the inbox and run
+/// through `update` after `init`.
+///
+/// ```
+/// let (waker, _inbox) = cascivo_tui::runtime::inbox::<u8>();
+/// assert!(waker.send(1));
+/// ```
+pub fn inbox<M>() -> (Waker<M>, Inbox<M>) {
+    let (w, rx) = channel();
+    (w, Inbox(rx))
 }
 
 /// A waker and the receiving end the loop drains.
@@ -329,8 +364,29 @@ impl<A: App> Runtime<A> {
 
     /// Takes the [`Cmd::Suspend`] closures queued since the last call. The caller runs each
     /// with the terminal handed over (see [`run`]); [`TestApp`](crate::TestApp) runs them inline.
+    /// [`Cmd::SuspendMap`] closures stay queued: use [`take_handovers`](Self::take_handovers)
+    /// to get both, in command order.
     pub fn take_suspends(&mut self) -> Vec<crate::app::Suspend> {
+        self.core.take_suspends()
+    }
+
+    /// Takes the [`Cmd::Suspend`] and [`Cmd::SuspendMap`] closures queued since the last call,
+    /// in command order. Run each with the terminal handed over and feed a returned message
+    /// back with `apply(Cmd::Msg(m), now)`.
+    pub fn take_handovers(&mut self) -> Vec<crate::app::Handover<A::Msg>> {
         std::mem::take(&mut self.core.suspends)
+    }
+
+    /// Lets the app see `ctrl+c` ([`RunOptions::pass_ctrl_c`]).
+    pub fn set_pass_ctrl_c(&mut self, on: bool) {
+        self.core.pass_ctrl_c = on;
+    }
+
+    /// The [`FrameStats`] of the last draw once its frame is flushed: `began` is when the
+    /// terminal write started (before [`draw`](Self::draw)), `flushed` when it ended. The
+    /// input latency is reported once per input.
+    pub fn frame_done(&mut self, began: Instant, flushed: Instant) -> FrameStats {
+        self.core.frame_done(began, flushed)
     }
 
     /// Whether [`Cmd::Task`] closures are waiting to be taken.
@@ -533,7 +589,7 @@ impl<A: App> Runtime<A> {
     fn key(&mut self, k: &KeyEvent, now: Duration) -> StepOut {
         let ctrl_c = k.modifiers == KeyModifiers::CONTROL
             && matches!(k.code, event::KeyCode::Char('c' | 'C'));
-        if ctrl_c {
+        if ctrl_c && (!self.core.pass_ctrl_c || self.help) {
             self.core.quit = true;
             return StepOut {
                 redraw: false,
@@ -544,7 +600,7 @@ impl<A: App> Runtime<A> {
         let keymap = self.app.keys();
         if self.broken(&view, &keymap) {
             let q = k.modifiers.is_empty() && k.code == event::KeyCode::Char('q');
-            self.core.quit |= q;
+            self.core.quit |= q || ctrl_c;
             return self.idle();
         }
         if self.help {
@@ -598,6 +654,10 @@ impl<A: App> Runtime<A> {
                     redraw: true,
                     quit: self.core.quit,
                 }
+            }
+            Dispatch::Unhandled if ctrl_c => {
+                self.core.quit = true;
+                self.idle()
             }
             Dispatch::Prefix | Dispatch::Unhandled => self.idle(),
         };
@@ -788,7 +848,25 @@ pub fn run_with<A: App>(app: A, opts: RunOptions) -> Result<(), TuiError>
 where
     A::Msg: Send,
 {
-    run_looped(opts, |theme, cols, rows| {
+    run_looped(opts, inbox(), |theme, cols, rows| {
+        Runtime::new(app, theme, cols, rows)
+    })
+}
+
+/// [`run_with`] on a [`Waker`] and [`Inbox`] made before the loop ([`inbox`]); the app still
+/// gets a waker in [`App::connect`].
+///
+/// # Errors
+/// As [`run_with`].
+pub fn run_with_inbox<A: App>(
+    app: A,
+    opts: RunOptions,
+    chan: (Waker<A::Msg>, Inbox<A::Msg>),
+) -> Result<(), TuiError>
+where
+    A::Msg: Send,
+{
+    run_looped(opts, chan, |theme, cols, rows| {
         Runtime::new(app, theme, cols, rows)
     })
 }
@@ -797,6 +875,7 @@ where
 /// driver `make` builds from the resolved theme and the terminal size.
 pub(crate) fn run_looped<L: Looped>(
     opts: RunOptions,
+    chan: (Waker<L::Msg>, Inbox<L::Msg>),
     make: impl FnOnce(Theme, u16, u16) -> L,
 ) -> Result<(), TuiError>
 where
@@ -817,11 +896,20 @@ where
     }
     .quantize(ColorDepth::from_env());
     let mut term = ratatui::try_init()?;
+    if opts.fixed_viewport {
+        let sz = term.size()?;
+        term = ratatui::Terminal::with_options(
+            ratatui::backend::CrosstermBackend::new(std::io::stdout()),
+            ratatui::TerminalOptions {
+                viewport: ratatui::Viewport::Fixed(Rect::new(0, 0, sz.width, sz.height)),
+            },
+        )?;
+    }
     let features = Features::from(&opts);
     install_panic_hook(features, opts.panic_hook);
     let res = features
         .enable()
-        .and_then(|()| event_loop(&mut term, make, theme, &opts, features));
+        .and_then(|()| event_loop(&mut term, chan, make, theme, &opts, features));
     features.disable();
     let restored = ratatui::try_restore();
     res.and(restored.map_err(Into::into))
@@ -1174,6 +1262,7 @@ fn spawn_input<M: Send + 'static>(
 
 fn event_loop<L: Looped>(
     term: &mut ratatui::DefaultTerminal,
+    (waker, Inbox(rx)): (Waker<L::Msg>, Inbox<L::Msg>),
     make: impl FnOnce(Theme, u16, u16) -> L,
     theme: Theme,
     opts: &RunOptions,
@@ -1190,10 +1279,10 @@ where
     let tick_rate = opts.tick_rate;
     let clock = Instant::now();
     let sz = term.size()?;
-    let (waker, rx) = channel::<L::Msg>();
     let mut rt = make(theme, sz.width, sz.height);
     let core = rt.core_mut();
     core.kitty = features.kitty;
+    core.pass_ctrl_c = opts.pass_ctrl_c;
     core.draw_hook.clone_from(&opts.draw_hook);
     if let Some(on) = opts.hover {
         core.motion = Some(on);
@@ -1225,19 +1314,41 @@ where
             if !suspends.is_empty() {
                 write_emitted(&mut stdout, std::mem::take(&mut rt.core_mut().emitted))?;
                 gate.pause();
-                for f in suspends {
-                    run_suspended(f, || leave_terminal(features), || enter_terminal(features));
+                let mut back = Vec::new();
+                for h in suspends {
+                    let r = run_suspended(
+                        || h.run(),
+                        || leave_terminal(features),
+                        || enter_terminal(features),
+                    );
+                    back.extend(r);
                 }
                 gate.resume();
                 // `enter_terminal` re-enabled motion reports and the user's cursor shape.
                 motion = true;
                 shape = None;
+                if opts.fixed_viewport {
+                    // The child may have seen a resize the paused input thread never read.
+                    let sz = ratatui::crossterm::terminal::size()?;
+                    rt.core_mut().size = sz;
+                }
                 term.clear()?;
                 owed = true;
+                for m in back {
+                    if out.quit {
+                        break;
+                    }
+                    let o = rt.message(m, clock.elapsed());
+                    out.quit |= o.quit;
+                }
                 continue;
             }
             if owed && crate::term::frame_wait(last_draw, clock.elapsed(), opts.min_frame).is_none()
             {
+                let began = Instant::now();
+                if opts.fixed_viewport {
+                    sync_viewport(term, rt.core().size)?;
+                }
                 if opts.sync_updates {
                     execute!(stdout, BeginSynchronizedUpdate)?;
                 }
@@ -1258,6 +1369,10 @@ where
                 }
                 if opts.sync_updates {
                     execute!(stdout, EndSynchronizedUpdate)?;
+                }
+                let fs = rt.core_mut().frame_done(began, Instant::now());
+                if let Some(h) = &opts.frame_hook {
+                    h.call(fs);
                 }
                 owed = false;
                 last_draw = Some(clock.elapsed());
@@ -1308,6 +1423,18 @@ where
         let _ = reset_cursor_shape(&mut std::io::stdout());
     }
     res
+}
+
+/// Resizes a fixed viewport to `size` when it differs (a full-screen one resizes itself).
+fn sync_viewport<B: ratatui::backend::Backend>(
+    term: &mut ratatui::Terminal<B>,
+    (w, h): (u16, u16),
+) -> Result<(), B::Error> {
+    let area = Rect::new(0, 0, w, h);
+    if term.get_frame().area() != area {
+        term.resize(area)?;
+    }
+    Ok(())
 }
 
 /// Writes [`Cmd::Emit`] bytes in order and flushes.
@@ -1896,5 +2023,111 @@ mod tests {
         assert!(printed[0].contains("thread 'panic-filter-362' panicked at"));
         assert_eq!(*restored.lock().unwrap(), 1);
         assert!(!*prev_called.lock().unwrap());
+    }
+
+    struct Copier(Vec<u32>);
+    impl App for Copier {
+        type Msg = u32;
+        fn update(&mut self, m: u32) -> Cmd<u32> {
+            self.0.push(m);
+            match m {
+                1 => Cmd::batch([
+                    Cmd::suspend_map(|| 20, |n: u32| n + 1),
+                    Cmd::suspend(|| {}),
+                    Cmd::suspend_map(|| (), |()| 30),
+                ]),
+                _ => Cmd::None,
+            }
+        }
+        fn view(&self) -> Node<u32> {
+            col("", [text("x").into()])
+        }
+        fn keys(&self) -> Keymap<u32> {
+            Keymap::new().bind("ctrl+c", "copy", 9)
+        }
+    }
+
+    #[test]
+    fn ctrl_c_quits_unless_passed_and_handled() {
+        let ctrl_c = || special(KeyCode::Char('c'), KeyModifiers::CONTROL);
+        // Default: quits before the keymap sees it.
+        let mut r = Runtime::new(Copier(Vec::new()), Theme::default(), 20, 5);
+        drawn_any(&mut r);
+        assert!(r.step(ctrl_c(), T0).quit);
+        assert!(r.app().0.is_empty());
+        // Passed and bound: the app gets it and the loop keeps running.
+        let mut r = Runtime::new(Copier(Vec::new()), Theme::default(), 20, 5);
+        r.set_pass_ctrl_c(true);
+        drawn_any(&mut r);
+        assert!(!r.step(ctrl_c(), T0).quit);
+        assert_eq!(r.app().0, [9]);
+        // Passed but unbound: still quits.
+        let mut r = rt(Rec::default());
+        r.set_pass_ctrl_c(true);
+        drawn(&mut r);
+        assert!(r.step(ctrl_c(), T0).quit);
+    }
+
+    fn drawn_any<A: App>(r: &mut Runtime<A>) {
+        let area = Rect::new(0, 0, 20, 5);
+        r.draw(area, &mut Buffer::empty(area)).unwrap();
+    }
+
+    #[test]
+    fn suspend_map_results_reach_update_in_order() {
+        let mut t = crate::TestApp::new(Copier(Vec::new()), 20, 5);
+        t.send(1);
+        assert_eq!(t.app().0, [1, 21, 30]);
+    }
+
+    #[test]
+    fn take_suspends_leaves_mapped_handovers_queued() {
+        let mut r = Runtime::new(Copier(Vec::new()), Theme::default(), 20, 5);
+        r.apply(Cmd::Msg(1), T0);
+        assert_eq!(r.take_suspends().len(), 1);
+        let hs = r.take_handovers();
+        assert_eq!(
+            hs.into_iter()
+                .map(crate::app::Handover::run)
+                .collect::<Vec<_>>(),
+            [Some(21), Some(30)]
+        );
+        r.apply(Cmd::Msg(1), T0);
+        let hs = r.take_handovers();
+        assert!(matches!(
+            hs[..],
+            [
+                crate::app::Handover::Map(_),
+                crate::app::Handover::Run(_),
+                crate::app::Handover::Map(_)
+            ]
+        ));
+    }
+
+    #[test]
+    fn fixed_viewport_follows_the_known_size() {
+        use ratatui::backend::TestBackend;
+        let mut term = ratatui::Terminal::with_options(
+            TestBackend::new(30, 10),
+            ratatui::TerminalOptions {
+                viewport: ratatui::Viewport::Fixed(Rect::new(0, 0, 30, 10)),
+            },
+        )
+        .unwrap();
+        // The backend grows, but a fixed viewport does not ask it.
+        term.backend_mut().resize(40, 12);
+        term.draw(|f| assert_eq!(f.area(), Rect::new(0, 0, 30, 10)))
+            .unwrap();
+        sync_viewport(&mut term, (40, 12)).unwrap();
+        term.draw(|f| assert_eq!(f.area(), Rect::new(0, 0, 40, 12)))
+            .unwrap();
+        sync_viewport(&mut term, (40, 12)).unwrap();
+        assert_eq!(term.get_frame().area(), Rect::new(0, 0, 40, 12));
+    }
+
+    #[test]
+    fn frame_options_default_off() {
+        let o = RunOptions::default();
+        assert!(!o.pass_ctrl_c && !o.fixed_viewport && o.frame_hook.is_none());
     }
 }

@@ -23,7 +23,7 @@
 //! [`Node::on_mouse`]: crate::Node::on_mouse
 //! [`Runtime::hovered`]: crate::Runtime::hovered
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use ratatui::crossterm::event::{KeyModifiers, MouseButton, MouseEventKind};
 use ratatui::layout::Rect;
@@ -154,6 +154,7 @@ impl Mouse {
 pub struct ClickCounter<T> {
     last: Option<(Duration, MouseButton, T, u8)>,
     interval: Duration,
+    epoch: Option<Instant>,
 }
 
 impl<T> Default for ClickCounter<T> {
@@ -173,6 +174,7 @@ impl<T> ClickCounter<T> {
         Self {
             last: None,
             interval,
+            epoch: None,
         }
     }
 
@@ -209,6 +211,25 @@ impl<T: PartialEq> ClickCounter<T> {
             MouseEventKind::Drag(_) | MouseEventKind::Up(_) => self.last(),
             _ => 0,
         }
+    }
+
+    /// [`count`](Self::count) on an [`Instant`] clock: the first call sets the epoch. Use one
+    /// clock per counter (do not mix with `count`).
+    ///
+    /// ```
+    /// use cascivo_tui::events::ClickCounter;
+    /// use ratatui::crossterm::event::{MouseButton, MouseEventKind};
+    /// use std::time::{Duration, Instant};
+    ///
+    /// let down = MouseEventKind::Down(MouseButton::Left);
+    /// let t0 = Instant::now();
+    /// let mut c = ClickCounter::new();
+    /// assert_eq!(c.count_at(down, 7, t0), 1);
+    /// assert_eq!(c.count_at(down, 7, t0 + Duration::from_millis(200)), 2);
+    /// ```
+    pub fn count_at(&mut self, kind: MouseEventKind, target: T, now: Instant) -> u8 {
+        let epoch = *self.epoch.get_or_insert(now);
+        self.count(kind, target, now.saturating_duration_since(epoch))
     }
 }
 
@@ -264,5 +285,18 @@ mod tests {
         assert_eq!(hit_test(&hits, 3, 3).map(|h| h.id.as_str()), Some("inner"));
         assert_eq!(hit_test(&hits, 8, 8).map(|h| h.id.as_str()), Some("outer"));
         assert_eq!(hit_test(&hits, 10, 0), None);
+    }
+
+    #[test]
+    fn count_at_matches_count_on_an_instant_clock() {
+        let down = MouseEventKind::Down(MouseButton::Left);
+        let t0 = Instant::now();
+        let ms = Duration::from_millis;
+        let mut c = ClickCounter::new();
+        assert_eq!(c.count_at(down, 1, t0 + ms(1000)), 1);
+        assert_eq!(c.count_at(down, 1, t0 + ms(1200)), 2);
+        assert_eq!(c.count_at(down, 1, t0 + ms(1300)), 3);
+        assert_eq!(c.count_at(down, 1, t0 + ms(1400)), 1);
+        assert_eq!(c.count_at(down, 1, t0 + ms(9000)), 1);
     }
 }

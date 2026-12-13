@@ -1116,3 +1116,46 @@ let n: Node<Act> = tree_data(Inbox, 0, |a| a).marker("").id("t");
 assert_eq!(render_to_string(&n, 14, 1).unwrap(), "  inbox  ▲ 2/9");
 assert_eq!(render_to_string(&n, 10, 1).unwrap(), "  inb… 2/9");
 ```
+
+## Loop driver: ctrl+c, fixed viewport, frame probe, hand-over results, early waker (#370)
+
+All opt-in; `RunOptions::default()` keeps the old loop.
+
+- `RunOptions::pass_ctrl_c` (or `Driver::set_pass_ctrl_c` / `Runtime::set_pass_ctrl_c`): a
+  `Surface` sees `ctrl+c` in `event` and the loop quits only when `event` returns `None`; an `App`
+  gets it through its keymap and quits only when nothing handles it. An error panel still quits.
+- `RunOptions::fixed_viewport`: a fixed viewport sized at start and from each `Event::Resize`, so a
+  frame does not query the terminal size.
+- `RunOptions::frame_hook: Some(FrameHook::new(|s| ..))`: called after each flush with
+  `FrameStats { render, flush, latency }` (`latency` is input → flush, `None` for frames no input
+  started). Own loops call `Driver::frame_done(began, flushed)` / `Runtime::frame_done`.
+- `Cmd::suspend_map(f, map)`: runs `f` with the terminal handed over, then sends `map(result)` to
+  `update`. Own loops take both kinds, in order, with `take_handovers()` (`Handover::run` returns
+  the message); `take_suspends()` still returns the plain ones.
+- `inbox()` makes a `(Waker, Inbox)` pair before the loop; `run_with_inbox(app, opts, pair)` and
+  `driver::run_with_inbox(surface, opts, pair)` drain it. Early messages run after `init`.
+- `ClickCounter::count_at(kind, target, Instant)`: `count` on an `Instant` clock.
+
+```rust
+use cascivo_tui::prelude::*;
+use cascivo_tui::term::{FrameHook, FrameStats};
+use std::sync::{Arc, Mutex};
+
+let samples: Arc<Mutex<Vec<FrameStats>>> = Arc::default();
+let s = Arc::clone(&samples);
+let opts = RunOptions {
+    pass_ctrl_c: true,
+    fixed_viewport: true,
+    frame_hook: Some(FrameHook::new(move |f| s.lock().unwrap().push(f))),
+    ..Default::default()
+};
+assert!(opts.pass_ctrl_c);
+
+// Background work can start before the first frame.
+let (waker, _inbox) = cascivo_tui::inbox::<String>();
+std::thread::spawn(move || { waker.send("indexed".into()); });
+
+// An editor's exit status comes back as a message.
+let c: Cmd<String> = Cmd::suspend_map(|| 0_i32, |code| format!("editor exited {code}"));
+assert!(matches!(c, Cmd::SuspendMap(_)));
+```
