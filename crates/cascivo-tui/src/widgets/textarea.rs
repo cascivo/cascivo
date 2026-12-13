@@ -2,7 +2,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use ratatui::buffer::Buffer;
-use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use ratatui::layout::{Direction, Rect};
 use ratatui::style::Modifier;
 
@@ -51,6 +51,8 @@ struct CursorState {
     // Total rows and visible rows as of the last render.
     rows: Cell<usize>,
     height: Cell<usize>,
+    // Start (in chars) of every displayed row as of the last render.
+    row_starts: RefCell<Vec<usize>>,
 }
 
 /// The cursor, scroll position and undo history of a [`textarea`], kept by the app across
@@ -114,6 +116,24 @@ impl TextCursor {
     /// Total displayed rows (a wrapped line counts as several) as of the last render.
     pub fn rows(&self) -> usize {
         self.0.rows.get()
+    }
+
+    /// The offset (in `char`s from the start of the text, the unit of [`get`](Self::get)) at
+    /// which each displayed row starts, as of the last render: one entry per row, so a wrapped
+    /// line has several. For a host that hit-tests marks of its own in the text (a checkbox at
+    /// the start of a line). Empty before the first render.
+    ///
+    /// ```
+    /// use cascivo_tui::prelude::*;
+    /// use cascivo_tui::widgets::{TextCursor, textarea};
+    ///
+    /// let c = TextCursor::default();
+    /// let n: Node<String> = textarea("abcdefg\nhi", "", |s| s).cursor(&c).class("h-4").id("t");
+    /// render_to_string(&n, 3, 4).unwrap();
+    /// assert_eq!(c.row_starts(), vec![0, 3, 6, 8]);
+    /// ```
+    pub fn row_starts(&self) -> Vec<usize> {
+        self.0.row_starts.borrow().clone()
     }
 
     /// Visible rows as of the last render.
@@ -889,6 +909,7 @@ impl<M: Clone> Widget<M> for TextAreaW<M> {
         }
         st.top.set(top);
         st.rows.set(rs.len());
+        *st.row_starts.borrow_mut() = rs.iter().map(|r| r.0).collect();
         st.height.set(h);
         st.width.set(room);
         let sel = self.sel();
@@ -1038,14 +1059,18 @@ impl<M: Clone> Widget<M> for TextAreaW<M> {
     }
 
     fn on_key(&self, key: &KeyEvent) -> Option<M> {
+        // A held send key repeats with kitty key reporting; only the first press submits.
+        let first = key.kind != KeyEventKind::Repeat;
         if let Some(keys) = &self.submit_keys {
             if let Some(m) = &self.on_submit
                 && pressed(key)
+                && first
                 && keys.iter().any(|c| c.matches(key))
             {
                 return Some(m.clone());
             }
         } else if pressed(key)
+            && first
             && key.code == KeyCode::Enter
             && key
                 .modifiers
@@ -1688,6 +1713,35 @@ mod tests {
             .class("h-2")
             .id("t");
         assert_eq!(render_to_string(&n, 5, 2).unwrap(), "abcd\nefgh");
+    }
+
+    #[test]
+    fn submit_ignores_key_repeat() {
+        let n: Node<String> = textarea("ab", "", |s| s)
+            .on_submit("SUB".into())
+            .submit_key(Chord::parse("ctrl+s").unwrap())
+            .id("t");
+        let mut ev = KeyEvent::new(KeyCode::Char('s'), KeyModifiers::CONTROL);
+        assert_eq!(n.on_key(&ev), Some("SUB".into()));
+        ev.kind = KeyEventKind::Repeat;
+        assert_eq!(n.on_key(&ev), None);
+        // The default chord too.
+        let n: Node<String> = textarea("ab", "", |s| s).on_submit("SUB".into()).id("t");
+        let mut ev = KeyEvent::new(KeyCode::Enter, KeyModifiers::CONTROL);
+        ev.kind = KeyEventKind::Repeat;
+        assert_eq!(n.on_key(&ev), None);
+    }
+
+    #[test]
+    fn row_starts_follow_wrap() {
+        let c = TextCursor::default();
+        assert!(c.row_starts().is_empty());
+        let n: Node<String> = textarea("abcdefg\nhi", "", |s| s)
+            .cursor(&c)
+            .class("h-4")
+            .id("t");
+        render_to_string(&n, 3, 4).unwrap();
+        assert_eq!(c.row_starts(), vec![0, 3, 6, 8]);
     }
 
     #[test]

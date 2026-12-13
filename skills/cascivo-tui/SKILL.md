@@ -196,3 +196,9 @@ row_h, len, sel)` is the public window math. `.nav_keys(NavKeys::arrows_only().j
 - `FoldColumn::Auto` asks `TreeData::has_branches()`; override it on big sources (default scans, `O(len)`).
 - `NavKeys::handles(&key)`: is this a nav key, without a length (`apply` is `None` on `len == 0`); `apply(..).or((len == 0 && nav.handles(&key)).then_some(0))`.
 - `testing::assert_buffer_snapshot_at(path, &buf, &theme, &fmt)` (path as given) and `PlainText::keep_blank_rows()` (one line per buffer row).
+
+## Statusline and text fields (#370)
+
+- `Statusline::lead_gap(n)`: cells before the first right segment (default 2). `Statusline::hint_separator(sep)` + `fit_hints_sep(hints, width, sep)`: separator between left hints (default `·`).
+- `TextCursor::row_starts() -> Vec<usize>`: `char` offset each displayed row starts at, last render.
+- `textarea` submit chords (`submit_key`, default Ctrl/Alt-Enter) ignore `KeyEventKind::Repeat`: a held key submits once.

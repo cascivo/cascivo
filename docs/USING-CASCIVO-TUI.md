@@ -1217,3 +1217,24 @@ b.set_string(0, 0, "hi", ratatui::style::Style::new());
 assert_eq!(PlainText::keep_blank_rows().format(&b, &Theme::default()), "hi\n\n");
 // In a test: testing::assert_buffer_snapshot_at("tests/golden/home.screen", &b, &theme, &fmt);
 ```
+
+## Statusline and text fields (#370)
+
+`Statusline::lead_gap(n)` sets the cells between the left text and the first right segment (default 2). `Statusline::hint_separator(sep)` replaces ` · ` between left hints; `fit_hints_sep(hints, width, sep)` is `fit_hints` with your separator. `TextCursor::row_starts()` gives the `char` offset where each displayed row started in the last render, for hit-testing your own marks. A `textarea` submit chord (`submit_key`, or the default Ctrl/Alt-Enter) ignores key repeats, so a held send key submits once.
+
+```rust
+# use cascivo_tui::keys::Hint;
+# use cascivo_tui::prelude::*;
+# use cascivo_tui::widgets::{Seg, Statusline, TextCursor, textarea};
+let n: Node = Statusline::hints(vec![Hint::new("q", "quit"), Hint::new("esc", "back")])
+    .hint_separator("  ")
+    .segs(vec![Seg::new("Ln 3")])
+    .lead_gap(1)
+    .class("")
+    .into();
+assert_eq!(render_to_string(&n, 21, 1).unwrap(), "q quit  esc back Ln 3");
+let c = TextCursor::default();
+let t: Node<String> = textarea("abcdefg", "", |s| s).cursor(&c).class("h-3").id("t");
+render_to_string(&t, 3, 3).unwrap();
+assert_eq!(c.row_starts(), vec![0, 3, 6]);
+```
