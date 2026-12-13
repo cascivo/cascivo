@@ -123,3 +123,15 @@ Input: `t.click(x, y)`, `t.wheel(x, y, 1)`, `t.drag(a, b)`, `t.paste("..")`, `t.
 `render()` returns the screen as text; `cell(x, y)` gives symbol, colour roles and modifiers;
 `render_to_string(&node, cols, rows)` renders one node. A `class` typo makes `render_to_string`
 return `Err`. `t.assert_snapshot("name")` compares the screen with `tests/snapshots/name.txt`, writing it when missing or when `UPDATE_SNAPSHOTS=1`, and panics with a line diff otherwise. Run `cargo test` and fix until it passes, then run the app.
+
+## Statusline, theme and text fields (#362)
+
+- `Seg::pinned()` never drops. `Statusline::new(left)` / `::hints(h)`, then `.segs(..)`, `.separator(" · ")`, `.max_segments(cells)`, `.class(..)` and `.into()`.
+- `Theme::with_custom_at_for("light", n, rgb, ansi256, ansi16)`: per-palette depth fallbacks.
+- `input` and `textarea` keys:
+  - Ctrl/Alt word moves and deletes, Ctrl+U/K kill, Ctrl+Z/Y undo/redo.
+  - Shift+moves and Ctrl+A select. Ctrl+C/X/V use an internal clipboard and return `None` with no selection.
+  - `Cursor`/`TextCursor` give `selection()`, `select(a, c)`, `clipboard()`. `.on_copy(f)` makes Ctrl+C a message.
+- `textarea`: `TextCursor::rows()`, `height()`, `more_above()`, `more_below()`. `.word_wrap(true)`. The wheel scrolls without moving the caret.
+- `byte_counter_by(value, max, measure)` measures once, at render time.
+- Own event loop: `layout::render` returns `LayoutOut { cursor, hits }`. Call `Node::on_paste` on the focused node and `Node::handle_mouse` on the node `events::hit_test` finds, using `Mouse::new(.., hit.inner)`.

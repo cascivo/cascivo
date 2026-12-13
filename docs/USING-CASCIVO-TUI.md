@@ -705,3 +705,60 @@ mouse, paste, focus and keyboard-enhancement modes, pauses input, runs the closu
 thread, then restores everything and redraws. The terminal is restored when the closure panics too.
 `TestApp` runs the closure inline. `Cmd`, `Dispatch`, `Placement`, `Resolve`, `ColorDepth` and
 `TuiError` are `#[non_exhaustive]`: add a `_ =>` arm to matches on them.
+
+## Statusline, theme and text fields (#362)
+
+**Statusline.** `Seg::pinned()` keeps a segment at any width (the left text truncates instead).
+The `Statusline` builder adds what the plain functions do not take:
+
+```rust
+use cascivo_tui::widgets::{Seg, Statusline};
+let bar: Node<Msg> = Statusline::new("main")          // or Statusline::hints(hints)
+    .segs(vec![Seg::new("utf-8"), Seg::new("Ln 3").pinned()])
+    .separator(" · ")                                   // between segments; default two spaces
+    .max_segments(20)                                   // segments get at most 20 cells
+    .class("bg-surface2 px-1")                          // the default
+    .into();
+```
+
+Over the cap, segments drop in priority order as they do for width; pinned ones stay.
+
+**Theme.** `Theme::with_custom_at_for("light", n, rgb, ansi256, ansi16)` gives a palette its own
+256- and 16-colour fallback for `Role::Custom(n)`. Other palettes keep the `with_custom_at` values.
+
+**Text fields.** `input` and `textarea` share these keys:
+
+| Keys | Action |
+| --- | --- |
+| Ctrl/Alt+Left/Right | word move |
+| Ctrl+W, Ctrl/Alt+Backspace, Ctrl/Alt+Delete | word delete |
+| Ctrl+U / Ctrl+K | kill to line start / end (`textarea`: Ctrl+K at a line end joins the next line) |
+| Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z | undo, redo (`input` gained these; `Cursor::clear_history`) |
+| Shift + any move, Ctrl+A | select |
+| Ctrl+C, Ctrl+X, Ctrl+V | copy, cut, paste the field's own clipboard |
+
+Typing, paste, Backspace and Delete replace the selection in one undo step. Ctrl+C and Ctrl+X
+with no selection return `None`, so an app's `ctrl+c` quit still works. `Cursor` and
+`TextCursor` expose `selection()`, `select(anchor, caret)` and `clipboard()`.
+`.on_copy(|text| Msg::Copied(text))` turns Ctrl+C into a message. The app can then pass the
+text to the system clipboard with `write_clipboard_copy`.
+
+`textarea` also has:
+
+- `TextCursor::top()`, `rows()`, `height()`, `more_above()` and `more_below()` for "more" marks.
+- A mouse wheel that scrolls the view and leaves the caret where it is. The next key or click
+  scrolls back to the caret.
+- `.word_wrap(true)` to break rows after spaces. A word wider than the field still breaks.
+- `byte_counter_by(value, max, measure)`, which takes the measure closure and runs it once, at
+  render time. To share one closure with `max_by`, put it in an `Rc`.
+
+**Own event loop.** A host that does not use `Runtime` can still drive a widget:
+
+1. `layout::render` returns a `LayoutOut`. Show the caret at `out.cursor` with
+   `Frame::set_cursor_position`, or hide it when it is `None`.
+2. For a paste, call `root.path(focused_id).last()?.on_paste(text)`.
+3. For mouse input, call `events::hit_test(&out.hits, col, row)`, build
+   `Mouse::new(kind, col, row, hit.inner)` and call `handle_mouse` on `root.path(&hit.id)`'s last
+   node. On `None`, try its ancestors.
+
+`tests/own_loop_362.rs` is a working example.
