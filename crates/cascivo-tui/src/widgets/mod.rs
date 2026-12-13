@@ -64,6 +64,8 @@ pub use statusline::{Seg, statusline, statusline_class, statusline_hints, status
 pub use support::Scroll;
 pub use table::{Col, Table, table};
 pub use tabs::tabs;
-pub use textarea::{TextArea, TextCursor, byte_counter, byte_counter_with, textarea};
+pub use textarea::{
+    TextArea, TextCursor, byte_counter, byte_counter_by, byte_counter_with, textarea,
+};
 pub use tree::{Act, Branch, Tree, TreeData, TreeNode, TreeRow, TreeRowRef, tree, tree_data};
 pub use vlist::{Cell, VList, vlist, vtable};
