@@ -1,5 +1,16 @@
 # @cascivo/docspack
 
+## 0.3.15
+
+### Patch Changes
+
+- 775c32c: Document the cascivo-tui list and tree APIs for own loops from #366.
+- 775c32c: Document the cascivo-tui runtime APIs from #366: `driver::Surface` / `Driver` for apps with their own widget tree, `ClickCounter`, cursor-shape writers, `suspend_terminal_with` hooks and snapshot formats over any `Buffer`.
+- 775c32c: Document the cascivo-tui statusline gap and group-cap options, the textarea caret cell and submit key, and the one-node helpers for a host's own loop from #366.
+- 82748d3: Document the cascivo-tui loop driver options from #370: `pass_ctrl_c`, `fixed_viewport`, `frame_hook`, `Cmd::suspend_map`, `inbox` / `run_with_inbox` and `ClickCounter::count_at`.
+- 82748d3: Document the cascivo-tui tree row-state, shrinking-column and snapshot-layout APIs from #370.
+- 82748d3: Document the cascivo-tui statusline and text field additions from #370.
+
 ## 0.3.14
 
 ### Patch Changes
