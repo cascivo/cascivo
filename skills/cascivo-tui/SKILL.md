@@ -154,3 +154,11 @@ row_h, len, sel)` is the public window math. `.nav_keys(NavKeys::arrows_only().j
 - `cx.set_cursor_shape(CursorShape::Bar, true)` in `render`; reset on exit.
 - `suspend_terminal(&opts, || child())` for hosts with their own loop (`Cmd::suspend` inside `run`).
 - Tests: `TestApp::new(..).keyboard(KeyEncoding::Legacy)` (`ctrl+i` arrives as Tab), `t.key_event(ev)`, `t.take_emitted()`, `t.snapshot(&RoleLayers)`, `t.assert_snapshot_as("name", &RoleLayers)`.
+
+## Own widget trees, clicks, cursor shape, suspend hooks, snapshots (#366)
+
+- Own tree, kit loop: `impl driver::Surface { update, render(area, buf, &DrawCx) -> Painted { hits, focus, cursor, cursor_shape }, event(&ev, &EventCx) }`; drive it with `driver::Driver::new(s, theme, w, h)` (`start`/`step`/`draw`/`take_emitted`) or `driver::run(s, opts)`. Gets `Cmd` handling, hover, capture, click counts, Tab focus, stats, draw hook, pacing.
+- `events::ClickCounter::new().count(kind, target, now)` → 1/2/3; `reset()`, `with_interval(d)`.
+- `term::set_cursor_shape(&mut out, CursorShape::Bar, blink)`, `term::reset_cursor_shape(&mut out)`.
+- `suspend_terminal_with(&opts, SuspendHooks::new().before(pause).after(resume).hide_cursor(true), || child())`.
+- `testing::plain_text(&buf)`, `testing::role_layers(&buf, &theme)`, `testing::assert_buffer_snapshot("name", &buf, &theme, &RoleLayers)`.

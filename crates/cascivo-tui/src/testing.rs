@@ -227,8 +227,30 @@ pub struct PlainText;
 
 impl SnapshotFormat for PlainText {
     fn format(&self, buf: &Buffer, _: &Theme) -> String {
-        buffer_text(buf)
+        plain_text(buf)
     }
+}
+
+/// The [`PlainText`] snapshot of any buffer (one a host loop or a [`Driver`](crate::Driver)
+/// drew): rows joined by `\n`, trailing blanks and blank trailing rows trimmed.
+///
+/// ```
+/// use cascivo_tui::testing::plain_text;
+/// use ratatui::buffer::Buffer;
+/// use ratatui::layout::Rect;
+///
+/// let mut b = Buffer::empty(Rect::new(0, 0, 6, 3));
+/// b.set_string(0, 0, "hi", ratatui::style::Style::new());
+/// assert_eq!(plain_text(&b), "hi");
+/// ```
+pub fn plain_text(buf: &Buffer) -> String {
+    buffer_text(buf)
+}
+
+/// The [`RoleLayers`] snapshot of any buffer: the text, then the style runs with colours
+/// named by `theme`'s roles.
+pub fn role_layers(buf: &Buffer, theme: &Theme) -> String {
+    RoleLayers.format(buf, theme)
 }
 
 /// The screen text, then one block per row listing its style runs: `<row>: <from>..<to>
@@ -281,6 +303,51 @@ impl SnapshotFormat for RoleLayers {
     fn extension(&self) -> &str {
         "styles.txt"
     }
+}
+
+/// Compares `buf` formatted by `fmt` with `tests/snapshots/<name>.<fmt.extension()>`, like
+/// [`TestApp::assert_snapshot_as`], for a buffer drawn outside a [`TestApp`] (a host loop, a
+/// [`Driver`](crate::Driver)). A missing file is written; `UPDATE_SNAPSHOTS=1` rewrites it.
+///
+/// # Panics
+/// When the text differs (with a line diff), the file cannot be read or written, or `name`
+/// is empty, starts with `.` or contains a path separator.
+pub fn assert_buffer_snapshot(name: &str, buf: &Buffer, theme: &Theme, fmt: &dyn SnapshotFormat) {
+    check_name(name);
+    compare_snapshot(name, &fmt.format(buf, theme), fmt.extension());
+}
+
+fn check_name(name: &str) {
+    assert!(
+        !name.is_empty() && !name.contains(['/', '\\']) && !name.starts_with('.'),
+        "TestApp::assert_snapshot: invalid name \"{name}\""
+    );
+}
+
+fn compare_snapshot(name: &str, screen: &str, extension: &str) {
+    let dir = std::path::PathBuf::from(
+        std::env::var_os("CARGO_MANIFEST_DIR").unwrap_or_else(|| ".".into()),
+    )
+    .join("tests")
+    .join("snapshots");
+    let path = dir.join(format!("{name}.{extension}"));
+    let update = std::env::var("UPDATE_SNAPSHOTS").is_ok_and(|v| v == "1");
+    if update || !path.exists() {
+        std::fs::create_dir_all(&dir)
+            .and_then(|()| std::fs::write(&path, screen))
+            .unwrap_or_else(|e| panic!("cannot write snapshot {}: {e}", path.display()));
+        return;
+    }
+    let want = std::fs::read_to_string(&path)
+        .unwrap_or_else(|e| panic!("cannot read snapshot {}: {e}", path.display()));
+    // Files get a trailing newline from editors; the screen text has none.
+    let want = want.trim_end_matches('\n');
+    assert!(
+        want == screen,
+        "snapshot \"{name}\" differs ({}); rerun with UPDATE_SNAPSHOTS=1 to accept\n{}",
+        path.display(),
+        line_diff(want, screen)
+    );
 }
 
 /// A headless harness: an [`App`] in a [`Runtime`] on a fixed grid with a virtual clock.
@@ -597,36 +664,11 @@ impl<A: App> TestApp<A> {
     /// # Panics
     /// As [`assert_snapshot`](Self::assert_snapshot).
     pub fn assert_snapshot_as(&mut self, name: &str, fmt: &dyn SnapshotFormat) -> &mut Self {
-        assert!(
-            !name.is_empty() && !name.contains(['/', '\\']) && !name.starts_with('.'),
-            "TestApp::assert_snapshot: invalid name \"{name}\""
-        );
+        check_name(name);
         let screen = self
             .snapshot(fmt)
             .unwrap_or_else(|e| panic!("TestApp::assert_snapshot(\"{name}\"): {e}"));
-        let dir = std::path::PathBuf::from(
-            std::env::var_os("CARGO_MANIFEST_DIR").unwrap_or_else(|| ".".into()),
-        )
-        .join("tests")
-        .join("snapshots");
-        let path = dir.join(format!("{name}.{}", fmt.extension()));
-        let update = std::env::var("UPDATE_SNAPSHOTS").is_ok_and(|v| v == "1");
-        if update || !path.exists() {
-            std::fs::create_dir_all(&dir)
-                .and_then(|()| std::fs::write(&path, &screen))
-                .unwrap_or_else(|e| panic!("cannot write snapshot {}: {e}", path.display()));
-            return self;
-        }
-        let want = std::fs::read_to_string(&path)
-            .unwrap_or_else(|e| panic!("cannot read snapshot {}: {e}", path.display()));
-        // Files get a trailing newline from editors; the screen text has none.
-        let want = want.trim_end_matches('\n');
-        assert!(
-            want == screen,
-            "snapshot \"{name}\" differs ({}); rerun with UPDATE_SNAPSHOTS=1 to accept\n{}",
-            path.display(),
-            line_diff(want, &screen)
-        );
+        compare_snapshot(name, &screen, fmt.extension());
         self
     }
 
