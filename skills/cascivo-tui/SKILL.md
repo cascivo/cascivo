@@ -187,3 +187,12 @@ row_h, len, sel)` is the public window math. `.nav_keys(NavKeys::arrows_only().j
 - `Cmd::suspend_map(|| run_editor(), |code| Msg::Edited(code))`; own loops: `take_handovers()` + `Handover::run()`.
 - `let (waker, inbox) = inbox();` before the loop, then `run_with_inbox(app, opts, (waker, inbox))` / `driver::run_with_inbox`.
 - `ClickCounter::count_at(kind, target, Instant::now())`.
+
+## Row state, shrinking columns and snapshot layouts (#370)
+
+- `Tree::plain_selection(true)`: selected row drops role colours (legible over any selection bg); finer: override `TreeData::row_selected(i, selected)`.
+- `TreeCol::shrink_to(n)`: column loses its last cells down to `n` at its `drop_order` turn, then drops unless `.keep(true)`. Role per glyph: one `TreeCol` per glyph, `.gap(0)`, same `drop_order`, `keep` on the first `n`.
+- `Tree::fold_role(Role::Muted)`: colour for the `▸`/`▾` column, leaf blanks included.
+- `FoldColumn::Auto` asks `TreeData::has_branches()`; override it on big sources (default scans, `O(len)`).
+- `NavKeys::handles(&key)`: is this a nav key, without a length (`apply` is `None` on `len == 0`); `apply(..).or((len == 0 && nav.handles(&key)).then_some(0))`.
+- `testing::assert_buffer_snapshot_at(path, &buf, &theme, &fmt)` (path as given) and `PlainText::keep_blank_rows()` (one line per buffer row).

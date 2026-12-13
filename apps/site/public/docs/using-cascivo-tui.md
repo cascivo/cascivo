@@ -1159,3 +1159,67 @@ std::thread::spawn(move || { waker.send("indexed".into()); });
 let c: Cmd<String> = Cmd::suspend_map(|| 0_i32, |code| format!("editor exited {code}"));
 assert!(matches!(c, Cmd::SuspendMap(_)));
 ```
+
+## Row state, shrinking columns and snapshot layouts (#370)
+
+- **Selected-row look.** `Tree::plain_selection(true)` draws the selected row without role colours
+  (lead, label role, flag, glyphs, columns, muted text, fold column), so text over the selection
+  background stays legible in every theme. For a finer choice override
+  `TreeData::row_selected(i, selected) -> TreeRowRef` (default: `row(i)`); the tree calls it for
+  every row it draws.
+- **Partial column drop.** `TreeCol::shrink_to(n)` lets a column lose its last cells one at a time
+  (grapheme-safe, no ellipsis) down to `n`, at its `drop_order` turn; below `n` it drops whole unless
+  `.keep(true)` holds it at `n`. One role per column: for a role per glyph, use one `TreeCol` per glyph
+  with `.gap(0)` after the first, the same `drop_order` and `.keep(true)` on the first `n` (ties drop
+  the rightmost first).
+- **Fold column role.** `Tree::fold_role(Role::Muted)` colours the `▸`/`▾` glyph and a leaf's blank
+  fold cells; default is the row style.
+- **`FoldColumn::Auto` in `O(1)`.** It asks `TreeData::has_branches()`. The default scans until it
+  finds a branch (`O(len)` for a leaf-only list); a large source should answer from what it knows.
+- **Nav keys on an empty list.** `NavKeys::apply` returns `None` when `len == 0`. `NavKeys::handles(&key)`
+  asks the same question without a length: `nav.apply(&key, sel, len, page).or((len == 0 &&
+nav.handles(&key)).then_some(0))` treats a nav key on an empty list as "select row 0".
+- **Own snapshot layout.** `testing::assert_buffer_snapshot_at(path, &buf, &theme, &fmt)` compares
+  with the file at `path` as given (no extension added; missing directories are created).
+  `PlainText::keep_blank_rows()` keeps blank trailing rows (one line per buffer row; row ends still
+  trimmed), and the file comparison then ignores only one editor newline.
+
+```rust
+# use cascivo_tui::prelude::*;
+# use cascivo_tui::widgets::{Act, Branch, FoldColumn, TreeCol, TreeData, TreeRowRef, tree_data};
+struct Ci;
+impl TreeData for Ci {
+    fn len(&self) -> usize { 1 }
+    fn row(&self, _: usize) -> TreeRowRef<'_> { TreeRowRef::new("deploy", 0, Branch::Leaf) }
+    fn columns(&self, _: usize) -> Vec<TreeCol> {
+        vec![TreeCol::new("✓✓✗✓").role(Role::Success).shrink_to(2).keep(true)]
+    }
+    fn has_branches(&self) -> bool { false } // a flat list: no scan
+}
+let n: Node<Act> = tree_data(Ci, 0, |a| a)
+    .marker("")
+    .fold_column(FoldColumn::Auto)
+    .fold_role(Role::Muted)
+    .plain_selection(true)
+    .id("t");
+assert_eq!(render_to_string(&n, 11, 1).unwrap(), "deploy ✓✓✗✓");
+assert_eq!(render_to_string(&n, 9, 1).unwrap(), "deploy ✓✓");
+assert_eq!(render_to_string(&n, 7, 1).unwrap(), "dep… ✓✓"); // label truncates, glyphs held at 2
+```
+
+```rust
+# use cascivo_tui::prelude::*;
+# use cascivo_tui::testing::{PlainText, SnapshotFormat};
+# use cascivo_tui::widgets::NavKeys;
+# use ratatui::{buffer::Buffer, layout::Rect};
+# use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+let nav = NavKeys::default();
+let down = KeyEvent::new(KeyCode::Down, KeyModifiers::NONE);
+let (sel, len) = (0, 0);
+assert_eq!(nav.apply(&down, sel, len, 1).or((len == 0 && nav.handles(&down)).then_some(0)), Some(0));
+
+let mut b = Buffer::empty(Rect::new(0, 0, 4, 3));
+b.set_string(0, 0, "hi", ratatui::style::Style::new());
+assert_eq!(PlainText::keep_blank_rows().format(&b, &Theme::default()), "hi\n\n");
+// In a test: testing::assert_buffer_snapshot_at("tests/golden/home.screen", &b, &theme, &fmt);
+```
