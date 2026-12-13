@@ -705,3 +705,72 @@ mouse, paste, focus and keyboard-enhancement modes, pauses input, runs the closu
 thread, then restores everything and redraws. The terminal is restored when the closure panics too.
 `TestApp` runs the closure inline. `Cmd`, `Dispatch`, `Placement`, `Resolve`, `ColorDepth` and
 `TuiError` are `#[non_exhaustive]`: add a `_ =>` arm to matches on them.
+
+## Own loops, pre-routing hooks and loop control
+
+For apps that embed a terminal emulator, keep their own text field or chord engine, or run their
+own event loop. Everything here is opt-in; defaults keep the behaviour above.
+
+```rust,no_run
+use std::time::Duration;
+use cascivo_tui::prelude::*;
+use cascivo_tui::term::{DrawHook, DrawPhase};
+use ratatui::crossterm::event::{KeyEvent, MouseEvent};
+
+#[derive(Clone)]
+enum Msg { Pty(KeyEvent), Mouse(MouseEvent), Copy(String) }
+struct Ui { pty_focused: bool }
+impl App for Ui {
+    type Msg = Msg;
+    fn update(&mut self, m: Msg) -> Cmd<Msg> {
+        match m {
+            // OSC 52: written after this frame, in order with drawing.
+            Msg::Copy(b64) => Cmd::emit(format!("\x1b]52;c;{b64}\x07")),
+            _ => Cmd::none(),
+        }
+    }
+    fn view(&self) -> Node<Msg> { text("pty").into() }
+    // Before widgets and keymaps (not under a modal; ctrl+c still quits).
+    fn intercept_key(&self, k: &KeyEvent, _focused: Option<&str>) -> Option<Msg> {
+        self.pty_focused.then(|| Msg::Pty(*k))
+    }
+    // The full event before node handlers; `hit` is the target id.
+    fn raw_mouse(&self, ev: &MouseEvent, hit: Option<&str>) -> Option<Msg> {
+        (hit == Some("pty")).then(|| Msg::Mouse(*ev))
+    }
+}
+
+let opts = RunOptions {
+    mouse: true,
+    hover: Some(false),                        // no motion reports; Cmd::MouseMotion(bool) switches
+    sync_updates: true,                        // DEC 2026 around each frame
+    min_frame: Some(Duration::from_millis(16)), // coalesce bursts into one draw per 16 ms
+    panic_hook: Some(|t| t.replace("secret", "***")),
+    draw_hook: Some(DrawHook::new(|p| if let DrawPhase::End(d) = p { let _ = d; })),
+    kitty_keyboard: true,                      // queried (CSI ? u); Runtime::kitty() has the answer
+    ..Default::default()
+};
+run_with(Ui { pty_focused: true }, opts).unwrap();
+```
+
+- **Terminal hand-over from your own loop.** `suspend_terminal(&opts, || child())` leaves raw mode,
+  the alternate screen and the modes `opts` enabled (and resets the cursor shape), runs the closure,
+  restores them (also on panic) and returns its value. Inside `run` use `Cmd::Suspend`, which pauses
+  the input thread first. `kitty_keyboard_supported()` runs the kitty query for your own loop.
+- **Click count.** `Mouse::clicks` is 1, 2 or 3 for presses on the same node and item within
+  `events::CLICK_INTERVAL` (500 ms); the drags and release repeat it, moves and wheel are 0.
+  `m.is_double_click()`.
+- **Key engine.** `keys::route` is a stable embedding API (its layer order is semver). Override
+  `App::resolve_key(key, route)` for your own chord matching and call `route` for the rest;
+  returning `Dispatch::Prefix` keeps the chord pending.
+- **Cursor shape.** `cx.set_cursor_shape(CursorShape::Bar, blink)` in `render` (last request wins;
+  `LayoutOut::cursor_shape`, `Runtime::cursor_shape()`); the loop writes DECSCUSR when it changes and
+  restores the user's shape on exit, on suspend and on panic.
+- **Stats.** `Runtime::stats()` → `LoopStats { draws, last_draw, max_draw, total_draw, wakes, events,
+  last_latency, max_latency }` (wall clock; assert on counts in tests). `Runtime::set_draw_hook`.
+- **Testing.** `TestApp::keyboard(KeyEncoding::Legacy)` delivers keys as a legacy terminal sends them
+  (`ctrl+i` → Tab, `ctrl+m` → Enter, Shift dropped from `ctrl+<letter>`), `KeyEncoding::Kitty` as
+  written (and `runtime().kitty()` is true); `t.key_event(ev)` feeds a raw event (release, repeat).
+  `t.take_emitted()` returns `Cmd::Emit` bytes. `t.snapshot(&RoleLayers)` adds per-row style runs
+  (`fg=`/`bg=` roles) under the text; `t.assert_snapshot_as("name", &fmt)` writes
+  `name.<fmt.extension()>`. Any `Fn(&Buffer, &Theme) -> String` is a `SnapshotFormat`.

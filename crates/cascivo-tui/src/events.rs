@@ -55,7 +55,15 @@ pub struct Mouse {
     /// `vtable`, `table`, `list` and `tree` do). Kept while the event bubbles, so an
     /// ancestor or [`App::mouse`](crate::App::mouse) can open a context menu for that row.
     pub item: Option<usize>,
+    /// Click count of the press this event belongs to: 1, 2 or 3 for a press (and the drags
+    /// and release that follow it) on the same node and item within
+    /// [`CLICK_INTERVAL`] of the previous one (a fourth starts again at 1); 0 for moves and
+    /// wheel.
+    pub clicks: u8,
 }
+
+/// Longest gap between presses that still counts as a double or triple click.
+pub const CLICK_INTERVAL: std::time::Duration = std::time::Duration::from_millis(500);
 
 impl Mouse {
     /// An event with no modifiers.
@@ -67,7 +75,20 @@ impl Mouse {
             modifiers: KeyModifiers::NONE,
             area,
             item: None,
+            clicks: u8::from(matches!(kind, MouseEventKind::Down(_))),
         }
+    }
+
+    /// Sets [`clicks`](Self::clicks).
+    #[must_use]
+    pub fn with_clicks(mut self, clicks: u8) -> Self {
+        self.clicks = clicks;
+        self
+    }
+
+    /// A left press that is the second of a double click.
+    pub fn is_double_click(&self) -> bool {
+        self.is_click() && self.clicks == 2
     }
 
     /// The pointer relative to [`area`](Self::area)'s top-left corner, or `None` when it is

@@ -123,3 +123,13 @@ Input: `t.click(x, y)`, `t.wheel(x, y, 1)`, `t.drag(a, b)`, `t.paste("..")`, `t.
 `render()` returns the screen as text; `cell(x, y)` gives symbol, colour roles and modifiers;
 `render_to_string(&node, cols, rows)` renders one node. A `class` typo makes `render_to_string`
 return `Err`. `t.assert_snapshot("name")` compares the screen with `tests/snapshots/name.txt`, writing it when missing or when `UPDATE_SNAPSHOTS=1`, and panics with a line diff otherwise. Run `cargo test` and fix until it passes, then run the app.
+
+## Own loops and pre-routing hooks
+
+- `App::intercept_key(&k, focused) -> Option<Msg>` runs before widgets and keymaps (no modal; ctrl+c still quits); `App::raw_mouse(&ev, hit)` sees the full mouse event before bubbling; `App::resolve_key(&k, &route)` replaces `keys::route` (stable API) for own chord engines.
+- `Mouse::clicks` (1/2/3 within `CLICK_INTERVAL`), `m.is_double_click()`.
+- `Cmd::emit(bytes)` writes raw sequences (OSC 52) after the frame; `Cmd::MouseMotion(bool)` / `RunOptions::hover` toggle hover reports.
+- `RunOptions { sync_updates, min_frame, panic_hook: Some(|t| redact(t)), draw_hook, .. }`; `Runtime::stats()`, `Runtime::kitty()`, `Runtime::cursor_shape()`.
+- `cx.set_cursor_shape(CursorShape::Bar, true)` in `render`; reset on exit.
+- `suspend_terminal(&opts, || child())` for hosts with their own loop (`Cmd::suspend` inside `run`).
+- Tests: `TestApp::new(..).keyboard(KeyEncoding::Legacy)` (`ctrl+i` arrives as Tab), `t.key_event(ev)`, `t.take_emitted()`, `t.snapshot(&RoleLayers)`, `t.assert_snapshot_as("name", &RoleLayers)`.

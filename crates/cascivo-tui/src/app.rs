@@ -4,9 +4,10 @@ use std::time::Duration;
 
 use crate::events::Mouse;
 use crate::help::HelpSection;
-use crate::keys::Keymap;
+use crate::keys::{Dispatch, Keymap, Route, route};
 use crate::node::Node;
 use crate::runtime::Waker;
+use ratatui::crossterm::event::{KeyEvent, MouseEvent};
 
 /// A side effect requested by [`App::init`] or [`App::update`].
 ///
@@ -55,6 +56,14 @@ pub enum Cmd<M> {
     /// on the loop thread (input is paused), restores everything and redraws. The terminal is
     /// restored even when `f` panics. [`TestApp`](crate::TestApp) just runs `f` inline.
     Suspend(Suspend),
+    /// Write these bytes to the terminal as they are (an OSC 52 clipboard copy, a title, a
+    /// bell), after the frame this update produces is drawn, in command order.
+    /// [`TestApp::take_emitted`](crate::TestApp::take_emitted) collects them.
+    Emit(Vec<u8>),
+    /// Turn mouse motion (hover) reports on or off while the mouse is captured
+    /// ([`RunOptions::hover`](crate::RunOptions::hover) sets the start value). Off, the
+    /// runtime also ignores `Moved` events, so hover state stays put.
+    MouseMotion(bool),
 }
 
 /// The closure inside [`Cmd::Task`].
@@ -81,6 +90,8 @@ impl<M: std::fmt::Debug> std::fmt::Debug for Cmd<M> {
             Self::Task(_) => f.write_str("Task(..)"),
             Self::ToggleHelp => f.write_str("ToggleHelp"),
             Self::Suspend(_) => f.write_str("Suspend(..)"),
+            Self::Emit(b) => f.debug_tuple("Emit").field(b).finish(),
+            Self::MouseMotion(on) => f.debug_tuple("MouseMotion").field(on).finish(),
         }
     }
 }
@@ -100,6 +111,8 @@ impl<M: PartialEq> PartialEq for Cmd<M> {
             (Self::Batch(a), Self::Batch(b)) => a == b,
             (Self::Tick(d, a), Self::Tick(e, b)) => d == e && a == b,
             (Self::SetTheme(a), Self::SetTheme(b)) | (Self::Focus(a), Self::Focus(b)) => a == b,
+            (Self::Emit(a), Self::Emit(b)) => a == b,
+            (Self::MouseMotion(a), Self::MouseMotion(b)) => a == b,
             _ => false,
         }
     }
@@ -109,6 +122,18 @@ impl<M> Cmd<M> {
     /// [`Cmd::Suspend`] from any closure.
     pub fn suspend(f: impl FnOnce() + Send + 'static) -> Self {
         Self::Suspend(Box::new(f))
+    }
+
+    /// [`Cmd::Emit`] from anything byte-like.
+    ///
+    /// ```
+    /// use cascivo_tui::Cmd;
+    ///
+    /// let c: Cmd<()> = Cmd::emit("\x07");
+    /// assert_eq!(c, Cmd::Emit(vec![7]));
+    /// ```
+    pub fn emit(bytes: impl Into<Vec<u8>>) -> Self {
+        Self::Emit(bytes.into())
     }
 
     /// [`Cmd::None`].
@@ -238,5 +263,30 @@ pub trait App {
     /// comes first.
     fn help(&self) -> Vec<HelpSection> {
         Vec::new()
+    }
+
+    /// Sees every key press before widgets, text owners and [`keys`](Self::keys) (not while a
+    /// modal or the help overlay is open; `ctrl+c` still quits first). `Some` consumes the
+    /// key: an embedded terminal emulator or an app-owned text field takes keys here.
+    /// `focused` is the focused id.
+    fn intercept_key(&self, key: &KeyEvent, focused: Option<&str>) -> Option<Self::Msg> {
+        let _ = (key, focused);
+        None
+    }
+
+    /// Sees every mouse event, as the terminal sent it, before node handlers and bubbling
+    /// (after hover, capture and click-to-focus are updated). `hit` is the id the event would
+    /// go to (the captured node during a drag). `Some` consumes it.
+    fn raw_mouse(&self, ev: &MouseEvent, hit: Option<&str>) -> Option<Self::Msg> {
+        let _ = (ev, hit);
+        None
+    }
+
+    /// Resolves a key press that [`intercept_key`](Self::intercept_key) left alone. The
+    /// default is [`route`]; override it for an app's own chord engine, calling `route` for
+    /// the cases it does not take. Returning [`Dispatch::Prefix`] keeps the chord pending, as
+    /// a keymap sequence does.
+    fn resolve_key(&self, key: &KeyEvent, r: &Route<'_, Self::Msg>) -> Dispatch<Self::Msg> {
+        route(key, r)
     }
 }

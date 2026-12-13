@@ -523,6 +523,11 @@ impl<'a, M> Route<'a, M> {
 /// 5. Tab / Shift-Tab move focus.
 /// 6. A non-printable key nobody took goes to a text owner that is not focused (so
 ///    Backspace edits a filter field while a list keeps the focus).
+///
+/// **Stable embedding API.** A host with its own event loop builds a [`Route`] per key and
+/// calls this; the layer order above is part of the semver contract (a change is a breaking
+/// release). An app with its own chord engine overrides
+/// [`App::resolve_key`](crate::App::resolve_key) and calls `route` for what it leaves.
 pub fn route<M: Clone>(key: &KeyEvent, r: &Route<'_, M>) -> Dispatch<M> {
     let modal = r.modal();
     let c = Chord::from_event(key);
