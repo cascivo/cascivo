@@ -713,17 +713,26 @@ themselves. Keep one in your own widget and forward `render`, `on_key` and `on_m
 row hits then belong to your node. Copy `cx` and set `state.focused` to drive the focus look.
 
 ```rust
+# use cascivo_tui::prelude::*;
+# use cascivo_tui::widgets::{Act, Tree, TreeRow, tree_data};
+# use ratatui::{buffer::Buffer, crossterm::event::KeyEvent, layout::Rect};
+# use std::cell::RefCell;
+# type Msg = Act;
 struct Files(Tree<Msg>);
 impl Widget<Msg> for Files {
     fn render(&self, area: Rect, buf: &mut Buffer, cx: &RenderCx<'_>) {
         let rows = RefCell::new(Vec::new());
         self.0.render(area, buf, &cx.with_item_sink(&rows)); // per-row hits come to you
-        for (r, i) in rows.into_inner() { cx.hit_item(r, i) } // forward the ones you keep
+        for (r, i) in rows.into_inner() {
+            cx.hit_item(r, i); // forward the ones you keep
+        }
     }
     fn focusable(&self) -> bool { true }
     fn on_key(&self, k: &KeyEvent) -> Option<Msg> { self.0.on_key(k) }
     fn on_mouse(&self, m: &Mouse) -> Option<Msg> { self.0.on_mouse(m) }
 }
+let n: Node<Msg> = Node::leaf("", Files(tree_data(Vec::<TreeRow>::new(), 0, |a| a))).id("files");
+# let _ = n;
 ```
 
 - `RenderCx::with_item_sink(&RefCell<Vec<(Rect, usize)>>)`: a context whose `hit_item` calls
