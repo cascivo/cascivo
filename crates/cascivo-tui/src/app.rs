@@ -56,6 +56,10 @@ pub enum Cmd<M> {
     /// on the loop thread (input is paused), restores everything and redraws. The terminal is
     /// restored even when `f` panics. [`TestApp`](crate::TestApp) just runs `f` inline.
     Suspend(Suspend),
+    /// Like [`Cmd::Suspend`], but the closure returns a message, which goes to `update` after
+    /// the terminal is restored (build it with [`Cmd::suspend_map`]). [`TestApp`](crate::TestApp)
+    /// runs it inline and queues the message like a task result.
+    SuspendMap(Task<M>),
     /// Write these bytes to the terminal as they are (an OSC 52 clipboard copy, a title, a
     /// bell), after the frame this update produces is drawn, in command order.
     /// [`TestApp::take_emitted`](crate::TestApp::take_emitted) collects them.
@@ -71,6 +75,47 @@ pub type Task<M> = Box<dyn FnOnce() -> M + Send>;
 
 /// The closure inside [`Cmd::Suspend`].
 pub type Suspend = Box<dyn FnOnce() + Send>;
+
+/// A queued terminal hand-over: a [`Cmd::Suspend`] or a [`Cmd::SuspendMap`] closure
+/// ([`Runtime::take_handovers`](crate::Runtime::take_handovers),
+/// [`Driver::take_handovers`](crate::Driver::take_handovers)).
+#[non_exhaustive]
+pub enum Handover<M> {
+    /// From [`Cmd::Suspend`].
+    Run(Suspend),
+    /// From [`Cmd::SuspendMap`].
+    Map(Task<M>),
+}
+
+impl<M> Handover<M> {
+    /// Runs the closure (call it with the terminal handed over); the message to feed back to
+    /// `update`, if any.
+    ///
+    /// ```
+    /// use cascivo_tui::app::Handover;
+    ///
+    /// assert_eq!(Handover::Map(Box::new(|| 3)).run(), Some(3));
+    /// assert_eq!(Handover::<u8>::Run(Box::new(|| {})).run(), None);
+    /// ```
+    pub fn run(self) -> Option<M> {
+        match self {
+            Self::Run(f) => {
+                f();
+                None
+            }
+            Self::Map(f) => Some(f()),
+        }
+    }
+}
+
+impl<M> std::fmt::Debug for Handover<M> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Run(_) => "Run(..)",
+            Self::Map(_) => "Map(..)",
+        })
+    }
+}
 
 // Hand-written because a `Task` closure has no Debug or PartialEq (and `Cmd` is not Clone).
 impl<M: std::fmt::Debug> std::fmt::Debug for Cmd<M> {
@@ -90,13 +135,14 @@ impl<M: std::fmt::Debug> std::fmt::Debug for Cmd<M> {
             Self::Task(_) => f.write_str("Task(..)"),
             Self::ToggleHelp => f.write_str("ToggleHelp"),
             Self::Suspend(_) => f.write_str("Suspend(..)"),
+            Self::SuspendMap(_) => f.write_str("SuspendMap(..)"),
             Self::Emit(b) => f.debug_tuple("Emit").field(b).finish(),
             Self::MouseMotion(on) => f.debug_tuple("MouseMotion").field(on).finish(),
         }
     }
 }
 
-/// Structural equality; a [`Cmd::Task`] or [`Cmd::Suspend`] equals nothing, not even itself.
+/// Structural equality; a [`Cmd::Task`], [`Cmd::Suspend`] or [`Cmd::SuspendMap`] equals nothing, not even itself.
 impl<M: PartialEq> PartialEq for Cmd<M> {
     fn eq(&self, other: &Self) -> bool {
         match (self, other) {
@@ -122,6 +168,25 @@ impl<M> Cmd<M> {
     /// [`Cmd::Suspend`] from any closure.
     pub fn suspend(f: impl FnOnce() + Send + 'static) -> Self {
         Self::Suspend(Box::new(f))
+    }
+
+    /// [`Cmd::SuspendMap`]: runs `f` with the terminal handed over, then delivers `map(result)`
+    /// to `update`.
+    ///
+    /// ```
+    /// use cascivo_tui::Cmd;
+    ///
+    /// let c: Cmd<String> = Cmd::suspend_map(|| 0_i32, |code| format!("exit {code}"));
+    /// assert!(matches!(c, Cmd::SuspendMap(_)));
+    /// ```
+    pub fn suspend_map<T: 'static>(
+        f: impl FnOnce() -> T + Send + 'static,
+        map: impl FnOnce(T) -> M + Send + 'static,
+    ) -> Self
+    where
+        M: 'static,
+    {
+        Self::SuspendMap(Box::new(move || map(f())))
     }
 
     /// [`Cmd::Emit`] from anything byte-like.

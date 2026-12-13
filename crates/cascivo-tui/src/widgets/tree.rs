@@ -185,6 +185,38 @@ pub trait TreeData {
         let _ = i;
         Vec::new()
     }
+
+    /// Row `i` knowing whether it is the selected row, so an app can drop role colours (or
+    /// change anything else) where the selection background sits under the text. The tree
+    /// calls this, not [`row`](Self::row), for every row it draws. Default: `self.row(i)`.
+    /// [`Tree::plain_selection`] is the switch for the common case.
+    ///
+    /// ```
+    /// use cascivo_tui::prelude::*;
+    /// use cascivo_tui::widgets::{Branch, TreeData, TreeRowRef, tree_data};
+    ///
+    /// struct Two;
+    /// impl TreeData for Two {
+    ///     fn len(&self) -> usize { 2 }
+    ///     fn row(&self, i: usize) -> TreeRowRef<'_> { self.row_selected(i, false) }
+    ///     fn row_selected(&self, _: usize, selected: bool) -> TreeRowRef<'_> {
+    ///         TreeRowRef::new(if selected { "sel" } else { "row" }, 0, Branch::Leaf)
+    ///     }
+    /// }
+    /// let n: Node<usize> = tree_data(Two, 1, |_| 0).id("t");
+    /// assert_eq!(render_to_string(&n, 10, 2).unwrap(), "    row\n›   sel");
+    /// ```
+    fn row_selected(&self, i: usize, selected: bool) -> TreeRowRef<'_> {
+        let _ = selected;
+        self.row(i)
+    }
+
+    /// Whether any row can fold, for [`FoldColumn::Auto`]. The default scans the rows until
+    /// it finds a branch (`O(len)` for a leaf-only list); a large source should answer from
+    /// what it already knows to keep a frame `O(viewport)`.
+    fn has_branches(&self) -> bool {
+        (0..self.len()).any(|i| self.row(i).state != Branch::Leaf)
+    }
 }
 
 /// One right-hand column of a tree row, returned by [`TreeData::columns`].
@@ -222,7 +254,8 @@ pub trait TreeData {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct TreeCol {
-    /// The text; never cut, the column drops whole.
+    /// The text; never cut (unless [`shrink_to`](Self::shrink_to) is set), the column
+    /// drops whole.
     pub text: String,
     /// Colour role; `None` uses the row style.
     pub role: Option<Role>,
@@ -232,6 +265,8 @@ pub struct TreeCol {
     pub drop_order: u8,
     /// Never drop (a short tally).
     pub keep: bool,
+    /// Lose cells from the right down to this many before dropping (`None`: never cut).
+    pub shrink: Option<usize>,
 }
 
 impl TreeCol {
@@ -243,6 +278,7 @@ impl TreeCol {
             gap: 1,
             drop_order: 0,
             keep: false,
+            shrink: None,
         }
     }
 
@@ -279,9 +315,70 @@ impl TreeCol {
         self
     }
 
+    /// Lets the column lose its last cells one at a time, down to `min` cells, when the row
+    /// is short of room; it does so at its [`drop_order`](Self::drop_order) turn, before it
+    /// would drop. Below `min` it drops whole, unless [`keep`](Self::keep) holds it at `min`.
+    /// The cut falls between graphemes, without an ellipsis. One role for the whole column;
+    /// for one colour per glyph, use one column per glyph (`gap(0)`, the same `drop_order`,
+    /// `keep` on the first `min`): ties drop the rightmost first.
+    ///
+    /// ```
+    /// use cascivo_tui::prelude::*;
+    /// use cascivo_tui::widgets::{Act, Branch, TreeCol, TreeData, TreeRowRef, tree_data};
+    ///
+    /// struct Ci;
+    /// impl TreeData for Ci {
+    ///     fn len(&self) -> usize { 1 }
+    ///     fn row(&self, _: usize) -> TreeRowRef<'_> {
+    ///         TreeRowRef::new("deploy", 0, Branch::Leaf)
+    ///     }
+    ///     fn columns(&self, _: usize) -> Vec<TreeCol> {
+    ///         vec![TreeCol::new("✓✓✗✓").role(Role::Success).shrink_to(2).keep(true)]
+    ///     }
+    /// }
+    /// let n: Node<Act> = tree_data(Ci, 0, |a| a).marker("").id("t");
+    /// assert_eq!(render_to_string(&n, 13, 1).unwrap(), "  deploy ✓✓✗✓");
+    /// assert_eq!(render_to_string(&n, 11, 1).unwrap(), "  deploy ✓✓");
+    /// assert_eq!(render_to_string(&n, 9, 1).unwrap(), "  dep… ✓✓");
+    /// ```
+    #[must_use]
+    pub fn shrink_to(mut self, min: usize) -> Self {
+        self.shrink = Some(min);
+        self
+    }
+
     fn width(&self) -> usize {
         usize::from(self.gap) + str_width(&self.text)
     }
+}
+
+/// `style` in `role`'s colour, or unchanged without a role or on a plain selected row.
+fn tint(
+    style: ratatui::style::Style,
+    cx: &RenderCx<'_>,
+    role: Option<Role>,
+    plain: bool,
+) -> ratatui::style::Style {
+    match role {
+        Some(r) if !plain => style.fg(cx.theme.color(r)),
+        _ => style,
+    }
+}
+
+/// The leading graphemes of `s` that fit in `cells`.
+fn take_cells(s: &str, cells: usize) -> &str {
+    use unicode_segmentation::UnicodeSegmentation;
+    let mut w = 0;
+    let mut end = 0;
+    for (at, g) in s.grapheme_indices(true) {
+        let gw = str_width(g);
+        if w + gw > cells {
+            break;
+        }
+        w += gw;
+        end = at + g.len();
+    }
+    &s[..end]
 }
 
 /// Whether a tree draws the two-cell `▸`/`▾` fold column.
@@ -291,8 +388,9 @@ pub enum FoldColumn {
     /// On every row (leaves get blanks).
     #[default]
     Always,
-    /// Only when some row can fold; scans the rows each render until it finds a branch
-    /// (cheap for a flat list, `O(len)` for a leaf-only one).
+    /// Only when some row can fold, asked of [`TreeData::has_branches`] each render (the
+    /// default scans until it finds a branch: cheap for a flat list, `O(len)` for a leaf-only
+    /// one; override it to answer in `O(1)`).
     Auto,
     /// Never: a click cannot fold, keys still can.
     Never,
@@ -307,6 +405,12 @@ impl<T: TreeData + ?Sized> TreeData for Rc<T> {
     }
     fn columns(&self, i: usize) -> Vec<TreeCol> {
         (**self).columns(i)
+    }
+    fn row_selected(&self, i: usize, selected: bool) -> TreeRowRef<'_> {
+        (**self).row_selected(i, selected)
+    }
+    fn has_branches(&self) -> bool {
+        (**self).has_branches()
     }
 }
 
@@ -514,6 +618,10 @@ pub struct Tree<M> {
     /// Cells of indent per level.
     indent: u16,
     fold: FoldColumn,
+    /// Colour role of the fold column; `None` draws it in the row style.
+    fold_role: Option<Role>,
+    /// The selected row drops its role colours.
+    plain_selection: bool,
     /// Paints the whole row, marker included.
     paint_row: Option<super::rows::RowPainter>,
 }
@@ -567,6 +675,8 @@ pub fn tree<M: 'static>(
         page: None,
         indent: 2,
         fold: FoldColumn::Always,
+        fold_role: None,
+        plain_selection: false,
         paint_row: None,
     }
 }
@@ -610,6 +720,8 @@ pub fn tree_data<M: 'static>(
         page: None,
         indent: 2,
         fold: FoldColumn::Always,
+        fold_role: None,
+        plain_selection: false,
         paint_row: None,
     }
 }
@@ -733,6 +845,44 @@ impl<M> Tree<M> {
     #[must_use]
     pub fn fold_column(mut self, fold: FoldColumn) -> Self {
         self.fold = fold;
+        self
+    }
+
+    /// Draws the fold column (the `▸`/`▾` glyph, and the blank cells of a leaf row) in
+    /// `role`'s colour, for example [`Role::Muted`]; default: the row style.
+    ///
+    /// ```
+    /// use cascivo_tui::prelude::*;
+    /// use cascivo_tui::widgets::{TreeNode, tree};
+    /// use std::collections::HashSet;
+    ///
+    /// let rows = TreeNode::flatten(&[TreeNode::new("a", "a").children(vec![TreeNode::new("b", "b")])], &HashSet::new());
+    /// let n: Node<usize> = tree(rows, 0, |i| i, |i| i).fold_role(Role::Muted).id("t");
+    /// assert_eq!(render_to_string(&n, 6, 1).unwrap(), "› ▸ a");
+    /// ```
+    #[must_use]
+    pub fn fold_role(mut self, role: Role) -> Self {
+        self.fold_role = Some(role);
+        self
+    }
+
+    /// Draws the selected row without role colours (label, lead, flag, glyphs, columns,
+    /// muted text and the fold column all take the selection style), so text over a
+    /// selection background stays legible in every theme. Default off. For a finer choice,
+    /// [`TreeData::row_selected`] sees which row is selected.
+    ///
+    /// ```
+    /// use cascivo_tui::prelude::*;
+    /// use cascivo_tui::widgets::{TreeNode, tree};
+    /// use std::collections::HashSet;
+    ///
+    /// let rows = TreeNode::flatten(&[TreeNode::new("a", "a").secondary("x")], &HashSet::new());
+    /// let n: Node<usize> = tree(rows, 0, |i| i, |i| i).plain_selection(true).id("t");
+    /// assert_eq!(render_to_string(&n, 10, 1).unwrap(), "›   a x");
+    /// ```
+    #[must_use]
+    pub fn plain_selection(mut self, on: bool) -> Self {
+        self.plain_selection = on;
         self
     }
 
@@ -913,9 +1063,7 @@ impl<M> Tree<M> {
         match self.fold {
             FoldColumn::Always => true,
             FoldColumn::Never => false,
-            FoldColumn::Auto => {
-                (0..self.data.len()).any(|i| self.data.row(i).state != Branch::Leaf)
-            }
+            FoldColumn::Auto => self.data.has_branches(),
         }
     }
 
@@ -962,8 +1110,9 @@ impl<M> Tree<M> {
         y: u16,
         style: ratatui::style::Style,
         cx: &RenderCx<'_>,
+        plain: bool,
     ) {
-        let muted = style.fg(cx.theme.color(Role::Muted));
+        let muted = tint(style, cx, Some(Role::Muted), plain);
         let mut x0 = x0;
         if let Some((s, role)) = row.lead {
             x0 = put(
@@ -972,7 +1121,7 @@ impl<M> Tree<M> {
                 right,
                 y,
                 &format!("{s} "),
-                style.fg(cx.theme.color(role)),
+                tint(style, cx, Some(role), plain),
             );
         }
         // Alert, count and suffix sit at the right edge and are never cut (unless
@@ -1012,15 +1161,12 @@ impl<M> Tree<M> {
             right,
             y,
             &alert.0,
-            style.fg(cx.theme.color(alert.1)),
+            tint(style, cx, Some(alert.1), plain),
         );
         let fx = put(buf, fx, right, y, &count, muted);
         put(buf, fx, right, y, &suffix, style);
 
-        let mut label_style = match row.label_role {
-            Some(r) => style.fg(cx.theme.color(r)),
-            None => style,
-        };
+        let mut label_style = tint(style, cx, row.label_role, plain);
         if row.header {
             label_style = label_style.add_modifier(Modifier::BOLD);
         }
@@ -1062,7 +1208,7 @@ impl<M> Tree<M> {
                 body_end,
                 y,
                 &format!(" {s}"),
-                style.fg(cx.theme.color(role)),
+                tint(style, cx, Some(role), plain),
             );
         }
         let room = body - l - fp - gp;
@@ -1079,7 +1225,7 @@ impl<M> Tree<M> {
         if gp > 0 {
             let mut gx = body_end.saturating_sub(cols(gp - 1));
             for (s, role) in cells {
-                gx = put(buf, gx, body_end, y, s, style.fg(cx.theme.color(*role)));
+                gx = put(buf, gx, body_end, y, s, tint(style, cx, Some(*role), plain));
             }
         }
     }
@@ -1097,6 +1243,7 @@ fn draw_columns(
     y: u16,
     style: ratatui::style::Style,
     cx: &RenderCx<'_>,
+    plain: bool,
 ) {
     let mut x0 = x0;
     if let Some((s, role)) = row.lead {
@@ -1106,7 +1253,7 @@ fn draw_columns(
             right,
             y,
             &format!("{s} "),
-            style.fg(cx.theme.color(role)),
+            tint(style, cx, Some(role), plain),
         );
     }
     let avail = usize::from(right.saturating_sub(x0));
@@ -1114,39 +1261,55 @@ fn draw_columns(
     let need = row.min_label.map_or(l, |m| l.min(m));
     let flag = row.flag.filter(|(s, _)| !s.is_empty());
     let mut fp = flag.map_or(0, |(s, _)| 1 + str_width(s));
-    let mut kept = vec![true; columns.len()];
-    let total = |kept: &[bool]| -> usize {
-        columns
-            .iter()
-            .zip(kept)
-            .filter(|(_, k)| **k)
-            .map(|(c, _)| c.width())
-            .sum()
-    };
+    // Width of each column as drawn: `None` once dropped, fewer cells once shrunk.
+    let mut shown: Vec<Option<usize>> = columns.iter().map(|c| Some(c.width())).collect();
+    let total = |shown: &[Option<usize>]| -> usize { shown.iter().flatten().sum() };
     // The flag goes before any column.
-    if l + fp > avail.saturating_sub(total(&kept)) {
+    if l + fp > avail.saturating_sub(total(&shown)) {
         fp = 0;
     }
-    let mut order: Vec<usize> = (0..columns.len()).filter(|&i| !columns[i].keep).collect();
+    let mut order: Vec<usize> = (0..columns.len())
+        .filter(|&i| !columns[i].keep || columns[i].shrink.is_some())
+        .collect();
     order.sort_by_key(|&i| (columns[i].drop_order, std::cmp::Reverse(i)));
     for i in order {
-        if avail.saturating_sub(total(&kept)) >= need {
+        let short = need.saturating_sub(avail.saturating_sub(total(&shown)));
+        if short == 0 {
             break;
         }
-        kept[i] = false;
+        let c = &columns[i];
+        if let (Some(min), Some(w)) = (c.shrink, shown[i]) {
+            let floor = usize::from(c.gap) + min.min(str_width(&c.text));
+            let cut = w.saturating_sub(short).max(floor);
+            // Cut at a grapheme boundary: a wide glyph that would straddle goes whole.
+            let text = take_cells(&c.text, cut - usize::from(c.gap));
+            shown[i] = Some(usize::from(c.gap) + str_width(text));
+            if c.keep || avail.saturating_sub(total(&shown)) >= need {
+                continue;
+            }
+        }
+        if !c.keep {
+            shown[i] = None;
+        }
     }
-    let fixed = total(&kept);
+    let fixed = total(&shown);
     let body = avail.saturating_sub(fixed);
     let body_end = x0.saturating_add(cols(body));
     let mut fx = right.saturating_sub(cols(fixed)).max(x0);
-    for (c, _) in columns.iter().zip(&kept).filter(|(_, k)| **k) {
+    for (c, w) in columns.iter().zip(&shown) {
+        let Some(w) = w else { continue };
         fx = fx.saturating_add(c.gap);
-        let st = c.role.map_or(style, |r| style.fg(cx.theme.color(r)));
-        fx = put(buf, fx, right, y, &c.text, st);
+        let st = tint(style, cx, c.role, plain);
+        fx = put(
+            buf,
+            fx,
+            right,
+            y,
+            take_cells(&c.text, w - usize::from(c.gap)),
+            st,
+        );
     }
-    let mut label_style = row
-        .label_role
-        .map_or(style, |r| style.fg(cx.theme.color(r)));
+    let mut label_style = tint(style, cx, row.label_role, plain);
     if row.header {
         label_style = label_style.add_modifier(Modifier::BOLD);
     }
@@ -1168,7 +1331,7 @@ fn draw_columns(
             body_end,
             y,
             &format!(" {s}"),
-            style.fg(cx.theme.color(role)),
+            tint(style, cx, Some(role), plain),
         );
     }
     let room = body.saturating_sub(l + fp);
@@ -1179,7 +1342,7 @@ fn draw_columns(
             body_end,
             y,
             &truncate(&format!(" {}", row.secondary), room),
-            style.fg(cx.theme.color(Role::Muted)),
+            tint(style, cx, Some(Role::Muted), plain),
         );
     }
 }
@@ -1213,7 +1376,8 @@ impl<M> Widget<M> for Tree<M> {
                 p(i, rect, buf, cx, i == sel);
                 continue;
             }
-            let row = self.data.row(i);
+            let row = self.data.row_selected(i, i == sel);
+            let plain = self.plain_selection && i == sel;
             let blank = " ".repeat(usize::from(mw));
             let m = if i == sel { marker } else { blank.as_str() };
             let glyph = match (fold, row.state) {
@@ -1222,8 +1386,16 @@ impl<M> Widget<M> for Tree<M> {
                 (true, Branch::Closed) => "▸ ",
                 (true, Branch::Open) => "▾ ",
             };
-            let head = format!("{m}{}{glyph}", indent.repeat(row.depth));
+            let head = format!("{m}{}", indent.repeat(row.depth));
             let x0 = put(buf, area.x, right, y, &head, style);
+            let x0 = put(
+                buf,
+                x0,
+                right,
+                y,
+                glyph,
+                tint(style, cx, self.fold_role, plain),
+            );
             match &look.paint {
                 Some(p) => p(
                     i,
@@ -1235,9 +1407,9 @@ impl<M> Widget<M> for Tree<M> {
                 None => {
                     let cols = self.data.columns(i);
                     if cols.is_empty() {
-                        self.draw_body(buf, &row, x0, right, y, style, cx);
+                        self.draw_body(buf, &row, x0, right, y, style, cx, plain);
                     } else {
-                        draw_columns(buf, &row, &cols, x0, right, y, style, cx);
+                        draw_columns(buf, &row, &cols, x0, right, y, style, cx, plain);
                     }
                 }
             }
@@ -2087,5 +2259,192 @@ mod tests {
         let mut b = Buffer::empty(area);
         crate::layout::render(&n, area, &mut b, &Theme::default(), Some("t")).unwrap();
         assert!(!b[(4, 1)].modifier.contains(Modifier::REVERSED));
+    }
+
+    // #370 W1: the selected row can drop its role colours.
+    #[test]
+    fn plain_selection_drops_role_colours() {
+        let t = Theme::default();
+        let row = TreeRowRef::new("Head", 0, Branch::Leaf)
+            .lead("●", Role::Success)
+            .flag("F", Role::Warning);
+        let draw = |sel: usize, plain: bool| {
+            let n: Node<Act> = tree_data(One(row), sel, |a| a)
+                .plain_selection(plain)
+                .id("t");
+            let area = Rect::new(0, 0, 14, 2);
+            let mut b = Buffer::empty(area);
+            crate::layout::render(&n, area, &mut b, &t, None).unwrap();
+            b
+        };
+        // Selected and plain: lead and flag take the row style.
+        let b = draw(0, true);
+        assert_eq!(b[(4, 0)].fg, b[(6, 0)].fg);
+        assert_ne!(b[(4, 0)].fg, t.color(Role::Success));
+        assert_ne!(b[(11, 0)].fg, t.color(Role::Warning));
+        // Not selected: roles stay; plain off: roles stay on the selection too.
+        assert_eq!(draw(1, true)[(4, 0)].fg, t.color(Role::Success));
+        assert_eq!(draw(0, false)[(4, 0)].fg, t.color(Role::Success));
+    }
+
+    struct SelAware;
+    impl TreeData for SelAware {
+        fn len(&self) -> usize {
+            3
+        }
+        fn row(&self, i: usize) -> TreeRowRef<'_> {
+            self.row_selected(i, false)
+        }
+        fn row_selected(&self, _: usize, selected: bool) -> TreeRowRef<'_> {
+            TreeRowRef::new(if selected { "SEL" } else { "row" }, 0, Branch::Leaf)
+        }
+    }
+
+    #[test]
+    fn row_selected_sees_the_selection() {
+        let n = tree_data(SelAware, 1, |a: Act| a)
+            .marker("")
+            .fold_column(FoldColumn::Never)
+            .id("t");
+        assert_eq!(render_to_string(&n, 5, 3).unwrap(), "row\nSEL\nrow");
+        // Through an `Rc` too.
+        let n = tree_data(Rc::new(SelAware), 2, |a: Act| a)
+            .marker("")
+            .fold_column(FoldColumn::Never)
+            .id("t");
+        assert_eq!(render_to_string(&n, 5, 3).unwrap(), "row\nrow\nSEL");
+    }
+
+    // #370 W2: a column loses its last cells down to a minimum.
+    #[test]
+    fn shrink_to_cuts_from_the_right() {
+        let row = TreeRowRef::new("label", 0, Branch::Leaf);
+        let c = || {
+            vec![
+                TreeCol::new("abcd").shrink_to(2).keep(true),
+                TreeCol::muted("9").keep(true),
+            ]
+        };
+        assert_eq!(cols_line(row, c(), 12), "label abcd 9");
+        assert_eq!(cols_line(row, c(), 11), "label abc 9");
+        assert_eq!(cols_line(row, c(), 10), "label ab 9");
+        // Held at the minimum by `keep`; the label truncates.
+        assert_eq!(cols_line(row, c(), 9), "lab… ab 9");
+        // Without `keep` it drops whole once below the minimum.
+        let d = || {
+            vec![
+                TreeCol::new("abcd").shrink_to(2),
+                TreeCol::muted("9").keep(true),
+            ]
+        };
+        assert_eq!(cols_line(row, d(), 10), "label ab 9");
+        assert_eq!(cols_line(row, d(), 9), "label   9");
+        // Wide glyphs are never split.
+        let w = vec![TreeCol::new("✓界✓").shrink_to(1)];
+        assert_eq!(cols_line(row, w.clone(), 9), "label ✓界");
+        assert_eq!(cols_line(row, w, 8), "label  ✓");
+    }
+
+    #[test]
+    fn shrink_respects_drop_order_and_min_label() {
+        let row = TreeRowRef::new("label", 0, Branch::Leaf).min_label(3);
+        let c = || {
+            vec![
+                TreeCol::new("xx").drop_order(0),
+                TreeCol::new("abcd").shrink_to(1).drop_order(1).keep(true),
+            ]
+        };
+        assert_eq!(cols_line(row, c(), 13), "label xx abcd");
+        // The label gives way down to `min_label` first, then `xx` drops, then the shrink.
+        assert_eq!(cols_line(row, c(), 11), "la… xx abcd");
+        assert_eq!(cols_line(row, c(), 8), "la… abcd");
+        assert_eq!(cols_line(row, c(), 6), "la… ab");
+    }
+
+    #[test]
+    fn per_glyph_columns_keep_their_roles() {
+        let t = Theme::default();
+        let cols = vec![
+            TreeCol::new("✓")
+                .role(Role::Success)
+                .gap(1)
+                .drop_order(0)
+                .keep(true),
+            TreeCol::new("✗").role(Role::Danger).gap(0).drop_order(0),
+            TreeCol::new("✓").role(Role::Success).gap(0).drop_order(0),
+        ];
+        let row = TreeRowRef::new("label", 0, Branch::Leaf);
+        assert_eq!(cols_line(row, cols.clone(), 9), "label ✓✗✓");
+        assert_eq!(cols_line(row, cols.clone(), 8), "label ✓✗");
+        assert_eq!(cols_line(row, cols.clone(), 6), "lab… ✓");
+        let n = tree_data(WithCols(vec![row], cols), 0, |a| a)
+            .marker("")
+            .fold_column(FoldColumn::Never)
+            .id("t");
+        let area = Rect::new(0, 0, 8, 1);
+        let mut b = Buffer::empty(area);
+        crate::layout::render(&n, area, &mut b, &t, None).unwrap();
+        assert_eq!(b[(6, 0)].fg, t.color(Role::Success));
+        assert_eq!(b[(7, 0)].fg, t.color(Role::Danger));
+    }
+
+    // #370 W3: the fold column takes its own role, leaf blanks included.
+    #[test]
+    fn fold_role_colours_the_fold_column() {
+        let t = Theme::default();
+        let rows = TreeNode::flatten(&data(), &HashSet::new());
+        let n: Node<usize> = tree(rows, 0, |i| i, |i| i)
+            .marker("")
+            .fold_role(Role::Muted)
+            .id("t");
+        let area = Rect::new(0, 0, 10, 2);
+        let mut b = Buffer::empty(area);
+        crate::layout::render(&n, area, &mut b, &t, None).unwrap();
+        for y in 0..2 {
+            assert_eq!(b[(0, y)].fg, t.color(Role::Muted), "row {y}");
+            assert_ne!(b[(2, y)].fg, t.color(Role::Muted), "row {y}");
+        }
+        let n: Node<usize> = tree(TreeNode::flatten(&data(), &HashSet::new()), 0, |i| i, |i| i)
+            .marker("")
+            .id("t");
+        let mut c = Buffer::empty(area);
+        crate::layout::render(&n, area, &mut c, &t, None).unwrap();
+        assert_ne!(c[(0, 0)].fg, t.color(Role::Muted));
+    }
+
+    // #370 W4: `FoldColumn::Auto` asks the data instead of scanning.
+    #[test]
+    fn auto_fold_asks_has_branches() {
+        use std::cell::Cell as C;
+        struct Big<'a>(&'a C<usize>, bool);
+        impl TreeData for Big<'_> {
+            fn len(&self) -> usize {
+                100_000
+            }
+            fn row(&self, _: usize) -> TreeRowRef<'_> {
+                self.0.set(self.0.get() + 1);
+                TreeRowRef::new("r", 0, Branch::Leaf)
+            }
+            fn has_branches(&self) -> bool {
+                self.1
+            }
+        }
+        let reads: &'static C<usize> = Box::leak(Box::new(C::new(0)));
+        let n = tree_data(Big(reads, false), 0, |a: Act| a)
+            .fold_column(FoldColumn::Auto)
+            .marker("")
+            .id("t");
+        assert_eq!(render_to_string(&n, 4, 3).unwrap(), "r\nr\nr");
+        assert!(reads.get() <= 6, "read {} rows", reads.get());
+        let n = tree_data(Big(reads, true), 0, |a: Act| a)
+            .fold_column(FoldColumn::Auto)
+            .marker("")
+            .id("t");
+        assert_eq!(render_to_string(&n, 4, 1).unwrap(), "  r");
+        // The default still scans.
+        let rows = TreeNode::flatten(&data(), &HashSet::new());
+        assert!(rows.has_branches());
+        let flat = TreeNode::flatten(&[TreeNode::new("a", "a")], &HashSet::new());
+        assert!(!flat.has_branches());
     }
 }

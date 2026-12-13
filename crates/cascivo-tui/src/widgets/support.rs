@@ -271,6 +271,11 @@ impl NavKeys {
     /// [`page`](Self::page). Releases and Ctrl/Alt chords are ignored; `Enter` is left to the
     /// caller.
     ///
+    /// An empty collection (`len == 0`) gets `None` for every key, since no index exists. An
+    /// app that treats a nav key on an empty list as "select row 0" (for example to keep row
+    /// 0 selected when the list fills) asks [`handles`](Self::handles), which answers without
+    /// a length: `nav.apply(&key, sel, len, page).or((len == 0 && nav.handles(&key)).then_some(0))`.
+    ///
     /// ```
     /// use cascivo_tui::widgets::NavKeys;
     /// use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
@@ -301,6 +306,24 @@ impl NavKeys {
             KeyCode::PageDown if self.page => Some((sel + page).min(last)),
             _ => None,
         }
+    }
+
+    /// Whether [`apply`](Self::apply) acts on `key` for a non-empty collection: the same
+    /// question asked without a length, so an empty list can tell a nav key from any other.
+    ///
+    /// ```
+    /// use cascivo_tui::widgets::NavKeys;
+    /// use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+    ///
+    /// let k = |c| KeyEvent::new(c, KeyModifiers::NONE);
+    /// let nav = NavKeys::default();
+    /// assert_eq!(nav.apply(&k(KeyCode::Down), 0, 0, 1), None);
+    /// assert!(nav.handles(&k(KeyCode::Down)));
+    /// assert!(!nav.handles(&k(KeyCode::Char('x'))));
+    /// ```
+    #[must_use]
+    pub fn handles(&self, key: &KeyEvent) -> bool {
+        self.apply(key, 0, 1, 1).is_some()
     }
 }
 

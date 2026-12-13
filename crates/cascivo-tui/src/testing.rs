@@ -85,6 +85,11 @@ fn role_of(theme: &Theme, c: Color) -> Option<Role> {
 
 /// The text of `buf` under the module's trimming rule.
 pub(crate) fn buffer_text(buf: &Buffer) -> String {
+    buffer_lines(buf, false)
+}
+
+/// The rows of `buf`, each trimmed at the end; blank trailing rows dropped unless `keep_blank`.
+fn buffer_lines(buf: &Buffer, keep_blank: bool) -> String {
     let mut lines: Vec<String> = (0..buf.area.height)
         .map(|y| {
             // A wide glyph's trailing cells hold blanks; skip them so the text is not
@@ -103,7 +108,7 @@ pub(crate) fn buffer_text(buf: &Buffer) -> String {
             s.trim_end().to_owned()
         })
         .collect();
-    while lines.last().is_some_and(String::is_empty) {
+    while !keep_blank && lines.last().is_some_and(String::is_empty) {
         lines.pop();
     }
     lines.join("\n")
@@ -231,6 +236,39 @@ impl SnapshotFormat for PlainText {
     }
 }
 
+impl PlainText {
+    /// The same text keeping blank trailing rows, one line per buffer row (for a snapshot
+    /// corpus that records the full height).
+    ///
+    /// ```
+    /// use cascivo_tui::testing::{PlainText, SnapshotFormat};
+    /// use cascivo_tui::Theme;
+    /// use ratatui::buffer::Buffer;
+    /// use ratatui::layout::Rect;
+    ///
+    /// let mut b = Buffer::empty(Rect::new(0, 0, 6, 3));
+    /// b.set_string(0, 0, "hi", ratatui::style::Style::new());
+    /// let theme = Theme::default();
+    /// assert_eq!(PlainText.format(&b, &theme), "hi");
+    /// assert_eq!(PlainText::keep_blank_rows().format(&b, &theme), "hi\n\n");
+    /// ```
+    #[must_use]
+    pub fn keep_blank_rows() -> PlainTextRows {
+        PlainTextRows
+    }
+}
+
+/// [`PlainText`] that keeps blank trailing rows (row ends are still trimmed); made by
+/// [`PlainText::keep_blank_rows`].
+#[derive(Debug, Clone, Copy, Default)]
+pub struct PlainTextRows;
+
+impl SnapshotFormat for PlainTextRows {
+    fn format(&self, buf: &Buffer, _: &Theme) -> String {
+        buffer_lines(buf, true)
+    }
+}
+
 /// The [`PlainText`] snapshot of any buffer (one a host loop or a [`Driver`](crate::Driver)
 /// drew): rows joined by `\n`, trailing blanks and blank trailing rows trimmed.
 ///
@@ -317,6 +355,34 @@ pub fn assert_buffer_snapshot(name: &str, buf: &Buffer, theme: &Theme, fmt: &dyn
     compare_snapshot(name, &fmt.format(buf, theme), fmt.extension());
 }
 
+/// [`assert_buffer_snapshot`] against the file at `path`, for an app with its own snapshot
+/// layout: the path is used as given (no extension is added; a relative path is relative to
+/// the working directory, which `cargo test` sets to the crate root). A missing file is
+/// written, its directories created; `UPDATE_SNAPSHOTS=1` rewrites it.
+///
+/// ```no_run
+/// use cascivo_tui::testing::{PlainText, assert_buffer_snapshot_at};
+/// use cascivo_tui::Theme;
+/// use ratatui::buffer::Buffer;
+/// use ratatui::layout::Rect;
+///
+/// let buf = Buffer::empty(Rect::new(0, 0, 10, 4));
+/// let fmt = PlainText::keep_blank_rows();
+/// assert_buffer_snapshot_at("tests/golden/empty.screen", &buf, &Theme::default(), &fmt);
+/// ```
+///
+/// # Panics
+/// When the text differs (with a line diff), or the file cannot be read or written.
+pub fn assert_buffer_snapshot_at(
+    path: impl AsRef<std::path::Path>,
+    buf: &Buffer,
+    theme: &Theme,
+    fmt: &dyn SnapshotFormat,
+) {
+    let path = path.as_ref();
+    compare_at(&path.display().to_string(), path, &fmt.format(buf, theme));
+}
+
 fn check_name(name: &str) {
     assert!(
         !name.is_empty() && !name.contains(['/', '\\']) && !name.starts_with('.'),
@@ -330,18 +396,28 @@ fn compare_snapshot(name: &str, screen: &str, extension: &str) {
     )
     .join("tests")
     .join("snapshots");
-    let path = dir.join(format!("{name}.{extension}"));
+    compare_at(name, &dir.join(format!("{name}.{extension}")), screen);
+}
+
+fn compare_at(name: &str, path: &std::path::Path, screen: &str) {
     let update = std::env::var("UPDATE_SNAPSHOTS").is_ok_and(|v| v == "1");
     if update || !path.exists() {
-        std::fs::create_dir_all(&dir)
-            .and_then(|()| std::fs::write(&path, screen))
+        path.parent()
+            .filter(|d| !d.as_os_str().is_empty())
+            .map_or(Ok(()), std::fs::create_dir_all)
+            .and_then(|()| std::fs::write(path, screen))
             .unwrap_or_else(|e| panic!("cannot write snapshot {}: {e}", path.display()));
         return;
     }
-    let want = std::fs::read_to_string(&path)
+    let want = std::fs::read_to_string(path)
         .unwrap_or_else(|e| panic!("cannot read snapshot {}: {e}", path.display()));
-    // Files get a trailing newline from editors; the screen text has none.
-    let want = want.trim_end_matches('\n');
+    // Files get a trailing newline from editors. A screen text that ends in blank rows
+    // (`PlainText::keep_blank_rows`) loses only that one newline, so its rows still count.
+    let want = if screen.ends_with('\n') {
+        want.strip_suffix('\n').unwrap_or(&want)
+    } else {
+        want.trim_end_matches('\n')
+    };
     assert!(
         want == screen,
         "snapshot \"{name}\" differs ({}); rerun with UPDATE_SNAPSHOTS=1 to accept\n{}",
@@ -714,8 +790,10 @@ impl<A: App> TestApp<A> {
         let now = self.now;
         // Bounded like `run_tasks`: a task that always schedules another cannot hang a test.
         for _ in 0..MAX_CHAIN {
-            for f in self.rt.take_suspends() {
-                f();
+            for h in self.rt.take_handovers() {
+                if let Some(m) = h.run() {
+                    self.waker.send(m);
+                }
             }
             // Tasks run inline and report back through the queue, as worker threads would.
             for task in self.rt.take_tasks() {

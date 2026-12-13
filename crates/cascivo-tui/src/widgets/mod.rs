@@ -43,7 +43,7 @@ pub use filter::{Filter, Scorer, filter, filter_rank, fuzzy_score};
 pub use heading::heading;
 pub use help::{keymap_help, which_key};
 pub use input::{Cursor, Input, input};
-pub use keyhints::{fit_hints, hint_bar, keyhints};
+pub use keyhints::{fit_hints, fit_hints_sep, hint_bar, keyhints};
 pub use list::{List, Row, list, list_rows};
 pub use osc::{
     OSC52_MAX, clipboard_copy, clipboard_copy_truncated, hyperlink, write_clipboard_copy,

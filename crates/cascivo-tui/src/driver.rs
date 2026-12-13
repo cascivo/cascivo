@@ -19,12 +19,12 @@ use ratatui::crossterm::event::{Event, KeyCode, KeyEventKind, KeyModifiers, Mous
 use ratatui::crossterm::event::{MouseButton, MouseEventKind};
 use ratatui::layout::{Position, Rect};
 
-use crate::app::{Cmd, Suspend, Task};
+use crate::app::{Cmd, Handover, Suspend, Task};
 use crate::error::TuiError;
 use crate::events::{ClickCounter, Hit, Mouse, hit_test};
 use crate::focus::Focus;
-use crate::runtime::{MAX_CHAIN, RunOptions, StepOut, Waker};
-use crate::term::{CursorShape, DrawHook, DrawPhase, LoopStats};
+use crate::runtime::{Inbox, MAX_CHAIN, RunOptions, StepOut, Waker};
+use crate::term::{CursorShape, DrawHook, DrawPhase, FrameStats, LoopStats};
 use crate::theme::Theme;
 
 /// What [`Surface::render`] gets: the state the driver keeps for the app.
@@ -180,7 +180,7 @@ pub(crate) struct Core<M> {
     ticks: Vec<(Duration, M)>,
     focus_req: Vec<FocusReq>,
     pub(crate) tasks: Vec<Task<M>>,
-    pub(crate) suspends: Vec<Suspend>,
+    pub(crate) suspends: Vec<Handover<M>>,
     pub(crate) fault: Option<String>,
     pub(crate) quit: bool,
     pub(crate) hits: Vec<Hit>,
@@ -194,7 +194,10 @@ pub(crate) struct Core<M> {
     pub(crate) kitty: bool,
     pub(crate) stats: LoopStats,
     input_at: Option<Instant>,
+    /// The input instant the last draw consumed, until [`frame_done`](Self::frame_done).
+    drawn_input: Option<Instant>,
     pub(crate) draw_hook: Option<DrawHook>,
+    pub(crate) pass_ctrl_c: bool,
 }
 
 impl<M> Core<M> {
@@ -221,7 +224,9 @@ impl<M> Core<M> {
             kitty: false,
             stats: LoopStats::default(),
             input_at: None,
+            drawn_input: None,
             draw_hook: None,
+            pass_ctrl_c: false,
         }
     }
 
@@ -387,7 +392,11 @@ impl<M> Core<M> {
                 }
                 Cmd::Task(f) => self.tasks.push(f),
                 Cmd::Suspend(f) => {
-                    self.suspends.push(f);
+                    self.suspends.push(Handover::Run(f));
+                    redraw = true;
+                }
+                Cmd::SuspendMap(f) => {
+                    self.suspends.push(Handover::Map(f));
                     redraw = true;
                 }
                 Cmd::Emit(b) => self.emitted.push(b),
@@ -455,7 +464,8 @@ impl<M> Core<M> {
         s.last_draw = took;
         s.max_draw = s.max_draw.max(took);
         s.total_draw += took;
-        if let Some(t) = self.input_at.take() {
+        self.drawn_input = self.input_at.take();
+        if let Some(t) = self.drawn_input {
             let lat = t.elapsed();
             s.last_latency = Some(lat);
             s.max_latency = s.max_latency.max(lat);
@@ -467,6 +477,36 @@ impl<M> Core<M> {
 
     /// Adopts the new ring and applies the queued focus moves; `true` when focus changed,
     /// so the frame must be painted again for the focus style to show.
+    /// The plain [`Cmd::Suspend`] closures; [`Cmd::SuspendMap`] ones stay queued.
+    pub(crate) fn take_suspends(&mut self) -> Vec<Suspend> {
+        let (plain, rest): (Vec<_>, Vec<_>) = std::mem::take(&mut self.suspends)
+            .into_iter()
+            .partition(|h| matches!(h, Handover::Run(_)));
+        self.suspends = rest;
+        plain
+            .into_iter()
+            .filter_map(|h| match h {
+                Handover::Run(f) => Some(f),
+                Handover::Map(_) => None,
+            })
+            .collect()
+    }
+
+    /// See [`Driver::frame_done`].
+    pub(crate) fn frame_done(&mut self, began: Instant, flushed: Instant) -> FrameStats {
+        let render = self.stats.last_draw;
+        FrameStats {
+            render,
+            flush: flushed
+                .saturating_duration_since(began)
+                .saturating_sub(render),
+            latency: self
+                .drawn_input
+                .take()
+                .map(|t| flushed.saturating_duration_since(t)),
+        }
+    }
+
     pub(crate) fn reconcile(&mut self, ring: Vec<String>) -> bool {
         self.ring = ring;
         let before = self.focus.current().map(str::to_owned);
@@ -591,8 +631,7 @@ impl<S: Surface> Driver<S> {
             }
             Event::Key(k) if k.kind != KeyEventKind::Press => return self.core.idle(),
             Event::Key(k)
-                if k.modifiers == KeyModifiers::CONTROL
-                    && matches!(k.code, KeyCode::Char('c' | 'C')) =>
+                if is_ctrl_c(k) && (!self.core.pass_ctrl_c || self.core.fault.is_some()) =>
             {
                 self.core.quit = true;
                 return self.core.idle();
@@ -626,6 +665,10 @@ impl<S: Surface> Driver<S> {
         let mut out = match msg {
             Some(m) => self.message(m, now),
             None => match &ev {
+                Event::Key(k) if is_ctrl_c(k) => {
+                    self.core.quit = true;
+                    self.core.idle()
+                }
                 Event::Key(k) if k.code == KeyCode::Tab && k.modifiers.is_empty() => {
                     self.core.focus.next(&self.core.ring);
                     StepOut {
@@ -688,7 +731,28 @@ impl<S: Surface> Driver<S> {
 
     /// Takes the queued [`Cmd::Suspend`] closures.
     pub fn take_suspends(&mut self) -> Vec<Suspend> {
+        self.core.take_suspends()
+    }
+
+    /// Takes the queued [`Cmd::Suspend`] and [`Cmd::SuspendMap`] closures, in command order.
+    /// Run each with the terminal handed over and feed a returned message back with
+    /// [`message`](Self::message).
+    pub fn take_handovers(&mut self) -> Vec<Handover<S::Msg>> {
         std::mem::take(&mut self.core.suspends)
+    }
+
+    /// Lets the surface see `ctrl+c` first ([`RunOptions::pass_ctrl_c`]): the driver quits
+    /// only when [`Surface::event`] returns `None` for it.
+    pub fn set_pass_ctrl_c(&mut self, on: bool) {
+        self.core.pass_ctrl_c = on;
+    }
+
+    /// The [`FrameStats`] of the last [`draw`](Self::draw) once its frame is flushed: `began`
+    /// is when the terminal write started (before `draw`), `flushed` when it ended. The input
+    /// latency is reported once per input. [`run`] calls this for
+    /// [`RunOptions::frame_hook`].
+    pub fn frame_done(&mut self, began: Instant, flushed: Instant) -> FrameStats {
+        self.core.frame_done(began, flushed)
     }
 
     /// The earliest pending tick.
@@ -811,9 +875,32 @@ pub fn run<S: Surface>(surface: S, opts: RunOptions) -> Result<(), TuiError>
 where
     S::Msg: Send + 'static,
 {
-    crate::runtime::run_looped(opts, |theme, cols, rows| {
+    crate::runtime::run_looped(opts, crate::runtime::inbox(), |theme, cols, rows| {
         Driver::new(surface, theme, cols, rows)
     })
+}
+
+/// [`run`] on a [`Waker`] and [`Inbox`] made before the loop
+/// ([`inbox`](crate::runtime::inbox)), so work started before the first frame can send; the
+/// surface still gets a waker in [`Surface::connect`].
+///
+/// # Errors
+/// As [`run`].
+pub fn run_with_inbox<S: Surface>(
+    surface: S,
+    opts: RunOptions,
+    chan: (Waker<S::Msg>, Inbox<S::Msg>),
+) -> Result<(), TuiError>
+where
+    S::Msg: Send + 'static,
+{
+    crate::runtime::run_looped(opts, chan, |theme, cols, rows| {
+        Driver::new(surface, theme, cols, rows)
+    })
+}
+
+fn is_ctrl_c(k: &ratatui::crossterm::event::KeyEvent) -> bool {
+    k.modifiers == KeyModifiers::CONTROL && matches!(k.code, KeyCode::Char('c' | 'C'))
 }
 
 #[cfg(test)]
@@ -1099,5 +1186,95 @@ mod tests {
         let next = names[(i + 1) % names.len()];
         assert_eq!(d.surface().0, [start.as_str(), next]);
         assert_eq!(d.theme().name(), next);
+    }
+
+    struct Term(Vec<u8>, bool);
+    impl Surface for Term {
+        type Msg = u8;
+        fn update(&mut self, m: u8) -> Cmd<u8> {
+            self.0.push(m);
+            Cmd::none()
+        }
+        fn render(&mut self, _: Rect, _: &mut Buffer, _: &DrawCx<'_>) -> Painted {
+            Painted::default()
+        }
+        fn event(&mut self, ev: &Event, _: &EventCx<'_>) -> Option<u8> {
+            // An embedded terminal forwards ctrl+c (0x03) while its child runs.
+            (self.1 && is_ctrl_c_ev(ev)).then_some(3)
+        }
+    }
+
+    fn is_ctrl_c_ev(ev: &Event) -> bool {
+        matches!(ev, Event::Key(k) if is_ctrl_c(k))
+    }
+
+    fn ctrl_c() -> Event {
+        Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL))
+    }
+
+    #[test]
+    fn ctrl_c_goes_to_the_surface_when_passed() {
+        let mut d = Driver::new(Term(Vec::new(), true), Theme::default(), 4, 1);
+        assert!(d.step(ctrl_c(), Duration::ZERO).quit);
+        assert!(d.surface().0.is_empty());
+
+        let mut d = Driver::new(Term(Vec::new(), true), Theme::default(), 4, 1);
+        d.set_pass_ctrl_c(true);
+        assert!(!d.step(ctrl_c(), Duration::ZERO).quit);
+        assert_eq!(d.surface().0, [3]);
+        d.surface_mut().1 = false;
+        assert!(d.step(ctrl_c(), Duration::ZERO).quit);
+
+        let mut d = Driver::new(Term(Vec::new(), true), Theme::default(), 4, 1);
+        d.set_pass_ctrl_c(true);
+        d.core.fault = Some("boom".into());
+        assert!(d.step(ctrl_c(), Duration::ZERO).quit);
+        assert!(d.surface().0.is_empty());
+    }
+
+    #[test]
+    fn frame_done_reports_latency_once_per_input() {
+        let mut d = drv();
+        let began = Instant::now();
+        draw(&mut d);
+        let fs = d.frame_done(began, Instant::now());
+        assert_eq!(fs.latency, None);
+        assert_eq!(fs.render, d.stats().last_draw);
+
+        d.step(key(KeyCode::Char('e')), Duration::ZERO);
+        let input = Instant::now();
+        let began = Instant::now();
+        draw(&mut d);
+        let flushed = began + d.stats().last_draw + Duration::from_millis(5);
+        let fs = d.frame_done(began, flushed);
+        assert_eq!(fs.flush, Duration::from_millis(5));
+        assert!(fs.latency.is_some_and(|l| l >= flushed - input));
+        assert_eq!(d.frame_done(began, flushed).latency, None);
+    }
+
+    #[test]
+    fn inbox_holds_messages_sent_before_the_loop() {
+        let (waker, inbox) = crate::runtime::inbox::<u8>();
+        assert!(waker.send(7));
+        let mut d = Driver::new(Term(Vec::new(), false), Theme::default(), 4, 1);
+        d.start(Duration::ZERO);
+        let first = inbox.0.try_recv().unwrap();
+        let o = crate::runtime::drain(&mut d, first, &inbox.0, || Duration::ZERO).unwrap();
+        assert!(o.redraw);
+        assert_eq!(d.surface().0, [7]);
+    }
+
+    #[test]
+    fn driver_handovers_keep_command_order() {
+        let mut d = Driver::new(Term(Vec::new(), false), Theme::default(), 4, 1);
+        d.apply(
+            Cmd::batch([Cmd::suspend_map(|| 1, |n: u8| n + 1), Cmd::suspend(|| {})]),
+            Duration::ZERO,
+        );
+        let hs = d.take_handovers();
+        assert_eq!(
+            hs.into_iter().map(Handover::run).collect::<Vec<_>>(),
+            [Some(2), None]
+        );
     }
 }

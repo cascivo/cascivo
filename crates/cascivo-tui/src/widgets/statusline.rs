@@ -1,7 +1,7 @@
 use ratatui::buffer::Buffer;
 use ratatui::layout::{Direction, Rect};
 
-use super::keyhints::fit_hints;
+use super::keyhints::{SEP, fit_hints_sep};
 use super::runs::{Run, draw_runs, runs_width};
 use crate::class::Role;
 use crate::keys::Hint;
@@ -107,10 +107,10 @@ enum Left {
 }
 
 impl Left {
-    fn width(&self) -> usize {
+    fn width(&self, hint_sep: &str) -> usize {
         match self {
             Self::Runs(r) => runs_width(r),
-            Self::Hints(h) => str_width(&fit_hints(h, usize::MAX)),
+            Self::Hints(h) => str_width(&fit_hints_sep(h, usize::MAX, hint_sep)),
         }
     }
 }
@@ -119,6 +119,8 @@ struct Line {
     left: Left,
     segs: Vec<Seg>,
     sep: String,
+    hint_sep: String,
+    lead: usize,
     max_segs: Option<usize>,
     group_caps: Vec<(String, usize)>,
 }
@@ -191,6 +193,8 @@ fn line<M>(class: &str, left: Left, segs: Vec<Seg>) -> Node<M> {
             left,
             segs,
             sep: GAP.to_string(),
+            hint_sep: SEP.to_string(),
+            lead: GAP.len(),
             max_segs: None,
             group_caps: Vec::new(),
         },
@@ -235,6 +239,8 @@ impl Statusline {
                 left,
                 segs: Vec::new(),
                 sep: GAP.to_string(),
+                hint_sep: SEP.to_string(),
+                lead: GAP.len(),
                 max_segs: None,
                 group_caps: Vec::new(),
             },
@@ -260,6 +266,46 @@ impl Statusline {
     #[must_use]
     pub fn separator(mut self, sep: impl Into<String>) -> Self {
         self.line.sep = sep.into();
+        self
+    }
+
+    /// Drawn between left hints instead of ` · `, e.g. `"  "` for a left-aligned dialog
+    /// footer. Only affects [`Statusline::hints`].
+    ///
+    /// ```
+    /// use cascivo_tui::keys::Hint;
+    /// use cascivo_tui::prelude::*;
+    /// use cascivo_tui::widgets::Statusline;
+    ///
+    /// let n: Node = Statusline::hints(vec![Hint::new("q", "quit"), Hint::new("esc", "back")])
+    ///     .hint_separator("  ")
+    ///     .class("")
+    ///     .into();
+    /// assert_eq!(render_to_string(&n, 20, 1).unwrap(), "q quit  esc back");
+    /// ```
+    #[must_use]
+    pub fn hint_separator(mut self, sep: impl Into<String>) -> Self {
+        self.line.hint_sep = sep.into();
+        self
+    }
+
+    /// Minimum cells between the left text and the first shown segment (default 2), e.g. `1`
+    /// when a footer cannot spare two.
+    ///
+    /// ```
+    /// use cascivo_tui::prelude::*;
+    /// use cascivo_tui::widgets::{Seg, Statusline};
+    ///
+    /// let n: Node = Statusline::new("main")
+    ///     .segs(vec![Seg::new("Ln 3")])
+    ///     .lead_gap(1)
+    ///     .class("")
+    ///     .into();
+    /// assert_eq!(render_to_string(&n, 9, 1).unwrap(), "main Ln 3");
+    /// ```
+    #[must_use]
+    pub fn lead_gap(mut self, cells: usize) -> Self {
+        self.line.lead = cells;
         self
     }
 
@@ -324,7 +370,7 @@ impl Line {
         }
         let segs: usize = keep.iter().map(|&i| runs_width(&self.segs[i].runs)).sum();
         let gaps: usize = keep[1..].iter().map(|&i| str_width(self.gap(i))).sum();
-        GAP.len() + segs + gaps
+        self.lead + segs + gaps
     }
 
     /// The gap drawn before segment `i` when it is not the first one shown.
@@ -360,7 +406,7 @@ impl Line {
 
     /// Indices of the segments that fit in `width`, in original order.
     fn kept(&self, width: usize) -> Vec<usize> {
-        let need = self.left.width().min(MIN_LEFT);
+        let need = self.left.width(&self.hint_sep).min(MIN_LEFT);
         let mut keep: Vec<usize> = (0..self.segs.len()).collect();
         let over = |k: &[usize]| {
             let r = self.right_width(k);
@@ -368,7 +414,7 @@ impl Line {
             need + r > width
                 || self
                     .max_segs
-                    .is_some_and(|m| r.saturating_sub(GAP.len()) > m)
+                    .is_some_and(|m| r.saturating_sub(self.lead) > m)
         };
         // Group caps first: they only ever drop their own segments.
         for (name, cap) in &self.group_caps {
@@ -403,14 +449,20 @@ impl<M> Widget<M> for Line {
                 draw_runs(buf, area.x, area.y, r, left_w, base, cx.theme);
             }
             Left::Hints(h) => {
-                buf.set_stringn(area.x, area.y, fit_hints(h, left_w), left_w, base);
+                buf.set_stringn(
+                    area.x,
+                    area.y,
+                    fit_hints_sep(h, left_w, &self.hint_sep),
+                    left_w,
+                    base,
+                );
             }
         }
         let mut x = area.x + u16::try_from(width - right).unwrap_or(0);
         let end = area.x + area.width;
         for (n, &i) in keep.iter().enumerate() {
             if n == 0 {
-                x += 2;
+                x += u16::try_from(self.lead).unwrap_or(0);
             } else {
                 let room = usize::from(end.saturating_sub(x));
                 let gap = self.gap(i);
@@ -449,6 +501,26 @@ mod tests {
             ],
         );
         render_to_string(&n, w, 1).unwrap()
+    }
+
+    #[test]
+    fn lead_gap_and_hint_separator() {
+        let n: Node = Statusline::new("left")
+            .segs(vec![Seg::new("R")])
+            .lead_gap(1)
+            .class("")
+            .into();
+        assert_eq!(render_to_string(&n, 6, 1).unwrap(), "left R");
+        // The smaller lead frees a cell for the left text in the tight case.
+        let n: Node = Statusline::new("left text here")
+            .segs(vec![Seg::new("R")])
+            .lead_gap(0)
+            .class("")
+            .into();
+        assert_eq!(render_to_string(&n, 15, 1).unwrap(), "left text hereR");
+        let h = vec![Hint::new("q", "quit"), Hint::new("esc", "back")];
+        let n: Node = Statusline::hints(h).hint_separator("  ").class("").into();
+        assert_eq!(render_to_string(&n, 16, 1).unwrap(), "q quit  esc back");
     }
 
     #[test]

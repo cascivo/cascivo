@@ -145,6 +145,52 @@ impl std::fmt::Debug for DrawHook {
     }
 }
 
+/// What one flushed frame cost ([`FrameHook`]). Wall-clock times.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct FrameStats {
+    /// The draw (view, layout, render into the buffer), without the terminal write.
+    pub render: Duration,
+    /// The terminal write: diff, cursor, sync markers and flush.
+    pub flush: Duration,
+    /// From the first input after the previous frame to this flush; `None` when no input
+    /// started the frame (a tick, a message).
+    pub latency: Option<Duration>,
+}
+
+/// A probe called after every frame is flushed ([`RunOptions::frame_hook`](crate::RunOptions::frame_hook)).
+///
+/// ```
+/// use cascivo_tui::term::{FrameHook, FrameStats};
+///
+/// let hook = FrameHook::new(|s: FrameStats| {
+///     if let Some(l) = s.latency {
+///         let _ = l;
+///     }
+/// });
+/// let _ = hook.clone();
+/// ```
+#[derive(Clone)]
+pub struct FrameHook(Arc<dyn Fn(FrameStats) + Send + Sync>);
+
+impl FrameHook {
+    /// A hook from any closure.
+    pub fn new(f: impl Fn(FrameStats) + Send + Sync + 'static) -> Self {
+        Self(Arc::new(f))
+    }
+
+    /// Calls the hook.
+    pub fn call(&self, stats: FrameStats) {
+        (self.0)(stats);
+    }
+}
+
+impl std::fmt::Debug for FrameHook {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("FrameHook(..)")
+    }
+}
+
 /// Redacts the panic text printed after the terminal is restored
 /// ([`RunOptions::panic_hook`](crate::RunOptions::panic_hook)).
 pub type PanicFilter = fn(&str) -> String;

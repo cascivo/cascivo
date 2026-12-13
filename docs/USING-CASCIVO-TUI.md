@@ -1110,3 +1110,131 @@ let n: Node<Act> = tree_data(Inbox, 0, |a| a).marker("").id("t");
 assert_eq!(render_to_string(&n, 14, 1).unwrap(), "  inbox  ▲ 2/9");
 assert_eq!(render_to_string(&n, 10, 1).unwrap(), "  inb… 2/9");
 ```
+
+## Loop driver: ctrl+c, fixed viewport, frame probe, hand-over results, early waker (#370)
+
+All opt-in; `RunOptions::default()` keeps the old loop.
+
+- `RunOptions::pass_ctrl_c` (or `Driver::set_pass_ctrl_c` / `Runtime::set_pass_ctrl_c`): a
+  `Surface` sees `ctrl+c` in `event` and the loop quits only when `event` returns `None`; an `App`
+  gets it through its keymap and quits only when nothing handles it. An error panel still quits.
+- `RunOptions::fixed_viewport`: a fixed viewport sized at start and from each `Event::Resize`, so a
+  frame does not query the terminal size.
+- `RunOptions::frame_hook: Some(FrameHook::new(|s| ..))`: called after each flush with
+  `FrameStats { render, flush, latency }` (`latency` is input → flush, `None` for frames no input
+  started). Own loops call `Driver::frame_done(began, flushed)` / `Runtime::frame_done`.
+- `Cmd::suspend_map(f, map)`: runs `f` with the terminal handed over, then sends `map(result)` to
+  `update`. Own loops take both kinds, in order, with `take_handovers()` (`Handover::run` returns
+  the message); `take_suspends()` still returns the plain ones.
+- `inbox()` makes a `(Waker, Inbox)` pair before the loop; `run_with_inbox(app, opts, pair)` and
+  `driver::run_with_inbox(surface, opts, pair)` drain it. Early messages run after `init`.
+- `ClickCounter::count_at(kind, target, Instant)`: `count` on an `Instant` clock.
+
+```rust
+use cascivo_tui::prelude::*;
+use cascivo_tui::term::{FrameHook, FrameStats};
+use std::sync::{Arc, Mutex};
+
+let samples: Arc<Mutex<Vec<FrameStats>>> = Arc::default();
+let s = Arc::clone(&samples);
+let opts = RunOptions {
+    pass_ctrl_c: true,
+    fixed_viewport: true,
+    frame_hook: Some(FrameHook::new(move |f| s.lock().unwrap().push(f))),
+    ..Default::default()
+};
+assert!(opts.pass_ctrl_c);
+
+// Background work can start before the first frame.
+let (waker, _inbox) = cascivo_tui::inbox::<String>();
+std::thread::spawn(move || { waker.send("indexed".into()); });
+
+// An editor's exit status comes back as a message.
+let c: Cmd<String> = Cmd::suspend_map(|| 0_i32, |code| format!("editor exited {code}"));
+assert!(matches!(c, Cmd::SuspendMap(_)));
+```
+
+## Row state, shrinking columns and snapshot layouts (#370)
+
+- **Selected-row look.** `Tree::plain_selection(true)` draws the selected row without role colours
+  (lead, label role, flag, glyphs, columns, muted text, fold column), so text over the selection
+  background stays legible in every theme. For a finer choice override
+  `TreeData::row_selected(i, selected) -> TreeRowRef` (default: `row(i)`); the tree calls it for
+  every row it draws.
+- **Partial column drop.** `TreeCol::shrink_to(n)` lets a column lose its last cells one at a time
+  (grapheme-safe, no ellipsis) down to `n`, at its `drop_order` turn; below `n` it drops whole unless
+  `.keep(true)` holds it at `n`. One role per column: for a role per glyph, use one `TreeCol` per glyph
+  with `.gap(0)` after the first, the same `drop_order` and `.keep(true)` on the first `n` (ties drop
+  the rightmost first).
+- **Fold column role.** `Tree::fold_role(Role::Muted)` colours the `▸`/`▾` glyph and a leaf's blank
+  fold cells; default is the row style.
+- **`FoldColumn::Auto` in `O(1)`.** It asks `TreeData::has_branches()`. The default scans until it
+  finds a branch (`O(len)` for a leaf-only list); a large source should answer from what it knows.
+- **Nav keys on an empty list.** `NavKeys::apply` returns `None` when `len == 0`. `NavKeys::handles(&key)`
+  asks the same question without a length: `nav.apply(&key, sel, len, page).or((len == 0 &&
+  nav.handles(&key)).then_some(0))` treats a nav key on an empty list as "select row 0".
+- **Own snapshot layout.** `testing::assert_buffer_snapshot_at(path, &buf, &theme, &fmt)` compares
+  with the file at `path` as given (no extension added; missing directories are created).
+  `PlainText::keep_blank_rows()` keeps blank trailing rows (one line per buffer row; row ends still
+  trimmed), and the file comparison then ignores only one editor newline.
+
+```rust
+# use cascivo_tui::prelude::*;
+# use cascivo_tui::widgets::{Act, Branch, FoldColumn, TreeCol, TreeData, TreeRowRef, tree_data};
+struct Ci;
+impl TreeData for Ci {
+    fn len(&self) -> usize { 1 }
+    fn row(&self, _: usize) -> TreeRowRef<'_> { TreeRowRef::new("deploy", 0, Branch::Leaf) }
+    fn columns(&self, _: usize) -> Vec<TreeCol> {
+        vec![TreeCol::new("✓✓✗✓").role(Role::Success).shrink_to(2).keep(true)]
+    }
+    fn has_branches(&self) -> bool { false } // a flat list: no scan
+}
+let n: Node<Act> = tree_data(Ci, 0, |a| a)
+    .marker("")
+    .fold_column(FoldColumn::Auto)
+    .fold_role(Role::Muted)
+    .plain_selection(true)
+    .id("t");
+assert_eq!(render_to_string(&n, 11, 1).unwrap(), "deploy ✓✓✗✓");
+assert_eq!(render_to_string(&n, 9, 1).unwrap(), "deploy ✓✓");
+assert_eq!(render_to_string(&n, 7, 1).unwrap(), "dep… ✓✓"); // label truncates, glyphs held at 2
+```
+
+```rust
+# use cascivo_tui::prelude::*;
+# use cascivo_tui::testing::{PlainText, SnapshotFormat};
+# use cascivo_tui::widgets::NavKeys;
+# use ratatui::{buffer::Buffer, layout::Rect};
+# use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+let nav = NavKeys::default();
+let down = KeyEvent::new(KeyCode::Down, KeyModifiers::NONE);
+let (sel, len) = (0, 0);
+assert_eq!(nav.apply(&down, sel, len, 1).or((len == 0 && nav.handles(&down)).then_some(0)), Some(0));
+
+let mut b = Buffer::empty(Rect::new(0, 0, 4, 3));
+b.set_string(0, 0, "hi", ratatui::style::Style::new());
+assert_eq!(PlainText::keep_blank_rows().format(&b, &Theme::default()), "hi\n\n");
+// In a test: testing::assert_buffer_snapshot_at("tests/golden/home.screen", &b, &theme, &fmt);
+```
+
+## Statusline and text fields (#370)
+
+`Statusline::lead_gap(n)` sets the cells between the left text and the first right segment (default 2). `Statusline::hint_separator(sep)` replaces ` · ` between left hints; `fit_hints_sep(hints, width, sep)` is `fit_hints` with your separator. `TextCursor::row_starts()` gives the `char` offset where each displayed row started in the last render, for hit-testing your own marks. A `textarea` submit chord (`submit_key`, or the default Ctrl/Alt-Enter) ignores key repeats, so a held send key submits once.
+
+```rust
+# use cascivo_tui::keys::Hint;
+# use cascivo_tui::prelude::*;
+# use cascivo_tui::widgets::{Seg, Statusline, TextCursor, textarea};
+let n: Node = Statusline::hints(vec![Hint::new("q", "quit"), Hint::new("esc", "back")])
+    .hint_separator("  ")
+    .segs(vec![Seg::new("Ln 3")])
+    .lead_gap(1)
+    .class("")
+    .into();
+assert_eq!(render_to_string(&n, 21, 1).unwrap(), "q quit  esc back Ln 3");
+let c = TextCursor::default();
+let t: Node<String> = textarea("abcdefg", "", |s| s).cursor(&c).class("h-3").id("t");
+render_to_string(&t, 3, 3).unwrap();
+assert_eq!(c.row_starts(), vec![0, 3, 6]);
+```
