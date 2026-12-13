@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.0
+
+### Minor Changes
+
+- Runtime gaps from #362 (widgets and runtime 7–18): public `suspend_terminal` and `kitty_keyboard_supported`, `Mouse::clicks` (double and triple click), `App::intercept_key`, `App::raw_mouse` and `App::resolve_key` (with `keys::route` documented as a stable embedding API), `Cmd::MouseMotion` and `RunOptions::hover`, DEC 2026 `sync_updates` and `min_frame` frame pacing, `Cmd::Emit` for raw host bytes, `RenderCx::set_cursor_shape`, `Runtime::kitty`, a `panic_hook` text filter, `Runtime::stats` with a draw hook, and `TestApp` key encodings (kitty, legacy) plus pluggable snapshot formats (`RoleLayers`).
+
+- Statusline, theme and text-field additions from #362: pinned statusline segments, a `Statusline` builder with a separator and a segment width cap, per-palette 256/16-colour fallbacks (`Theme::with_custom_at_for`), `Ctrl+U`/`Ctrl+K` kills, selection with cut/copy/paste in `textarea` and `input`, word moves, word delete, undo/redo and kills in `input`, textarea scroll state, wheel scrolling that keeps the caret, a word-wrap mode and `byte_counter_by`.
+
+- Embeddable list widgets (#362): `VList` and `Tree` implement `Widget`; public `Scroll::window`, `set_view` and `follow`; `RenderCx::with_item_sink`; `NavKeys` (arrows only, `g`/`G`, pages, `Space` fold); `Tree::directed_fold` with `Act::Expand` / `Act::Collapse`; `TreeRowRef` label role, alert count, glyph cells and `min_label`; focus-aware `selection_classes`.
+
 ## 0.4.0
 
 ### Minor Changes
