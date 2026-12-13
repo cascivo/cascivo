@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.0
+
+### Minor Changes
+
+- Loop driver options from #370, all opt-in: `RunOptions::pass_ctrl_c` (and `set_pass_ctrl_c` on `Driver` / `Runtime`) lets the app see `ctrl+c` first; `RunOptions::fixed_viewport` sizes the viewport from resize events instead of querying the terminal each frame; `RunOptions::frame_hook` (`FrameHook`, `FrameStats`) reports render, flush and input-to-flush latency per frame, also via `frame_done`; `Cmd::suspend_map` / `Cmd::SuspendMap` hand the terminal over and deliver the result as a message (`take_handovers`, `Handover`); `inbox()` + `run_with_inbox` / `driver::run_with_inbox` make the waker before the loop; `ClickCounter::count_at` takes an `Instant`.
+
+- Add tree row-state and list APIs from #370: `TreeData::row_selected` and `Tree::plain_selection`, `TreeCol::shrink_to`, `Tree::fold_role`, `TreeData::has_branches` (used by `FoldColumn::Auto`), `NavKeys::handles`, `testing::assert_buffer_snapshot_at` and `PlainText::keep_blank_rows`.
+
+- Add `Statusline::lead_gap` and `hint_separator`, `fit_hints_sep` and `TextCursor::row_starts`; textarea submit chords ignore key repeats (#370).
+
 ## 0.6.0
 
 ### Minor Changes
