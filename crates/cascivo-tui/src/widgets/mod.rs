@@ -60,6 +60,7 @@ pub use spinner::{Spinner, spinner, spinner_frame};
 pub use split::{ListDetail, hsplit, list_detail, vsplit};
 pub use statusbar::statusbar;
 pub use statusline::{Seg, statusline, statusline_class, statusline_hints, statusline_hints_class};
+pub use support::NavKeys;
 pub use support::Scroll;
 pub use table::{Col, Table, table};
 pub use tabs::tabs;

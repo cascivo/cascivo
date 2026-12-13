@@ -123,3 +123,12 @@ Input: `t.click(x, y)`, `t.wheel(x, y, 1)`, `t.drag(a, b)`, `t.paste("..")`, `t.
 `render()` returns the screen as text; `cell(x, y)` gives symbol, colour roles and modifiers;
 `render_to_string(&node, cols, rows)` renders one node. A `class` typo makes `render_to_string`
 return `Err`. `t.assert_snapshot("name")` compares the screen with `tests/snapshots/name.txt`, writing it when missing or when `UPDATE_SNAPSHOTS=1`, and panics with a line diff otherwise. Run `cargo test` and fix until it passes, then run the app.
+
+## Embedding list widgets
+
+`VList` and `Tree` implement `Widget`: hold one in your widget and forward `render` / `on_key` /
+`on_mouse`. `cx.with_item_sink(&cell)` collects row hits for your own router. `Scroll::window(body,
+row_h, len, sel)` is the public window math. `.nav_keys(NavKeys::arrows_only().jump(true))` frees
+`j`/`k`; `Tree` adds `.page`, `.space_fold`, `.directed_fold(true)` (`Act::Expand` / `Act::Collapse`).
+`.selection_classes(focused, unfocused)` matches an app's selection look. `TreeRowRef`:
+`.label_role`, `.alert(n, role)`, `.glyph_cells(&[..])`, `.min_label(n)`, `.keep_suffix(true)`.

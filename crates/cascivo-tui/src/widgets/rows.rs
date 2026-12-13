@@ -27,6 +27,8 @@ pub(super) struct RowLook {
     pub marker: Option<String>,
     pub height: u16,
     pub selection: Option<ClassStyle>,
+    /// Selection style while the widget is not focused; `None` uses `selection`.
+    pub selection_blur: Option<ClassStyle>,
     pub paint: Option<RowPainter>,
 }
 
@@ -36,6 +38,7 @@ impl Default for RowLook {
             marker: None,
             height: 1,
             selection: None,
+            selection_blur: None,
             paint: None,
         }
     }
@@ -59,6 +62,12 @@ impl RowLook {
         self.selection = parse(class).ok();
     }
 
+    /// Focus-aware selection: `focused` while the widget has focus, `unfocused` otherwise.
+    pub fn set_selection_by_focus(&mut self, focused: &str, unfocused: &str) {
+        self.selection = parse(focused).ok();
+        self.selection_blur = parse(unfocused).ok();
+    }
+
     /// The style of a row: `cx.style()`, and for the selected row the selection class (with
     /// the node's state, so `focus:` variants work) or the default: selection background,
     /// bold, reversed while focused.
@@ -67,7 +76,11 @@ impl RowLook {
         if !selected {
             return base;
         }
-        match &self.selection {
+        let class = match (&self.selection_blur, cx.state.focused) {
+            (Some(blur), false) => Some(blur),
+            _ => self.selection.as_ref(),
+        };
+        match class {
             Some(cs) => base.patch(cx.theme.style_for(cs, cx.state)),
             None => {
                 let s = base

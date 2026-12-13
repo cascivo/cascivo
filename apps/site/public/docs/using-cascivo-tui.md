@@ -711,3 +711,41 @@ mouse, paste, focus and keyboard-enhancement modes, pauses input, runs the closu
 thread, then restores everything and redraws. The terminal is restored when the closure panics too.
 `TestApp` runs the closure inline. `Cmd`, `Dispatch`, `Placement`, `Resolve`, `ColorDepth` and
 `TuiError` are `#[non_exhaustive]`: add a `_ =>` arm to matches on them.
+
+## Embedding list widgets (#362)
+
+`VList` (from `vlist` / `vtable`) and `Tree` (from `tree` / `tree_data`) implement `Widget`
+themselves. Keep one in your own widget and forward `render`, `on_key` and `on_mouse` to it;
+row hits then belong to your node. Copy `cx` and set `state.focused` to drive the focus look.
+
+```rust
+struct Files(Tree<Msg>);
+impl Widget<Msg> for Files {
+    fn render(&self, area: Rect, buf: &mut Buffer, cx: &RenderCx<'_>) {
+        let rows = RefCell::new(Vec::new());
+        self.0.render(area, buf, &cx.with_item_sink(&rows)); // per-row hits come to you
+        for (r, i) in rows.into_inner() { cx.hit_item(r, i) } // forward the ones you keep
+    }
+    fn focusable(&self) -> bool { true }
+    fn on_key(&self, k: &KeyEvent) -> Option<Msg> { self.0.on_key(k) }
+    fn on_mouse(&self, m: &Mouse) -> Option<Msg> { self.0.on_mouse(m) }
+}
+```
+
+- `RenderCx::with_item_sink(&RefCell<Vec<(Rect, usize)>>)`: a context whose `hit_item` calls
+  go to your vector. A plain `render` returns the hits in `LayoutOut::hits` (`Hit::item` set).
+- `Scroll::window(body, row_h, len, selected) -> Range<usize>`: the rows to draw this frame,
+  with the same offset, detach (`scroll_by`) and `row_at` as the widgets. `Scroll::set_view`
+  and `Scroll::follow` are public too.
+- `.nav_keys(NavKeys)` on `VList` and `Tree`: `NavKeys::arrows_only()` frees `j`/`k` (and
+  `h`/`l` in a tree) for a list under a text field; `.jump(true)` adds `g`/`G`; in a tree
+  `.page(true)` adds `PageUp`/`PageDown` and `.space_fold(true)` folds on `Space`.
+  `NavKeys::all()` turns every key on. The default keeps the old keys.
+- `.selection_classes(focused, unfocused)` on `VList` and `Tree`: one selection class while
+  focused, another while not.
+- `Tree::directed_fold(true)` emits `Act::Expand(i)` / `Act::Collapse(i)` instead of
+  `Act::Fold(i)`, for owners that keep the fold state. A `tree`'s `on_toggle` gets both.
+- `TreeRowRef`: `.label_role(Role)`, `.alert(n, Role)` (drawn before `count`),
+  `.glyph_cells(&[(&str, Role)])` (one colour per cell; replaces `glyphs`), and
+  `.min_label(n)`: count, then alert, then suffix give way before the label is cut below `n`
+  cells. `.keep_suffix(true)` keeps a short `a/b` suffix.
