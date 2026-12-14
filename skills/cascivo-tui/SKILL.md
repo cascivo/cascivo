@@ -202,3 +202,10 @@ row_h, len, sel)` is the public window math. `.nav_keys(NavKeys::arrows_only().j
 - `Statusline::lead_gap(n)`: cells before the first right segment (default 2). `Statusline::hint_separator(sep)` + `fit_hints_sep(hints, width, sep)`: separator between left hints (default `·`).
 - `TextCursor::row_starts() -> Vec<usize>`: `char` offset each displayed row starts at, last render.
 - `textarea` submit chords (`submit_key`, default Ctrl/Alt-Enter) ignore `KeyEventKind::Repeat`: a held key submits once.
+
+## Snapshot strictness and textarea edit API (#373)
+
+- Snapshot screens ending in `\n` (`PlainText::keep_blank_rows`) now match their own file. `UPDATE_SNAPSHOTS`: any non-empty value except `0`. `SNAPSHOTS_STRICT` (same rule): a missing file panics instead of being written (set on CI).
+- `TextCursor::replace(text, range, with) -> String`: char-range edit from outside, one undo step, cursor after `with`.
+- `textarea(..).submit_key_fn(|key| bool)`: run-time submit test; combines with `submit_key`, replaces the default Ctrl/Alt-Enter.
+- `textarea(..).tab_width(Option<usize>)`: pasted tab → n spaces (default `Some(4)`), `None` keeps the tab.

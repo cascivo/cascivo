@@ -345,10 +345,12 @@ impl SnapshotFormat for RoleLayers {
 
 /// Compares `buf` formatted by `fmt` with `tests/snapshots/<name>.<fmt.extension()>`, like
 /// [`TestApp::assert_snapshot_as`], for a buffer drawn outside a [`TestApp`] (a host loop, a
-/// [`Driver`](crate::Driver)). A missing file is written; `UPDATE_SNAPSHOTS=1` rewrites it.
+/// [`Driver`](crate::Driver)). A missing file is written; a non-empty `UPDATE_SNAPSHOTS` other than `0` rewrites it;
+/// a non-empty `SNAPSHOTS_STRICT` other than `0` makes a missing file panic instead (set it on CI).
 ///
 /// # Panics
-/// When the text differs (with a line diff), the file cannot be read or written, or `name`
+/// When the text differs (with a line diff), the file is missing under `SNAPSHOTS_STRICT`, the
+/// file cannot be read or written, or `name`
 /// is empty, starts with `.` or contains a path separator.
 pub fn assert_buffer_snapshot(name: &str, buf: &Buffer, theme: &Theme, fmt: &dyn SnapshotFormat) {
     check_name(name);
@@ -358,7 +360,8 @@ pub fn assert_buffer_snapshot(name: &str, buf: &Buffer, theme: &Theme, fmt: &dyn
 /// [`assert_buffer_snapshot`] against the file at `path`, for an app with its own snapshot
 /// layout: the path is used as given (no extension is added; a relative path is relative to
 /// the working directory, which `cargo test` sets to the crate root). A missing file is
-/// written, its directories created; `UPDATE_SNAPSHOTS=1` rewrites it.
+/// written, its directories created; a non-empty `UPDATE_SNAPSHOTS` other than `0` rewrites it;
+/// with `SNAPSHOTS_STRICT` set the same way a missing file panics, so CI catches a forgotten update.
 ///
 /// ```no_run
 /// use cascivo_tui::testing::{PlainText, assert_buffer_snapshot_at};
@@ -399,8 +402,32 @@ fn compare_snapshot(name: &str, screen: &str, extension: &str) {
     compare_at(name, &dir.join(format!("{name}.{extension}")), screen);
 }
 
+/// Whether an env value switches a snapshot mode on: any non-empty value except `0`.
+fn flag_on(v: Option<&str>) -> bool {
+    v.is_some_and(|v| !v.is_empty() && v != "0")
+}
+
+fn env_flag(name: &str) -> bool {
+    flag_on(std::env::var(name).ok().as_deref())
+}
+
 fn compare_at(name: &str, path: &std::path::Path, screen: &str) {
-    let update = std::env::var("UPDATE_SNAPSHOTS").is_ok_and(|v| v == "1");
+    compare_with(
+        name,
+        path,
+        screen,
+        env_flag("UPDATE_SNAPSHOTS"),
+        env_flag("SNAPSHOTS_STRICT"),
+    );
+}
+
+fn compare_with(name: &str, path: &std::path::Path, screen: &str, update: bool, strict: bool) {
+    if !update && strict && !path.exists() {
+        panic!(
+            "snapshot \"{name}\" is missing ({}); run once with UPDATE_SNAPSHOTS=1 to create it",
+            path.display()
+        );
+    }
     if update || !path.exists() {
         path.parent()
             .filter(|d| !d.as_os_str().is_empty())
@@ -412,9 +439,14 @@ fn compare_at(name: &str, path: &std::path::Path, screen: &str) {
     let want = std::fs::read_to_string(path)
         .unwrap_or_else(|e| panic!("cannot read snapshot {}: {e}", path.display()));
     // Files get a trailing newline from editors. A screen text that ends in blank rows
-    // (`PlainText::keep_blank_rows`) loses only that one newline, so its rows still count.
+    // (`PlainText::keep_blank_rows`) matches as written, or minus that one added newline,
+    // so its rows still count.
     let want = if screen.ends_with('\n') {
-        want.strip_suffix('\n').unwrap_or(&want)
+        if want == screen {
+            &want
+        } else {
+            want.strip_suffix('\n').unwrap_or(&want)
+        }
     } else {
         want.trim_end_matches('\n')
     };
@@ -855,5 +887,49 @@ impl<A: App> TestApp<A> {
     /// Whether the app quit (via `Cmd::Quit` or `ctrl+c`).
     pub fn is_quit(&self) -> bool {
         self.rt.quit_requested()
+    }
+}
+
+#[cfg(test)]
+mod snapshot_tests {
+    use super::*;
+
+    fn tmp(tag: &str) -> std::path::PathBuf {
+        std::env::temp_dir().join(format!(
+            "cascivo-tui-373-{tag}-{}.screen",
+            std::process::id()
+        ))
+    }
+
+    #[test]
+    fn flag_values() {
+        assert!(!flag_on(None));
+        assert!(!flag_on(Some("")));
+        assert!(!flag_on(Some("0")));
+        for v in ["1", "true", "yes", "TRUE"] {
+            assert!(flag_on(Some(v)), "{v}");
+        }
+    }
+
+    #[test]
+    fn strict_panics_on_missing_file_but_update_creates_it() {
+        let p = tmp("strict");
+        let _ = std::fs::remove_file(&p);
+        let r = std::panic::catch_unwind(|| compare_with("n", &tmp("strict"), "a", false, true));
+        assert!(r.is_err());
+        assert!(!p.exists());
+        compare_with("n", &p, "a", true, true); // update wins over strict
+        compare_with("n", &p, "a", false, true); // present: compares
+        compare_with("n", &p, "a", false, false);
+        let _ = std::fs::remove_file(&p);
+    }
+
+    #[test]
+    fn lax_missing_file_is_written() {
+        let p = tmp("lax");
+        let _ = std::fs::remove_file(&p);
+        compare_with("n", &p, "a", false, false);
+        assert_eq!(std::fs::read_to_string(&p).unwrap(), "a");
+        let _ = std::fs::remove_file(&p);
     }
 }

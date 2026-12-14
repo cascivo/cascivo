@@ -1238,3 +1238,23 @@ let t: Node<String> = textarea("abcdefg", "", |s| s).cursor(&c).class("h-3").id(
 render_to_string(&t, 3, 3).unwrap();
 assert_eq!(c.row_starts(), vec![0, 3, 6]);
 ```
+
+## Snapshot strictness and textarea edit API (#373)
+
+`assert_buffer_snapshot_at` (and `assert_snapshot*`) now match a screen that ends in `\n` (`PlainText::keep_blank_rows`) against the file it wrote. `UPDATE_SNAPSHOTS` rewrites on any non-empty value except `0` (`1`, `true`). `SNAPSHOTS_STRICT` (same rule) makes a missing file panic instead of being written; set it on CI. `TextCursor::replace(text, range, with)` edits the text from outside as one undo step and returns the new text. `TextArea::submit_key_fn(|key| ..)` takes a run-time submit test (combines with `submit_key`). `TextArea::tab_width(Option<usize>)` sets what a pasted tab becomes (default `Some(4)`; `None` keeps the tab).
+
+```rust
+# use cascivo_tui::prelude::*;
+# use cascivo_tui::widgets::{TextCursor, textarea};
+# use ratatui::crossterm::event::KeyCode;
+let c = TextCursor::default();
+let text = c.replace("a [ ] b", 2..5, "[x]");
+assert_eq!(text, "a [x] b");
+let n: Node<String> = textarea(&text, "", |s| s)
+    .cursor(&c)
+    .on_submit("send".into())
+    .submit_key_fn(|k| k.code == KeyCode::F(5))
+    .tab_width(None)
+    .id("t");
+assert_eq!(n.on_paste("a\tb"), Some("a [x]a\tb b".into()));
+```
