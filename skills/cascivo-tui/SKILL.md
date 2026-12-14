@@ -202,3 +202,8 @@ row_h, len, sel)` is the public window math. `.nav_keys(NavKeys::arrows_only().j
 - `Statusline::lead_gap(n)`: cells before the first right segment (default 2). `Statusline::hint_separator(sep)` + `fit_hints_sep(hints, width, sep)`: separator between left hints (default `·`).
 - `TextCursor::row_starts() -> Vec<usize>`: `char` offset each displayed row starts at, last render.
 - `textarea` submit chords (`submit_key`, default Ctrl/Alt-Enter) ignore `KeyEventKind::Repeat`: a held key submits once.
+
+## Loop idle poll and buffered frames (#373)
+
+- `RunOptions { input_poll: Some(Duration::from_millis(500)), .. }`: input-thread poll interval (default 50 ms, floor 1 ms); longer = fewer idle wake-ups, slower suspend/exit by one interval.
+- `run` / `driver::run` buffer each frame and flush once (inside the sync update): one `write` per frame. Automatic.

@@ -6,6 +6,7 @@
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
+use ratatui::backend::CrosstermBackend;
 use ratatui::buffer::Buffer;
 use ratatui::crossterm::event::{
     self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseEvent,
@@ -23,8 +24,8 @@ use crate::keys::{Chord, Dispatch, Keymap, Route};
 use crate::layout::render_with;
 use crate::node::{Node, Placement, col};
 use crate::term::{
-    CURSOR_SHAPE_RESET, CursorShape, DrawHook, FrameHook, FrameStats, LoopStats, PanicFilter,
-    reset_cursor_shape, set_cursor_shape,
+    CURSOR_SHAPE_RESET, CursorShape, DrawHook, FrameHold, FrameHook, FrameStats, FrameWriter,
+    LoopStats, PanicFilter, reset_cursor_shape, set_cursor_shape,
 };
 use crate::theme::{ColorDepth, Theme};
 use crate::widgets::{keymap_help, which_key};
@@ -88,6 +89,22 @@ pub struct RunOptions {
     /// Called after each frame is flushed to the terminal ([`FrameStats`]), for perf gates
     /// that need per-input samples.
     pub frame_hook: Option<FrameHook>,
+    /// How long the input thread blocks in one poll for terminal input before it checks
+    /// whether the loop stopped or paused it (`None`: 50 ms, the floor is 1 ms). Each expiry
+    /// is a wake-up of an idle app; a longer interval saves CPU but delays a
+    /// [`Cmd::Suspend`] (the reader must park first) and the reader's exit by up to one
+    /// interval.
+    pub input_poll: Option<Duration>,
+}
+
+impl RunOptions {
+    /// The input thread's poll interval: [`input_poll`](Self::input_poll) or 50 ms, at
+    /// least 1 ms (a zero timeout would spin).
+    pub(crate) fn input_poll(&self) -> Duration {
+        self.input_poll
+            .unwrap_or(INPUT_POLL)
+            .max(Duration::from_millis(1))
+    }
 }
 
 /// What the event loop receives: a terminal event or a message from a [`Waker`] or task.
@@ -895,23 +912,29 @@ where
         None => Theme::default(),
     }
     .quantize(ColorDepth::from_env());
-    let mut term = ratatui::try_init()?;
-    if opts.fixed_viewport {
-        let sz = term.size()?;
-        term = ratatui::Terminal::with_options(
-            ratatui::backend::CrosstermBackend::new(std::io::stdout()),
-            ratatui::TerminalOptions {
-                viewport: ratatui::Viewport::Fixed(Rect::new(0, 0, sz.width, sz.height)),
-            },
-        )?;
-    }
+    // `try_init` enters raw mode and the alternate screen and installs ratatui's restoring
+    // panic hook; its `Stdout` terminal is swapped for one writing through a `FrameWriter`.
+    drop(ratatui::try_init()?);
+    let viewport = if opts.fixed_viewport {
+        let (w, h) = ratatui::crossterm::terminal::size()?;
+        ratatui::Viewport::Fixed(Rect::new(0, 0, w, h))
+    } else {
+        ratatui::Viewport::Fullscreen
+    };
+    let hold = FrameHold::default();
+    let mut term = ratatui::Terminal::with_options(
+        CrosstermBackend::new(FrameWriter::new(std::io::stdout(), &hold)),
+        ratatui::TerminalOptions { viewport },
+    )?;
     let features = Features::from(&opts);
     install_panic_hook(features, opts.panic_hook);
     let res = features
         .enable()
-        .and_then(|()| event_loop(&mut term, chan, make, theme, &opts, features));
+        .and_then(|()| event_loop(&mut term, &hold, chan, make, theme, &opts, features));
+    // Bytes still queued go out before the modes are switched off.
+    let flushed = std::io::Write::flush(term.backend_mut());
     features.disable();
-    let restored = ratatui::try_restore();
+    let restored = ratatui::try_restore().and(flushed);
     res.and(restored.map_err(Into::into))
 }
 
@@ -1169,18 +1192,28 @@ fn spawn_task<M: Send + 'static>(task: Task<M>, waker: Waker<M>) {
 }
 
 /// Lets the loop stop the input thread from reading stdin while a child owns the terminal.
-#[derive(Default)]
 struct InputGate {
     paused: std::sync::atomic::AtomicBool,
     parked: std::sync::atomic::AtomicBool,
+    /// The reader's poll interval ([`RunOptions::input_poll`]).
+    poll: Duration,
 }
 
 impl InputGate {
-    /// Returns once the input thread is idle (at most one poll interval later).
+    fn new(poll: Duration) -> Self {
+        Self {
+            paused: std::sync::atomic::AtomicBool::new(false),
+            parked: std::sync::atomic::AtomicBool::new(false),
+            poll,
+        }
+    }
+
+    /// Returns once the input thread is idle (at most one poll interval later), or after
+    /// four intervals if it never parks.
     fn pause(&self) {
         use std::sync::atomic::Ordering;
         self.paused.store(true, Ordering::SeqCst);
-        let until = Instant::now() + INPUT_POLL * 4;
+        let until = Instant::now() + self.poll * 4;
         while !self.parked.load(Ordering::SeqCst) && Instant::now() < until {
             std::thread::sleep(Duration::from_millis(2));
         }
@@ -1225,7 +1258,8 @@ fn enter_terminal(features: Features) {
     let _ = features.enable();
 }
 
-/// How long the input thread blocks in one `poll`, so it notices the loop has ended.
+/// How long the input thread blocks in one `poll` by default, so it notices the loop has
+/// ended ([`RunOptions::input_poll`]).
 const INPUT_POLL: Duration = Duration::from_millis(50);
 
 /// Reads terminal events on a thread so the loop can block on one channel for input,
@@ -1244,7 +1278,7 @@ fn spawn_input<M: Send + 'static>(
                 continue;
             }
             gate.parked.store(false, Ordering::SeqCst);
-            let inc = match event::poll(INPUT_POLL) {
+            let inc = match event::poll(gate.poll) {
                 Ok(false) => continue,
                 Ok(true) => match event::read() {
                     Ok(ev) => Incoming::Event(ev),
@@ -1260,8 +1294,38 @@ fn spawn_input<M: Send + 'static>(
     });
 }
 
+/// The loop's terminal: crossterm over a [`FrameWriter`], so a frame is one write.
+type LoopTerminal = ratatui::Terminal<CrosstermBackend<FrameWriter<std::io::Stdout>>>;
+
+/// Writes one frame: `body` draws through `term`; with `sync` it sits inside a DEC 2026
+/// synchronized update. Everything is queued and flushed once, after the end marker (which
+/// is written even when `body` fails, so the terminal is not left mid-update).
+fn write_frame<B: ratatui::backend::Backend + std::io::Write>(
+    term: &mut ratatui::Terminal<B>,
+    hold: &FrameHold,
+    sync: bool,
+    body: impl FnOnce(&mut ratatui::Terminal<B>) -> std::io::Result<()>,
+) -> std::io::Result<()> {
+    use ratatui::crossterm::queue;
+    use ratatui::crossterm::terminal::{BeginSynchronizedUpdate, EndSynchronizedUpdate};
+    hold.set(true);
+    let mut res = if sync {
+        queue!(term.backend_mut(), BeginSynchronizedUpdate)
+    } else {
+        Ok(())
+    };
+    res = res.and_then(|()| body(term));
+    if sync {
+        res = res.and(queue!(term.backend_mut(), EndSynchronizedUpdate));
+    }
+    hold.set(false);
+    let flushed = std::io::Write::flush(term.backend_mut());
+    res.and(flushed)
+}
+
 fn event_loop<L: Looped>(
-    term: &mut ratatui::DefaultTerminal,
+    term: &mut LoopTerminal,
+    hold: &FrameHold,
     (waker, Inbox(rx)): (Waker<L::Msg>, Inbox<L::Msg>),
     make: impl FnOnce(Theme, u16, u16) -> L,
     theme: Theme,
@@ -1273,7 +1337,6 @@ where
 {
     use ratatui::crossterm::execute;
     use ratatui::crossterm::style::Print;
-    use ratatui::crossterm::terminal::{BeginSynchronizedUpdate, EndSynchronizedUpdate};
     use std::sync::Arc;
     use std::sync::atomic::{AtomicBool, Ordering};
     let tick_rate = opts.tick_rate;
@@ -1289,7 +1352,7 @@ where
     }
     rt.connect(waker.clone());
     let stop = Arc::new(AtomicBool::new(false));
-    let gate = Arc::new(InputGate::default());
+    let gate = Arc::new(InputGate::new(opts.input_poll()));
     spawn_input(waker.tx.clone(), Arc::clone(&stop), Arc::clone(&gate));
     // What the terminal currently has, so a mode is written only when it changes.
     // `EnableMouseCapture` turns motion reports on.
@@ -1303,16 +1366,18 @@ where
             for task in std::mem::take(&mut rt.core_mut().tasks) {
                 spawn_task(task, waker.clone());
             }
-            let mut stdout = std::io::stdout();
             let want = rt.core().motion.unwrap_or(true);
             if features.mouse && want != motion {
                 let seq = if want { "\x1b[?1003h" } else { "\x1b[?1003l" };
-                execute!(stdout, Print(seq))?;
+                execute!(term.backend_mut(), Print(seq))?;
                 motion = want;
             }
             let suspends = std::mem::take(&mut rt.core_mut().suspends);
             if !suspends.is_empty() {
-                write_emitted(&mut stdout, std::mem::take(&mut rt.core_mut().emitted))?;
+                write_emitted(
+                    term.backend_mut(),
+                    std::mem::take(&mut rt.core_mut().emitted),
+                )?;
                 gate.pause();
                 let mut back = Vec::new();
                 for h in suspends {
@@ -1346,30 +1411,27 @@ where
             if owed && crate::term::frame_wait(last_draw, clock.elapsed(), opts.min_frame).is_none()
             {
                 let began = Instant::now();
-                if opts.fixed_viewport {
-                    sync_viewport(term, rt.core().size)?;
-                }
-                if opts.sync_updates {
-                    execute!(stdout, BeginSynchronizedUpdate)?;
-                }
-                term.draw(|f| {
-                    let area = f.area();
-                    // Infallible: errors are painted as a panel.
-                    rt.draw(area, f.buffer_mut());
-                    if let Some((x, y)) = rt.core().cursor {
-                        f.set_cursor_position((x, y));
+                write_frame(term, hold, opts.sync_updates, |term| {
+                    if opts.fixed_viewport {
+                        sync_viewport(term, rt.core().size)?;
                     }
+                    term.draw(|f| {
+                        let area = f.area();
+                        // Infallible: errors are painted as a panel.
+                        rt.draw(area, f.buffer_mut());
+                        if let Some((x, y)) = rt.core().cursor {
+                            f.set_cursor_position((x, y));
+                        }
+                    })?;
+                    if rt.core().cursor_shape != shape {
+                        shape = rt.core().cursor_shape;
+                        match shape {
+                            Some((s, blink)) => set_cursor_shape(term.backend_mut(), s, blink)?,
+                            None => reset_cursor_shape(term.backend_mut())?,
+                        }
+                    }
+                    Ok(())
                 })?;
-                if rt.core().cursor_shape != shape {
-                    shape = rt.core().cursor_shape;
-                    match shape {
-                        Some((s, blink)) => set_cursor_shape(&mut stdout, s, blink)?,
-                        None => reset_cursor_shape(&mut stdout)?,
-                    }
-                }
-                if opts.sync_updates {
-                    execute!(stdout, EndSynchronizedUpdate)?;
-                }
                 let fs = rt.core_mut().frame_done(began, Instant::now());
                 if let Some(h) = &opts.frame_hook {
                     h.call(fs);
@@ -1377,7 +1439,10 @@ where
                 owed = false;
                 last_draw = Some(clock.elapsed());
             }
-            write_emitted(&mut stdout, std::mem::take(&mut rt.core_mut().emitted))?;
+            write_emitted(
+                term.backend_mut(),
+                std::mem::take(&mut rt.core_mut().emitted),
+            )?;
             let now = clock.elapsed();
             let frame = if owed {
                 crate::term::frame_wait(last_draw, now, opts.min_frame)
@@ -1413,7 +1478,7 @@ where
         }
         // Bytes queued by the update that quit still go out, before the terminal is restored.
         write_emitted(
-            &mut std::io::stdout(),
+            term.backend_mut(),
             std::mem::take(&mut rt.core_mut().emitted),
         )?;
         Ok(())
@@ -2129,5 +2194,110 @@ mod tests {
     fn frame_options_default_off() {
         let o = RunOptions::default();
         assert!(!o.pass_ctrl_c && !o.fixed_viewport && o.frame_hook.is_none());
+    }
+
+    #[test]
+    fn input_poll_defaults_to_50ms_and_never_spins() {
+        let ms = Duration::from_millis;
+        assert_eq!(RunOptions::default().input_poll(), ms(50));
+        let slow = RunOptions {
+            input_poll: Some(ms(500)),
+            ..RunOptions::default()
+        };
+        assert_eq!(slow.input_poll(), ms(500));
+        let zero = RunOptions {
+            input_poll: Some(Duration::ZERO),
+            ..RunOptions::default()
+        };
+        assert_eq!(zero.input_poll(), ms(1));
+    }
+
+    #[test]
+    fn input_gate_pause_waits_on_its_own_interval() {
+        use std::sync::atomic::Ordering;
+        let parked = InputGate::new(Duration::from_secs(60));
+        parked.parked.store(true, Ordering::SeqCst);
+        let t = Instant::now();
+        parked.pause();
+        assert!(t.elapsed() < Duration::from_secs(10));
+        assert!(parked.paused.load(Ordering::SeqCst));
+        // A reader that never parks: the pause gives up after four intervals.
+        let stuck = InputGate::new(Duration::from_millis(5));
+        let t = Instant::now();
+        stuck.pause();
+        assert!(t.elapsed() >= Duration::from_millis(20));
+    }
+
+    /// Counts `write` calls that reach the "terminal".
+    #[derive(Default)]
+    struct Tty {
+        writes: usize,
+        bytes: Vec<u8>,
+    }
+
+    impl std::io::Write for &mut Tty {
+        fn write(&mut self, b: &[u8]) -> std::io::Result<usize> {
+            self.writes += 1;
+            self.bytes.extend_from_slice(b);
+            Ok(b.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    fn fixed_term<'a>(
+        tty: &'a mut Tty,
+        hold: &FrameHold,
+    ) -> ratatui::Terminal<CrosstermBackend<FrameWriter<&'a mut Tty>>> {
+        ratatui::Terminal::with_options(
+            CrosstermBackend::new(FrameWriter::new(tty, hold)),
+            ratatui::TerminalOptions {
+                viewport: ratatui::Viewport::Fixed(Rect::new(0, 0, 200, 60)),
+            },
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn a_frame_is_one_write_inside_the_sync_update() {
+        let mut tty = Tty::default();
+        let hold = FrameHold::default();
+        let mut term = fixed_term(&mut tty, &hold);
+        write_frame(&mut term, &hold, true, |term| {
+            term.draw(|f| {
+                let a = f.area();
+                for y in a.top()..a.bottom() {
+                    let s = Style::new().fg(Color::Rgb(1, y as u8, 3));
+                    f.buffer_mut()
+                        .set_string(0, y, "x".repeat(a.width.into()), s);
+                }
+                // A shown cursor: dropping the terminal then writes nothing more.
+                f.set_cursor_position((0, 0));
+            })?;
+            crate::term::set_cursor_shape(term.backend_mut(), CursorShape::Bar, true)
+        })
+        .unwrap();
+        drop(term);
+        assert_eq!(tty.writes, 1);
+        assert!(tty.bytes.starts_with(b"\x1b[?2026h"));
+        assert!(tty.bytes.ends_with(b"\x1b[?2026l"));
+        assert!(tty.bytes.len() > 200 * 60);
+    }
+
+    #[test]
+    fn a_failed_frame_still_closes_the_sync_update() {
+        let mut tty = Tty::default();
+        let hold = FrameHold::default();
+        let mut term = fixed_term(&mut tty, &hold);
+        let res = write_frame(&mut term, &hold, true, |_| {
+            Err(std::io::Error::other("boom"))
+        });
+        assert!(res.is_err());
+        // Writes outside a frame (mode switches, emitted bytes) go straight out.
+        write_emitted(term.backend_mut(), vec![b"emit".to_vec()]).unwrap();
+        drop(term);
+        assert_eq!(tty.writes, 2);
+        assert_eq!(tty.bytes, b"\x1b[?2026h\x1b[?2026lemit");
     }
 }
