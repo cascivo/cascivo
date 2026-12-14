@@ -207,3 +207,10 @@ row_h, len, sel)` is the public window math. `.nav_keys(NavKeys::arrows_only().j
 
 - `RunOptions { input_poll: Some(Duration::from_millis(500)), .. }`: input-thread poll interval (default 50 ms, floor 1 ms); longer = fewer idle wake-ups, slower suspend/exit by one interval.
 - `run` / `driver::run` buffer each frame and flush once (inside the sync update): one `write` per frame. Automatic.
+
+## Snapshot strictness and textarea edit API (#373)
+
+- Snapshot screens ending in `\n` (`PlainText::keep_blank_rows`) now match their own file. `UPDATE_SNAPSHOTS`: any non-empty value except `0`. `SNAPSHOTS_STRICT` (same rule): a missing file panics instead of being written (set on CI).
+- `TextCursor::replace(text, range, with) -> String`: char-range edit from outside, one undo step, cursor after `with`.
+- `textarea(..).submit_key_fn(|key| bool)`: run-time submit test; combines with `submit_key`, replaces the default Ctrl/Alt-Enter.
+- `textarea(..).tab_width(Option<usize>)`: pasted tab → n spaces (default `Some(4)`), `None` keeps the tab.

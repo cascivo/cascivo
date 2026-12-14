@@ -151,6 +151,48 @@ impl TextCursor {
         self.0.top.get() + self.0.height.get() < self.0.rows.get()
     }
 
+    /// Replaces the chars `range` of `text` (the text the textarea currently shows) with `with`
+    /// and returns the new text, for a host that owns the text and edits it from outside (a
+    /// checkbox toggle, a completion). It is one undo step (Ctrl-Z restores `text` and the
+    /// cursor, Ctrl-Y redoes), it breaks any typing run, and it clears the redo history and the
+    /// selection. The cursor lands after `with`. The range is in chars, clamped to the text;
+    /// an edit that changes nothing records no step. Store the returned text and pass this
+    /// cursor to the next [`TextArea::cursor`].
+    ///
+    /// ```
+    /// use cascivo_tui::widgets::TextCursor;
+    ///
+    /// let c = TextCursor::default();
+    /// assert_eq!(c.replace("a [ ] b", 2..5, "[x]"), "a [x] b");
+    /// assert_eq!(c.get(), Some(5));
+    /// ```
+    pub fn replace(&self, text: &str, range: std::ops::Range<usize>, with: &str) -> String {
+        let st = &self.0;
+        let old: Vec<char> = text.chars().collect();
+        let end = range.end.min(old.len());
+        let start = range.start.min(end);
+        let mut new = old.clone();
+        let ins: Vec<char> = with.chars().collect();
+        let to = start + ins.len();
+        new.splice(start..end, ins);
+        let out: String = new.iter().collect();
+        if new != old {
+            let before = st.pos.get().map_or(old.len(), |p| p.min(old.len()));
+            let mut u = st.undo.borrow_mut();
+            u.push((old, before));
+            if u.len() > HISTORY {
+                u.remove(0);
+            }
+            st.redo.borrow_mut().clear();
+            st.last.set(Kind::Other);
+        }
+        st.pos.set(Some(to));
+        st.want.set(None);
+        st.anchor.set(None);
+        st.free_top.set(None);
+        out
+    }
+
     /// Forgets the undo and redo history.
     pub fn clear_history(&self) {
         self.0.undo.borrow_mut().clear();
@@ -173,11 +215,14 @@ pub struct TextArea<M> {
     word: bool,
     caret_cell: bool,
     submit_keys: Option<Vec<Chord>>,
+    submit_fn: Option<SubmitFn>,
+    tab_width: Option<usize>,
     on_copy: Option<Rc<dyn Fn(String) -> M>>,
     class: String,
 }
 
 type Measure = Rc<dyn Fn(&str) -> usize>;
+type SubmitFn = Rc<dyn Fn(&KeyEvent) -> bool>;
 
 /// A multi-line text field showing `value` (or the muted `placeholder` when empty). Give it a
 /// height with `h-N` (it needs rows to show). Long lines soft-wrap at the width (cut between
@@ -196,7 +241,7 @@ type Measure = Rc<dyn Fn(&str) -> usize>;
 /// anything else pass through.
 ///
 /// A focused textarea is the text owner: printable keys and pastes reach it first. A paste
-/// inserts in one `on_change` (`\r\n` becomes `\n`, tabs become four spaces, other control
+/// inserts in one `on_change` (`\r\n` becomes `\n`, tabs become four spaces (see [`tab_width`](TextArea::tab_width)), other control
 /// characters are dropped). A left click moves the cursor; the wheel scrolls the view three
 /// rows without moving the cursor (the next key, edit or click snaps back to it; the hardware
 /// cursor is not shown while the cursor is out of view). While focused it asks for the
@@ -233,6 +278,8 @@ pub fn textarea<M>(
         word: false,
         caret_cell: false,
         submit_keys: None,
+        submit_fn: None,
+        tab_width: Some(4),
         on_copy: None,
         class: String::new(),
     }
@@ -352,6 +399,36 @@ impl<M> TextArea<M> {
         self
     }
 
+    /// Fires [`on_submit`](Self::on_submit) when `f` returns `true` for a key, for a chord the
+    /// host builds at run time (a config's `ctrl+s` alias per terminal). Like
+    /// [`submit_key`](Self::submit_key) it replaces the default Ctrl/Alt-Enter, ignores key
+    /// repeats (`f` sees presses only), and combines with any `submit_key` chords (either
+    /// submits). A later call replaces the earlier closure.
+    ///
+    /// ```
+    /// use cascivo_tui::prelude::*;
+    /// use cascivo_tui::widgets::textarea;
+    /// use ratatui::crossterm::event::KeyCode;
+    ///
+    /// let _: Node<String> = textarea("", "", |s| s)
+    ///     .on_submit("send".into())
+    ///     .submit_key_fn(|k| k.code == KeyCode::F(5))
+    ///     .id("t");
+    /// ```
+    #[must_use]
+    pub fn submit_key_fn(mut self, f: impl Fn(&KeyEvent) -> bool + 'static) -> Self {
+        self.submit_fn = Some(Rc::new(f));
+        self
+    }
+
+    /// What a pasted tab becomes: `Some(n)` is `n` spaces (default `Some(4)`; `Some(0)` drops
+    /// tabs), `None` keeps the tab char.
+    #[must_use]
+    pub fn tab_width(mut self, width: Option<usize>) -> Self {
+        self.tab_width = width;
+        self
+    }
+
     /// Emits `f(selected text)` on Ctrl-C instead of the unchanged value, so the app can send
     /// the text to the system clipboard. The text is also kept in
     /// [`TextCursor::clipboard`] either way.
@@ -395,6 +472,8 @@ impl<M: Clone + 'static> From<TextArea<M>> for Node<M> {
                 word: t.word,
                 caret_cell: t.caret_cell,
                 submit_keys: t.submit_keys,
+                submit_fn: t.submit_fn,
+                tab_width: t.tab_width,
                 on_copy: t.on_copy,
             },
         )
@@ -413,6 +492,8 @@ struct TextAreaW<M> {
     word: bool,
     caret_cell: bool,
     submit_keys: Option<Vec<Chord>>,
+    submit_fn: Option<SubmitFn>,
+    tab_width: Option<usize>,
     on_copy: Option<Rc<dyn Fn(String) -> M>>,
 }
 
@@ -991,12 +1072,15 @@ impl<M: Clone> Widget<M> for TextAreaW<M> {
     }
 
     fn on_paste(&self, text: &str) -> Option<M> {
+        let tab = self
+            .tab_width
+            .map_or_else(|| "\t".to_owned(), |n| " ".repeat(n));
         let mut ins: Vec<char> = text
             .replace("\r\n", "\n")
             .replace('\r', "\n")
-            .replace('\t', "    ")
+            .replace('\t', &tab)
             .chars()
-            .filter(|c| *c == '\n' || !c.is_control())
+            .filter(|c| *c == '\n' || (*c == '\t' && self.tab_width.is_none()) || !c.is_control())
             .collect();
         if ins.is_empty() {
             return None;
@@ -1061,11 +1145,12 @@ impl<M: Clone> Widget<M> for TextAreaW<M> {
     fn on_key(&self, key: &KeyEvent) -> Option<M> {
         // A held send key repeats with kitty key reporting; only the first press submits.
         let first = key.kind != KeyEventKind::Repeat;
-        if let Some(keys) = &self.submit_keys {
+        if self.submit_keys.is_some() || self.submit_fn.is_some() {
             if let Some(m) = &self.on_submit
                 && pressed(key)
                 && first
-                && keys.iter().any(|c| c.matches(key))
+                && (self.submit_keys.iter().flatten().any(|c| c.matches(key))
+                    || self.submit_fn.as_ref().is_some_and(|f| f(key)))
             {
                 return Some(m.clone());
             }
@@ -1730,6 +1815,93 @@ mod tests {
         let mut ev = KeyEvent::new(KeyCode::Enter, KeyModifiers::CONTROL);
         ev.kind = KeyEventKind::Repeat;
         assert_eq!(n.on_key(&ev), None);
+    }
+
+    #[test]
+    fn replace_is_one_undo_step() {
+        let c = TextCursor::default();
+        let t = c.replace("a [ ] b", 2..5, "[x]");
+        assert_eq!(t, "a [x] b");
+        assert_eq!(c.get(), Some(5)); // after the inserted text
+        let build = |v: &str| -> Node<String> { textarea(v, "", |s| s).cursor(&c).id("t") };
+        let undo = KeyEvent::new(KeyCode::Char('z'), KeyModifiers::CONTROL);
+        assert_eq!(build(&t).on_key(&undo), Some("a [ ] b".into()));
+        let redo = KeyEvent::new(KeyCode::Char('y'), KeyModifiers::CONTROL);
+        assert_eq!(build("a [ ] b").on_key(&redo), Some("a [x] b".into()));
+    }
+
+    #[test]
+    fn replace_clamps_and_breaks_typing_runs() {
+        let c = TextCursor::default();
+        assert_eq!(c.replace("abc", 2..99, "Z"), "abZ");
+        assert_eq!(c.replace("abc", 9..9, "!"), "abc!");
+        assert_eq!(c.replace("abc", 1..1, ""), "abc"); // no change: no step
+        c.clear_history();
+        c.set(2);
+        let build = |v: &str| -> Node<String> { textarea(v, "", |s| s).cursor(&c).id("t") };
+        let a = build("ab").on_key(&KeyEvent::new(KeyCode::Char('c'), KeyModifiers::NONE));
+        assert_eq!(a, Some("abc".into()));
+        let t = c.replace("abc", 0..1, "X"); // typing run then replace: two steps
+        assert_eq!(t, "Xbc");
+        let undo = KeyEvent::new(KeyCode::Char('z'), KeyModifiers::CONTROL);
+        assert_eq!(build(&t).on_key(&undo), Some("abc".into()));
+        assert_eq!(build("abc").on_key(&undo), Some("ab".into()));
+    }
+
+    #[test]
+    fn replace_drops_selection_and_redo() {
+        let c = TextCursor::default();
+        c.select(0, 2);
+        c.replace("abcd", 1..2, "x");
+        assert_eq!(c.selection(), None);
+    }
+
+    #[test]
+    fn submit_key_fn_decides_the_chord() {
+        let n: Node<String> = textarea("ab", "", |s| s)
+            .on_submit("SUB".into())
+            .submit_key_fn(|k| k.code == KeyCode::F(5))
+            .id("t");
+        assert_eq!(
+            n.on_key(&KeyEvent::new(KeyCode::F(5), KeyModifiers::NONE)),
+            Some("SUB".into())
+        );
+        // It replaces the default Ctrl-Enter, like submit_key.
+        let ce = KeyEvent::new(KeyCode::Enter, KeyModifiers::CONTROL);
+        assert_ne!(n.on_key(&ce), Some("SUB".into()));
+        let mut rep = KeyEvent::new(KeyCode::F(5), KeyModifiers::NONE);
+        rep.kind = KeyEventKind::Repeat;
+        assert_eq!(n.on_key(&rep), None);
+        // Chords and the closure combine.
+        let n: Node<String> = textarea("ab", "", |s| s)
+            .on_submit("SUB".into())
+            .submit_key(Chord::parse("ctrl+s").unwrap())
+            .submit_key_fn(|k| k.code == KeyCode::F(5))
+            .id("t");
+        assert_eq!(
+            n.on_key(&KeyEvent::new(KeyCode::Char('s'), KeyModifiers::CONTROL)),
+            Some("SUB".into())
+        );
+        assert_eq!(
+            n.on_key(&KeyEvent::new(KeyCode::F(5), KeyModifiers::NONE)),
+            Some("SUB".into())
+        );
+    }
+
+    #[test]
+    fn paste_tab_width_option() {
+        let paste = |w: Option<Option<usize>>| {
+            let mut t = textarea("", "", |s| s);
+            if let Some(w) = w {
+                t = t.tab_width(w);
+            }
+            let n: Node<String> = t.id("t");
+            n.on_paste("a\tb")
+        };
+        assert_eq!(paste(None), Some("a    b".into())); // default: four spaces
+        assert_eq!(paste(Some(Some(2))), Some("a  b".into()));
+        assert_eq!(paste(Some(Some(0))), Some("ab".into()));
+        assert_eq!(paste(Some(None)), Some("a\tb".into())); // kept
     }
 
     #[test]
