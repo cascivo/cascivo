@@ -4,6 +4,7 @@
 //! terminal, and what it measured.
 
 use std::cell::Cell;
+use std::io::Write;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -232,6 +233,65 @@ pub fn frame_wait(
     (due > now).then(|| due - now)
 }
 
+/// The loop's writer: queues every byte, so a frame (sync markers, cell diff, cursor) reaches
+/// the terminal in one `write` instead of one per `Stdout` line buffer. While its
+/// [`FrameHold`] is on, `flush` only queues (ratatui flushes inside `draw`); the first flush
+/// after the hold ends writes everything. Outside a hold `flush` writes through, so mode
+/// switches, emitted bytes, suspend and restore are never delayed.
+pub(crate) struct FrameWriter<W: Write> {
+    inner: W,
+    buf: Vec<u8>,
+    hold: FrameHold,
+}
+
+/// Switches a [`FrameWriter`]'s hold from outside (ratatui's backend hides its writer).
+#[derive(Clone, Default)]
+pub(crate) struct FrameHold(std::rc::Rc<Cell<bool>>);
+
+impl FrameHold {
+    /// `true` defers flushes; `false` lets the next flush write.
+    pub(crate) fn set(&self, on: bool) {
+        self.0.set(on);
+    }
+}
+
+impl<W: Write> FrameWriter<W> {
+    pub(crate) fn new(inner: W, hold: &FrameHold) -> Self {
+        Self {
+            inner,
+            buf: Vec::with_capacity(64 * 1024),
+            hold: hold.clone(),
+        }
+    }
+}
+
+impl<W: Write> Write for FrameWriter<W> {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        self.buf.extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        if self.hold.0.get() {
+            return Ok(());
+        }
+        if !self.buf.is_empty() {
+            // Cleared on error too: a half-written frame is not worth repeating.
+            let res = self.inner.write_all(&self.buf);
+            self.buf.clear();
+            res?;
+        }
+        self.inner.flush()
+    }
+}
+
+impl<W: Write> Drop for FrameWriter<W> {
+    fn drop(&mut self) {
+        self.hold.set(false);
+        let _ = self.flush();
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -257,5 +317,55 @@ mod tests {
         assert_eq!(frame_wait(Some(ms(5)), ms(6), None), None);
         assert_eq!(frame_wait(Some(ms(5)), ms(21), Some(ms(16))), None);
         assert_eq!(frame_wait(Some(ms(5)), ms(5), Some(ms(16))), Some(ms(16)));
+    }
+
+    /// Counts `write` calls and keeps the bytes.
+    #[derive(Default)]
+    struct Sink {
+        writes: usize,
+        bytes: Vec<u8>,
+    }
+
+    impl Write for &mut Sink {
+        fn write(&mut self, b: &[u8]) -> std::io::Result<usize> {
+            self.writes += 1;
+            self.bytes.extend_from_slice(b);
+            Ok(b.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn frame_writer_holds_flushes_until_commit() {
+        let mut sink = Sink::default();
+        let hold = FrameHold::default();
+        let mut w = FrameWriter::new(&mut sink, &hold);
+        hold.set(true);
+        for _ in 0..100 {
+            w.write_all(b"abc").unwrap();
+            w.flush().unwrap();
+        }
+        hold.set(false);
+        w.flush().unwrap();
+        drop(w);
+        assert_eq!(sink.writes, 1);
+        assert_eq!(sink.bytes.len(), 300);
+    }
+
+    #[test]
+    fn frame_writer_flushes_through_outside_a_hold() {
+        let mut sink = Sink::default();
+        let hold = FrameHold::default();
+        let mut w = FrameWriter::new(&mut sink, &hold);
+        w.write_all(b"mode").unwrap();
+        w.flush().unwrap();
+        w.write_all(b"left").unwrap();
+        hold.set(true);
+        drop(w);
+        // Dropping writes what is left (terminal restore after an error mid-frame).
+        assert_eq!(sink.writes, 2);
+        assert_eq!(sink.bytes, b"modeleft");
     }
 }

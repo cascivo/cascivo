@@ -1238,3 +1238,45 @@ let t: Node<String> = textarea("abcdefg", "", |s| s).cursor(&c).class("h-3").id(
 render_to_string(&t, 3, 3).unwrap();
 assert_eq!(c.row_starts(), vec![0, 3, 6]);
 ```
+
+## Loop driver: idle poll interval and buffered frames (#373)
+
+- `RunOptions::input_poll: Option<Duration>`: how long the input thread blocks in one poll before
+  it checks for stop or pause. `None` keeps 50 ms (20 wake-ups a second while idle); the floor is
+  1 ms. A longer interval saves idle CPU but delays a `Cmd::Suspend` (the reader parks first) and
+  the reader's exit by up to one interval. crossterm has no portable wake for a blocked read, so
+  the reader still polls.
+- Frames are buffered: `run` / `driver::run` write through a buffer that is flushed once per frame,
+  after the synchronized-update end marker (`sync_updates`), so a frame is one `write`. Mode
+  switches, `Cmd::Emit` bytes, suspend and restore flush at once. Nothing to switch on.
+
+```rust
+use std::time::Duration;
+use cascivo_tui::RunOptions;
+let opts = RunOptions {
+    input_poll: Some(Duration::from_millis(500)),
+    sync_updates: true,
+    ..Default::default()
+};
+assert_eq!(opts.input_poll, Some(Duration::from_millis(500)));
+```
+
+## Snapshot strictness and textarea edit API (#373)
+
+`assert_buffer_snapshot_at` (and `assert_snapshot*`) now match a screen that ends in `\n` (`PlainText::keep_blank_rows`) against the file it wrote. `UPDATE_SNAPSHOTS` rewrites on any non-empty value except `0` (`1`, `true`). `SNAPSHOTS_STRICT` (same rule) makes a missing file panic instead of being written; set it on CI. `TextCursor::replace(text, range, with)` edits the text from outside as one undo step and returns the new text. `TextArea::submit_key_fn(|key| ..)` takes a run-time submit test (combines with `submit_key`). `TextArea::tab_width(Option<usize>)` sets what a pasted tab becomes (default `Some(4)`; `None` keeps the tab).
+
+```rust
+# use cascivo_tui::prelude::*;
+# use cascivo_tui::widgets::{TextCursor, textarea};
+# use ratatui::crossterm::event::KeyCode;
+let c = TextCursor::default();
+let text = c.replace("a [ ] b", 2..5, "[x]");
+assert_eq!(text, "a [x] b");
+let n: Node<String> = textarea(&text, "", |s| s)
+    .cursor(&c)
+    .on_submit("send".into())
+    .submit_key_fn(|k| k.code == KeyCode::F(5))
+    .tab_width(None)
+    .id("t");
+assert_eq!(n.on_paste("a\tb"), Some("a [x]a\tb b".into()));
+```
