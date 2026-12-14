@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.0
+
+### Minor Changes
+
+- `RunOptions::input_poll` sets the input thread's poll interval (idle wake-ups); `run` / `driver::run` buffer each frame and flush it once, inside the synchronized update.
+
+- Snapshots: a screen ending in a newline matches its own file; `UPDATE_SNAPSHOTS` accepts any non-empty value except `0`; `SNAPSHOTS_STRICT` panics on a missing file. Textarea: `TextCursor::replace`, `submit_key_fn`, `tab_width`.
+
 ## 0.7.0
 
 ### Minor Changes
