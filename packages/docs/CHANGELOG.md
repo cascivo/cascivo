@@ -1,5 +1,12 @@
 # @cascivo/docs
 
+## 0.2.29
+
+### Patch Changes
+
+- bd7dd05: Document the cascivo-tui idle poll interval and buffered frames (#373).
+- bd7dd05: Document the cascivo-tui snapshot strictness and textarea edit API (#373).
+
 ## 0.2.28
 
 ### Patch Changes
