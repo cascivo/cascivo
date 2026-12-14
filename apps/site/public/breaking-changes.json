@@ -588,7 +588,7 @@
     },
     {
       "name": "@cascivo/docs",
-      "version": "0.2.28",
+      "version": "0.2.29",
       "releases": [
         {
           "version": "0.2.0",
@@ -601,7 +601,7 @@
     },
     {
       "name": "@cascivo/docspack",
-      "version": "0.3.15",
+      "version": "0.3.16",
       "releases": [
         {
           "version": "0.3.0",
