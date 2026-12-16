@@ -6,6 +6,11 @@
 '@cascivo/eslint-plugin': minor
 '@cascivo/mcp': minor
 'cascivo': minor
+'@cascivo/design': minor
+'@cascivo/docs': patch
+'@cascivo/docspack': patch
+'@cascivo/elements': minor
+'@cascivo/email': patch
 ---
 
 Graphite theme (#377). New `graphite` and `graphite-dark` themes (`data-theme="graphite"` /
