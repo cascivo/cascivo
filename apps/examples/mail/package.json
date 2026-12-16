@@ -1,0 +1,34 @@
+{
+  "name": "@cascivo/example-mail",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Example app — a calm mail client (inbox, reader, compose) in the graphite theme, built only from cascivo components",
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "build": "vp build",
+    "preview": "vp preview",
+    "test": "vp test",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@cascivo/core": "workspace:*",
+    "@cascivo/icons": "workspace:*",
+    "@cascivo/react": "workspace:*",
+    "@cascivo/storage": "workspace:*",
+    "@cascivo/themes": "workspace:*",
+    "@cascivo/tokens": "workspace:*",
+    "@preact/signals-react": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "catalog:",
+    "@testing-library/react": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:",
+    "vitest": "catalog:"
+  }
+}

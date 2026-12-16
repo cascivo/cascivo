@@ -70,6 +70,11 @@
        surface, so both stay pointed at it — see packages/tokens. */
     --cascivo-color-accent-text: var(--cascivo-color-accent);
     --cascivo-color-accent-text-hover: var(--cascivo-color-accent-hover);
+    /* The "new / act" spark (unread dot, accent buttons). This theme has no separate
+       brand spark, so it follows the accent — see packages/tokens. */
+    --cascivo-color-spark: var(--cascivo-color-accent);
+    --cascivo-color-spark-fg: var(--cascivo-color-text-on-accent);
+    --cascivo-color-spark-edge: transparent;
     /* ── Primary — light fill for dark bg ─────────────── */
     --cascivo-color-primary: oklch(0.74 0.09 55);
     --cascivo-color-primary-fg: oklch(0.12 0.01 40);

@@ -5,6 +5,7 @@ import { Button } from '@cascivo/components/button'
 import { Card } from '@cascivo/components/card'
 import { Field } from '@cascivo/components/field'
 import { Input } from '@cascivo/components/input'
+import { Status } from '@cascivo/components/status'
 import { ToggleGroup } from '@cascivo/components/toggle-group'
 import { loadAllThemes, type Theme } from '../../theme'
 import { themeCount } from './figures'
@@ -29,14 +30,18 @@ const FIRST_PARTY: Theme[] = [
   'terminal',
   'cyberpunk',
   'arcade',
+  'graphite',
+  'graphite-dark',
 ]
 
-const titleCase = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+const titleCase = (s: string) => (s.charAt(0).toUpperCase() + s.slice(1)).replace('-', ' ')
 const ITEMS = FIRST_PARTY.map((t) => ({ value: t, label: titleCase(t) }))
 
 export function PosterThemes() {
   useSignals()
-  const active = useSignal<Theme>('brutalist')
+  // Opens on graphite, the newest theme, so the lime spark is the first thing the section shows.
+  const active = useSignal<Theme>('graphite')
+  const graphite = active.value === 'graphite' || active.value === 'graphite-dark'
 
   // The nine deferred theme sheets are not on the critical path; this section is
   // itself lazy and below the fold, so fetching them on mount is free.
@@ -78,6 +83,7 @@ export function PosterThemes() {
           <Card className="pg-theme-card" padding="md">
             <div className="pg-theme-card-head">
               <span className="pg-theme-card-title">Account</span>
+              <Status status="new">2 new</Status>
               <Badge variant="primary">Pro</Badge>
             </div>
             <Field label="Email">
@@ -86,15 +92,24 @@ export function PosterThemes() {
             {/* `secondary` maps to the accent in the brutalist family, so Save and
                 Cancel rendered as two identical primaries. `ghost` is the
                 catalogue's quiet variant and reads as the secondary action under
-                every one of the thirteen themes this card previews. */}
+                every one of the fifteen themes this card previews. */}
+            {/* Save is the card's one "act" control: `accent` paints it with the theme's
+                spark, which is the accent in most themes and lime in graphite. */}
             <div className="pg-theme-card-actions">
-              <Button variant="primary">Save</Button>
+              <Button variant="accent">Save</Button>
               <Button variant="ghost">Cancel</Button>
             </div>
           </Card>
           <p className="pg-theme-caption pg-mono">
             data-theme=&quot;{active.value}&quot; · same markup, same components
           </p>
+          {graphite ? (
+            <p className="pg-theme-caption">
+              <a href={`/demos/mail/?theme=${active.value}`}>
+                See graphite in a full mail app (inbox, reader, compose) →
+              </a>
+            </p>
+          ) : null}
         </div>
       </div>
     </section>

@@ -27,7 +27,7 @@ function isExternalHref(href: string) {
 }
 
 // All themes are selectable from a dropdown (not just the three first-party ones).
-const titleCase = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+const titleCase = (s: string) => (s.charAt(0).toUpperCase() + s.slice(1)).replace('-', ' ')
 
 function SunIcon() {
   return (

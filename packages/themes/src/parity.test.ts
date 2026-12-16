@@ -17,15 +17,22 @@ const themeFiles = [
   'cyberpunk',
   'arcade',
   'night',
+  'graphite',
+  'graphite-dark',
 ].map((n) => `${n}.css`)
+
+const OPTIONAL = new Set(['--cascivo-dim', '--cascivo-font-sans'])
 
 function tokenKeys(file: string): Set<string> {
   const css = readFileSync(join(SRC, file), 'utf8')
   // --cascivo-dim is the dimming control (set by [data-dim] in night.css), not a theme token.
+  // --cascivo-font-sans is a primitive a theme MAY restate (graphite sets Inter): its :root
+  // default reads no theme colour, so a theme that leaves it alone still resolves correctly
+  // when scoped to a subtree, which is what the identical-set rule protects.
   return new Set(
     [...css.matchAll(/^\s*(--cascivo-[a-z0-9-]+)\s*:/gm)]
       .map((m) => m[1]!)
-      .filter((k) => k !== '--cascivo-dim'),
+      .filter((k) => !OPTIONAL.has(k)),
   )
 }
 

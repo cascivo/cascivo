@@ -25,6 +25,8 @@ import { IconButton } from '@cascivo/react'
 - `ghost`
 - `outline`
 - `filled`
+- `accent`
+- `glass`
 
 ## Sizes
 
@@ -38,16 +40,16 @@ import { IconButton } from '@cascivo/react'
 
 ## Props
 
-| Prop        | Type                                         | Required | Default | Description                                                                                                                                                             |
-| ----------- | -------------------------------------------- | -------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `label`     | `string`                                     | no       | —       | Accessible name for the icon-only button. Not rendered — screen readers only; `ariaLabel` is the same thing under the catalog name. Not rendered — screen readers only. |
-| `ariaLabel` | `string`                                     | no       | —       | Alias for `label` (the catalog convention for an invisible accessible name). Both work; pass exactly one. Not rendered — screen readers only.                           |
-| `icon`      | `React.ReactNode`                            | no       | —       | Icon element rendered in the component.                                                                                                                                 |
-| `variant`   | `'ghost' \| 'outline' \| 'filled'`           | no       | `ghost` | `ghost` is transparent until hover, `outline` adds a border, `filled` gives the button a solid surface.                                                                 |
-| `size`      | `'sm' \| 'md' \| 'lg'`                       | no       | `md`    | Visual size of the component (e.g. 'sm', 'md', 'lg').                                                                                                                   |
-| `asChild`   | `boolean`                                    | no       | `false` | When true, renders the child element as the root via Slot, merging props (polymorphic rendering).                                                                       |
-| `disabled`  | `boolean`                                    | no       | `false` | When true, disables the control and removes it from the tab order.                                                                                                      |
-| `onClick`   | `React.MouseEventHandler<HTMLButtonElement>` | no       | —       | Called when the element is clicked.                                                                                                                                     |
+| Prop        | Type                                                      | Required | Default | Description                                                                                                                                                                                                                                            |
+| ----------- | --------------------------------------------------------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `label`     | `string`                                                  | no       | —       | Accessible name for the icon-only button. Not rendered — screen readers only; `ariaLabel` is the same thing under the catalog name. Not rendered — screen readers only.                                                                                |
+| `ariaLabel` | `string`                                                  | no       | —       | Alias for `label` (the catalog convention for an invisible accessible name). Both work; pass exactly one. Not rendered — screen readers only.                                                                                                          |
+| `icon`      | `React.ReactNode`                                         | no       | —       | Icon element rendered in the component.                                                                                                                                                                                                                |
+| `variant`   | `'ghost' \| 'outline' \| 'filled' \| 'accent' \| 'glass'` | no       | `ghost` | `ghost` is transparent until hover, `outline` adds a border, `filled` gives the button a solid surface, `accent` fills it with the theme spark (the one "act" control of a region), `glass` makes it a round translucent button floating over content. |
+| `size`      | `'sm' \| 'md' \| 'lg'`                                    | no       | `md`    | Visual size of the component (e.g. 'sm', 'md', 'lg').                                                                                                                                                                                                  |
+| `asChild`   | `boolean`                                                 | no       | `false` | When true, renders the child element as the root via Slot, merging props (polymorphic rendering).                                                                                                                                                      |
+| `disabled`  | `boolean`                                                 | no       | `false` | When true, disables the control and removes it from the tab order.                                                                                                                                                                                     |
+| `onClick`   | `React.MouseEventHandler<HTMLButtonElement>`              | no       | —       | Called when the element is clicked.                                                                                                                                                                                                                    |
 
 ## Examples
 
@@ -63,6 +65,14 @@ import { IconButton } from '@cascivo/react'
 
 ```tsx
 <IconButton label="Add" variant="filled" icon={<PlusIcon />} />
+```
+
+### Glass
+
+A round translucent button floating over content (mobile headers, toolbars).
+
+```tsx
+<IconButton label="Back" variant="glass" icon={<ArrowLeftIcon />} />
 ```
 
 ### As link

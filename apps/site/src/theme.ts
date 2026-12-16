@@ -17,6 +17,8 @@ export type Theme =
   | 'terminal'
   | 'cyberpunk'
   | 'arcade'
+  | 'graphite'
+  | 'graphite-dark'
 
 export const THEMES: Theme[] = [
   'poster',
@@ -34,6 +36,8 @@ export const THEMES: Theme[] = [
   'terminal',
   'cyberpunk',
   'arcade',
+  'graphite',
+  'graphite-dark',
 ]
 
 const STORAGE_KEY = 'cascade-theme'
@@ -103,7 +107,7 @@ if (typeof document !== 'undefined') {
  * Load every deferred theme stylesheet, without changing the active theme.
  *
  * The themes section on the home page scopes `data-theme` to a preview card, so
- * the thirteen first-party themes must be present even while the page itself runs
+ * the fifteen first-party themes must be present even while the page itself runs
  * on `poster`. It is called from a lazy, below-the-fold section, so the extra
  * CSS still never touches the critical path.
  */
@@ -155,6 +159,7 @@ const DARK_THEMES = new Set<Theme>([
   'night',
   'terminal',
   'cyberpunk',
+  'graphite-dark',
 ])
 
 /** Themes that ship as a light/dark pair. */
@@ -163,6 +168,8 @@ const SCHEME_PAIR: Partial<Record<Theme, Theme>> = {
   'poster-dark': 'poster',
   light: 'dark',
   dark: 'light',
+  graphite: 'graphite-dark',
+  'graphite-dark': 'graphite',
 }
 
 export function isDarkTheme(t: Theme): boolean {

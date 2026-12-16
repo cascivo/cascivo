@@ -99,6 +99,10 @@ function tokens(mode: 'light' | 'dark', hue: number, chroma: number): Record<str
     // The accent used as type: derived below so it reads on every surface, whatever the fill.
     '--cascivo-color-accent-text': accent.accent,
     '--cascivo-color-accent-text-hover': accent.hover,
+    // The "new / act" spark: a seed theme has one highlight, so it follows the accent.
+    '--cascivo-color-spark': 'var(--cascivo-color-accent)',
+    '--cascivo-color-spark-fg': 'var(--cascivo-color-text-on-accent)',
+    '--cascivo-color-spark-edge': 'transparent',
 
     '--cascivo-color-primary': pick(lch(0.205, 0, 0), lch(0.922, 0, 0)),
     '--cascivo-color-primary-fg': pick(lch(0.985, 0, 0), lch(0.205, 0, 0)),

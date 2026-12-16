@@ -466,6 +466,158 @@ export const THEMES: Readonly<Record<string, ThemeTokens>> = {
       },
     },
   },
+  graphite: {
+    colors: {
+      primary: 'oklch(0.213 0 0)',
+      'on-primary': 'oklch(0.976 0.001 106)',
+      accent: 'oklch(0.557 0.172 260)',
+      background: 'oklch(0.976 0.001 106)',
+      surface: 'oklch(1 0 0)',
+      text: 'oklch(0.213 0 0)',
+      'text-muted': 'oklch(0.5 0.003 106)',
+      border: 'oklch(0.943 0.003 106)',
+      destructive: 'oklch(0.54 0.192 27)',
+      success: 'oklch(0.519 0.13 152)',
+      warning: 'oklch(0.471 0.119 53)',
+      info: 'oklch(0.557 0.172 260)',
+    },
+    font: 'Inter',
+    typography: {
+      display: {
+        fontSize: '2.25rem',
+        fontWeight: 600,
+        lineHeight: 1.25,
+      },
+      heading: {
+        fontSize: '1.5rem',
+        fontWeight: 600,
+        lineHeight: 1.25,
+      },
+      body: {
+        fontSize: '1rem',
+        fontWeight: 400,
+        lineHeight: 1.5,
+      },
+      label: {
+        fontSize: '0.875rem',
+        fontWeight: 500,
+        lineHeight: 1.5,
+      },
+      caption: {
+        fontSize: '0.75rem',
+        fontWeight: 400,
+        lineHeight: 1.5,
+      },
+    },
+    rounded: {
+      none: '0px',
+      sm: '0.25rem',
+      md: '0.375rem',
+      lg: '0.5rem',
+      xl: '0.75rem',
+      full: '9999px',
+    },
+    spacing: {
+      '1': '0.25rem',
+      '2': '0.5rem',
+      '3': '0.75rem',
+      '4': '1rem',
+      '6': '1.5rem',
+      '8': '2rem',
+      '12': '3rem',
+      '16': '4rem',
+    },
+    motion: {
+      fast: {
+        duration: '100ms',
+        timingFunction: 'cubic-bezier(0, 0, 0.2, 1)',
+      },
+      base: {
+        duration: '200ms',
+        timingFunction: 'cubic-bezier(0, 0, 0.2, 1)',
+      },
+      slow: {
+        duration: '300ms',
+        timingFunction: 'cubic-bezier(0.4, 0, 0.2, 1)',
+      },
+    },
+  },
+  'graphite-dark': {
+    colors: {
+      primary: 'oklch(0.967 0 0)',
+      'on-primary': 'oklch(0.213 0 0)',
+      accent: 'oklch(0.654 0.16 259)',
+      background: 'oklch(0.213 0 0)',
+      surface: 'oklch(0.256 0 0)',
+      text: 'oklch(0.967 0 0)',
+      'text-muted': 'oklch(0.68 0 0)',
+      border: 'oklch(0.301 0 0)',
+      destructive: 'oklch(0.72 0.17 25)',
+      success: 'oklch(0.759 0.14 152)',
+      warning: 'oklch(0.821 0.12 75)',
+      info: 'oklch(0.654 0.16 259)',
+    },
+    font: 'Inter',
+    typography: {
+      display: {
+        fontSize: '2.25rem',
+        fontWeight: 600,
+        lineHeight: 1.25,
+      },
+      heading: {
+        fontSize: '1.5rem',
+        fontWeight: 600,
+        lineHeight: 1.25,
+      },
+      body: {
+        fontSize: '1rem',
+        fontWeight: 400,
+        lineHeight: 1.5,
+      },
+      label: {
+        fontSize: '0.875rem',
+        fontWeight: 500,
+        lineHeight: 1.5,
+      },
+      caption: {
+        fontSize: '0.75rem',
+        fontWeight: 400,
+        lineHeight: 1.5,
+      },
+    },
+    rounded: {
+      none: '0px',
+      sm: '0.25rem',
+      md: '0.375rem',
+      lg: '0.5rem',
+      xl: '0.75rem',
+      full: '9999px',
+    },
+    spacing: {
+      '1': '0.25rem',
+      '2': '0.5rem',
+      '3': '0.75rem',
+      '4': '1rem',
+      '6': '1.5rem',
+      '8': '2rem',
+      '12': '3rem',
+      '16': '4rem',
+    },
+    motion: {
+      fast: {
+        duration: '100ms',
+        timingFunction: 'cubic-bezier(0, 0, 0.2, 1)',
+      },
+      base: {
+        duration: '200ms',
+        timingFunction: 'cubic-bezier(0, 0, 0.2, 1)',
+      },
+      slow: {
+        duration: '300ms',
+        timingFunction: 'cubic-bezier(0.4, 0, 0.2, 1)',
+      },
+    },
+  },
   light: {
     colors: {
       primary: 'oklch(0.205 0 0)',

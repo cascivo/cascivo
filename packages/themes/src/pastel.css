@@ -63,6 +63,11 @@
        hue, darkened to clear AA for labels, links and active states. */
     --cascivo-color-accent-text: oklch(0.52 0.2 350);
     --cascivo-color-accent-text-hover: oklch(0.46 0.2 350);
+    /* The "new / act" spark (unread dot, accent buttons). This theme has no separate
+       brand spark, so it follows the accent — see packages/tokens. */
+    --cascivo-color-spark: var(--cascivo-color-accent);
+    --cascivo-color-spark-fg: var(--cascivo-color-text-on-accent);
+    --cascivo-color-spark-edge: transparent;
     --cascivo-color-accent-muted: oklch(0.93 0.07 350);
 
     /* ── Primary — accent-mapped ─────────────────────── */

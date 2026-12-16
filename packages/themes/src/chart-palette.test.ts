@@ -114,6 +114,8 @@ const THEMES = [
   'cyberpunk',
   'arcade',
   'night',
+  'graphite',
+  'graphite-dark',
 ] as const
 
 // WCAG non-text minimum contrast (3:1) is used here rather than the text minimum (4.5:1)
@@ -139,6 +141,8 @@ const BG_FALLBACK: Record<string, [number, number, number]> = {
   cyberpunk: [0.16, 0.03, 285],
   arcade: [0.96, 0.008, 250],
   night: [0.11, 0.012, 35],
+  graphite: [0.976, 0.001, 106],
+  'graphite-dark': [0.213, 0, 0],
 }
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
@@ -192,7 +196,7 @@ function themeBackground(themeName: string): RGB {
 // ── Tests ──────────────────────────────────────────────────────────────────────
 
 describe('chart palette', () => {
-  describe('presence — all 13 themes define chart-1 through chart-8', () => {
+  describe('presence — all 15 themes define chart-1 through chart-8', () => {
     for (const theme of THEMES) {
       it(`${theme}: defines --cascivo-chart-1 through --cascivo-chart-8`, () => {
         const tokens = parseChartTokens(theme)

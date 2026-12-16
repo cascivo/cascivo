@@ -16,6 +16,8 @@ export type ThemeName =
   | 'cyberpunk'
   | 'dark'
   | 'flat'
+  | 'graphite'
+  | 'graphite-dark'
   | 'light'
   | 'midnight'
   | 'minimal'
@@ -38,6 +40,8 @@ export const THEME_ORDER: ThemeName[] = [
   'cyberpunk',
   'brutalist',
   'arcade',
+  'graphite',
+  'graphite-dark',
 ]
 
 export const THEME_LABELS: Record<ThemeName, string> = {
@@ -47,6 +51,8 @@ export const THEME_LABELS: Record<ThemeName, string> = {
   cyberpunk: 'Cyberpunk',
   dark: 'Dark',
   flat: 'Flat',
+  graphite: 'Graphite',
+  'graphite-dark': 'Graphite Dark',
   light: 'Light',
   midnight: 'Midnight',
   minimal: 'Minimal',
@@ -64,6 +70,10 @@ export const THEME_TAGLINES: Record<ThemeName, string> = {
   cyberpunk:
     'Brutalism × cyberpunk: near-black base, neon magenta/cyan, zero radius, hard glow shadows',
   dark: 'Bold/editorial, high contrast, developer-cool',
+  graphite:
+    'Calm product chrome: graphite surfaces, Inter, air instead of rules, one lime spark for new and act',
+  'graphite-dark':
+    'Graphite after dark: near-black graphite, edged cards instead of shadows, the same single lime spark',
   flat: 'Zero shadows, zero radius, high-contrast borders, vivid green accent',
   light: 'Minimal/sharp, neutral grays, clean lines',
   midnight: 'Premium dark, deep indigo-black, violet accent, soft colored glow',

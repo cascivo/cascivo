@@ -159,6 +159,47 @@
         );
       }
     }
+
+    /* The "act" spark: the one control a region asks you to press (compose, send). It reads
+       --cascivo-color-spark, which follows the accent in most themes and is lime in graphite,
+       so it stays a single highlight and never doubles as the selection colour. */
+    &[data-variant='accent'] {
+      background-color: var(--cascivo-button-accent-bg, var(--cascivo-color-spark));
+      color: var(--cascivo-color-spark-fg);
+
+      &:hover:not(:disabled) {
+        background-color: color-mix(
+          in oklch,
+          var(--cascivo-color-spark) 88%,
+          var(--cascivo-color-spark-fg)
+        );
+      }
+    }
+
+    /* Floating chrome over content: a translucent pill that blurs what scrolls beneath it.
+       The background is the page colour at 80%, so text on it keeps the page's contrast
+       even where the blur is unsupported. */
+    &[data-variant='glass'] {
+      background-color: color-mix(in oklch, var(--cascivo-color-background) 80%, transparent);
+      color: var(--cascivo-color-text);
+      border-color: var(--cascivo-color-border);
+      box-shadow: var(--cascivo-shadow-overlay);
+      backdrop-filter: blur(16px) saturate(1.4);
+
+      &:hover:not(:disabled) {
+        background-color: color-mix(in oklch, var(--cascivo-color-background) 92%, transparent);
+      }
+
+      /* The lift shadow above out-ranks the base focus ring; keep both. */
+      &:focus-visible {
+        box-shadow: var(--cascivo-focus-ring), var(--cascivo-shadow-overlay);
+      }
+
+      @media (prefers-reduced-transparency: reduce) {
+        background-color: var(--cascivo-color-background);
+        backdrop-filter: none;
+      }
+    }
   }
 }
 

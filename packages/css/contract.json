@@ -1302,7 +1302,9 @@
               "primary",
               "secondary",
               "ghost",
-              "destructive"
+              "destructive",
+              "accent",
+              "glass"
             ],
             "data-size": [
               "sm",
@@ -5918,7 +5920,9 @@
             "data-variant": [
               "ghost",
               "outline",
-              "filled"
+              "filled",
+              "accent",
+              "glass"
             ],
             "data-size": [
               "sm",
@@ -10974,7 +10978,8 @@
               "warning",
               "error",
               "info",
-              "neutral"
+              "neutral",
+              "new"
             ],
             "data-pulse": "boolean"
           },

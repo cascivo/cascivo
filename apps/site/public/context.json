@@ -4507,13 +4507,13 @@
       "props": [
         {
           "name": "variant",
-          "description": "`primary` for the main action, `secondary` for a supporting one, `ghost` for a borderless action in dense UI, `destructive` for anything that deletes.",
-          "type": "'primary' | 'secondary' | 'ghost' | 'destructive'",
+          "description": "`primary` for the main action, `secondary` for a supporting one, `ghost` for a borderless action in dense UI, `destructive` for anything that deletes. `accent` is the one \"act\" spark of a region (compose, send): it fills with `--cascivo-color-spark`, the lime in graphite and the accent elsewhere. `glass` is a translucent floating pill for chrome over content (toolbars, search).",
+          "type": "'primary' | 'secondary' | 'ghost' | 'destructive' | 'accent' | 'glass'",
           "required": false,
           "default": "primary",
           "schema": {
             "kind": "enum",
-            "values": ["primary", "secondary", "ghost", "destructive"]
+            "values": ["primary", "secondary", "ghost", "destructive", "accent", "glass"]
           }
         },
         {
@@ -4577,7 +4577,7 @@
         }
       ],
       "contextUrl": "/context/button.md",
-      "aiPrompt": "I am modifying the cascivo Button component (inputs). Triggers an action or event\n\nArchitecture constraints — follow exactly:\n- Signals only (useSignal/useComputed/useSignalEffect from @cascivo/core). Never useState/useEffect/useContext/useReducer.\n- Style only through --cascivo-* custom properties. No Tailwind, no inline styles, no CSS-in-JS.\n- Responsive via @container queries on the canonical scale (30rem/40rem/64rem/80rem). Do not use global viewport @media breakpoints.\n- @container queries need an ancestor that establishes containment (container-type: inline-size). An element can never be its own query container, so a component whose own rule restyles itself via @container must render an outer wrapper that establishes the container (see Grid/Columns). Section and other layout wrappers already establish one for their descendants.\n- Visual states (hover/focus/active/disabled) via CSS pseudo-classes, not JS.\n- CSS logical properties only (RTL-safe).\n\nButton is strictly bound to these tokens — use only these, do not invent token names:\n  --cascivo-button-primary-bg, --cascivo-button-primary-bg-hover, --cascivo-button-primary-bg-active, --cascivo-button-secondary-bg, --cascivo-button-secondary-bg-hover, --cascivo-button-ghost-bg, --cascivo-button-ghost-bg-hover, --cascivo-button-destructive-bg, --cascivo-button-destructive-bg-hover, --cascivo-button-radius, --cascivo-color-accent, --cascivo-color-accent-hover, --cascivo-color-accent-active, --cascivo-color-text-on-accent, --cascivo-color-destructive, --cascivo-radius-button, --cascivo-focus-ring, --cascivo-disabled-opacity, --cascivo-text-ui, --cascivo-text-body\n\nAccessibility: role \"button\", WCAG 2.2-AA, keyboard: Enter/Space. Keep it AA.\n\nDo not change (strict): token names — Visual props must resolve to --cascivo-button-* / semantic tokens\nFlexible: label copy.\n\nDo not invent props, tokens, or global viewport media queries."
+      "aiPrompt": "I am modifying the cascivo Button component (inputs). Triggers an action or event\n\nArchitecture constraints — follow exactly:\n- Signals only (useSignal/useComputed/useSignalEffect from @cascivo/core). Never useState/useEffect/useContext/useReducer.\n- Style only through --cascivo-* custom properties. No Tailwind, no inline styles, no CSS-in-JS.\n- Responsive via @container queries on the canonical scale (30rem/40rem/64rem/80rem). Do not use global viewport @media breakpoints.\n- @container queries need an ancestor that establishes containment (container-type: inline-size). An element can never be its own query container, so a component whose own rule restyles itself via @container must render an outer wrapper that establishes the container (see Grid/Columns). Section and other layout wrappers already establish one for their descendants.\n- Visual states (hover/focus/active/disabled) via CSS pseudo-classes, not JS.\n- CSS logical properties only (RTL-safe).\n\nButton is strictly bound to these tokens — use only these, do not invent token names:\n  --cascivo-button-primary-bg, --cascivo-button-primary-bg-hover, --cascivo-button-primary-bg-active, --cascivo-button-secondary-bg, --cascivo-button-secondary-bg-hover, --cascivo-button-ghost-bg, --cascivo-button-ghost-bg-hover, --cascivo-button-destructive-bg, --cascivo-button-destructive-bg-hover, --cascivo-button-accent-bg, --cascivo-button-radius, --cascivo-color-accent, --cascivo-color-accent-hover, --cascivo-color-accent-active, --cascivo-color-text-on-accent, --cascivo-color-destructive, --cascivo-radius-button, --cascivo-focus-ring, --cascivo-disabled-opacity, --cascivo-text-ui, --cascivo-text-body\n\nAccessibility: role \"button\", WCAG 2.2-AA, keyboard: Enter/Space. Keep it AA.\n\nDo not change (strict): token names — Visual props must resolve to --cascivo-button-* / semantic tokens\nFlexible: label copy.\n\nDo not invent props, tokens, or global viewport media queries."
     },
     {
       "name": "ButtonGroup",
@@ -15999,13 +15999,13 @@
         },
         {
           "name": "variant",
-          "description": "`ghost` is transparent until hover, `outline` adds a border, `filled` gives the button a solid surface.",
-          "type": "'ghost' | 'outline' | 'filled'",
+          "description": "`ghost` is transparent until hover, `outline` adds a border, `filled` gives the button a solid surface, `accent` fills it with the theme spark (the one \"act\" control of a region), `glass` makes it a round translucent button floating over content.",
+          "type": "'ghost' | 'outline' | 'filled' | 'accent' | 'glass'",
           "required": false,
           "default": "ghost",
           "schema": {
             "kind": "enum",
-            "values": ["ghost", "outline", "filled"]
+            "values": ["ghost", "outline", "filled", "accent", "glass"]
           }
         },
         {
@@ -25044,8 +25044,8 @@
       "props": [
         {
           "name": "status",
-          "description": "Status state.",
-          "type": "'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'destructive' | 'error' | 'default'",
+          "description": "Status state. `new` is the unread dot: it paints with the theme spark (lime in graphite) instead of a severity colour.",
+          "type": "'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'destructive' | 'error' | 'default' | 'new'",
           "required": false,
           "default": "neutral",
           "schema": {
@@ -25058,7 +25058,8 @@
               "danger",
               "destructive",
               "error",
-              "default"
+              "default",
+              "new"
             ]
           }
         },

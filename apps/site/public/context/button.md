@@ -32,15 +32,15 @@ Renders a native <button> so Enter/Space activation, focus, and role come from t
 
 ## Props
 
-| Name       | Type                                                   | Required | Default | Description                                                                                                                                            |
-| ---------- | ------------------------------------------------------ | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `variant`  | `'primary' \| 'secondary' \| 'ghost' \| 'destructive'` | No       | primary | `primary` for the main action, `secondary` for a supporting one, `ghost` for a borderless action in dense UI, `destructive` for anything that deletes. |
-| `size`     | `'sm' \| 'md' \| 'lg'`                                 | No       | md      | Visual size of the component (e.g. 'sm', 'md', 'lg').                                                                                                  |
-| `loading`  | `boolean`                                              | No       | false   | When true, shows a loading state.                                                                                                                      |
-| `disabled` | `boolean`                                              | No       | false   | When true, disables the control and removes it from the tab order.                                                                                     |
-| `asChild`  | `boolean`                                              | No       | false   | When true, renders the child element as the root via Slot, merging props (polymorphic rendering).                                                      |
-| `onClick`  | `React.MouseEventHandler<HTMLButtonElement>`           | No       | —       | Called when the element is clicked.                                                                                                                    |
-| `children` | `ReactNode`                                            | No       | —       | Button label                                                                                                                                           |
+| Name       | Type                                                                          | Required | Default | Description                                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------- | ----------------------------------------------------------------------------- | -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `variant`  | `'primary' \| 'secondary' \| 'ghost' \| 'destructive' \| 'accent' \| 'glass'` | No       | primary | `primary` for the main action, `secondary` for a supporting one, `ghost` for a borderless action in dense UI, `destructive` for anything that deletes. `accent` is the one "act" spark of a region (compose, send): it fills with `--cascivo-color-spark`, the lime in graphite and the accent elsewhere. `glass` is a translucent floating pill for chrome over content (toolbars, search). |
+| `size`     | `'sm' \| 'md' \| 'lg'`                                                        | No       | md      | Visual size of the component (e.g. 'sm', 'md', 'lg').                                                                                                                                                                                                                                                                                                                                        |
+| `loading`  | `boolean`                                                                     | No       | false   | When true, shows a loading state.                                                                                                                                                                                                                                                                                                                                                            |
+| `disabled` | `boolean`                                                                     | No       | false   | When true, disables the control and removes it from the tab order.                                                                                                                                                                                                                                                                                                                           |
+| `asChild`  | `boolean`                                                                     | No       | false   | When true, renders the child element as the root via Slot, merging props (polymorphic rendering).                                                                                                                                                                                                                                                                                            |
+| `onClick`  | `React.MouseEventHandler<HTMLButtonElement>`                                  | No       | —       | Called when the element is clicked.                                                                                                                                                                                                                                                                                                                                                          |
+| `children` | `ReactNode`                                                                   | No       | —       | Button label                                                                                                                                                                                                                                                                                                                                                                                 |
 
 ## Tokens
 
@@ -53,6 +53,7 @@ Renders a native <button> so Enter/Space activation, focus, and role come from t
 - `--cascivo-button-ghost-bg-hover`
 - `--cascivo-button-destructive-bg`
 - `--cascivo-button-destructive-bg-hover`
+- `--cascivo-button-accent-bg`
 - `--cascivo-button-radius`
 - `--cascivo-color-accent`
 - `--cascivo-color-accent-hover`
@@ -83,6 +84,22 @@ Renders a native <button> so Enter/Space activation, focus, and role come from t
 
 ```jsx
 <Button variant="destructive">Delete</Button>
+```
+
+### Accent
+
+The one "act" control of a region; lime with ink text in the graphite theme.
+
+```jsx
+<Button variant="accent">Compose</Button>
+```
+
+### Glass
+
+A translucent pill for chrome that floats over scrolling content.
+
+```jsx
+<Button variant="glass">Search mail</Button>
 ```
 
 ### As link
@@ -118,7 +135,7 @@ Architecture constraints — follow exactly:
 - CSS logical properties only (RTL-safe).
 
 Button is strictly bound to these tokens — use only these, do not invent token names:
-  --cascivo-button-primary-bg, --cascivo-button-primary-bg-hover, --cascivo-button-primary-bg-active, --cascivo-button-secondary-bg, --cascivo-button-secondary-bg-hover, --cascivo-button-ghost-bg, --cascivo-button-ghost-bg-hover, --cascivo-button-destructive-bg, --cascivo-button-destructive-bg-hover, --cascivo-button-radius, --cascivo-color-accent, --cascivo-color-accent-hover, --cascivo-color-accent-active, --cascivo-color-text-on-accent, --cascivo-color-destructive, --cascivo-radius-button, --cascivo-focus-ring, --cascivo-disabled-opacity, --cascivo-text-ui, --cascivo-text-body
+  --cascivo-button-primary-bg, --cascivo-button-primary-bg-hover, --cascivo-button-primary-bg-active, --cascivo-button-secondary-bg, --cascivo-button-secondary-bg-hover, --cascivo-button-ghost-bg, --cascivo-button-ghost-bg-hover, --cascivo-button-destructive-bg, --cascivo-button-destructive-bg-hover, --cascivo-button-accent-bg, --cascivo-button-radius, --cascivo-color-accent, --cascivo-color-accent-hover, --cascivo-color-accent-active, --cascivo-color-text-on-accent, --cascivo-color-destructive, --cascivo-radius-button, --cascivo-focus-ring, --cascivo-disabled-opacity, --cascivo-text-ui, --cascivo-text-body
 
 Accessibility: role "button", WCAG 2.2-AA, keyboard: Enter/Space. Keep it AA.
 

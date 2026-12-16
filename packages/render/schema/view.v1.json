@@ -1608,7 +1608,7 @@
                     "anyOf": [
                       {
                         "type": "string",
-                        "enum": ["primary", "secondary", "ghost", "destructive"]
+                        "enum": ["primary", "secondary", "ghost", "destructive", "accent", "glass"]
                       },
                       {
                         "$ref": "#/$defs/TranslationRef"
@@ -5678,7 +5678,7 @@
                     "anyOf": [
                       {
                         "type": "string",
-                        "enum": ["ghost", "outline", "filled"]
+                        "enum": ["ghost", "outline", "filled", "accent", "glass"]
                       },
                       {
                         "$ref": "#/$defs/TranslationRef"
@@ -11598,7 +11598,8 @@
                           "danger",
                           "destructive",
                           "error",
-                          "default"
+                          "default",
+                          "new"
                         ]
                       },
                       {

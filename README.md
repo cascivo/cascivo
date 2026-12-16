@@ -12,7 +12,7 @@
 [![React](https://img.shields.io/badge/React-18%2B-0079bf?style=flat-square&logo=react&logoColor=white)](https://react.dev/)
 ![CSS](https://img.shields.io/badge/CSS-native-0079bf?style=flat-square&logo=css3&logoColor=white)
 ![components](https://img.shields.io/badge/components-218-0079bf?style=flat-square)
-![themes](https://img.shields.io/badge/themes-13-0079bf?style=flat-square)
+![themes](https://img.shields.io/badge/themes-15-0079bf?style=flat-square)
 ![WCAG_2.2](https://img.shields.io/badge/WCAG_2.2-AA-0079bf?style=flat-square)
 [![AI--first](https://img.shields.io/badge/AI--first-MCP-8b5cf6?style=flat-square)](https://github.com/cascivo/cascivo/tree/main/packages/mcp)
 
@@ -43,10 +43,10 @@ You own the code. Like shadcn/ui, components are copy-pasted into your project v
 - **218 registry entries, one token system** — 150 standalone components (inputs, display, overlay, navigation, layout, feedback), 26 charts, 14 layouts, plus page blocks, sections and flow-diagram parts. Every entry installs with `cascivo add`.
 - **Interactive behavior included, not DIY** — dropdowns, menus, context menus, comboboxes, command palettes (⌘K), multi-selects, and tabs ship with keyboard navigation (arrow keys, Home/End, typeahead), focus trapping, and outside-click dismissal already wired, via native `<dialog>`/Popover APIs and `@cascivo/core` primitives (`useRovingFocus`, `FocusScope`, `DismissableLayer`, `useTypeahead`). Nothing to hand-roll or pair with a separate headless library.
 - **Data viz out of the box** — `@cascivo/charts` ships 26 chart types (line, area, bar, sparkline, KPI, heatmap, and more) on a shared scale/shape/decimation engine, token-scaled to match your theme. Pre-built dashboard blocks (`dashboard-charts`, `stats-cards`) and five full example apps (deploy/pulse/trade/pay/track) show them composed into real consoles.
-- **Email that matches your product** — `@cascivo/email` renders transactional mail from the same 13 themes, resolved to literal sRGB because no email client supports a custom property. Table-based layout, inline styles, a derived plain-text part, and a conformance lint that reads the rendered document against a vendored Can I email matrix and fails the build on anything Outlook Windows cannot render.
+- **Email that matches your product** — `@cascivo/email` renders transactional mail from the same 15 themes, resolved to literal sRGB because no email client supports a custom property. Table-based layout, inline styles, a derived plain-text part, and a conformance lint that reads the rendered document against a vendored Can I email matrix and fails the build on anything Outlook Windows cannot render.
 - **Modern CSS only** — `@layer` for predictable cascade, `@container` for slot-aware responsiveness, `:has()` for stateful styling. No Tailwind, no runtime style injection.
 - **Signal-driven interactivity** — fine-grained Preact Signals + a micro-FSM update precise DOM nodes with zero unnecessary React re-renders. RSC-compatible (`"use client"` preserved).
-- **Beautiful by default** — 13 first-party themes (light, dark, warm, midnight, pastel, brutalist, corporate, terminal, cyberpunk, and more), applied via `data-theme` on any container, scoped to any subtree.
+- **Beautiful by default** — 15 first-party themes (light, dark, warm, midnight, pastel, brutalist, corporate, terminal, cyberpunk, and more), applied via `data-theme` on any container, scoped to any subtree.
 - **Three-level tokens** — primitive → semantic → component. Themes remap the semantic layer; you override component tokens for per-brand adaptation with no rebuild.
 - **AI-first context layer** — every component ships a `<name>.meta.ts` manifest (e.g. `button.meta.ts`); an MCP server, Claude Code skills, a closed-set token catalog, and `cascivo audit --ai` let agents generate against real props and have their output checked.
 - **Earned accessibility** — WCAG 2.2 AA + APG-conformant, verified by an axe sweep over every story that gates each pull request; CVD-safe chart palettes (Okabe-Ito, oklch); keyboard-navigable chart tooltips with `aria-live`; screen-reader announcements checked nightly in CI with NVDA and VoiceOver, results published per component on the [accessibility page](https://cascivo.com/accessibility) (manual sessions, including JAWS, still pending).
@@ -191,7 +191,7 @@ cascivo/
 │   ├── css/          # @cascivo/css     — markup contract: unhashed cv-* classes + data-* attributes
 │   ├── elements/     # @cascivo/elements — light-DOM custom elements + htmx glue (no React)
 │   ├── solid/        # @cascivo/solid   — Solid islands for server-rendered markup
-│   ├── themes/       # @cascivo/themes  — 13 first-party themes
+│   ├── themes/       # @cascivo/themes  — 15 first-party themes
 │   ├── icons/        # @cascivo/icons   — optional SVG icon set
 │   ├── i18n/         # @cascivo/i18n    — signal-driven locale store + catalogs
 │   ├── storage/      # @cascivo/storage — persisted signals (localStorage/IndexedDB)
@@ -292,12 +292,12 @@ Published packages install from npm. Components themselves are copy-pasted into 
 
 ### Core & styling
 
-| Package                              | Version                                                                                                                                  | Description                                                                                                                                                                                           |
-| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`@cascivo/core`](packages/core)     | [![npm](https://img.shields.io/npm/v/%40cascivo%2Fcore?style=flat-square&color=0079bf)](https://www.npmjs.com/package/@cascivo/core)     | Micro-FSM and Preact Signals primitives powering every cascivo component                                                                                                                              |
-| [`@cascivo/tokens`](packages/tokens) | [![npm](https://img.shields.io/npm/v/%40cascivo%2Ftokens?style=flat-square&color=0079bf)](https://www.npmjs.com/package/@cascivo/tokens) | Three-level CSS design tokens (primitive → semantic → component)                                                                                                                                      |
-| [`@cascivo/themes`](packages/themes) | [![npm](https://img.shields.io/npm/v/%40cascivo%2Fthemes?style=flat-square&color=0079bf)](https://www.npmjs.com/package/@cascivo/themes) | First-party cascivo themes: light, dark, warm, flat, minimal, midnight, pastel, brutalist, corporate, terminal, cyberpunk, arcade, night. Components: @cascivo/react. Docs offline: npx @cascivo/docs |
-| [`@cascivo/icons`](packages/icons)   | [![npm](https://img.shields.io/npm/v/%40cascivo%2Ficons?style=flat-square&color=0079bf)](https://www.npmjs.com/package/@cascivo/icons)   | ~440 tree-shakeable SVG icon components for cascivo (SideNav, IconButton, Button). Components: @cascivo/react. Docs offline: npx @cascivo/docs                                                        |
+| Package                              | Version                                                                                                                                  | Description                                                                                                                                                                                                                    |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [`@cascivo/core`](packages/core)     | [![npm](https://img.shields.io/npm/v/%40cascivo%2Fcore?style=flat-square&color=0079bf)](https://www.npmjs.com/package/@cascivo/core)     | Micro-FSM and Preact Signals primitives powering every cascivo component                                                                                                                                                       |
+| [`@cascivo/tokens`](packages/tokens) | [![npm](https://img.shields.io/npm/v/%40cascivo%2Ftokens?style=flat-square&color=0079bf)](https://www.npmjs.com/package/@cascivo/tokens) | Three-level CSS design tokens (primitive → semantic → component)                                                                                                                                                               |
+| [`@cascivo/themes`](packages/themes) | [![npm](https://img.shields.io/npm/v/%40cascivo%2Fthemes?style=flat-square&color=0079bf)](https://www.npmjs.com/package/@cascivo/themes) | First-party cascivo themes: light, dark, warm, flat, minimal, midnight, pastel, brutalist, corporate, terminal, cyberpunk, arcade, night, graphite, graphite-dark. Components: @cascivo/react. Docs offline: npx @cascivo/docs |
+| [`@cascivo/icons`](packages/icons)   | [![npm](https://img.shields.io/npm/v/%40cascivo%2Ficons?style=flat-square&color=0079bf)](https://www.npmjs.com/package/@cascivo/icons)   | ~440 tree-shakeable SVG icon components for cascivo (SideNav, IconButton, Button). Components: @cascivo/react. Docs offline: npx @cascivo/docs                                                                                 |
 
 ### Components & charts
 
@@ -380,6 +380,7 @@ Not published to npm. `components` and `layouts` are the source of truth the CLI
 | [`@cascivo/example-ghost-theme`](apps/examples/ghost-theme)         | A real Ghost (Handlebars) theme styled with cascivo tokens + themes — the executable form of docs/USING-WITH-GHOST.md      |
 | [`@cascivo/json-playground`](apps/examples/json-playground)         | Live JSON → UI renderer playground using @cascivo/render                                                                   |
 | [`@cascivo/example-kit`](apps/examples/kit)                         | Shared utilities for the cascivo example dashboards (internal)                                                             |
+| [`@cascivo/example-mail`](apps/examples/mail)                       | Example app — a calm mail client (inbox, reader, compose) in the graphite theme, built only from cascivo components        |
 | [`@cascivo/example-pay`](apps/examples/pay)                         | Example app — a Stripe-style payments and revenue dashboard built with cascivo                                             |
 | [`@cascivo/example-pulse`](apps/examples/pulse)                     | Example app — a Datadog-style real-time observability dashboard built with cascivo                                         |
 | [`@cascivo/example-react-next`](apps/examples/react-next)           | Next.js App Router example using cascivo                                                                                   |

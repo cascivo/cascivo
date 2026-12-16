@@ -22,6 +22,15 @@ describe('Status', () => {
     expect(screen.getByTestId('status')).toHaveAttribute('data-status', 'error')
   })
 
+  it('accepts new, the unread dot, outside the tone vocabulary', () => {
+    render(
+      <Status status="new" data-testid="status">
+        Unread
+      </Status>,
+    )
+    expect(screen.getByTestId('status')).toHaveAttribute('data-status', 'new')
+  })
+
   it('renders a decorative dot hidden from assistive tech', () => {
     const { container } = render(<Status status="info">Deploying</Status>)
     const dot = container.querySelector('[aria-hidden="true"]')

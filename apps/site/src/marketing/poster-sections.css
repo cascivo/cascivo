@@ -615,6 +615,7 @@
 }
 
 .pg-theme-card-title {
+  margin-inline-end: auto;
   font-size: 1.125rem;
   font-weight: 800;
   letter-spacing: -0.02em;

@@ -95,8 +95,9 @@ const BUDGETS: Record<string, number> = {
   // Node-only, so never a browser cost. Measured 40.5 with every module landed: check + see +
   // theme (rules, the in-page collector, the theme token table) are ~12; the rest is data the
   // package answers from offline — the registry index plan() scores a brief against (~18), the
-  // archetypes and their slot fragments (~8), twelve themes' tokens (~2).
-  '@cascivo/design': 46,
+  // archetypes and their slot fragments (~8), twelve themes' tokens (~2). 46 → 47 when the
+  // graphite pair and the spark tokens landed (measured 46.02; registry plan data was at 46.0).
+  '@cascivo/design': 47,
   '@cascivo/solid': 4, // measured 2.2: components + helpers, Solid itself stays external
   '@cascivo/vite-plugin': 5, // measured 0.6
   '@cascivo/astro': 5, // measured 0.5 — runs in Astro's config process, never in a browser

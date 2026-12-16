@@ -10,7 +10,7 @@
   ],
   "resolutionTheme": "light",
   "generatedAt": "2026-12-09",
-  "count": 371,
+  "count": 375,
   "tokens": [
     {
       "name": "--cascivo-gray-0",
@@ -1651,6 +1651,33 @@
       "canonical": true
     },
     {
+      "name": "--cascivo-color-spark",
+      "value": "var(--cascivo-color-accent)",
+      "layer": "semantic",
+      "group": "color",
+      "resolvedDefault": "oklch(0.52 0.2 250)",
+      "resolvesPerTheme": true,
+      "canonical": true
+    },
+    {
+      "name": "--cascivo-color-spark-fg",
+      "value": "var(--cascivo-color-text-on-accent)",
+      "layer": "semantic",
+      "group": "color",
+      "resolvedDefault": "oklch(1 0 0)",
+      "resolvesPerTheme": true,
+      "canonical": true
+    },
+    {
+      "name": "--cascivo-color-spark-edge",
+      "value": "transparent",
+      "layer": "semantic",
+      "group": "color",
+      "resolvedDefault": "transparent",
+      "resolvesPerTheme": false,
+      "canonical": true
+    },
+    {
       "name": "--cascivo-brand-primary",
       "value": "oklch( 0.55 0.15 240 )",
       "layer": "semantic",
@@ -2688,6 +2715,15 @@
       "layer": "component",
       "group": "aspect",
       "resolvedDefault": "1",
+      "resolvesPerTheme": false,
+      "canonical": true
+    },
+    {
+      "name": "--cascivo-button-accent-bg",
+      "value": "var(--cascivo-color-spark)",
+      "layer": "component",
+      "group": "button",
+      "resolvedDefault": "var(--cascivo-color-spark)",
       "resolvesPerTheme": false,
       "canonical": true
     },

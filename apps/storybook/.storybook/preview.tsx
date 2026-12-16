@@ -15,6 +15,8 @@ import '@cascivo/themes/corporate'
 import '@cascivo/themes/terminal'
 import '@cascivo/themes/cyberpunk'
 import '@cascivo/themes/arcade'
+import '@cascivo/themes/graphite'
+import '@cascivo/themes/graphite-dark'
 
 const withFrame: Decorator = (Story, context) => {
   if (context.parameters['layout'] === 'fullscreen') return <Story />
@@ -44,6 +46,8 @@ const preview: Preview = {
         terminal: 'terminal',
         cyberpunk: 'cyberpunk',
         arcade: 'arcade',
+        graphite: 'graphite',
+        'graphite-dark': 'graphite-dark',
       },
       defaultTheme: 'light',
       attributeName: 'data-theme',

@@ -80,6 +80,42 @@
         background-color: var(--cascivo-color-primary-active);
       }
     }
+
+    /* The "act" spark (see Button's accent): lime in graphite, the accent elsewhere. */
+    &[data-variant='accent'] {
+      background-color: var(--cascivo-color-spark);
+      color: var(--cascivo-color-spark-fg);
+
+      &:hover:not(:disabled) {
+        background-color: color-mix(
+          in oklch,
+          var(--cascivo-color-spark) 88%,
+          var(--cascivo-color-spark-fg)
+        );
+      }
+    }
+
+    /* Round glass: page colour at 80% over a blur, lifted, for chrome floating on content. */
+    &[data-variant='glass'] {
+      border-radius: var(--cascivo-radius-full);
+      border-color: var(--cascivo-color-border);
+      background-color: color-mix(in oklch, var(--cascivo-color-background) 80%, transparent);
+      box-shadow: var(--cascivo-shadow-overlay);
+      backdrop-filter: blur(16px) saturate(1.4);
+
+      &:hover:not(:disabled) {
+        background-color: color-mix(in oklch, var(--cascivo-color-background) 92%, transparent);
+      }
+
+      &:focus-visible {
+        box-shadow: var(--cascivo-focus-ring), var(--cascivo-shadow-overlay);
+      }
+
+      @media (prefers-reduced-transparency: reduce) {
+        background-color: var(--cascivo-color-background);
+        backdrop-filter: none;
+      }
+    }
   }
 }
 

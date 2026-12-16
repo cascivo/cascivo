@@ -4,14 +4,14 @@
      @import '@cascivo/themes/all.css';
 
    It loads @cascivo/tokens exactly ONCE (here), then the base layer, then all
-   twelve themes (each scoped by its own [data-theme]). The per-theme files below
+   fifteen themes (each scoped by its own [data-theme]). The per-theme files below
    also self-import @cascivo/tokens for standalone use; bundlers and browsers
    dedupe the identical @import URL, so tokens are still emitted once.
 
    ── Which bundle do you want? ─────────────────────────────────────────────
      '@cascivo/themes/light-dark.css'  light + dark only — the common setup,
                                        and what THIS file used to contain
-     '@cascivo/themes/all.css'         all twelve (this file)
+     '@cascivo/themes/all.css'         all fifteen (this file)
      '@cascivo/themes/<name>.css'      exactly one theme, self-contained
 
    BREAKING in 0.14.0: this file previously imported light and dark only, despite
@@ -47,3 +47,5 @@
 @import './cyberpunk.css';
 @import './arcade.css';
 @import './night.css';
+@import './graphite.css';
+@import './graphite-dark.css';

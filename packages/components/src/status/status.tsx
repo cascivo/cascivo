@@ -22,8 +22,12 @@ export interface StatusProps extends HTMLAttributes<HTMLSpanElement> {
    * import it: `import type { Tone } from '@cascivo/react/types'` on the prebuilt path, or
    * from `@cascivo/core` if you copied the source. Do not add `@cascivo/core` to a prebuilt
    * app just for this; it is a transitive dependency there.
+   *
+   * `new` is not a severity: it is the unread / "something new here" dot, painted with the
+   * theme's spark (`--cascivo-color-spark`, lime in graphite) and ringed with
+   * `--cascivo-color-spark-edge` where the spark is too light to hold its own edge.
    */
-  status?: ToneInput
+  status?: ToneInput | 'new'
   /**
    * Pulses the dot — gated behind prefers-reduced-motion: no-preference
    *

@@ -27,6 +27,12 @@
     &[data-status='neutral'] .dot {
       background-color: var(--cascivo-color-text-muted);
     }
+
+    /* Unread: the spark, with an inset edge ring so a light spark keeps a boundary. */
+    &[data-status='new'] .dot {
+      background-color: var(--cascivo-color-spark);
+      box-shadow: inset 0 0 0 1px var(--cascivo-color-spark-edge);
+    }
   }
 
   .dot {

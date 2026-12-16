@@ -448,6 +448,22 @@
         "hex": "#f3f4f5"
       }
     },
+    "color-spark": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [0.52, 0.2, 250],
+        "hex": "#0067d5"
+      }
+    },
+    "color-spark-fg": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "oklch",
+        "components": [1, 0, 0],
+        "hex": "#ffffff"
+      }
+    },
     "color-success": {
       "$type": "color",
       "$value": {
