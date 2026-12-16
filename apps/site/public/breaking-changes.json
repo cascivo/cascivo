@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-09",
+  "generatedAt": "2026-12-16",
   "description": "Major and minor releases per published package, parsed from changesets CHANGELOGs. Compare against your installed versions to detect API drift; patch releases are excluded.",
   "packages": [
     {
       "name": "@cascivo/ai",
-      "version": "1.14.0",
+      "version": "1.15.0",
       "releases": [
         {
           "version": "1.7.0",
@@ -32,7 +32,7 @@
     },
     {
       "name": "@cascivo/app",
-      "version": "1.14.0",
+      "version": "1.15.0",
       "releases": [
         {
           "version": "1.8.0",
@@ -97,7 +97,7 @@
     },
     {
       "name": "@cascivo/astro",
-      "version": "1.14.0",
+      "version": "1.15.0",
       "releases": [
         {
           "version": "1.10.0",
@@ -110,7 +110,7 @@
     },
     {
       "name": "@cascivo/charts",
-      "version": "1.14.0",
+      "version": "1.15.0",
       "releases": [
         {
           "version": "1.14.0",
@@ -210,8 +210,15 @@
     },
     {
       "name": "cascivo",
-      "version": "1.10.1",
+      "version": "1.11.0",
       "releases": [
+        {
+          "version": "1.11.0",
+          "level": "minor",
+          "notes": [
+            "Graphite theme (#377). New `graphite` and `graphite-dark` themes (`data-theme=\"graphite\"` /"
+          ]
+        },
         {
           "version": "1.10.0",
           "level": "minor",
@@ -394,7 +401,7 @@
     },
     {
       "name": "@cascivo/core",
-      "version": "1.14.0",
+      "version": "1.15.0",
       "releases": [
         {
           "version": "1.14.0",
@@ -538,8 +545,15 @@
     },
     {
       "name": "@cascivo/css",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "releases": [
+        {
+          "version": "0.3.0",
+          "level": "minor",
+          "notes": [
+            "Graphite theme (#377). New `graphite` and `graphite-dark` themes (`data-theme=\"graphite\"` /"
+          ]
+        },
         {
           "version": "0.2.0",
           "level": "minor",
@@ -571,8 +585,15 @@
     },
     {
       "name": "@cascivo/design",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "releases": [
+        {
+          "version": "0.2.0",
+          "level": "minor",
+          "notes": [
+            "Graphite theme (#377). New `graphite` and `graphite-dark` themes (`data-theme=\"graphite\"` /"
+          ]
+        },
         {
           "version": "0.1.0",
           "level": "minor",
@@ -588,7 +609,7 @@
     },
     {
       "name": "@cascivo/docs",
-      "version": "0.2.29",
+      "version": "0.2.30",
       "releases": [
         {
           "version": "0.2.0",
@@ -601,7 +622,7 @@
     },
     {
       "name": "@cascivo/docspack",
-      "version": "0.3.16",
+      "version": "0.3.17",
       "releases": [
         {
           "version": "0.3.0",
@@ -621,7 +642,7 @@
     },
     {
       "name": "@cascivo/editor",
-      "version": "1.14.0",
+      "version": "1.15.0",
       "releases": [
         {
           "version": "1.3.0",
@@ -667,8 +688,15 @@
     },
     {
       "name": "@cascivo/elements",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "releases": [
+        {
+          "version": "0.3.0",
+          "level": "minor",
+          "notes": [
+            "Graphite theme (#377). New `graphite` and `graphite-dark` themes (`data-theme=\"graphite\"` /"
+          ]
+        },
         {
           "version": "0.2.0",
           "level": "minor",
@@ -687,7 +715,7 @@
     },
     {
       "name": "@cascivo/email",
-      "version": "0.7.0",
+      "version": "0.7.1",
       "releases": [
         {
           "version": "0.7.0",
@@ -759,7 +787,7 @@
     },
     {
       "name": "@cascivo/eslint-config",
-      "version": "0.4.3",
+      "version": "0.4.4",
       "releases": [
         {
           "version": "0.4.0",
@@ -787,8 +815,15 @@
     },
     {
       "name": "@cascivo/eslint-plugin",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "releases": [
+        {
+          "version": "0.5.0",
+          "level": "minor",
+          "notes": [
+            "Graphite theme (#377). New `graphite` and `graphite-dark` themes (`data-theme=\"graphite\"` /"
+          ]
+        },
         {
           "version": "0.4.0",
           "level": "minor",
@@ -817,7 +852,7 @@
     },
     {
       "name": "@cascivo/flow",
-      "version": "1.14.0",
+      "version": "1.15.0",
       "releases": [
         {
           "version": "1.0.0",
@@ -849,7 +884,7 @@
     },
     {
       "name": "@cascivo/i18n",
-      "version": "1.14.0",
+      "version": "1.15.0",
       "releases": [
         {
           "version": "1.14.0",
@@ -957,8 +992,15 @@
     },
     {
       "name": "@cascivo/mcp",
-      "version": "0.13.0",
+      "version": "0.14.0",
       "releases": [
+        {
+          "version": "0.14.0",
+          "level": "minor",
+          "notes": [
+            "Graphite theme (#377). New `graphite` and `graphite-dark` themes (`data-theme=\"graphite\"` /"
+          ]
+        },
         {
           "version": "0.13.0",
           "level": "minor",
@@ -1079,8 +1121,15 @@
     },
     {
       "name": "@cascivo/react",
-      "version": "1.14.0",
+      "version": "1.15.0",
       "releases": [
+        {
+          "version": "1.15.0",
+          "level": "minor",
+          "notes": [
+            "Graphite theme (#377). New `graphite` and `graphite-dark` themes (`data-theme=\"graphite\"` /"
+          ]
+        },
         {
           "version": "1.14.0",
           "level": "minor",
@@ -1320,7 +1369,7 @@
     },
     {
       "name": "@cascivo/render",
-      "version": "1.14.0",
+      "version": "1.15.0",
       "releases": [
         {
           "version": "1.10.0",
@@ -1350,7 +1399,7 @@
     },
     {
       "name": "@cascivo/solid",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "releases": [
         {
           "version": "0.2.0",
@@ -1370,7 +1419,7 @@
     },
     {
       "name": "@cascivo/storage",
-      "version": "1.14.0",
+      "version": "1.15.0",
       "releases": [
         {
           "version": "1.0.0",
@@ -1393,7 +1442,7 @@
     },
     {
       "name": "@cascivo/text",
-      "version": "1.14.0",
+      "version": "1.15.0",
       "releases": [
         {
           "version": "1.4.0",
@@ -1404,8 +1453,15 @@
     },
     {
       "name": "@cascivo/themes",
-      "version": "1.1.1",
+      "version": "1.2.0",
       "releases": [
+        {
+          "version": "1.2.0",
+          "level": "minor",
+          "notes": [
+            "Graphite theme (#377). New `graphite` and `graphite-dark` themes (`data-theme=\"graphite\"` /"
+          ]
+        },
         {
           "version": "1.1.0",
           "level": "minor",
@@ -1442,8 +1498,15 @@
     },
     {
       "name": "@cascivo/tokens",
-      "version": "1.4.0",
+      "version": "1.5.0",
       "releases": [
+        {
+          "version": "1.5.0",
+          "level": "minor",
+          "notes": [
+            "Graphite theme (#377). New `graphite` and `graphite-dark` themes (`data-theme=\"graphite\"` /"
+          ]
+        },
         {
           "version": "1.4.0",
           "level": "minor",

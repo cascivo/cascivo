@@ -1,7 +1,7 @@
 <!--
   Generated from docs/ — do not edit here; run `pnpm regen`.
   Canonical: https://cascivo.com/docs/css-layers-pitfall.md
-  registry v1.14.0 · generated 2026-12-09
+  registry v1.15.0 · generated 2026-12-16
 -->
 
 # CSS `@layer` Pitfall in Example Apps

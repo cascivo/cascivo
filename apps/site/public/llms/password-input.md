@@ -89,4 +89,4 @@ form, password, input, security
 
 ---
 
-_Generated from registry v1.14.0 on 2026-12-09. Docs track `main`; compare with https://cascivo.com/registry.json `.version`._
+_Generated from registry v1.15.0 on 2026-12-16. Docs track `main`; compare with https://cascivo.com/registry.json `.version`._

@@ -1,5 +1,15 @@
 # @cascivo/render
 
+## 1.15.0
+
+### Patch Changes
+
+- Updated dependencies [6f709df]
+  - @cascivo/react@1.15.0
+  - @cascivo/core@1.15.0
+  - @cascivo/i18n@1.15.0
+  - @cascivo/text@1.15.0
+
 ## 1.14.0
 
 ### Patch Changes
