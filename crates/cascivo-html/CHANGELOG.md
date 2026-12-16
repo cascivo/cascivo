@@ -1,5 +1,11 @@
 # cascivo-html
 
+## 0.7.0
+
+### Minor Changes
+
+- Component catalog and cv-* contract pick up the new Button/IconButton accent and glass variants and Status new; themes gain the spark tokens.
+
 ## 0.6.0
 
 ### Minor Changes

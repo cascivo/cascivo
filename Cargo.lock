@@ -631,7 +631,7 @@ dependencies = [
 
 [[package]]
 name = "cascivo-blitz"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "anyrender",
  "anyrender_vello",
@@ -654,11 +654,11 @@ dependencies = [
 
 [[package]]
 name = "cascivo-html"
-version = "0.6.0"
+version = "0.7.0"
 
 [[package]]
 name = "cascivo-html-cli"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "cascivo-html",
  "ureq",
@@ -700,7 +700,7 @@ dependencies = [
 
 [[package]]
 name = "cascivo-web"
-version = "0.3.3"
+version = "0.3.4"
 dependencies = [
  "axum",
  "cascivo-html",
