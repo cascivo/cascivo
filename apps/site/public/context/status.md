@@ -33,11 +33,11 @@ Meaning is carried by the text label, never by the dot color alone; the pulse an
 
 ## Props
 
-| Name       | Type                                                                                                 | Required | Default | Description                                                         |
-| ---------- | ---------------------------------------------------------------------------------------------------- | -------- | ------- | ------------------------------------------------------------------- |
-| `status`   | `'neutral' \| 'info' \| 'success' \| 'warning' \| 'danger' \| 'destructive' \| 'error' \| 'default'` | No       | neutral | Status state.                                                       |
-| `pulse`    | `boolean`                                                                                            | No       | false   | Pulses the dot — gated behind prefers-reduced-motion: no-preference |
-| `children` | `ReactNode`                                                                                          | No       | —       | Status label                                                        |
+| Name       | Type                                                                                                          | Required | Default | Description                                                                                                            |
+| ---------- | ------------------------------------------------------------------------------------------------------------- | -------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `status`   | `'neutral' \| 'info' \| 'success' \| 'warning' \| 'danger' \| 'destructive' \| 'error' \| 'default' \| 'new'` | No       | neutral | Status state. `new` is the unread dot: it paints with the theme spark (lime in graphite) instead of a severity colour. |
+| `pulse`    | `boolean`                                                                                                     | No       | false   | Pulses the dot — gated behind prefers-reduced-motion: no-preference                                                    |
+| `children` | `ReactNode`                                                                                                   | No       | —       | Status label                                                                                                           |
 
 ## Tokens
 
@@ -71,6 +71,14 @@ The pulse animation respects prefers-reduced-motion
 <Status status="info" pulse>
   Deploying
 </Status>
+```
+
+### Unread
+
+The spark dot for "new"; lime with an edge ring in the graphite theme
+
+```jsx
+<Status status="new">3 new</Status>
 ```
 
 ## Boundaries

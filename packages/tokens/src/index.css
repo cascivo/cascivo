@@ -361,6 +361,10 @@
     --cascivo-color-accent-text: var(--cascivo-color-accent);
     --cascivo-color-accent-text-hover: var(--cascivo-color-accent-hover);
 
+    --cascivo-color-spark: var(--cascivo-color-accent);
+    --cascivo-color-spark-fg: var(--cascivo-color-text-on-accent);
+    --cascivo-color-spark-edge: transparent;
+
     /* ── Brand (apps/logo/OG only — never used in component CSS) ── */
     --cascivo-brand-primary: oklch(
       0.55 0.15 240

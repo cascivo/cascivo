@@ -10,12 +10,13 @@ interface IconButtonBaseProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   size?: 'sm' | 'md' | 'lg'
   /**
    * `ghost` is transparent until hover, `outline` adds a border, `filled` gives the button a
-   * solid surface.
+   * solid surface, `accent` fills it with the theme's spark (the one "act" control of a
+   * region), `glass` makes it a round translucent button that floats over content.
    *
    * @defaultValue `ghost`
    * @see the component manifest
    */
-  variant?: 'ghost' | 'outline' | 'filled'
+  variant?: 'ghost' | 'outline' | 'filled' | 'accent' | 'glass'
   /**
    * When true, renders the child element as the root via Slot, merging props (polymorphic
    * rendering).

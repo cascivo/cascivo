@@ -12,7 +12,7 @@ export const meta: ComponentMeta = {
       // `asChild` puts the root classes on the caller's element.
       element: ['button', 'a'],
       data: {
-        'data-variant': ['ghost', 'outline', 'filled'],
+        'data-variant': ['ghost', 'outline', 'filled', 'accent', 'glass'],
         'data-size': ['sm', 'md', 'lg'],
       },
       aria: ['aria-label'],
@@ -22,7 +22,7 @@ export const meta: ComponentMeta = {
     },
   },
   states: ['idle'],
-  variants: ['ghost', 'outline', 'filled'],
+  variants: ['ghost', 'outline', 'filled', 'accent', 'glass'],
   sizes: ['sm', 'md', 'lg'],
   props: [
     {
@@ -50,8 +50,8 @@ export const meta: ComponentMeta = {
     {
       name: 'variant',
       description:
-        '`ghost` is transparent until hover, `outline` adds a border, `filled` gives the button a solid surface.',
-      type: "'ghost' | 'outline' | 'filled'",
+        '`ghost` is transparent until hover, `outline` adds a border, `filled` gives the button a solid surface, `accent` fills it with the theme spark (the one "act" control of a region), `glass` makes it a round translucent button floating over content.',
+      type: "'ghost' | 'outline' | 'filled' | 'accent' | 'glass'",
       required: false,
       default: 'ghost',
     },
@@ -107,6 +107,11 @@ export const meta: ComponentMeta = {
   examples: [
     { title: 'Ghost', code: '<IconButton label="Settings"><GearIcon /></IconButton>' },
     { title: 'Filled', code: '<IconButton label="Add" variant="filled" icon={<PlusIcon />} />' },
+    {
+      title: 'Glass',
+      code: '<IconButton label="Back" variant="glass" icon={<ArrowLeftIcon />} />',
+      description: 'A round translucent button floating over content (mobile headers, toolbars).',
+    },
     {
       title: 'As link',
       code: '<IconButton label="Home" asChild><a href="/"><HomeIcon /></a></IconButton>',

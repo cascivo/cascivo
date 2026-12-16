@@ -1,0 +1,159 @@
+/* cascivo — Graphite Dark Theme */
+/* Graphite after dark: near-black graphite, edged cards instead of shadows, the same single lime spark */
+
+/* The dark half of the graphite pair (see graphite.css for the rules the pair encodes).
+   Lime reads on its own here (~15:1 on the page), so the spark edge is transparent. Cards
+   take a 1px edge on top of a stronger shadow, because shadows alone vanish on dark. */
+
+/* Self-imports tokens for standalone use; deduped by URL when combined (see ./all.css). */
+@import '@cascivo/tokens';
+
+@layer cascivo.theme {
+  [data-theme='graphite-dark'] {
+    color-scheme: dark;
+
+    /* ── Interaction state (HeroUI parity) ── */
+    --cascivo-disabled-opacity: 0.45;
+    --cascivo-hover-opacity: 0.8;
+
+    /* ── Typography — Inter only, no display face ───── */
+    --cascivo-font-sans:
+      'Inter', 'Inter Variable', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+      'Segoe UI', sans-serif;
+    --cascivo-font-display: var(--cascivo-font-sans);
+
+    /* ── Surface — page, card, pressed ──────────────── */
+    --cascivo-color-background: oklch(0.213 0 0); /* #191919 page */
+    --cascivo-color-surface: oklch(0.256 0 0); /* #232323 card / sheet */
+    --cascivo-color-surface-2: oklch(0.285 0 0); /* #2a2a2a pressed, chips */
+    --cascivo-color-bg: var(--cascivo-color-background);
+    --cascivo-color-bg-subtle: var(--cascivo-color-surface);
+    --cascivo-color-surface-raised: var(--cascivo-color-surface);
+    --cascivo-color-surface-overlay: var(--cascivo-color-surface);
+    --cascivo-color-border: oklch(0.301 0 0); /* #2e2e2e edge */
+    --cascivo-color-border-strong: oklch(0.337 0 0); /* #373737 line2 */
+    --cascivo-border-subtle: oklch(0.269 0 0); /* #262626 line */
+    --cascivo-border-default: oklch(0.337 0 0);
+    --cascivo-border-strong: oklch(0.42 0 0);
+
+    /* ── Text ─────────────────────────────────────────── */
+    --cascivo-color-foreground: oklch(0.967 0 0); /* #f4f4f4 */
+    --cascivo-color-foreground-muted: oklch(0.855 0 0); /* #cfcfcf fg2 */
+    --cascivo-color-text: var(--cascivo-color-foreground);
+    --cascivo-color-text-subtle: oklch(0.855 0 0);
+    /* The spec's muted #8f8f8f is 4.4:1 on pressed surfaces; lifted a step to clear AA. */
+    --cascivo-color-text-muted: oklch(0.68 0 0);
+    --cascivo-color-text-on-accent: oklch(0.157 0.003 145); /* static fallback */
+    --cascivo-color-text-on-destructive: oklch(0.157 0.003 145); /* static fallback */
+    /* Progressive auto-contrast: contrast-color() stored in a custom property
+   does not honor the static fallback on unsupported browsers — the var()
+   substitution keeps the invalid token and the color inherits foreground.
+   Guard the upgrade so only supporting browsers apply it. */
+    @supports (color: contrast-color(red)) {
+      & {
+        --cascivo-color-text-on-accent: contrast-color(var(--cascivo-color-accent));
+        --cascivo-color-text-on-destructive: contrast-color(var(--cascivo-color-destructive));
+      }
+    }
+    /* ── Accent — working blue (selection, links, focus; not brand) ── */
+    --cascivo-color-accent: oklch(0.654 0.16 259); /* #4f8ff0 */
+    --cascivo-color-accent-foreground: oklch(0.157 0.003 145);
+    --cascivo-color-accent-hover: oklch(0.72 0.14 259);
+    --cascivo-color-accent-active: oklch(0.78 0.12 260);
+    --cascivo-color-accent-subtle: oklch(0.284 0.045 261); /* #1d2a40 */
+    --cascivo-color-accent-muted: oklch(0.33 0.06 261);
+
+    /* The accent used as TYPE: the spec's lighter "accent text" step. */
+    --cascivo-color-accent-text: oklch(0.805 0.098 261); /* #9cc0ff */
+    --cascivo-color-accent-text-hover: oklch(0.86 0.08 261);
+    /* The lime spark and its ink. Lime reads on dark by itself, so no edge ring. */
+    --cascivo-color-spark: oklch(0.951 0.196 117);
+    --cascivo-color-spark-fg: oklch(0.157 0.003 145);
+    --cascivo-color-spark-edge: transparent;
+    /* ── Primary — neutral ink, inverted ──────────────── */
+    --cascivo-color-primary: oklch(0.967 0 0);
+    --cascivo-color-primary-fg: oklch(0.213 0 0);
+    --cascivo-color-primary-hover: oklch(0.9 0 0);
+    --cascivo-color-primary-active: oklch(0.855 0 0);
+    --cascivo-color-active-bg: oklch(0.967 0 0 / 8%);
+
+    /* ── Destructive ──────────────────────────────────── */
+    --cascivo-color-destructive: oklch(0.72 0.17 25); /* #fd736d */
+    --cascivo-color-destructive-hover: oklch(0.77 0.15 25);
+    --cascivo-color-destructive-subtle: oklch(0.3 0.06 25);
+
+    /* ── Semantic status colors ───────────────────────── */
+    --cascivo-color-error: oklch(0.72 0.17 25);
+    --cascivo-color-warning: oklch(0.821 0.12 75); /* #f2b966 */
+    --cascivo-color-success: oklch(0.759 0.14 152); /* #63ca84 */
+    --cascivo-color-success-subtle: oklch(0.3 0.05 152);
+    --cascivo-color-warning-subtle: oklch(0.36 0.07 75); /* #523709 warn-bg */
+    --cascivo-color-info: oklch(0.654 0.16 259);
+    --cascivo-color-info-subtle: oklch(0.284 0.045 261);
+    --cascivo-color-success-foreground: oklch(0.759 0.14 152);
+    --cascivo-color-warning-foreground: oklch(0.821 0.12 75);
+    --cascivo-color-destructive-foreground: oklch(0.76 0.15 25);
+    --cascivo-color-info-foreground: oklch(0.805 0.098 261);
+
+    /* ── Radius — chip 6, sheet 20, card 22, pill controls ── */
+    --cascivo-radius-base: 0.375rem; /* 6px chip */
+    --cascivo-radius-control: 9999px;
+    --cascivo-radius-field: 0.75rem;
+    --cascivo-radius-item: calc(var(--cascivo-radius-base) * 0.66);
+    --cascivo-radius-overlay: 1.25rem; /* 20px sheet */
+    --cascivo-radius-surface: 1.375rem; /* 22px card */
+    --cascivo-radius-indicator: calc(var(--cascivo-radius-base) / 2);
+    --cascivo-radius-full: 9999px;
+    --cascivo-radius-component: var(--cascivo-radius-base);
+    --cascivo-radius-button: 9999px;
+    --cascivo-radius-input: 0.75rem;
+    --cascivo-radius-card: 1.375rem; /* 22px */
+    --cascivo-radius-badge: var(--cascivo-radius-base);
+    --cascivo-radius-modal: 1.25rem; /* 20px */
+
+    /* ── Depth — stronger shadows; the edge carries the card ── */
+    --cascivo-shadow-xs: 0 1px 2px oklch(0 0 0 / 0.3);
+    --cascivo-shadow-sm: 0 0 0 1px oklch(0.301 0 0), 0 6px 18px oklch(0 0 0 / 0.35);
+    --cascivo-shadow-md: 0 0 0 1px oklch(0.301 0 0), 0 6px 18px oklch(0 0 0 / 0.35);
+    --cascivo-shadow-overlay:
+      0 0 0 1px oklch(0.301 0 0), 0 2px 6px oklch(0 0 0 / 0.3), 0 12px 32px oklch(0 0 0 / 0.5);
+    --cascivo-shadow-lg: var(--cascivo-shadow-overlay);
+
+    /* ── Focus ring ───────────────────────────────────── */
+    --cascivo-ring-width: 2px;
+    --cascivo-ring-offset: 0px;
+    --cascivo-ring-color: color-mix(in oklch, var(--cascivo-color-accent) 65%, transparent);
+    --cascivo-color-focus-ring: oklch(0.654 0.16 259);
+    --cascivo-focus-ring: 0 0 0 var(--cascivo-ring-width) var(--cascivo-ring-color);
+
+    /* ── Chart overrides — calm, no lime ─────────────── */
+    --cascivo-chart-1: oklch(0.654 0.16 259);
+    --cascivo-chart-2: oklch(0.72 0.14 152);
+    --cascivo-chart-3: oklch(0.78 0.13 70);
+    --cascivo-chart-4: oklch(0.68 0.14 300);
+    --cascivo-chart-5: oklch(0.72 0.1 200);
+    --cascivo-chart-6: oklch(0.7 0.16 25);
+    --cascivo-chart-7: oklch(0.74 0.12 350);
+    --cascivo-chart-8: oklch(0.7 0 0);
+    --cascivo-chart-grid: oklch(0.337 0 0);
+    --cascivo-chart-axis: oklch(0.68 0 0);
+    --cascivo-chart-fill-opacity: 0.25;
+    --cascivo-chart-fill-opacity-overlap: 0.125;
+    --cascivo-chart-bar-radius: 4px;
+
+    /* ── -content tokens (foreground ≥4.5:1 on paired background) ── */
+    --cascivo-color-primary-content: var(--cascivo-color-primary-fg);
+    --cascivo-color-accent-content: var(--cascivo-color-text-on-accent);
+    --cascivo-color-destructive-content: var(--cascivo-color-text-on-destructive);
+    --cascivo-color-info-content: oklch(0.157 0.003 145);
+    --cascivo-color-success-content: oklch(0.157 0.003 145);
+    --cascivo-color-warning-content: oklch(0.157 0.003 145);
+    --cascivo-color-error-content: oklch(0.157 0.003 145);
+
+    /* ── Secondary — the paper2 chip ─────────────────── */
+    --cascivo-color-secondary: oklch(0.285 0 0);
+    --cascivo-color-secondary-content: oklch(0.855 0 0);
+    --cascivo-color-secondary-hover: oklch(0.337 0 0);
+    --cascivo-color-secondary-subtle: oklch(0.239 0 0);
+  }
+}

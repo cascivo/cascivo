@@ -11,7 +11,7 @@ export const meta: ComponentMeta = {
       // `asChild` puts the root classes on the caller's element (usually `<a href>`).
       element: ['button', 'a'],
       data: {
-        'data-variant': ['primary', 'secondary', 'ghost', 'destructive'],
+        'data-variant': ['primary', 'secondary', 'ghost', 'destructive', 'accent', 'glass'],
         'data-size': ['sm', 'md', 'lg'],
         'data-state': ['idle', 'loading'],
       },
@@ -25,14 +25,14 @@ export const meta: ComponentMeta = {
     },
   },
   states: ['idle', 'loading'],
-  variants: ['primary', 'secondary', 'ghost', 'destructive'],
+  variants: ['primary', 'secondary', 'ghost', 'destructive', 'accent', 'glass'],
   sizes: ['sm', 'md', 'lg'],
   props: [
     {
       name: 'variant',
       description:
-        '`primary` for the main action, `secondary` for a supporting one, `ghost` for a borderless action in dense UI, `destructive` for anything that deletes.',
-      type: "'primary' | 'secondary' | 'ghost' | 'destructive'",
+        '`primary` for the main action, `secondary` for a supporting one, `ghost` for a borderless action in dense UI, `destructive` for anything that deletes. `accent` is the one "act" spark of a region (compose, send): it fills with `--cascivo-color-spark`, the lime in graphite and the accent elsewhere. `glass` is a translucent floating pill for chrome over content (toolbars, search).',
+      type: "'primary' | 'secondary' | 'ghost' | 'destructive' | 'accent' | 'glass'",
       required: false,
       default: 'primary',
     },
@@ -92,6 +92,7 @@ export const meta: ComponentMeta = {
     '--cascivo-button-ghost-bg-hover',
     '--cascivo-button-destructive-bg',
     '--cascivo-button-destructive-bg-hover',
+    '--cascivo-button-accent-bg',
     '--cascivo-button-radius',
     '--cascivo-color-accent',
     '--cascivo-color-accent-hover',
@@ -116,6 +117,16 @@ export const meta: ComponentMeta = {
     { title: 'Primary', code: '<Button>Click me</Button>' },
     { title: 'Loading', code: '<Button loading>Saving…</Button>' },
     { title: 'Destructive', code: '<Button variant="destructive">Delete</Button>' },
+    {
+      title: 'Accent',
+      code: '<Button variant="accent">Compose</Button>',
+      description: 'The one "act" control of a region; lime with ink text in the graphite theme.',
+    },
+    {
+      title: 'Glass',
+      code: '<Button variant="glass">Search mail</Button>',
+      description: 'A translucent pill for chrome that floats over scrolling content.',
+    },
     {
       title: 'As link',
       code: '<Button asChild><a href="/pricing">View pricing</a></Button>',

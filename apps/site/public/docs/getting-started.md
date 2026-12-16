@@ -507,22 +507,25 @@ measured 137 KB / 19 KB gzip of the 273 KB).
 ### Theme export → `data-theme` value
 
 **The export name _is_ the attribute value:** import `@cascivo/themes/<name>` and
-set `data-theme="<name>"`. The twelve first-party themes:
+set `data-theme="<name>"`. The fifteen first-party themes:
 
-| Import                      | `data-theme` value | Base scheme |
-| --------------------------- | ------------------ | ----------- |
-| `@cascivo/themes/light`     | `light`            | light       |
-| `@cascivo/themes/dark`      | `dark`             | dark        |
-| `@cascivo/themes/warm`      | `warm`             | light       |
-| `@cascivo/themes/flat`      | `flat`             | light       |
-| `@cascivo/themes/minimal`   | `minimal`          | light       |
-| `@cascivo/themes/midnight`  | `midnight`         | dark        |
-| `@cascivo/themes/pastel`    | `pastel`           | light       |
-| `@cascivo/themes/brutalist` | `brutalist`        | light       |
-| `@cascivo/themes/corporate` | `corporate`        | light       |
-| `@cascivo/themes/terminal`  | `terminal`         | dark        |
-| `@cascivo/themes/cyberpunk` | `cyberpunk`        | dark        |
-| `@cascivo/themes/arcade`    | `arcade`           | light       |
+| Import                          | `data-theme` value | Base scheme |
+| ------------------------------- | ------------------ | ----------- |
+| `@cascivo/themes/light`         | `light`            | light       |
+| `@cascivo/themes/dark`          | `dark`             | dark        |
+| `@cascivo/themes/warm`          | `warm`             | light       |
+| `@cascivo/themes/flat`          | `flat`             | light       |
+| `@cascivo/themes/minimal`       | `minimal`          | light       |
+| `@cascivo/themes/midnight`      | `midnight`         | dark        |
+| `@cascivo/themes/pastel`        | `pastel`           | light       |
+| `@cascivo/themes/brutalist`     | `brutalist`        | light       |
+| `@cascivo/themes/corporate`     | `corporate`        | light       |
+| `@cascivo/themes/terminal`      | `terminal`         | dark        |
+| `@cascivo/themes/cyberpunk`     | `cyberpunk`        | dark        |
+| `@cascivo/themes/arcade`        | `arcade`           | light       |
+| `@cascivo/themes/night`         | `night`            | dark        |
+| `@cascivo/themes/graphite`      | `graphite`         | light       |
+| `@cascivo/themes/graphite-dark` | `graphite-dark`    | dark        |
 
 `@cascivo/themes/base` is required scaffolding (tokens + typography), **not** a
 theme — always load it (directly, or transitively via a bundle). `@cascivo/themes/tailwind`

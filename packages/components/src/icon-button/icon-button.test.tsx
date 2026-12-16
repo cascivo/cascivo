@@ -27,6 +27,11 @@ describe('IconButton', () => {
     expect(btn).toHaveAttribute('data-size', 'lg')
   })
 
+  it.each(['accent', 'glass'] as const)('applies the %s variant', (variant) => {
+    render(<IconButton label="Compose" variant={variant} icon="+" />)
+    expect(screen.getByRole('button')).toHaveAttribute('data-variant', variant)
+  })
+
   it('renders a native button of type button', () => {
     render(<IconButton label="Close">×</IconButton>)
     expect(screen.getByRole('button')).toHaveAttribute('type', 'button')

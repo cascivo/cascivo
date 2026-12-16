@@ -22,6 +22,8 @@ export const THEMES = [
   'minimal',
   'midnight',
   'night',
+  'graphite',
+  'graphite-dark',
   'pastel',
   'brutalist',
   'corporate',

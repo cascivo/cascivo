@@ -26,3 +26,8 @@ export const Pulsing: Story = {
     </Status>
   ),
 }
+
+export const Unread: Story = {
+  name: 'Unread',
+  render: () => <Status status="new">3 new</Status>,
+}

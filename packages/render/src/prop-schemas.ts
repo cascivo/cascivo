@@ -998,7 +998,7 @@ export const propSchemas: Record<string, PropSchema[]> = {
     {
       name: 'variant',
       required: false,
-      enum: ['primary', 'secondary', 'ghost', 'destructive'],
+      enum: ['primary', 'secondary', 'ghost', 'destructive', 'accent', 'glass'],
     },
     {
       name: 'size',
@@ -4440,7 +4440,7 @@ export const propSchemas: Record<string, PropSchema[]> = {
     {
       name: 'variant',
       required: false,
-      enum: ['ghost', 'outline', 'filled'],
+      enum: ['ghost', 'outline', 'filled', 'accent', 'glass'],
     },
     {
       name: 'size',
@@ -7677,7 +7677,17 @@ export const propSchemas: Record<string, PropSchema[]> = {
     {
       name: 'status',
       required: false,
-      enum: ['neutral', 'info', 'success', 'warning', 'danger', 'destructive', 'error', 'default'],
+      enum: [
+        'neutral',
+        'info',
+        'success',
+        'warning',
+        'danger',
+        'destructive',
+        'error',
+        'default',
+        'new',
+      ],
     },
     {
       name: 'pulse',

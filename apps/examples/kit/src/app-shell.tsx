@@ -36,6 +36,8 @@ export type AppShellTheme =
   | 'terminal'
   | 'cyberpunk'
   | 'arcade'
+  | 'graphite'
+  | 'graphite-dark'
   | 'poster'
   | 'poster-dark'
 
@@ -55,6 +57,8 @@ const EMBED_THEMES: AppShellTheme[] = [
   'terminal',
   'cyberpunk',
   'arcade',
+  'graphite',
+  'graphite-dark',
   'poster',
   'poster-dark',
 ]
@@ -63,6 +67,7 @@ const DARK_THEMES = new Set<AppShellTheme>([
   'midnight',
   'terminal',
   'cyberpunk',
+  'graphite-dark',
   'poster-dark',
 ])
 const POSTER_PAIR: Partial<Record<AppShellTheme, AppShellTheme>> = {

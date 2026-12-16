@@ -702,15 +702,19 @@ pub mod button {
         Secondary,
         Ghost,
         Destructive,
+        Accent,
+        Glass,
     }
     impl Variant {
-        pub const ALL: &[Self] = &[Self::Primary, Self::Secondary, Self::Ghost, Self::Destructive];
+        pub const ALL: &[Self] = &[Self::Primary, Self::Secondary, Self::Ghost, Self::Destructive, Self::Accent, Self::Glass];
         pub const fn as_str(self) -> &'static str {
             match self {
                 Self::Primary => "primary",
                 Self::Secondary => "secondary",
                 Self::Ghost => "ghost",
                 Self::Destructive => "destructive",
+                Self::Accent => "accent",
+                Self::Glass => "glass",
             }
         }
         pub fn parse(s: &str) -> Option<Self> {
@@ -2922,14 +2926,18 @@ pub mod icon_button {
         Ghost,
         Outline,
         Filled,
+        Accent,
+        Glass,
     }
     impl Variant {
-        pub const ALL: &[Self] = &[Self::Ghost, Self::Outline, Self::Filled];
+        pub const ALL: &[Self] = &[Self::Ghost, Self::Outline, Self::Filled, Self::Accent, Self::Glass];
         pub const fn as_str(self) -> &'static str {
             match self {
                 Self::Ghost => "ghost",
                 Self::Outline => "outline",
                 Self::Filled => "filled",
+                Self::Accent => "accent",
+                Self::Glass => "glass",
             }
         }
         pub fn parse(s: &str) -> Option<Self> {
@@ -5680,9 +5688,10 @@ pub mod status {
         Error,
         Info,
         Neutral,
+        New,
     }
     impl Status {
-        pub const ALL: &[Self] = &[Self::Success, Self::Warning, Self::Error, Self::Info, Self::Neutral];
+        pub const ALL: &[Self] = &[Self::Success, Self::Warning, Self::Error, Self::Info, Self::Neutral, Self::New];
         pub const fn as_str(self) -> &'static str {
             match self {
                 Self::Success => "success",
@@ -5690,6 +5699,7 @@ pub mod status {
                 Self::Error => "error",
                 Self::Info => "info",
                 Self::Neutral => "neutral",
+                Self::New => "new",
             }
         }
         pub fn parse(s: &str) -> Option<Self> {

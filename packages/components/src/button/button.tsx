@@ -17,12 +17,15 @@ import styles from './button.module.css'
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /**
    * `primary` for the main action, `secondary` for a supporting one, `ghost` for a
-   * borderless action in dense UI, `destructive` for anything that deletes.
+   * borderless action in dense UI, `destructive` for anything that deletes. `accent` is the
+   * one "act" spark of a region (compose, send): it fills with `--cascivo-color-spark`, the
+   * lime in graphite and the accent elsewhere. `glass` is a translucent floating pill for
+   * chrome over content (toolbars, search).
    *
    * @defaultValue `primary`
    * @see the component manifest
    */
-  variant?: 'primary' | 'secondary' | 'ghost' | 'destructive'
+  variant?: 'primary' | 'secondary' | 'ghost' | 'destructive' | 'accent' | 'glass'
   size?: 'sm' | 'md' | 'lg'
   /**
    * When true, shows a loading state.

@@ -240,6 +240,9 @@
     { "name": "--cascivo-chart-bar-radius", "resolvedDefault": "2px" },
     { "name": "--cascivo-color-accent-text", "resolvedDefault": "oklch(0.52 0.2 250)" },
     { "name": "--cascivo-color-accent-text-hover", "resolvedDefault": "oklch(0.45 0.2 250)" },
+    { "name": "--cascivo-color-spark", "resolvedDefault": "oklch(0.52 0.2 250)" },
+    { "name": "--cascivo-color-spark-fg", "resolvedDefault": "oklch(1 0 0)" },
+    { "name": "--cascivo-color-spark-edge", "resolvedDefault": "transparent" },
     { "name": "--cascivo-brand-primary", "resolvedDefault": "oklch( 0.55 0.15 240 )" },
     { "name": "--cascivo-brand-accent", "resolvedDefault": "oklch(0.72 0.13 195)" },
     { "name": "--cascivo-brand-ink", "resolvedDefault": "oklch( 0.22 0.03 250 )" },
@@ -427,6 +430,7 @@
     { "name": "--cascivo-color-secondary-hover", "resolvedDefault": "oklch(0.86 0.006 264)" },
     { "name": "--cascivo-color-secondary-subtle", "resolvedDefault": "oklch(0.967 0.002 264)" },
     { "name": "--cascivo-aspect-ratio", "resolvedDefault": "1" },
+    { "name": "--cascivo-button-accent-bg", "resolvedDefault": "var(--cascivo-color-spark)" },
     {
       "name": "--cascivo-button-destructive-bg",
       "resolvedDefault": "var(--cascivo-color-destructive)"
@@ -763,7 +767,7 @@
       "props": [
         {
           "name": "variant",
-          "type": "'primary' | 'secondary' | 'ghost' | 'destructive'",
+          "type": "'primary' | 'secondary' | 'ghost' | 'destructive' | 'accent' | 'glass'",
           "required": false
         },
         { "name": "size", "type": "'sm' | 'md' | 'lg'", "required": false },
@@ -1381,7 +1385,11 @@
         { "name": "label", "type": "string", "required": false },
         { "name": "ariaLabel", "type": "string", "required": false },
         { "name": "icon", "type": "React.ReactNode", "required": false },
-        { "name": "variant", "type": "'ghost' | 'outline' | 'filled'", "required": false },
+        {
+          "name": "variant",
+          "type": "'ghost' | 'outline' | 'filled' | 'accent' | 'glass'",
+          "required": false
+        },
         { "name": "size", "type": "'sm' | 'md' | 'lg'", "required": false },
         { "name": "asChild", "type": "boolean", "required": false },
         { "name": "disabled", "type": "boolean", "required": false },
@@ -2224,7 +2232,7 @@
       "props": [
         {
           "name": "status",
-          "type": "'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'destructive' | 'error' | 'default'",
+          "type": "'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'destructive' | 'error' | 'default' | 'new'",
           "required": false
         },
         { "name": "pulse", "type": "boolean", "required": false },

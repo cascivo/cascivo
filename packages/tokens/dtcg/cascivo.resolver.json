@@ -46,6 +46,16 @@
             "$ref": "themes/flat.tokens.json"
           }
         ],
+        "graphite": [
+          {
+            "$ref": "themes/graphite.tokens.json"
+          }
+        ],
+        "graphite-dark": [
+          {
+            "$ref": "themes/graphite-dark.tokens.json"
+          }
+        ],
         "light": [
           {
             "$ref": "themes/light.tokens.json"

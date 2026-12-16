@@ -716,7 +716,7 @@ export const COMPONENTS: readonly IndexedComponent[] = [
     name: 'icon-button',
     kind: 'component',
     text: 'Square, icon-only button with a required accessible label action icon compact toolbar A compact, recognizable action where an icon alone communicates intent (close, edit, more)',
-    props: ['label?: string', "variant?: 'ghost' | 'outline' | 'filled'"],
+    props: ['label?: string', "variant?: 'ghost' | 'outline' | 'filled' | 'accent' | 'gl…"],
   },
   {
     name: 'image',

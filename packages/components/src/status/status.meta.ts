@@ -10,7 +10,7 @@ export const meta: ComponentMeta = {
     root: {
       element: 'span',
       data: {
-        'data-status': ['success', 'warning', 'error', 'info', 'neutral'],
+        'data-status': ['success', 'warning', 'error', 'info', 'neutral', 'new'],
         'data-pulse': 'boolean',
       },
       children: ['dot', '$slot'],
@@ -22,13 +22,14 @@ export const meta: ComponentMeta = {
     },
   },
   states: [],
-  variants: ['success', 'warning', 'error', 'info', 'neutral'],
+  variants: ['success', 'warning', 'error', 'info', 'neutral', 'new'],
   sizes: [],
   props: [
     {
       name: 'status',
-      description: 'Status state.',
-      type: "'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'destructive' | 'error' | 'default'",
+      description:
+        'Status state. `new` is the unread dot: it paints with the theme spark (lime in graphite) instead of a severity colour.',
+      type: "'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'destructive' | 'error' | 'default' | 'new'",
       required: false,
       default: 'neutral',
     },
@@ -67,6 +68,11 @@ export const meta: ComponentMeta = {
       title: 'Pulsing',
       code: '<Status status="info" pulse>Deploying</Status>',
       description: 'The pulse animation respects prefers-reduced-motion',
+    },
+    {
+      title: 'Unread',
+      code: '<Status status="new">3 new</Status>',
+      description: 'The spark dot for "new"; lime with an edge ring in the graphite theme',
     },
   ],
   dependencies: ['@cascivo/core'],

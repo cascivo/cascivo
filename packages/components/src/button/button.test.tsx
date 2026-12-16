@@ -12,6 +12,33 @@ describe('Button', () => {
     expect(screen.getByRole('button', { name: 'Click me' })).toBeInTheDocument()
   })
 
+  it('paints the accent variant with the theme spark and its ink, not the selection accent', () => {
+    render(<Button variant="accent">Send</Button>)
+    expect(screen.getByRole('button')).toHaveAttribute('data-variant', 'accent')
+    const css = readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), 'button.module.css'),
+      'utf8',
+    ).replace(/\s+/g, '')
+    const accent = css.slice(css.indexOf("&[data-variant='accent']"))
+    expect(accent).toContain('color:var(--cascivo-color-spark-fg)')
+    expect(accent.slice(0, accent.indexOf("&[data-variant='glass']"))).not.toContain(
+      'var(--cascivo-color-accent)',
+    )
+  })
+
+  it('keeps the focus ring on the glass variant, whose lift shadow would otherwise hide it', () => {
+    render(<Button variant="glass">Search</Button>)
+    expect(screen.getByRole('button')).toHaveAttribute('data-variant', 'glass')
+    const css = readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), 'button.module.css'),
+      'utf8',
+    ).replace(/\s+/g, '')
+    const glass = css.slice(css.indexOf("&[data-variant='glass']"))
+    expect(glass).toContain(
+      '&:focus-visible{box-shadow:var(--cascivo-focus-ring),var(--cascivo-shadow-overlay);}',
+    )
+  })
+
   it('applies variant data attribute', () => {
     render(<Button variant="destructive">Delete</Button>)
     expect(screen.getByRole('button')).toHaveAttribute('data-variant', 'destructive')
@@ -96,6 +123,7 @@ describe('Button', () => {
       ['--cascivo-button-ghost-bg-hover', 'var(--cascivo-color-bg-subtle)'],
       ['--cascivo-button-destructive-bg', 'var(--cascivo-color-destructive)'],
       ['--cascivo-button-destructive-bg-hover', 'var(--cascivo-color-destructive-hover)'],
+      ['--cascivo-button-accent-bg', 'var(--cascivo-color-spark)'],
     ]
 
     it.each(PAIRS)('%s falls back to its semantic default', (token, fallback) => {

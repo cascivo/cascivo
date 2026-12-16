@@ -75,6 +75,9 @@ describe('severity manifests list the canonical tone enum', () => {
     notification: 'variant',
     alert: 'variant',
   }
+  // Component-specific looks beside the tones. Status's `new` is the unread dot (it paints
+  // with the theme spark), not a severity, so it never enters the shared Tone union.
+  const LOOKS: Record<string, string[]> = { status: ['new'] }
   for (const [name, prop] of Object.entries(TONE_PROP)) {
     it(`${name} manifest types \`${prop}\` as the full tone vocabulary`, () => {
       const meta = readFileSync(join(COMPONENTS, name, `${name}.meta.ts`), 'utf8')
@@ -84,7 +87,13 @@ describe('severity manifests list the canonical tone enum', () => {
       for (const tone of CANONICAL) {
         assert.ok(values.includes(tone), `${name}.meta.ts \`${prop}\` type is missing \`${tone}\``)
       }
-      const allowed = new Set([...CANONICAL, ...ALIASES, 'secondary', 'outline'])
+      const allowed = new Set([
+        ...CANONICAL,
+        ...ALIASES,
+        'secondary',
+        'outline',
+        ...(LOOKS[name] ?? []),
+      ])
       for (const v of values) {
         assert.ok(allowed.has(v), `${name}.meta.ts \`${prop}\` lists non-canonical tone \`${v}\``)
       }

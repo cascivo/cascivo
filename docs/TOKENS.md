@@ -162,6 +162,9 @@ remains canonical.
 | **`--cascivo-color-secondary-content`** | `oklch(0.27 0.01 264)` |  |
 | **`--cascivo-color-secondary-hover`** | `oklch(0.86 0.006 264)` |  |
 | **`--cascivo-color-secondary-subtle`** | `oklch(0.967 0.002 264)` |  |
+| **`--cascivo-color-spark`** | `var(--cascivo-color-accent)` |  |
+| **`--cascivo-color-spark-edge`** | `transparent` |  |
+| **`--cascivo-color-spark-fg`** | `var(--cascivo-color-text-on-accent)` |  |
 | **`--cascivo-color-success`** | `oklch(0.648 0.15 145)` |  |
 | **`--cascivo-color-success-content`** | `oklch(1 0 0)` |  |
 | **`--cascivo-color-success-foreground`** | `oklch(0.45 0.14 145)` |  |

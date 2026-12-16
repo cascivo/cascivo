@@ -856,7 +856,7 @@
           },
           "ButtonProps": {
             "(extends)": "extends ButtonHTMLAttributes<HTMLButtonElement>",
-            "variant?": "'primary' | 'secondary' | 'ghost' | 'destructive'",
+            "variant?": "'primary' | 'secondary' | 'ghost' | 'destructive' | 'accent' | 'glass'",
             "size?": "'sm' | 'md' | 'lg'",
             "loading?": "boolean",
             "asChild?": "boolean"
@@ -2634,7 +2634,7 @@
           "Status": "declare function Status({ status, pulse, className, children, ...props }: StatusProps): import(\"react\").JSX.Element",
           "StatusProps": {
             "(extends)": "extends HTMLAttributes<HTMLSpanElement>",
-            "status?": "ToneInput",
+            "status?": "ToneInput | 'new'",
             "pulse?": "boolean"
           },
           "Step": {

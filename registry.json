@@ -3253,10 +3253,10 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/button/button.meta.ts"
       ],
       "fileHashes": {
-        "button.tsx": "sha256-b030a070e63464a0c099f418b240f579484974e48bdc0dc3ff35fc7d4f47f2e7",
+        "button.tsx": "sha256-4457eeab2d853b4f1a414bec5deef79fb627458e89c3c1463a3054f9637e8e41",
         "index.ts": "sha256-7979b137663ece5f57327ba1c8f891ed0d3882d1da13d9424d6d8bfdc1d1aeaf",
-        "button.module.css": "sha256-77bf1cb5537e72e4f36f0ee5add12c8437a9db73cec2ad725ebf2b809c6976ee",
-        "button.meta.ts": "sha256-b659290e186a4be7ceeb8e664232ff5d8b8e5a04b6c855a8e71f7db0e3350ea2"
+        "button.module.css": "sha256-b849e76621f286df7fb41816c0660b31f7420d40e19678648ff704854b501208",
+        "button.meta.ts": "sha256-4ec808fdb4b9f1cebc730fa9b126151f50c8e84d8a9f97f7e69f7c8c9d2f3e9f"
       },
       "dependencies": ["@cascivo/core"],
       "peerVersions": {
@@ -3273,7 +3273,7 @@
           "root": {
             "element": ["button", "a"],
             "data": {
-              "data-variant": ["primary", "secondary", "ghost", "destructive"],
+              "data-variant": ["primary", "secondary", "ghost", "destructive", "accent", "glass"],
               "data-size": ["sm", "md", "lg"],
               "data-state": ["idle", "loading"]
             },
@@ -3290,13 +3290,13 @@
           }
         },
         "states": ["idle", "loading"],
-        "variants": ["primary", "secondary", "ghost", "destructive"],
+        "variants": ["primary", "secondary", "ghost", "destructive", "accent", "glass"],
         "sizes": ["sm", "md", "lg"],
         "props": [
           {
             "name": "variant",
-            "description": "`primary` for the main action, `secondary` for a supporting one, `ghost` for a borderless action in dense UI, `destructive` for anything that deletes.",
-            "type": "'primary' | 'secondary' | 'ghost' | 'destructive'",
+            "description": "`primary` for the main action, `secondary` for a supporting one, `ghost` for a borderless action in dense UI, `destructive` for anything that deletes. `accent` is the one \"act\" spark of a region (compose, send): it fills with `--cascivo-color-spark`, the lime in graphite and the accent elsewhere. `glass` is a translucent floating pill for chrome over content (toolbars, search).",
+            "type": "'primary' | 'secondary' | 'ghost' | 'destructive' | 'accent' | 'glass'",
             "required": false,
             "default": "primary"
           },
@@ -3351,6 +3351,7 @@
           "--cascivo-button-ghost-bg-hover",
           "--cascivo-button-destructive-bg",
           "--cascivo-button-destructive-bg-hover",
+          "--cascivo-button-accent-bg",
           "--cascivo-button-radius",
           "--cascivo-color-accent",
           "--cascivo-color-accent-hover",
@@ -3383,6 +3384,16 @@
           {
             "title": "Destructive",
             "code": "<Button variant=\"destructive\">Delete</Button>"
+          },
+          {
+            "title": "Accent",
+            "code": "<Button variant=\"accent\">Compose</Button>",
+            "description": "The one \"act\" control of a region; lime with ink text in the graphite theme."
+          },
+          {
+            "title": "Glass",
+            "code": "<Button variant=\"glass\">Search mail</Button>",
+            "description": "A translucent pill for chrome that floats over scrolling content."
           },
           {
             "title": "As link",
@@ -12337,10 +12348,10 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/icon-button/icon-button.meta.ts"
       ],
       "fileHashes": {
-        "icon-button.tsx": "sha256-eed28666863329e5cb4fab6f20280c5c9839ecc0a12a615ee8dec7418f453068",
+        "icon-button.tsx": "sha256-80c69126b479cdc36fdd27183ca67c95727225e1e2c8e3d0a7a1d301bbc8ce53",
         "index.ts": "sha256-322b88c8eab2b291254a58ff36de08bc879756521a7585818b679bd93c0e948f",
-        "icon-button.module.css": "sha256-6318b21f5f7783f201cff842754b07c4c4e4fa16a6287e509bc220da4bdf47cb",
-        "icon-button.meta.ts": "sha256-ed80ec9ee41bf9baed344a33abc0eff2b9c2a3845d5665f3fed10fb35a0d8c5e"
+        "icon-button.module.css": "sha256-a1c61f5e5a8a86d29a011515a597c5e78d5983c6449dfd88ea13ae5f3eab998c",
+        "icon-button.meta.ts": "sha256-6e5b8487d56b19510f960e7aa10ea602f6b3f78e793a4a275e427b85c2434496"
       },
       "dependencies": ["@cascivo/core"],
       "peerVersions": {
@@ -12358,7 +12369,7 @@
             "local": "iconButton",
             "element": ["button", "a"],
             "data": {
-              "data-variant": ["ghost", "outline", "filled"],
+              "data-variant": ["ghost", "outline", "filled", "accent", "glass"],
               "data-size": ["sm", "md", "lg"]
             },
             "aria": ["aria-label"],
@@ -12367,7 +12378,7 @@
           }
         },
         "states": ["idle"],
-        "variants": ["ghost", "outline", "filled"],
+        "variants": ["ghost", "outline", "filled", "accent", "glass"],
         "sizes": ["sm", "md", "lg"],
         "props": [
           {
@@ -12392,8 +12403,8 @@
           },
           {
             "name": "variant",
-            "description": "`ghost` is transparent until hover, `outline` adds a border, `filled` gives the button a solid surface.",
-            "type": "'ghost' | 'outline' | 'filled'",
+            "description": "`ghost` is transparent until hover, `outline` adds a border, `filled` gives the button a solid surface, `accent` fills it with the theme spark (the one \"act\" control of a region), `glass` makes it a round translucent button floating over content.",
+            "type": "'ghost' | 'outline' | 'filled' | 'accent' | 'glass'",
             "required": false,
             "default": "ghost"
           },
@@ -12453,6 +12464,11 @@
           {
             "title": "Filled",
             "code": "<IconButton label=\"Add\" variant=\"filled\" icon={<PlusIcon />} />"
+          },
+          {
+            "title": "Glass",
+            "code": "<IconButton label=\"Back\" variant=\"glass\" icon={<ArrowLeftIcon />} />",
+            "description": "A round translucent button floating over content (mobile headers, toolbars)."
           },
           {
             "title": "As link",
@@ -24670,10 +24686,10 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/status/status.meta.ts"
       ],
       "fileHashes": {
-        "status.tsx": "sha256-989cb60e66eb3f639d5c6bc6fe89ac268b574f23b1047d775020b9453c44daac",
+        "status.tsx": "sha256-0df8a13042ca7a9661b1f0bb04a5fe625a67207a18b5c559b0f518583aef02ba",
         "index.ts": "sha256-4a631f54851ecd0f6a6ad2a844e14127cd568d53945c871e40f070c16029c05e",
-        "status.module.css": "sha256-d8657ec17a1e9cb339d8b86ebda034bae0de7cd591a15a859fc5853d2665c54a",
-        "status.meta.ts": "sha256-2ebdc9732ff354908ab76a6e14d98ea3e76b710392bf23717f58b70917a571fd"
+        "status.module.css": "sha256-c89347c6c97f378b233b06f439b44d4509f5ee19b0f60a0867fa171f8c8dae3d",
+        "status.meta.ts": "sha256-3327190909eb50f83dbeeacb70db9860afdd0a005d996c25fd799d994047d643"
       },
       "dependencies": ["@cascivo/core"],
       "peerVersions": {
@@ -24690,7 +24706,7 @@
           "root": {
             "element": "span",
             "data": {
-              "data-status": ["success", "warning", "error", "info", "neutral"],
+              "data-status": ["success", "warning", "error", "info", "neutral", "new"],
               "data-pulse": "boolean"
             },
             "children": ["dot", "$slot"],
@@ -24704,13 +24720,13 @@
           }
         },
         "states": [],
-        "variants": ["success", "warning", "error", "info", "neutral"],
+        "variants": ["success", "warning", "error", "info", "neutral", "new"],
         "sizes": [],
         "props": [
           {
             "name": "status",
-            "description": "Status state.",
-            "type": "'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'destructive' | 'error' | 'default'",
+            "description": "Status state. `new` is the unread dot: it paints with the theme spark (lime in graphite) instead of a severity colour.",
+            "type": "'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'destructive' | 'error' | 'default' | 'new'",
             "required": false,
             "default": "neutral"
           },
@@ -24755,6 +24771,11 @@
             "title": "Pulsing",
             "code": "<Status status=\"info\" pulse>Deploying</Status>",
             "description": "The pulse animation respects prefers-reduced-motion"
+          },
+          {
+            "title": "Unread",
+            "code": "<Status status=\"new\">3 new</Status>",
+            "description": "The spark dot for \"new\"; lime with an edge ring in the graphite theme"
           }
         ],
         "dependencies": ["@cascivo/core"],

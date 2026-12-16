@@ -77,7 +77,7 @@ Scoping a subtree deliberately is still supported — just do it knowingly.
 
 **The theme export name is the `data-theme` value:** import `@cascivo/themes/<name>`
 and set `data-theme="<name>"` (e.g. `@cascivo/themes/midnight` ↔
-`data-theme="midnight"`). The full import→value table for all twelve first-party
+`data-theme="midnight"`). The full import→value table for all fifteen first-party
 themes is in [GETTING-STARTED.md](/docs/getting-started.md#theme-export--data-theme-value).
 
 ## Switching themes at runtime
@@ -274,6 +274,8 @@ full table and which aliases are kept for back-compat.
 | On-accent   | `--cascivo-color-text-on-accent` |
 | Destructive | `--cascivo-color-destructive`    |
 | Success     | `--cascivo-color-success`        |
+| Spark       | `--cascivo-color-spark`          |
+| On-spark    | `--cascivo-color-spark-fg`       |
 
 > Some colours ship a second name (`bg`, `text`, `bg-subtle`, `primary-content`,
 > `accent-content`, `destructive-content`). Each is declared as `var(<canonical>)` in
@@ -478,6 +480,39 @@ attribute. No-React/htmx: `<cv-theme>` accepts a range input and persists it:
 
 ---
 
+## Graphite and the spark token
+
+`data-theme="graphite"` and `data-theme="graphite-dark"` (`@cascivo/themes/graphite`,
+`@cascivo/themes/graphite-dark`, both in `all`) are a light/dark pair for calm product
+chrome: graphite surfaces, Inter, air instead of rules, and one lime spark. The accent is a
+working blue (selection, links, focus) and the primary is neutral ink, so progress bars,
+selected rows and the active nav item stay quiet.
+
+The lime lives in a token of its own, `--cascivo-color-spark` (with `--cascivo-color-spark-fg`
+for text on it and `--cascivo-color-spark-edge`, a ring for light surfaces). Every theme
+defines it; outside graphite it equals the accent. Only two things read it:
+
+- **new**: `<Status status="new">`, the unread dot;
+- **act**: `<Button variant="accent">` and `<IconButton variant="accent">`, the one control a
+  region asks you to press (compose, send, reply).
+
+Keep it that way in your own CSS: the spark is never text, an area, a selection or an
+active tab, and a region has at most one spark control. Floating chrome (toolbars, search)
+uses `variant="glass"` on Button and IconButton: the page colour at 80% over a blur, with
+a solid fallback under `prefers-reduced-transparency`.
+
+```html
+<html data-theme="graphite">
+  …
+  <button data-variant="accent">Compose</button>
+</html>
+```
+
+Inter is not bundled; load it (for example `@fontsource-variable/inter`) or the system sans
+shows. `apps/examples/mail` is a full inbox, reader and compose built on the pair.
+
+---
+
 ## Deriving instead of hand-authoring
 
 Themes derive their hover/active ladders and on-color text rather than restating
@@ -490,9 +525,9 @@ fallbacks. See the [Derivable theming cookbook](https://github.com/cascivo/casci
 ## Why `[data-theme]`, not `light-dark()`
 
 The CSS `light-dark()` function resolves a **two-way** light/dark pair off the
-computed `color-scheme`. cascivo ships **twelve** themes
+computed `color-scheme`. cascivo ships **fifteen** themes
 (`light, dark, warm, flat, minimal, midnight, pastel, brutalist, corporate,
-terminal, cyberpunk, arcade`) and scopes them to **any container** via the
+terminal, cyberpunk, arcade, night, graphite, graphite-dark`) and scopes them to **any container** via the
 `[data-theme]` attribute. `light-dark()` cannot express `warm` vs `brutalist`,
 and keying on `color-scheme` would collapse container-scoped multi-theming to a
 binary — so cascivo keeps `[data-theme]`. `light-dark()` _could_ be used narrowly

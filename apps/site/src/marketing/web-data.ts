@@ -128,6 +128,8 @@ const FIRST_PARTY_THEMES = [
   'terminal',
   'cyberpunk',
   'arcade',
+  'graphite',
+  'graphite-dark',
 ]
 
 export function webData(root: string): WebData {

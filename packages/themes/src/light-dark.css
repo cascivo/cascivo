@@ -9,7 +9,7 @@
    the identical @import URL, so tokens are still emitted once.
 
    Want a theme beyond these two — 'cyberpunk', 'midnight', 'terminal', …? Use
-   '@cascivo/themes/all.css' (all twelve) or import the single theme file you
+   '@cascivo/themes/all.css' (all fifteen) or import the single theme file you
    need alongside this one. Setting data-theme to a theme whose CSS is not loaded
    leaves every --cascivo-color-* unresolved and renders components greyscale;
    ThemeProvider warns about exactly that in dev.

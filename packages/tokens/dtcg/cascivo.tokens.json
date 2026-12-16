@@ -1517,6 +1517,16 @@
       "$value": "{color.color-accent-hover}",
       "$description": "CSS: --cascivo-color-accent-text-hover (semantic) = var(--cascivo-color-accent-hover)"
     },
+    "color-spark": {
+      "$type": "color",
+      "$value": "{color.color-accent}",
+      "$description": "CSS: --cascivo-color-spark (semantic) = var(--cascivo-color-accent)"
+    },
+    "color-spark-fg": {
+      "$type": "color",
+      "$value": "{color.color-text-on-accent}",
+      "$description": "CSS: --cascivo-color-spark-fg (semantic) = var(--cascivo-color-text-on-accent)"
+    },
     "color-bg": {
       "$type": "color",
       "$value": "{color.color-background}",
@@ -2359,6 +2369,11 @@
     }
   },
   "button": {
+    "button-accent-bg": {
+      "$type": "color",
+      "$value": "{color.color-spark}",
+      "$description": "CSS: --cascivo-button-accent-bg (component) = var(--cascivo-color-spark)"
+    },
     "button-destructive-bg": {
       "$type": "color",
       "$value": "{color.color-destructive}",
@@ -2475,6 +2490,7 @@
         "--cascivo-color-ai-border",
         "--cascivo-color-ai-sheen",
         "--cascivo-color-ai-subtle",
+        "--cascivo-color-spark-edge",
         "--cascivo-data-table-max-height",
         "--cascivo-dialog-body-gap",
         "--cascivo-dropdown-anchor",

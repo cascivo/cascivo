@@ -10,6 +10,7 @@ import type { CascivoToken } from './tokens.js'
  */
 export type CascivoComponentToken =
   | '--cascivo-aspect-ratio'
+  | '--cascivo-button-accent-bg'
   | '--cascivo-button-destructive-bg'
   | '--cascivo-button-destructive-bg-hover'
   | '--cascivo-button-ghost-bg'

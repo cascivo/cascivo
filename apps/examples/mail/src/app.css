@@ -1,0 +1,389 @@
+/* The graphite mail shell. Air instead of rules: no dividers between rows, spacing separates.
+   Chrome floats (glass pills over content); the lime spark appears only on the unread dot and
+   the one "act" button per region (Compose in the pane, Reply in the reader, Send in compose). */
+@layer cascivo.example {
+  html,
+  body {
+    margin: 0;
+    background-color: var(--cascivo-color-background);
+  }
+
+  .gm-app {
+    --gm-gutter: 1.375rem; /* 22px page gutter */
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-block-size: 100dvh;
+    font-family: var(--cascivo-font-sans);
+    color: var(--cascivo-color-text);
+    background-color: var(--cascivo-color-background);
+    font-feature-settings: 'cv11', 'ss01';
+  }
+
+  /* ── Pane (sidebar on `pane`) ───────────────────── */
+  .gm-pane {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cascivo-space-4);
+    padding: var(--cascivo-space-4) var(--cascivo-space-3);
+    /* The spec's pane (#f0f0ef / #1f1f1f) sits between the page and the pressed surface. */
+    background-color: color-mix(
+      in oklch,
+      var(--cascivo-color-surface-2) 70%,
+      var(--cascivo-color-background)
+    );
+  }
+
+  .gm-pane-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: var(--cascivo-space-2);
+  }
+
+  .gm-brand {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .gm-compose {
+    justify-content: flex-start;
+  }
+
+  .gm-nav {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cascivo-space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .gm-nav-item {
+    inline-size: 100%;
+    justify-content: flex-start;
+  }
+
+  .gm-nav-label {
+    flex: 1;
+    text-align: start;
+  }
+
+  .gm-nav-count {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--cascivo-space-2);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    color: inherit;
+    opacity: 0.8;
+  }
+
+  .gm-pane-title {
+    margin: 0 0 var(--cascivo-space-2);
+    padding-inline: var(--cascivo-space-4);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--cascivo-color-text-muted);
+  }
+
+  .gm-label-row {
+    display: flex;
+    justify-content: space-between;
+    padding: var(--cascivo-space-2) var(--cascivo-space-4);
+    font-size: 0.9375rem;
+    color: var(--cascivo-color-foreground-muted);
+  }
+
+  /* ── List column ────────────────────────────────── */
+  .gm-list {
+    padding: var(--cascivo-space-6) var(--gm-gutter) 6rem;
+    min-inline-size: 0;
+  }
+
+  .gm-list-head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cascivo-space-4);
+    margin-block-end: var(--cascivo-space-4);
+  }
+
+  /* Display 34/40, -0.6 tracking, 600: a large title that scrolls with the content. */
+  .gm-display {
+    margin: 0;
+    font-size: 2.125rem;
+    line-height: 2.5rem;
+    font-weight: 600;
+    letter-spacing: -0.0375rem;
+  }
+
+  .gm-search {
+    justify-content: flex-start;
+    inline-size: 100%;
+    color: var(--cascivo-color-text-muted);
+  }
+
+  .gm-search-label {
+    flex: 1;
+    text-align: start;
+  }
+
+  .gm-rows {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cascivo-space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .gm-row {
+    position: relative;
+    border-radius: 1rem; /* stack radius */
+
+    &:hover,
+    &[data-current] {
+      background-color: var(--cascivo-color-surface-2);
+    }
+  }
+
+  .gm-row-main {
+    display: flex;
+    gap: var(--cascivo-space-3);
+    inline-size: 100%;
+    padding: var(--cascivo-space-3);
+    border: 0;
+    border-radius: inherit;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--cascivo-focus-ring);
+    }
+  }
+
+  .gm-row-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  .gm-row-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--cascivo-space-2);
+  }
+
+  /* Read = fg2 at 400; unread = fg at 600 with the lime dot. */
+  .gm-row-from {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--cascivo-space-2);
+    font-size: 0.9375rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    color: var(--cascivo-color-foreground-muted);
+  }
+
+  .gm-row-subject {
+    font-size: 0.9375rem;
+    line-height: 1.25rem;
+    color: var(--cascivo-color-foreground-muted);
+  }
+
+  .gm-row[data-unread] .gm-row-from,
+  .gm-row[data-unread] .gm-row-subject {
+    color: var(--cascivo-color-foreground);
+    font-weight: 600;
+  }
+
+  .gm-row-snippet {
+    overflow: hidden;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    color: var(--cascivo-color-text-muted);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .gm-row-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--cascivo-space-1);
+    margin-block-start: var(--cascivo-space-1);
+  }
+
+  .gm-time {
+    flex-shrink: 0;
+    font-size: 0.78125rem; /* 12.5px */
+    line-height: 1rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--cascivo-color-text-muted);
+  }
+
+  /* Hover action pill: shown on hover and when a keyboard user is inside the row. Touch
+     devices always see it, so nothing is hover-only there. */
+  .gm-row-actions {
+    position: absolute;
+    inset-block-start: var(--cascivo-space-2);
+    inset-inline-end: var(--cascivo-space-2);
+    display: flex;
+    gap: var(--cascivo-space-1);
+    opacity: 0;
+    transition: opacity var(--cascivo-duration-150) var(--cascivo-ease-out);
+  }
+
+  .gm-row:hover .gm-row-actions,
+  .gm-row:focus-within .gm-row-actions {
+    opacity: 1;
+  }
+
+  @media (pointer: coarse) {
+    .gm-row-actions {
+      position: static;
+      opacity: 1;
+      justify-content: flex-end;
+      padding: 0 var(--cascivo-space-3) var(--cascivo-space-3);
+    }
+  }
+
+  /* ── Reader card ────────────────────────────────── */
+  .gm-reader {
+    padding: 0 var(--gm-gutter) 6rem;
+    min-inline-size: 0;
+  }
+
+  .gm-card {
+    box-shadow: var(--cascivo-shadow-sm); /* lift-1 */
+  }
+
+  .gm-title {
+    margin: 0 0 var(--cascivo-space-4);
+    font-size: 1.5rem;
+    line-height: 1.875rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .gm-sender {
+    display: flex;
+    align-items: center;
+    gap: var(--cascivo-space-3);
+    margin-block-end: var(--cascivo-space-6);
+  }
+
+  .gm-sender-text {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  .gm-sender-name {
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  .gm-meta {
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    color: var(--cascivo-color-text-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .gm-body {
+    font-size: 1rem;
+    line-height: 1.5625rem; /* body 16/25 */
+    color: var(--cascivo-color-foreground-muted);
+
+    & p {
+      margin: 0 0 var(--cascivo-space-4);
+    }
+  }
+
+  .gm-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--cascivo-space-2);
+    margin-block-start: var(--cascivo-space-6);
+  }
+
+  .gm-empty {
+    padding: var(--cascivo-space-8) 0;
+    color: var(--cascivo-color-text-muted);
+  }
+
+  .gm-compose-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cascivo-space-4);
+  }
+
+  /* ── Floating keyboard hint pill ────────────────── */
+  .gm-hints {
+    position: fixed;
+    inset-block-end: var(--cascivo-space-4);
+    inset-inline-start: 50%;
+    translate: -50% 0;
+    display: none;
+    gap: var(--cascivo-space-4);
+    margin: 0;
+    padding: var(--cascivo-space-2) var(--cascivo-space-4);
+    border: 1px solid var(--cascivo-color-border);
+    border-radius: var(--cascivo-radius-full);
+    background-color: color-mix(in oklch, var(--cascivo-color-background) 80%, transparent);
+    box-shadow: var(--cascivo-shadow-overlay); /* lift-2 */
+    backdrop-filter: blur(16px) saturate(1.4);
+    font-size: 0.8125rem;
+    color: var(--cascivo-color-text-muted);
+    white-space: nowrap;
+
+    & span {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--cascivo-space-1);
+    }
+  }
+
+  /* Desktop: pane · list · reader. The hint pill is only for keyboard-and-pointer screens. */
+  @media (min-width: 64rem) {
+    .gm-app {
+      grid-template-columns: 15rem minmax(20rem, 26rem) minmax(0, 1fr);
+      block-size: 100dvh;
+    }
+
+    .gm-pane,
+    .gm-list,
+    .gm-reader {
+      overflow-y: auto;
+    }
+
+    .gm-reader {
+      padding-block-start: var(--cascivo-space-6);
+    }
+
+    .gm-search {
+      inline-size: auto;
+    }
+  }
+
+  @media (min-width: 64rem) and (pointer: fine) {
+    .gm-hints {
+      display: flex;
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .gm-hints {
+      background-color: var(--cascivo-color-background);
+      backdrop-filter: none;
+    }
+  }
+}

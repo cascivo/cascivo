@@ -4059,7 +4059,7 @@
           "root": {
             "element": ["button", "a"],
             "data": {
-              "data-variant": ["primary", "secondary", "ghost", "destructive"],
+              "data-variant": ["primary", "secondary", "ghost", "destructive", "accent", "glass"],
               "data-size": ["sm", "md", "lg"],
               "data-state": ["idle", "loading"]
             },
@@ -4076,13 +4076,13 @@
           }
         },
         "states": ["idle", "loading"],
-        "variants": ["primary", "secondary", "ghost", "destructive"],
+        "variants": ["primary", "secondary", "ghost", "destructive", "accent", "glass"],
         "sizes": ["sm", "md", "lg"],
         "props": [
           {
             "name": "variant",
-            "description": "`primary` for the main action, `secondary` for a supporting one, `ghost` for a borderless action in dense UI, `destructive` for anything that deletes.",
-            "type": "'primary' | 'secondary' | 'ghost' | 'destructive'",
+            "description": "`primary` for the main action, `secondary` for a supporting one, `ghost` for a borderless action in dense UI, `destructive` for anything that deletes. `accent` is the one \"act\" spark of a region (compose, send): it fills with `--cascivo-color-spark`, the lime in graphite and the accent elsewhere. `glass` is a translucent floating pill for chrome over content (toolbars, search).",
+            "type": "'primary' | 'secondary' | 'ghost' | 'destructive' | 'accent' | 'glass'",
             "required": false,
             "default": "primary"
           },
@@ -4137,6 +4137,7 @@
           "--cascivo-button-ghost-bg-hover",
           "--cascivo-button-destructive-bg",
           "--cascivo-button-destructive-bg-hover",
+          "--cascivo-button-accent-bg",
           "--cascivo-button-radius",
           "--cascivo-color-accent",
           "--cascivo-color-accent-hover",
@@ -19786,7 +19787,7 @@
             "local": "iconButton",
             "element": ["button", "a"],
             "data": {
-              "data-variant": ["ghost", "outline", "filled"],
+              "data-variant": ["ghost", "outline", "filled", "accent", "glass"],
               "data-size": ["sm", "md", "lg"]
             },
             "aria": ["aria-label"],
@@ -19795,7 +19796,7 @@
           }
         },
         "states": ["idle"],
-        "variants": ["ghost", "outline", "filled"],
+        "variants": ["ghost", "outline", "filled", "accent", "glass"],
         "sizes": ["sm", "md", "lg"],
         "props": [
           {
@@ -19820,8 +19821,8 @@
           },
           {
             "name": "variant",
-            "description": "`ghost` is transparent until hover, `outline` adds a border, `filled` gives the button a solid surface.",
-            "type": "'ghost' | 'outline' | 'filled'",
+            "description": "`ghost` is transparent until hover, `outline` adds a border, `filled` gives the button a solid surface, `accent` fills it with the theme spark (the one \"act\" control of a region), `glass` makes it a round translucent button floating over content.",
+            "type": "'ghost' | 'outline' | 'filled' | 'accent' | 'glass'",
             "required": false,
             "default": "ghost"
           },
@@ -33510,7 +33511,7 @@
           "root": {
             "element": "span",
             "data": {
-              "data-status": ["success", "warning", "error", "info", "neutral"],
+              "data-status": ["success", "warning", "error", "info", "neutral", "new"],
               "data-pulse": "boolean"
             },
             "children": ["dot", "$slot"],
@@ -33524,13 +33525,13 @@
           }
         },
         "states": [],
-        "variants": ["success", "warning", "error", "info", "neutral"],
+        "variants": ["success", "warning", "error", "info", "neutral", "new"],
         "sizes": [],
         "props": [
           {
             "name": "status",
-            "description": "Status state.",
-            "type": "'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'destructive' | 'error' | 'default'",
+            "description": "Status state. `new` is the unread dot: it paints with the theme spark (lime in graphite) instead of a severity colour.",
+            "type": "'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'destructive' | 'error' | 'default' | 'new'",
             "required": false,
             "default": "neutral"
           },

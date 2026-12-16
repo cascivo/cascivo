@@ -3,7 +3,7 @@
 <div align="center">
   <a href="https://cascivo.com"><img src="https://cascivo.com/logo-mark-img-accent.svg" width="72" height="72" alt="cascivo logo"></a>
   <h1>@cascivo/themes</h1>
-  <p><strong>First-party cascivo themes: light, dark, warm, flat, minimal, midnight, pastel, brutalist, corporate, terminal, cyberpunk, arcade, night. Components: @cascivo/react. Docs offline: npx @cascivo/docs</strong></p>
+  <p><strong>First-party cascivo themes: light, dark, warm, flat, minimal, midnight, pastel, brutalist, corporate, terminal, cyberpunk, arcade, night, graphite, graphite-dark. Components: @cascivo/react. Docs offline: npx @cascivo/docs</strong></p>
 
 [![npm](https://img.shields.io/npm/v/%40cascivo%2Fthemes?style=flat-square&color=0079bf)](https://www.npmjs.com/package/@cascivo/themes)
 [![downloads](https://img.shields.io/npm/dm/%40cascivo%2Fthemes?style=flat-square&color=0079bf)](https://www.npmjs.com/package/@cascivo/themes)
@@ -15,7 +15,7 @@
 
 ---
 
-First-party themes for cascivo — 13 of them, applied with a single `data-theme` attribute. Themes override the **semantic token layer only**, leaving primitive and component tokens unchanged, so every component (and your own token-consuming CSS) restyles for free.
+First-party themes for cascivo — 15 of them, applied with a single `data-theme` attribute. Themes override the **semantic token layer only**, leaving primitive and component tokens unchanged, so every component (and your own token-consuming CSS) restyles for free.
 
 > **Docs offline?** The full cascivo reference (including the theming guide) ships as an npm package — `npx -y @cascivo/docs guide theming`, no website needed.
 
@@ -29,7 +29,7 @@ First-party themes for cascivo — 13 of them, applied with a single `data-theme
 
 ```ts
 import '@cascivo/themes/light-dark.css' // tokens (once) + base typography + light & dark
-// swap for '@cascivo/themes/all.css' only if you ship a theme picker (all thirteen, ~2x)
+// swap for '@cascivo/themes/all.css' only if you ship a theme picker (all fifteen, ~2x)
 ```
 
 **À la carte** — each theme sheet self-imports `@cascivo/tokens` (deduped by URL, so multiple themes load tokens once). Import only what you ship:
@@ -38,7 +38,7 @@ import '@cascivo/themes/light-dark.css' // tokens (once) + base typography + lig
 import '@cascivo/themes/base.css' // base typography layer (font, line-height, color)
 import '@cascivo/themes/light.css'
 import '@cascivo/themes/dark.css'
-import '@cascivo/themes/midnight.css' // …any of the 13 themes by name
+import '@cascivo/themes/midnight.css' // …any of the 15 themes by name
 ```
 
 Every export also works with an explicit `.css` suffix (`@cascivo/themes/light.css`) for tooling that requires it.

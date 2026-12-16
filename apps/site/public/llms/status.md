@@ -27,14 +27,15 @@ import { Status } from '@cascivo/react'
 - `error`
 - `info`
 - `neutral`
+- `new`
 
 ## Props
 
-| Prop       | Type                                                                                                 | Required | Default   | Description                                                         |
-| ---------- | ---------------------------------------------------------------------------------------------------- | -------- | --------- | ------------------------------------------------------------------- |
-| `status`   | `'neutral' \| 'info' \| 'success' \| 'warning' \| 'danger' \| 'destructive' \| 'error' \| 'default'` | no       | `neutral` | Status state.                                                       |
-| `pulse`    | `boolean`                                                                                            | no       | `false`   | Pulses the dot — gated behind prefers-reduced-motion: no-preference |
-| `children` | `ReactNode`                                                                                          | no       | —         | Status label                                                        |
+| Prop       | Type                                                                                                          | Required | Default   | Description                                                                                                            |
+| ---------- | ------------------------------------------------------------------------------------------------------------- | -------- | --------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `status`   | `'neutral' \| 'info' \| 'success' \| 'warning' \| 'danger' \| 'destructive' \| 'error' \| 'default' \| 'new'` | no       | `neutral` | Status state. `new` is the unread dot: it paints with the theme spark (lime in graphite) instead of a severity colour. |
+| `pulse`    | `boolean`                                                                                                     | no       | `false`   | Pulses the dot — gated behind prefers-reduced-motion: no-preference                                                    |
+| `children` | `ReactNode`                                                                                                   | no       | —         | Status label                                                                                                           |
 
 ## Examples
 
@@ -58,6 +59,14 @@ The pulse animation respects prefers-reduced-motion
 <Status status="info" pulse>
   Deploying
 </Status>
+```
+
+### Unread
+
+The spark dot for "new"; lime with an edge ring in the graphite theme
+
+```tsx
+<Status status="new">3 new</Status>
 ```
 
 ## Client JavaScript

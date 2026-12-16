@@ -266,7 +266,7 @@ pub static CATALOG: &[CompSpec] = &[
         aliases: &[],
         args: &[],
         props: &[
-            PropSpec { name: "variant", kind: PropKind::Enum(&["primary", "secondary", "ghost", "destructive"]), default: Some("primary"), summary: "primary for the main action, secondary for a supporting one, ghost for a border…" },
+            PropSpec { name: "variant", kind: PropKind::Enum(&["primary", "secondary", "ghost", "destructive", "accent", "glass"]), default: Some("primary"), summary: "primary for the main action, secondary for a supporting one, ghost for a border…" },
             PropSpec { name: "size", kind: PropKind::Enum(&["sm", "md", "lg"]), default: Some("md"), summary: "Visual size of the component (e.g 'sm', 'md', 'lg')" },
             PropSpec { name: "loading", kind: PropKind::Bool, default: Some("false"), summary: "When true, shows a loading state" },
             PropSpec { name: "disabled", kind: PropKind::Bool, default: Some("false"), summary: "When true, disables the control and removes it from the tab order" },
@@ -714,7 +714,7 @@ pub static CATALOG: &[CompSpec] = &[
         props: &[
             PropSpec { name: "label", kind: PropKind::Str, default: None, summary: "Accessible name for the icon-only button" },
             PropSpec { name: "ariaLabel", kind: PropKind::Str, default: None, summary: "Alias for label (the catalog convention for an invisible accessible name)" },
-            PropSpec { name: "variant", kind: PropKind::Enum(&["ghost", "outline", "filled"]), default: Some("ghost"), summary: "ghost is transparent until hover, outline adds a border, filled gives the butto…" },
+            PropSpec { name: "variant", kind: PropKind::Enum(&["ghost", "outline", "filled", "accent", "glass"]), default: Some("ghost"), summary: "ghost is transparent until hover, outline adds a border, filled gives the butto…" },
             PropSpec { name: "size", kind: PropKind::Enum(&["sm", "md", "lg"]), default: Some("md"), summary: "Visual size of the component (e.g 'sm', 'md', 'lg')" },
             PropSpec { name: "disabled", kind: PropKind::Bool, default: Some("false"), summary: "When true, disables the control and removes it from the tab order" },
         ],
@@ -1662,7 +1662,7 @@ pub static CATALOG: &[CompSpec] = &[
         aliases: &[],
         args: &[],
         props: &[
-            PropSpec { name: "status", kind: PropKind::Enum(&["neutral", "info", "success", "warning", "danger", "destructive", "error", "default"]), default: Some("neutral"), summary: "Status state" },
+            PropSpec { name: "status", kind: PropKind::Enum(&["neutral", "info", "success", "warning", "danger", "destructive", "error", "default", "new"]), default: Some("neutral"), summary: "Status state. new is the unread dot: it paints with the theme spark (lime in gr…" },
             PropSpec { name: "pulse", kind: PropKind::Bool, default: Some("false"), summary: "Pulses the dot — gated behind prefers-reduced-motion: no-preference" },
         ],
         children: Children::Text,

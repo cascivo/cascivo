@@ -29,6 +29,8 @@ const DEMOS = {
   track: '@cascivo/example-track',
   pulse: '@cascivo/example-pulse',
   trade: '@cascivo/example-trade',
+  // Not on the /examples hub (no screenshot set yet): linked from the landing's themes section.
+  mail: '@cascivo/example-mail',
 }
 
 const shouldBuild = process.argv.includes('--build')

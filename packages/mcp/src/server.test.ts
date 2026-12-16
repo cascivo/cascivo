@@ -84,7 +84,9 @@ describe('createServer', () => {
 //   string (26,944 B), so no tool offers a theme another rejects. Budget 26,950.
 // - 2026-12-08 (T1, round-2 merge): the shared theme enum gains `night`, the theme the CLI
 //   already ships (26,957 B). Every theme tool now accepts it. Budget 27,000.
-const TOOL_LIST_BUDGET = 27_000
+// - 2026-12-16 (#377): the shared theme enum gains `graphite` and `graphite-dark` (27,048 B).
+//   Budget 27,100.
+const TOOL_LIST_BUDGET = 27_100
 
 // M12: clients decide whether to ask before a call from these hints, so every tool states them.
 describe('tool annotations', () => {

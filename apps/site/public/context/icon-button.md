@@ -32,16 +32,16 @@ Renders a native <button> with a mandatory aria-label so the icon-only control a
 
 ## Props
 
-| Name        | Type                                         | Required | Default | Description                                                                                                                                                             |
-| ----------- | -------------------------------------------- | -------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `label`     | `string`                                     | No       | —       | Accessible name for the icon-only button. Not rendered — screen readers only; `ariaLabel` is the same thing under the catalog name. Not rendered — screen readers only. |
-| `ariaLabel` | `string`                                     | No       | —       | Alias for `label` (the catalog convention for an invisible accessible name). Both work; pass exactly one. Not rendered — screen readers only.                           |
-| `icon`      | `React.ReactNode`                            | No       | —       | Icon element rendered in the component.                                                                                                                                 |
-| `variant`   | `'ghost' \| 'outline' \| 'filled'`           | No       | ghost   | `ghost` is transparent until hover, `outline` adds a border, `filled` gives the button a solid surface.                                                                 |
-| `size`      | `'sm' \| 'md' \| 'lg'`                       | No       | md      | Visual size of the component (e.g. 'sm', 'md', 'lg').                                                                                                                   |
-| `asChild`   | `boolean`                                    | No       | false   | When true, renders the child element as the root via Slot, merging props (polymorphic rendering).                                                                       |
-| `disabled`  | `boolean`                                    | No       | false   | When true, disables the control and removes it from the tab order.                                                                                                      |
-| `onClick`   | `React.MouseEventHandler<HTMLButtonElement>` | No       | —       | Called when the element is clicked.                                                                                                                                     |
+| Name        | Type                                                      | Required | Default | Description                                                                                                                                                                                                                                            |
+| ----------- | --------------------------------------------------------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `label`     | `string`                                                  | No       | —       | Accessible name for the icon-only button. Not rendered — screen readers only; `ariaLabel` is the same thing under the catalog name. Not rendered — screen readers only.                                                                                |
+| `ariaLabel` | `string`                                                  | No       | —       | Alias for `label` (the catalog convention for an invisible accessible name). Both work; pass exactly one. Not rendered — screen readers only.                                                                                                          |
+| `icon`      | `React.ReactNode`                                         | No       | —       | Icon element rendered in the component.                                                                                                                                                                                                                |
+| `variant`   | `'ghost' \| 'outline' \| 'filled' \| 'accent' \| 'glass'` | No       | ghost   | `ghost` is transparent until hover, `outline` adds a border, `filled` gives the button a solid surface, `accent` fills it with the theme spark (the one "act" control of a region), `glass` makes it a round translucent button floating over content. |
+| `size`      | `'sm' \| 'md' \| 'lg'`                                    | No       | md      | Visual size of the component (e.g. 'sm', 'md', 'lg').                                                                                                                                                                                                  |
+| `asChild`   | `boolean`                                                 | No       | false   | When true, renders the child element as the root via Slot, merging props (polymorphic rendering).                                                                                                                                                      |
+| `disabled`  | `boolean`                                                 | No       | false   | When true, disables the control and removes it from the tab order.                                                                                                                                                                                     |
+| `onClick`   | `React.MouseEventHandler<HTMLButtonElement>`              | No       | —       | Called when the element is clicked.                                                                                                                                                                                                                    |
 
 ## Tokens
 
@@ -71,6 +71,14 @@ Renders a native <button> with a mandatory aria-label so the icon-only control a
 
 ```jsx
 <IconButton label="Add" variant="filled" icon={<PlusIcon />} />
+```
+
+### Glass
+
+A round translucent button floating over content (mobile headers, toolbars).
+
+```jsx
+<IconButton label="Back" variant="glass" icon={<ArrowLeftIcon />} />
 ```
 
 ### As link
