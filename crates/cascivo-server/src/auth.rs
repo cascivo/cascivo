@@ -136,7 +136,7 @@ pub(crate) fn layer<A: Authenticator>(
 #[cfg(feature = "password")]
 pub fn hash_password(password: &str) -> Result<String, AppError> {
     use argon2::password_hash::PasswordHasher as _;
-    let salt = cascivo_server_core::util::random::<16>().map_err(AppError::internal)?;
+    let salt = cascivo_server_core::__private::random::<16>().map_err(AppError::internal)?;
     argon2::Argon2::default()
         .hash_password_with_salt(password.as_bytes(), &salt)
         .map(|h| h.to_string())

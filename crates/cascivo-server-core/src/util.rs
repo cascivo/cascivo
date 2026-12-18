@@ -74,11 +74,10 @@ pub struct Local<T>(pub T);
 
 // SAFETY: a workers-only build runs on Cloudflare Workers' single-threaded wasm (no `atomics`,
 // enforced above), so a `Local` is never touched from two threads.
-// wasm32 only: `util` is public for cascivo-server, so a host build must not get these impls.
-#[cfg(all(feature = "workers", not(feature = "native"), target_arch = "wasm32"))]
+#[cfg(all(feature = "workers", not(feature = "native")))]
 unsafe impl<T> Send for Local<T> {}
 // SAFETY: as above.
-#[cfg(all(feature = "workers", not(feature = "native"), target_arch = "wasm32"))]
+#[cfg(all(feature = "workers", not(feature = "native")))]
 unsafe impl<T> Sync for Local<T> {}
 
 #[cfg(all(feature = "workers", not(feature = "native")))]

@@ -16,6 +16,12 @@
 //! Features: `native` (default), `workers` (wasm32 without tokio; [`MaybeSend`] has no `Send`
 //! bound), `sqlite` (`SqliteStore`), `postgres` (`PgStore`).
 
+/// Not public API: helpers shared with `cascivo-server` only. `Local` is `Send` in a
+/// workers-only build on any target (so the host can type-check it), which is sound only on
+/// single-threaded wasm; nothing outside the cascivo crates may use it. No semver guarantees.
+#[doc(hidden)]
+#[path = "util.rs"]
+pub mod __private;
 mod csrf;
 mod error;
 mod headers;
@@ -23,8 +29,7 @@ mod headers;
 mod postgres;
 mod session;
 mod stores;
-#[doc(hidden)]
-pub mod util;
+use __private as util;
 
 pub use csrf::Csrf;
 pub use error::Error;

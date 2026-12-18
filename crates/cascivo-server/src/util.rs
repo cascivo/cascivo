@@ -1,6 +1,6 @@
 //! Helpers shared by sessions, auth and islands: the core ones come from `cascivo-server-core`.
 
-pub(crate) use cascivo_server_core::util::{Local, b64, ct_eq, now, send, token, unb64};
+pub(crate) use cascivo_server_core::__private::{Local, b64, ct_eq, now, send, token, unb64};
 
 /// Percent-encodes everything but RFC 3986 unreserved characters (a query value).
 pub(crate) fn encode_component(s: &str) -> String {
