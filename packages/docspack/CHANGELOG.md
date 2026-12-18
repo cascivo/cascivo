@@ -1,5 +1,11 @@
 # @cascivo/docspack
 
+## 0.3.18
+
+### Patch Changes
+
+- bb9a80e: Dependencies moved to their latest stable versions (ESLint 10.17, typescript-eslint 8.76, signals-core 1.15 and in-range updates).
+
 ## 0.3.17
 
 ### Patch Changes

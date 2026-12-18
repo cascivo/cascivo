@@ -1,5 +1,11 @@
 # @cascivo/eslint-plugin
 
+## 0.5.1
+
+### Patch Changes
+
+- bb9a80e: Dependencies moved to their latest stable versions (ESLint 10.17, typescript-eslint 8.76, signals-core 1.15 and in-range updates).
+
 ## 0.5.0
 
 ### Minor Changes

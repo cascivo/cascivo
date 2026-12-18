@@ -9,37 +9,37 @@ history: [breaking-changes.json](https://cascivo.com/breaking-changes.json).
 
 | Package                  | Version | Latest feature release                                                                    | Changelog                                         |
 | ------------------------ | ------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `@cascivo/ai`            | 1.15.0  | 1.7.0 — AI conversation layer.                                                            | [CHANGELOG](packages/ai/CHANGELOG.md)             |
-| `@cascivo/app`           | 1.15.0  | 1.8.0 — Fixes and additions from an adoption report (`ses`, `guard`, `social`, `oauth`).  | [CHANGELOG](packages/app/CHANGELOG.md)            |
-| `@cascivo/astro`         | 1.15.0  | 1.10.0 — New package: `@cascivo/astro`, the Astro integration. `integrations: [react(), c | [CHANGELOG](packages/astro/CHANGELOG.md)          |
-| `@cascivo/charts`        | 1.15.0  | 1.14.0 — Dense data no longer breaks or bloats the charts.                                | [CHANGELOG](packages/charts/CHANGELOG.md)         |
-| `cascivo`                | 1.11.0  | 1.11.0 — Graphite theme (#377). New `graphite` and `graphite-dark` themes (`data-theme="g | [CHANGELOG](packages/cli/CHANGELOG.md)            |
-| `@cascivo/core`          | 1.15.0  | 1.14.0 — New `isDev()` and `devWarn(message)` in `@cascivo/core` (and `@cascivo/core/pure | [CHANGELOG](packages/core/CHANGELOG.md)           |
+| `@cascivo/ai`            | 1.15.1  | 1.7.0 — AI conversation layer.                                                            | [CHANGELOG](packages/ai/CHANGELOG.md)             |
+| `@cascivo/app`           | 1.15.1  | 1.8.0 — Fixes and additions from an adoption report (`ses`, `guard`, `social`, `oauth`).  | [CHANGELOG](packages/app/CHANGELOG.md)            |
+| `@cascivo/astro`         | 1.15.1  | 1.10.0 — New package: `@cascivo/astro`, the Astro integration. `integrations: [react(), c | [CHANGELOG](packages/astro/CHANGELOG.md)          |
+| `@cascivo/charts`        | 1.15.1  | 1.14.0 — Dense data no longer breaks or bloats the charts.                                | [CHANGELOG](packages/charts/CHANGELOG.md)         |
+| `cascivo`                | 1.11.1  | 1.11.0 — Graphite theme (#377). New `graphite` and `graphite-dark` themes (`data-theme="g | [CHANGELOG](packages/cli/CHANGELOG.md)            |
+| `@cascivo/core`          | 1.15.1  | 1.14.0 — New `isDev()` and `devWarn(message)` in `@cascivo/core` (and `@cascivo/core/pure | [CHANGELOG](packages/core/CHANGELOG.md)           |
 | `create-cascivo`         | 0.1.1   | 0.1.0 — `cascivo create --framework cloudflare` scaffolds a client-rendered app and its   | [CHANGELOG](packages/create-cascivo/CHANGELOG.md) |
 | `@cascivo/css`           | 0.3.0   | 0.3.0 — Graphite theme (#377). New `graphite` and `graphite-dark` themes (`data-theme="g  | [CHANGELOG](packages/css/CHANGELOG.md)            |
 | `@cascivo/data`          | 0.1.1   | 0.1.0 — New package: `@cascivo/data`, client data primitives with zero dependencies. The  | [CHANGELOG](packages/data/CHANGELOG.md)           |
 | `@cascivo/design`        | 0.2.0   | 0.2.0 — Graphite theme (#377). New `graphite` and `graphite-dark` themes (`data-theme="g  | [CHANGELOG](packages/design/CHANGELOG.md)         |
-| `@cascivo/docs`          | 0.2.30  | 0.2.0 — Ship the entire docs surface as an npm package so it's reachable with no website  | [CHANGELOG](packages/docs/CHANGELOG.md)           |
-| `@cascivo/docspack`      | 0.3.17  | 0.3.0 — The CLI ships a machine-readable description of every command (`dist/cmdspec.jso  | [CHANGELOG](packages/docspack/CHANGELOG.md)       |
-| `@cascivo/editor`        | 1.15.0  | 1.3.0 — Editor: line numbers, the current-line highlight and the left gutter all survive  | [CHANGELOG](packages/editor/CHANGELOG.md)         |
-| `@cascivo/elements`      | 0.3.0   | 0.3.0 — Graphite theme (#377). New `graphite` and `graphite-dark` themes (`data-theme="g  | [CHANGELOG](packages/elements/CHANGELOG.md)       |
+| `@cascivo/docs`          | 0.2.31  | 0.2.0 — Ship the entire docs surface as an npm package so it's reachable with no website  | [CHANGELOG](packages/docs/CHANGELOG.md)           |
+| `@cascivo/docspack`      | 0.3.18  | 0.3.0 — The CLI ships a machine-readable description of every command (`dist/cmdspec.jso  | [CHANGELOG](packages/docspack/CHANGELOG.md)       |
+| `@cascivo/editor`        | 1.15.1  | 1.3.0 — Editor: line numbers, the current-line highlight and the left gutter all survive  | [CHANGELOG](packages/editor/CHANGELOG.md)         |
+| `@cascivo/elements`      | 0.3.1   | 0.3.0 — Graphite theme (#377). New `graphite` and `graphite-dark` themes (`data-theme="g  | [CHANGELOG](packages/elements/CHANGELOG.md)       |
 | `@cascivo/email`         | 0.7.1   | 0.7.0 — Night theme and alerts. New `night` theme (`data-theme="night"`, `data-dim` 100   | [CHANGELOG](packages/email/CHANGELOG.md)          |
 | `@cascivo/email-preview` | 5.0.0   | 4.0.0 — A Links panel lists what `checkLinks` finds in the open template — blocked rows   | [CHANGELOG](packages/email-preview/CHANGELOG.md)  |
-| `@cascivo/eslint-config` | 0.4.4   | 0.4.0 — Enforce the styling contract: a `--cascivo-*` token or `data-cascivo-*` hook tha  | [CHANGELOG](packages/eslint-config/CHANGELOG.md)  |
-| `@cascivo/eslint-plugin` | 0.5.0   | 0.5.0 — Graphite theme (#377). New `graphite` and `graphite-dark` themes (`data-theme="g  | [CHANGELOG](packages/eslint-plugin/CHANGELOG.md)  |
-| `@cascivo/flow`          | 1.15.0  | 1.0.0 — Remove the deprecated surfaces the 1.0 contract clears, and give deprecation an   | [CHANGELOG](packages/flow/CHANGELOG.md)           |
-| `@cascivo/i18n`          | 1.15.0  | 1.14.0 — New `isDev()` and `devWarn(message)` in `@cascivo/core` (and `@cascivo/core/pure | [CHANGELOG](packages/i18n/CHANGELOG.md)           |
+| `@cascivo/eslint-config` | 0.4.5   | 0.4.0 — Enforce the styling contract: a `--cascivo-*` token or `data-cascivo-*` hook tha  | [CHANGELOG](packages/eslint-config/CHANGELOG.md)  |
+| `@cascivo/eslint-plugin` | 0.5.1   | 0.5.0 — Graphite theme (#377). New `graphite` and `graphite-dark` themes (`data-theme="g  | [CHANGELOG](packages/eslint-plugin/CHANGELOG.md)  |
+| `@cascivo/flow`          | 1.15.1  | 1.0.0 — Remove the deprecated surfaces the 1.0 contract clears, and give deprecation an   | [CHANGELOG](packages/flow/CHANGELOG.md)           |
+| `@cascivo/i18n`          | 1.15.1  | 1.14.0 — New `isDev()` and `devWarn(message)` in `@cascivo/core` (and `@cascivo/core/pure | [CHANGELOG](packages/i18n/CHANGELOG.md)           |
 | `@cascivo/icons`         | 1.1.2   | 1.1.0 — Act on the 2026-08-31 deploy-console experience report — a collapsible rail that  | [CHANGELOG](packages/icons/CHANGELOG.md)          |
 | `@cascivo/mcp`           | 0.14.0  | 0.14.0 — Graphite theme (#377). New `graphite` and `graphite-dark` themes (`data-theme="g | [CHANGELOG](packages/mcp/CHANGELOG.md)            |
 | `@cascivo/platform`      | 0.0.6   | —                                                                                         | [CHANGELOG](packages/platform/CHANGELOG.md)       |
-| `@cascivo/react`         | 1.15.0  | 1.15.0 — Graphite theme (#377). New `graphite` and `graphite-dark` themes (`data-theme="g | [CHANGELOG](packages/react/CHANGELOG.md)          |
+| `@cascivo/react`         | 1.15.1  | 1.15.0 — Graphite theme (#377). New `graphite` and `graphite-dark` themes (`data-theme="g | [CHANGELOG](packages/react/CHANGELOG.md)          |
 | `@cascivo/registry`      | 0.3.0   | 0.3.0 — Component manifests gain an optional `agent` section (`AgentMeta`) that maps age  | [CHANGELOG](packages/registry/CHANGELOG.md)       |
-| `@cascivo/render`        | 1.15.0  | 1.10.0 — Add `@cascivo/render/a2ui/v0_9`: an A2UI v0.9 renderer. `createA2uiStore` valida | [CHANGELOG](packages/render/CHANGELOG.md)         |
-| `@cascivo/solid`         | 0.2.2   | 0.2.0 — Night theme and alerts. New `night` theme (`data-theme="night"`, `data-dim` 100   | [CHANGELOG](packages/solid/CHANGELOG.md)          |
-| `@cascivo/storage`       | 1.15.0  | 1.0.0 — Remove the deprecated surfaces the 1.0 contract clears, and give deprecation an   | [CHANGELOG](packages/storage/CHANGELOG.md)        |
-| `@cascivo/text`          | 1.15.0  | 1.4.0 — Machine mode — render a cascivo UI as a Markdown document.                        | [CHANGELOG](packages/text/CHANGELOG.md)           |
+| `@cascivo/render`        | 1.15.1  | 1.10.0 — Add `@cascivo/render/a2ui/v0_9`: an A2UI v0.9 renderer. `createA2uiStore` valida | [CHANGELOG](packages/render/CHANGELOG.md)         |
+| `@cascivo/solid`         | 0.2.3   | 0.2.0 — Night theme and alerts. New `night` theme (`data-theme="night"`, `data-dim` 100   | [CHANGELOG](packages/solid/CHANGELOG.md)          |
+| `@cascivo/storage`       | 1.15.1  | 1.0.0 — Remove the deprecated surfaces the 1.0 contract clears, and give deprecation an   | [CHANGELOG](packages/storage/CHANGELOG.md)        |
+| `@cascivo/text`          | 1.15.1  | 1.4.0 — Machine mode — render a cascivo UI as a Markdown document.                        | [CHANGELOG](packages/text/CHANGELOG.md)           |
 | `@cascivo/themes`        | 1.2.0   | 1.2.0 — Graphite theme (#377). New `graphite` and `graphite-dark` themes (`data-theme="g  | [CHANGELOG](packages/themes/CHANGELOG.md)         |
-| `@cascivo/tokens`        | 1.5.0   | 1.5.0 — Graphite theme (#377). New `graphite` and `graphite-dark` themes (`data-theme="g  | [CHANGELOG](packages/tokens/CHANGELOG.md)         |
+| `@cascivo/tokens`        | 1.6.0   | 1.6.0 — New `@cascivo/tokens/data`: every theme as plain typed data (sRGB hex colors, px  | [CHANGELOG](packages/tokens/CHANGELOG.md)         |
 | `@cascivo/vite-plugin`   | 0.1.11  | 0.1.0 — Adopter-friction fixes (TanStack Start / Vite SSR report):                        | [CHANGELOG](packages/vite-plugin/CHANGELOG.md)    |
 
 See [docs/UPGRADING.md](docs/UPGRADING.md) for upgrade guidance.

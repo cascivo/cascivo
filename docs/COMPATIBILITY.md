@@ -113,7 +113,7 @@ CI's drift check — it cannot go stale. (It once sat thirteen minors behind, cl
 | Package | Version | Peer requirements |
 | ------- | ------- | ----------------- |
 | `@cascivo/core` | 1.15.x | `@preact/signals-react >=3.0.0`, `@types/react >=18.0.0` _(optional)_, `react >=18.0.0`, `react-dom >=18.0.0` |
-| `@cascivo/tokens` | 1.5.x | none (CSS only) |
+| `@cascivo/tokens` | 1.6.x | none (CSS only) |
 | `@cascivo/themes` | 1.2.x | `@cascivo/tokens` (direct dep) — themes `@import` it |
 | `@cascivo/react` | 1.15.x | `@preact/signals-react >=3.0.0`, `@types/react >=18.0.0` _(optional)_, `react >=18.0.0`, `react-dom >=18.0.0` |
 | `@cascivo/astro` | 1.15.x | `@cascivo/themes >=1.0.0`, `astro >=7.0.0` |

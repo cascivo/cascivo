@@ -1,5 +1,11 @@
 # @cascivo/tokens
 
+## 1.6.0
+
+### Minor Changes
+
+- bb9a80e: New `@cascivo/tokens/data`: every theme as plain typed data (sRGB hex colors, px space, radius and font sizes, line heights, weights, font stacks) for React Native and Expo, generated from the same source as the CSS.
+
 ## 1.5.0
 
 ### Minor Changes

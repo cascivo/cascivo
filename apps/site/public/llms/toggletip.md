@@ -91,4 +91,4 @@ overlay, toggletip, info, popover, floating
 
 ---
 
-_Generated from registry v1.15.0 on 2026-12-16. Docs track `main`; compare with https://cascivo.com/registry.json `.version`._
+_Generated from registry v1.15.1 on 2026-12-18. Docs track `main`; compare with https://cascivo.com/registry.json `.version`._

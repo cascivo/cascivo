@@ -7,15 +7,15 @@
  * and GETTING-STARTED.md tells adopters to pin exactly. Regenerate with `pnpm regen`.
  */
 export const CASCIVO_VERSIONS: Record<string, string> = {
-  '@cascivo/react': '1.15.0',
+  '@cascivo/react': '1.15.1',
   '@cascivo/themes': '1.2.0',
-  '@cascivo/astro': '1.15.0',
-  '@cascivo/charts': '1.15.0',
+  '@cascivo/astro': '1.15.1',
+  '@cascivo/charts': '1.15.1',
   '@cascivo/icons': '1.1.2',
-  '@cascivo/eslint-config': '0.4.4',
-  '@cascivo/app': '1.15.0',
-  '@cascivo/render': '1.15.0',
-  '@cascivo/storage': '1.15.0',
+  '@cascivo/eslint-config': '0.4.5',
+  '@cascivo/app': '1.15.1',
+  '@cascivo/render': '1.15.1',
+  '@cascivo/storage': '1.15.1',
   '@cascivo/email': '0.7.1',
 }
 
@@ -26,4 +26,4 @@ export const SIGNALS_PEER = '>=3.0.0'
  * This CLI's own version, stamped into every scaffold's cascivo.app.json. `cascivo app`
  * regenerates an app's original files with exactly this version as its merge base.
  */
-export const CLI_VERSION = '1.11.0'
+export const CLI_VERSION = '1.11.1'

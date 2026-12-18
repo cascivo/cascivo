@@ -1,7 +1,7 @@
 <!--
   Generated from docs/ — do not edit here; run `pnpm regen`.
   Canonical: https://cascivo.com/docs/using-cascivo-blitz.md
-  registry v1.15.0 · generated 2026-12-16
+  registry v1.15.1 · generated 2026-12-18
 -->
 
 # Native windows with cascivo-blitz

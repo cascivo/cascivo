@@ -1,5 +1,11 @@
 # cascivo
 
+## 1.11.1
+
+### Patch Changes
+
+- bb9a80e: `cascivo create` starters use the latest stable dependencies: Preact 11, ESLint 10 and `@eslint/js` 10, and current cascivo pins.
+
 ## 1.11.0
 
 ### Minor Changes
