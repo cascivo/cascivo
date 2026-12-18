@@ -20,17 +20,18 @@
 //! Untrusted input: `HX-*` request headers are facts ([`Hx`]); they never pick a template or a
 //! block. Redirect targets are [`LocalPath`]s.
 //!
+//! The engine-free parts (sessions, stores, [`Csrf`], [`Headers`], [`Nonce`]) live in
+//! `cascivo-server-core`, re-exported here; depend on it directly for an app without templates.
+//!
 //! Features: `native` (default; tokio, [`App::serve`], [`Hub`], SSE keep-alive), `datastar`, `password` (default; Argon2id),
-//! `sqlite` (`SqliteStore`, sqlx) and `workers` (wasm32 Workers without
+//! `sqlite` (`SqliteStore`, sqlx), `postgres` (`PgStore`) and `workers` (wasm32 Workers without
 //! tokio; [`MaybeSend`] has no `Send` bound when `native` is off).
 
 mod app;
 mod auth;
-mod csrf;
 mod error;
 mod form_view;
 mod forms;
-mod headers;
 mod hx;
 mod islands;
 mod locale;
@@ -38,7 +39,6 @@ mod multipart;
 mod path;
 mod session;
 mod sse;
-mod stores;
 mod util;
 mod view;
 
@@ -46,14 +46,20 @@ pub use app::{App, Facts};
 pub use auth::{Authenticator, MaybeUser, OAuthCallback, OAuthStart, User};
 #[cfg(feature = "password")]
 pub use auth::{hash_password, verify_password};
+#[cfg(feature = "postgres")]
+pub use cascivo_server_core::PgStore;
+#[cfg(feature = "sqlite")]
+pub use cascivo_server_core::SqliteStore;
+pub use cascivo_server_core::{
+    CookieStore, Csrf, Headers, MaybeSend, MemoryStore, Nonce, Record, SameSite, SessionConfig,
+    SessionId, SessionStore, StoreError,
+};
 pub use cascivo_web::{Engine, Flash, ReqCtx};
-pub use csrf::Csrf;
 pub use error::AppError;
 pub use forms::{
     DEFAULT_MESSAGES, FORM_LIMIT, Form, FormErrors, FormState, Kind, MSG_PREFIX, Msg, Rule,
     Submission, Validate, Values, parse as parse_form,
 };
-pub use headers::{Headers, Nonce};
 pub use hx::Hx;
 pub use islands::{ISLAND_PREFIX, IslandError, IslandKey};
 pub use multipart::{
@@ -61,27 +67,10 @@ pub use multipart::{
     parse_multipart,
 };
 pub use path::{LocalPath, LocalPathError, see_other};
-pub use session::{Record, SameSite, Session, SessionConfig, SessionId, SessionStore, StoreError};
+pub use session::Session;
 pub use sse::{Fragment, sse};
 #[cfg(feature = "native")]
 pub use sse::{Hub, HubError, Subscription};
 #[cfg(feature = "datastar")]
 pub use sse::{PatchMode, patch_elements, patch_signals};
-#[cfg(feature = "sqlite")]
-pub use stores::SqliteStore;
-pub use stores::{CookieStore, MemoryStore};
 pub use view::{ToastKind, View, check_fragment};
-
-/// `Send` on native targets, nothing on Workers (`workers` without `native`), whose
-/// futures and bindings are `!Send`. Bound traits that must work on both with this.
-#[cfg(any(feature = "native", not(feature = "workers")))]
-pub trait MaybeSend: Send {}
-#[cfg(any(feature = "native", not(feature = "workers")))]
-impl<T: Send + ?Sized> MaybeSend for T {}
-
-/// `Send` on native targets, nothing on Workers (`workers` without `native`), whose
-/// futures and bindings are `!Send`. Bound traits that must work on both with this.
-#[cfg(all(feature = "workers", not(feature = "native")))]
-pub trait MaybeSend {}
-#[cfg(all(feature = "workers", not(feature = "native")))]
-impl<T: ?Sized> MaybeSend for T {}

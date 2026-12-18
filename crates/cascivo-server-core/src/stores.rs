@@ -60,12 +60,20 @@ impl SessionStore for MemoryStore {
             .remove(&id.storage_key());
         Ok(())
     }
+
+    async fn delete_user(&self, user: &str) -> Result<u64, StoreError> {
+        let mut m = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let before = m.len();
+        m.retain(|_, (r, _)| r.user.as_deref() != Some(user));
+        Ok((before - m.len()) as u64)
+    }
 }
 
 /// Stateless: the record itself, encrypted and authenticated (XChaCha20-Poly1305, the cookie
 /// name as associated data), is the cookie. Works on every target and needs no storage.
 /// Trade-offs: the cookie must stay under 4 KB, and a logged-out or rotated-away cookie stays
-/// valid until it expires (only server stores can revoke).
+/// valid until it expires (only server stores can revoke, so [`SessionStore::delete_user`] is
+/// unsupported here and returns an error).
 #[derive(Clone)]
 pub struct CookieStore {
     keys: Arc<[[u8; 32]]>,
@@ -200,11 +208,29 @@ impl SqliteStore {
     pub async fn migrate(&self) -> Result<(), StoreError> {
         sqlx::query(
             "CREATE TABLE IF NOT EXISTS cascivo_sessions \
-             (key TEXT PRIMARY KEY NOT NULL, record TEXT NOT NULL, expires INTEGER NOT NULL)",
+             (key TEXT PRIMARY KEY NOT NULL, record TEXT NOT NULL, expires INTEGER NOT NULL, \
+              user TEXT)",
         )
         .execute(&self.pool)
         .await
         .map_err(db)?;
+        // A table made before `delete_user` has no `user` column.
+        let has_user: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM pragma_table_info('cascivo_sessions') WHERE name = 'user'",
+        )
+        .fetch_one(&self.pool)
+        .await
+        .map_err(db)?;
+        if has_user == 0 {
+            sqlx::query("ALTER TABLE cascivo_sessions ADD COLUMN user TEXT")
+                .execute(&self.pool)
+                .await
+                .map_err(db)?;
+        }
+        sqlx::query("CREATE INDEX IF NOT EXISTS cascivo_sessions_user ON cascivo_sessions (user)")
+            .execute(&self.pool)
+            .await
+            .map_err(db)?;
         Ok(())
     }
 
@@ -237,12 +263,14 @@ impl SessionStore for SqliteStore {
         let json = serde_json::to_string(r).map_err(|e| StoreError(e.to_string()))?;
         let ttl = i64::try_from(ttl.as_secs()).unwrap_or(i64::MAX);
         sqlx::query(
-            "INSERT INTO cascivo_sessions (key, record, expires) VALUES (?, ?, ?) \
-             ON CONFLICT(key) DO UPDATE SET record = excluded.record, expires = excluded.expires",
+            "INSERT INTO cascivo_sessions (key, record, expires, user) VALUES (?, ?, ?, ?) \
+             ON CONFLICT(key) DO UPDATE SET record = excluded.record, \
+             expires = excluded.expires, user = excluded.user",
         )
         .bind(id.storage_key())
         .bind(json)
         .bind(now_i64().saturating_add(ttl))
+        .bind(r.user.clone())
         .execute(&self.pool)
         .await
         .map_err(db)?;
@@ -256,5 +284,14 @@ impl SessionStore for SqliteStore {
             .await
             .map_err(db)?;
         Ok(())
+    }
+
+    async fn delete_user(&self, user: &str) -> Result<u64, StoreError> {
+        let r = sqlx::query("DELETE FROM cascivo_sessions WHERE user = ?")
+            .bind(user)
+            .execute(&self.pool)
+            .await
+            .map_err(db)?;
+        Ok(r.rows_affected())
     }
 }

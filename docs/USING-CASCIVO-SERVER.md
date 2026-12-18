@@ -235,11 +235,36 @@ absolute; unknown ids are never adopted. Stores:
 | `CookieStore::new(&[secret, old_secret])` | Encrypted in the cookie (XChaCha20-Poly1305). The first key encrypts, the others only decrypt: rotate by prepending. Works everywhere. |
 | `MemoryStore` | Per process. Tests and demos. |
 | `SqliteStore::new(pool)` | Feature `sqlite`, native. Call `migrate()`; `delete_expired()` prunes. |
+| `PgStore::new(pool)` | Feature `postgres`, native. Call `migrate()`; `delete_expired()` prunes. Enables no TLS: add sqlx's `tls-rustls` in your manifest if the database needs it. |
 | `cascivo_worker::KvStore::new(&env, "SESSIONS")` | Workers KV. |
-| your own `SessionStore` | `load`, `save`, `delete`, keyed by `SessionId::storage_key()`. |
+| your own `SessionStore` | `load`, `save`, `delete`, keyed by `SessionId::storage_key()`; optionally `delete_user`. |
 
 The `Session` extractor has `get`, `insert`, `remove`, `flash(ToastKind, key)`, `rotate_id()`,
-`destroy()` and `csrf_token()`. A flash shows as a toast on the next page.
+`destroy()`, `csrf_token()` and `set_user_id(id)`. A flash shows as a toast on the next page.
+
+**Log out everywhere.** Call `session.set_user_id(user.id)` at login (after `rotate_id()`); after a
+password change, `store.delete_user(&user.id).await?` deletes every session of that user and returns
+how many. Built in for `MemoryStore`, `SqliteStore` and `PgStore`; `CookieStore` is stateless and
+returns an error (rotate the secret to revoke every cookie). A custom store inherits a default that
+errors until it implements `delete_user`.
+
+### Engine-free core: `cascivo-server-core`
+
+Sessions, stores, `Csrf` and `Headers`/`Nonce` live in the `cascivo-server-core` crate, which has no
+minijinja, `cascivo-web` or `cascivo-html` dependency. `cascivo-server` re-exports all of it, so
+`use cascivo_server::{Session, MemoryStore, Csrf}` is unchanged. An axum SPA or JSON backend without
+templates depends on the core alone:
+
+```rust
+let r = Csrf::default().apply(routes, true);                      // CSRF (token check on)
+let r = sessions(r, MemoryStore::new(), SessionConfig::default()); // sessions
+let app = Headers::default().layer(r)?;                           // CSP nonce + security headers
+```
+
+Layers apply innermost first (routes, CSRF, sessions, headers). The core's `Session` has
+`flash(kind, message)` with plain strings; `cascivo-server` wraps it for `ToastKind` and template
+facts. Features `native`, `workers`, `sqlite`, `postgres` match this crate's. Example:
+`crates/cascivo-server-core/examples/spa_backend.rs`.
 
 **CSRF.** Every unsafe method needs a same-origin request (`Sec-Fetch-Site`, else `Origin`) and, with
 sessions, the token as form field `csrf` or header `X-CSRF-Token`. In templates:

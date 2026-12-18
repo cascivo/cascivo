@@ -8,10 +8,7 @@ use cascivo_web::{Engine, Flash};
 use minijinja::Value;
 
 use crate::auth::AuthRt;
-use crate::csrf::CsrfRt;
-use crate::headers::Compiled;
 use crate::islands::Mount;
-use crate::session::SessionRt;
 use crate::util::Local;
 use crate::view::Req;
 use crate::{
@@ -19,6 +16,7 @@ use crate::{
     SessionConfig, SessionStore, View,
 };
 use axum::http::request::Parts;
+use cascivo_server_core::Compiled;
 use serde::de::DeserializeOwned;
 
 type Wrap = Box<dyn FnOnce(Router) -> Router>;
@@ -116,13 +114,8 @@ impl<S: Clone + Send + Sync + 'static> App<S> {
     /// Sessions in `store`: the [`Session`](crate::Session) extractor, CSRF tokens, flash
     /// messages and [`Facts`]. Turns on the CSRF token check ([`csrf`](Self::csrf)).
     pub fn sessions<St: SessionStore>(mut self, store: St, cfg: SessionConfig) -> Self {
-        let rt = Local(Arc::new(SessionRt {
-            store,
-            name: cfg.cookie_name(),
-            cfg,
-        }));
         self.sessions = Some(Box::new(move |r: Router| {
-            r.layer(from_fn_with_state(rt, crate::session::layer::<St>))
+            cascivo_server_core::sessions_with(r, store, cfg, crate::session::HOOKS)
         }));
         self
     }
@@ -193,10 +186,7 @@ impl<S: Clone + Send + Sync + 'static> App<S> {
             self.auth.is_none() || self.sessions.is_some(),
             "cascivo-server: App::auth needs App::sessions"
         );
-        let csrf = Arc::new(CsrfRt {
-            cfg: self.csrf,
-            tokens: self.sessions.is_some(),
-        });
+        let tokens = self.sessions.is_some();
         let mut stateless = self.stateless;
         if !self.islands.is_empty() {
             let key = self
@@ -209,9 +199,7 @@ impl<S: Clone + Send + Sync + 'static> App<S> {
         }
         let router: Router = self.router.with_state(self.state);
         // Outermost first: render (nonce, headers) → session → auth → CSRF → routes.
-        let mut r = router
-            .merge(stateless)
-            .layer(from_fn_with_state(csrf, crate::csrf::layer));
+        let mut r = self.csrf.apply(router.merge(stateless), tokens);
         if let Some(auth) = self.auth {
             r = auth(r);
         }

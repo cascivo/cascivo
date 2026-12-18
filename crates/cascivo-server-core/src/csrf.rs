@@ -9,9 +9,11 @@ use axum::http::{HeaderMap, Method, StatusCode, Uri, header};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 
-use crate::{AppError, Session};
+use crate::{Error, Session};
+use axum::Router;
+use axum::middleware::from_fn_with_state;
 
-/// CSRF settings ([`App::csrf`](crate::App::csrf)). On by default for every unsafe method
+/// CSRF settings ([`Csrf::apply`]). On by default for every unsafe method
 /// (anything but GET, HEAD, OPTIONS, TRACE). The token is checked when the app has sessions;
 /// templates send it as `request.csrf`, in the `field` of a form and in the `header` of htmx
 /// requests (`hx-headers` on `<body>`).
@@ -47,16 +49,31 @@ impl Default for Csrf {
     }
 }
 
-pub(crate) struct CsrfRt {
-    pub(crate) cfg: Csrf,
-    pub(crate) tokens: bool,
+struct CsrfRt {
+    cfg: Csrf,
+    tokens: bool,
+}
+
+impl Csrf {
+    /// Wraps `router` in the CSRF check. `tokens`: also require the session's token (needs the
+    /// [`sessions`](crate::sessions) layer outside this one); off, only the origin check runs.
+    pub fn apply<S: Clone + Send + Sync + 'static>(
+        self,
+        router: Router<S>,
+        tokens: bool,
+    ) -> Router<S> {
+        router.layer(from_fn_with_state(
+            Arc::new(CsrfRt { cfg: self, tokens }),
+            layer,
+        ))
+    }
 }
 
 fn forbid(why: &str) -> Response {
-    AppError::new(StatusCode::FORBIDDEN, format!("csrf: {why}")).into_response()
+    Error::new(StatusCode::FORBIDDEN, format!("csrf: {why}")).into_response()
 }
 
-pub(crate) async fn layer(State(rt): State<Arc<CsrfRt>>, req: Request, next: Next) -> Response {
+async fn layer(State(rt): State<Arc<CsrfRt>>, req: Request, next: Next) -> Response {
     let cfg = &rt.cfg;
     if matches!(
         *req.method(),

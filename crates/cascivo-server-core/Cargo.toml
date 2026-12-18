@@ -1,0 +1,62 @@
+[package]
+name = "cascivo-server-core"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+description = "Engine-free axum building blocks: sessions (cookie, memory, SQLite, Postgres stores), CSRF and security headers"
+license = "MIT"
+repository = "https://github.com/cascivo/cascivo"
+homepage = "https://github.com/cascivo/cascivo/tree/main/crates/cascivo-server-core"
+documentation = "https://docs.rs/cascivo-server-core"
+readme = "README.md"
+keywords = ["axum", "session", "csrf", "csp", "cascivo"]
+categories = ["web-programming::http-server"]
+# Unreleased, like its parent cascivo-server (Phase 3 "tool vs product" decision).
+publish = false
+exclude = ["tests/"]
+
+[package.metadata.docs.rs]
+all-features = true
+
+[dependencies]
+axum = { version = "0.8.9", default-features = false }
+base64 = "0.23.1"
+chacha20poly1305 = { version = "0.11.0", default-features = false, features = ["alloc"] }
+form_urlencoded = "1.2.3"
+getrandom = "0.4.3"
+hmac = "0.13.0"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+sha2 = "0.11.1"
+# No TLS feature on purpose (no OpenSSL): enable sqlx's `tls-rustls` in your own manifest.
+sqlx = { version = "0.9.1", optional = true, default-features = false, features = [
+  "runtime-tokio",
+] }
+
+[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+# Workers: `crypto.getRandomValues` for ids, tokens and the CSP nonce.
+getrandom = { version = "0.4.3", features = ["wasm_js"] }
+# Workers: `Date.now()` for session expiry (`SystemTime::now` panics there).
+js-sys = "0.3.107"
+
+[features]
+default = ["native"]
+# tokio + hyper: `axum::serve`; `MaybeSend` requires `Send`.
+native = ["axum/tokio", "axum/http1"]
+# Cloudflare Workers (wasm32, no tokio): `MaybeSend` drops its `Send` bound.
+workers = []
+# `SqliteStore` (sqlx).
+sqlite = ["native", "dep:sqlx", "sqlx/sqlite"]
+# `PgStore` (sqlx).
+postgres = ["native", "dep:sqlx", "sqlx/postgres"]
+
+[dev-dependencies]
+axum = { version = "0.8.9", default-features = false, features = ["query", "form", "json"] }
+tokio = { version = "1.54.1", features = ["macros", "rt", "net"] }
+tower = { version = "0.5.3", features = ["util"] }
+
+[[example]]
+name = "spa_backend"
+
+[lints]
+workspace = true
