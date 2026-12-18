@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-16",
+  "generatedAt": "2026-12-18",
   "description": "Major and minor releases per published package, parsed from changesets CHANGELOGs. Compare against your installed versions to detect API drift; patch releases are excluded.",
   "packages": [
     {
       "name": "@cascivo/ai",
-      "version": "1.15.0",
+      "version": "1.15.1",
       "releases": [
         {
           "version": "1.7.0",
@@ -32,7 +32,7 @@
     },
     {
       "name": "@cascivo/app",
-      "version": "1.15.0",
+      "version": "1.15.1",
       "releases": [
         {
           "version": "1.8.0",
@@ -97,7 +97,7 @@
     },
     {
       "name": "@cascivo/astro",
-      "version": "1.15.0",
+      "version": "1.15.1",
       "releases": [
         {
           "version": "1.10.0",
@@ -110,7 +110,7 @@
     },
     {
       "name": "@cascivo/charts",
-      "version": "1.15.0",
+      "version": "1.15.1",
       "releases": [
         {
           "version": "1.14.0",
@@ -210,7 +210,7 @@
     },
     {
       "name": "cascivo",
-      "version": "1.11.0",
+      "version": "1.11.1",
       "releases": [
         {
           "version": "1.11.0",
@@ -401,7 +401,7 @@
     },
     {
       "name": "@cascivo/core",
-      "version": "1.15.0",
+      "version": "1.15.1",
       "releases": [
         {
           "version": "1.14.0",
@@ -609,7 +609,7 @@
     },
     {
       "name": "@cascivo/docs",
-      "version": "0.2.30",
+      "version": "0.2.31",
       "releases": [
         {
           "version": "0.2.0",
@@ -622,7 +622,7 @@
     },
     {
       "name": "@cascivo/docspack",
-      "version": "0.3.17",
+      "version": "0.3.18",
       "releases": [
         {
           "version": "0.3.0",
@@ -642,7 +642,7 @@
     },
     {
       "name": "@cascivo/editor",
-      "version": "1.15.0",
+      "version": "1.15.1",
       "releases": [
         {
           "version": "1.3.0",
@@ -688,7 +688,7 @@
     },
     {
       "name": "@cascivo/elements",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "releases": [
         {
           "version": "0.3.0",
@@ -787,7 +787,7 @@
     },
     {
       "name": "@cascivo/eslint-config",
-      "version": "0.4.4",
+      "version": "0.4.5",
       "releases": [
         {
           "version": "0.4.0",
@@ -815,7 +815,7 @@
     },
     {
       "name": "@cascivo/eslint-plugin",
-      "version": "0.5.0",
+      "version": "0.5.1",
       "releases": [
         {
           "version": "0.5.0",
@@ -852,7 +852,7 @@
     },
     {
       "name": "@cascivo/flow",
-      "version": "1.15.0",
+      "version": "1.15.1",
       "releases": [
         {
           "version": "1.0.0",
@@ -884,7 +884,7 @@
     },
     {
       "name": "@cascivo/i18n",
-      "version": "1.15.0",
+      "version": "1.15.1",
       "releases": [
         {
           "version": "1.14.0",
@@ -1121,7 +1121,7 @@
     },
     {
       "name": "@cascivo/react",
-      "version": "1.15.0",
+      "version": "1.15.1",
       "releases": [
         {
           "version": "1.15.0",
@@ -1369,7 +1369,7 @@
     },
     {
       "name": "@cascivo/render",
-      "version": "1.15.0",
+      "version": "1.15.1",
       "releases": [
         {
           "version": "1.10.0",
@@ -1399,7 +1399,7 @@
     },
     {
       "name": "@cascivo/solid",
-      "version": "0.2.2",
+      "version": "0.2.3",
       "releases": [
         {
           "version": "0.2.0",
@@ -1419,7 +1419,7 @@
     },
     {
       "name": "@cascivo/storage",
-      "version": "1.15.0",
+      "version": "1.15.1",
       "releases": [
         {
           "version": "1.0.0",
@@ -1442,7 +1442,7 @@
     },
     {
       "name": "@cascivo/text",
-      "version": "1.15.0",
+      "version": "1.15.1",
       "releases": [
         {
           "version": "1.4.0",
@@ -1498,8 +1498,15 @@
     },
     {
       "name": "@cascivo/tokens",
-      "version": "1.5.0",
+      "version": "1.6.0",
       "releases": [
+        {
+          "version": "1.6.0",
+          "level": "minor",
+          "notes": [
+            "New `@cascivo/tokens/data`: every theme as plain typed data (sRGB hex colors, px space, radius and font sizes, line heights, weights, font stacks) for React Native and Expo, generated from the same source as the CSS."
+          ]
+        },
         {
           "version": "1.5.0",
           "level": "minor",

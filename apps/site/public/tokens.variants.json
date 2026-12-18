@@ -1,6 +1,6 @@
 {
   "generatedFrom": ["packages/tokens/src/index.css", "packages/themes/src/*.css"],
-  "generatedAt": "2026-12-16",
+  "generatedAt": "2026-12-18",
   "themes": [
     "arcade",
     "brutalist",

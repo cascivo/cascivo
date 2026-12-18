@@ -1,5 +1,13 @@
 # @cascivo/react
 
+## 1.15.1
+
+### Patch Changes
+
+- bb9a80e: Dependencies moved to their latest stable versions (ESLint 10.17, typescript-eslint 8.76, signals-core 1.15 and in-range updates).
+  - @cascivo/core@1.15.1
+  - @cascivo/i18n@1.15.1
+
 ## 1.15.0
 
 ### Minor Changes
