@@ -16,7 +16,7 @@ catalog:
   '@types/node': ^25
   '@types/react': ^19.2.17
   '@types/react-dom': ^19.2.3
-  '@preact/signals-react': ^3
+  '@preact/signals-react': ^3.13.0
   '@testing-library/jest-dom': ^6.9.1
   '@testing-library/react': ^16.3.2
   '@testing-library/user-event': ^14
@@ -79,6 +79,10 @@ overrides:
   # behaviour is unchanged (4.12 tightens contrast heuristics beyond the gate's
   # established baseline).
   axe-core: '4.11.4'
+  # One signals-core for @preact/signals (Preact apps) and @preact/signals-react (cascivo): two
+  # copies mean two reactive graphs, and a store signal would never update a cascivo component.
+  # apps/examples/preact-11 asserts this.
+  '@preact/signals-core': ^1.15.0
 
 allowBuilds:
   # Native resolver behind eslint-plugin-import-x, pulled in by the host-lint ESLint

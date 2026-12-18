@@ -382,6 +382,7 @@ Not published to npm. `components` and `layouts` are the source of truth the CLI
 | [`@cascivo/example-kit`](apps/examples/kit)                         | Shared utilities for the cascivo example dashboards (internal)                                                             |
 | [`@cascivo/example-mail`](apps/examples/mail)                       | Example app — a calm mail client (inbox, reader, compose) in the graphite theme, built only from cascivo components        |
 | [`@cascivo/example-pay`](apps/examples/pay)                         | Example app — a Stripe-style payments and revenue dashboard built with cascivo                                             |
+| [`@cascivo/example-preact-11`](apps/examples/preact-11)             | Vite + Preact 11 (CSR, preact/compat) example proving @cascivo/react under a strict CSP                                    |
 | [`@cascivo/example-pulse`](apps/examples/pulse)                     | Example app — a Datadog-style real-time observability dashboard built with cascivo                                         |
 | [`@cascivo/example-react-next`](apps/examples/react-next)           | Next.js App Router example using cascivo                                                                                   |
 | [`@cascivo/example-react-vite`](apps/examples/react-vite)           | Vite + React example app using cascivo                                                                                     |

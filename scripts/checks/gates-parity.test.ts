@@ -32,6 +32,10 @@ const CI_ONLY: Record<string, string> = {
 
   'pnpm --filter @cascivo/site exec playwright install chromium --with-deps':
     'setup for the browser gates',
+  'pnpm --filter @cascivo/example-preact-11 exec playwright install chromium --with-deps':
+    'setup for the Preact 11 CSP check',
+  'pnpm --filter @cascivo/example-preact-11 test:csp':
+    'Playwright strict-CSP run of the Preact 11 example (needs Chromium, so not a local gate)',
   'EVAL_SLOW=1 pnpm exec vp run bench-agent#test':
     'eval harness (EVAL_SLOW): CI-only, needs the 24 canary apps',
   'pnpm --filter bench-agent eval dry --tasks admin-console':
