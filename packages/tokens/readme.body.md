@@ -26,6 +26,24 @@ Then reference tokens anywhere in your CSS:
 }
 ```
 
+## React Native / Expo
+
+`@cascivo/tokens/data` exports every theme as plain, typed data (generated from the same CSS, no dependencies): `themes`, `themeNames`, and per theme `name`, `scheme`, `colors` (sRGB hex, `#rrggbbaa` when translucent), `space`, `radius` and `typography` (`fontSizes`, `lineHeights` as unitless ratios, `fontWeights`, `fontFamilies`). Numbers are px (1rem = 16px). Values RN cannot use (`calc()`, `clamp()`, `em`, `var()`) are omitted. No native components.
+
+```ts
+import { StyleSheet } from 'react-native'
+import { themes } from '@cascivo/tokens/data'
+
+const theme = themes['graphite-dark']
+export const styles = StyleSheet.create({
+  button: {
+    backgroundColor: theme.colors.accent,
+    borderRadius: theme.radius.md,
+    padding: theme.space['3'],
+  },
+})
+```
+
 ## How the layers compose
 
 - **Primitive** tokens define the raw palette, spacing, radius, and type scales. They never change between themes.
