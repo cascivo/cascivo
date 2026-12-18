@@ -275,11 +275,11 @@ function packageJson(opts: ScaffoldOptions): string {
     },
     devDependencies: {
       '@cascivo/eslint-config': V['@cascivo/eslint-config']!,
-      '@eslint/js': '^9.0.0',
+      '@eslint/js': '^10.0.0',
       '@types/react': '^19.0.0',
       '@types/react-dom': '^19.0.0',
       '@vitejs/plugin-react': '^5.0.0',
-      eslint: '^9.0.0',
+      eslint: '^10.0.0',
       'eslint-plugin-react-hooks': '^7.0.0',
       prettier: '^3.0.0',
       typescript: '^5.7.0',
@@ -861,10 +861,10 @@ function astroPackageJson(opts: ScaffoldOptions): string {
       // @astrojs/check 0.9 peers TypeScript ^5 || ^6 and refuses 7, so `typescript` below stays on 5.
       '@astrojs/check': '^0.9.0',
       '@cascivo/eslint-config': V['@cascivo/eslint-config']!,
-      '@eslint/js': '^9.0.0',
+      '@eslint/js': '^10.0.0',
       '@types/react': '^19.0.0',
       '@types/react-dom': '^19.0.0',
-      eslint: '^9.0.0',
+      eslint: '^10.0.0',
       'eslint-plugin-react-hooks': '^7.0.0',
       prettier: '^3.0.0',
       typescript: '^5.7.0',
@@ -1215,7 +1215,7 @@ function cfPackageJson(opts: ScaffoldOptions): string {
       '@cascivo/react': V['@cascivo/react']!,
       '@cascivo/themes': V['@cascivo/themes']!,
       '@preact/signals-react': SIGNALS_PEER,
-      ...(preact ? { preact: '^10.29.0' } : { react: '^19.0.0', 'react-dom': '^19.0.0' }),
+      ...(preact ? { preact: '^11.3.0' } : { react: '^19.0.0', 'react-dom': '^19.0.0' }),
       // The /usage and /ops pages' charts.
       ...(hasExample(opts, 'usage') || hasExample(opts, 'live')
         ? { '@cascivo/charts': V['@cascivo/charts']! }
@@ -1263,7 +1263,7 @@ function cfPackageJson(opts: ScaffoldOptions): string {
       // Types for worker/ (tsconfig.worker.json): the Agents SDK and Workflows extend runtime
       // classes only these declare. Kept out of the app's DOM-typed tsconfig.
       ...(workerTypes ? { '@cloudflare/workers-types': '^5.0.0' } : {}),
-      '@eslint/js': '^9.0.0',
+      '@eslint/js': '^10.0.0',
       // The source is typed against React even when Preact runs it (see vite.config.ts), so
       // React's types are always installed. Under Preact, `react`/`react-dom` are dev-only:
       // they satisfy cascivo's peer ranges and are aliased away at build time.
@@ -1277,7 +1277,7 @@ function cfPackageJson(opts: ScaffoldOptions): string {
             'react-dom': '^19.0.0',
           }
         : { '@vitejs/plugin-react': '^6.0.0' }),
-      eslint: '^9.0.0',
+      eslint: '^10.0.0',
       'eslint-plugin-react-hooks': '^7.0.0',
       prettier: '^3.0.0',
       typescript: '^5.7.0',

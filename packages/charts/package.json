@@ -63,7 +63,7 @@
     "@cascivo/i18n": "workspace:^"
   },
   "devDependencies": {
-    "@preact/signals": "^2",
+    "@preact/signals": "^2.12.0",
     "@testing-library/jest-dom": "catalog:",
     "@testing-library/react": "catalog:",
     "@testing-library/user-event": "catalog:",

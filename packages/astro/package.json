@@ -48,7 +48,7 @@
   "devDependencies": {
     "@cascivo/themes": "workspace:*",
     "@types/node": "catalog:",
-    "astro": "^7.1.4",
+    "astro": "^7.5.2",
     "typescript": "catalog:",
     "vite-plus": "catalog:"
   },

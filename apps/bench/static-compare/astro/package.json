@@ -9,11 +9,11 @@
   },
   "dependencies": {
     "@astrojs/mdx": "^7.0.8",
-    "@astrojs/react": "^7.1.0",
+    "@astrojs/react": "^7.1.10",
     "@cascivo/astro": "workspace:*",
     "@cascivo/react": "workspace:*",
     "@cascivo/themes": "workspace:*",
-    "astro": "^7",
+    "astro": "^7.5.2",
     "react": "catalog:",
     "react-dom": "catalog:"
   },
