@@ -8,7 +8,11 @@
     // packages/components does — and packages/components already sets this for the same
     // reason. Safe here: this package never emits from tsc (`check` is --noEmit; the build
     // is vite).
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    // jest-dom augments `vitest` from its own location, which pnpm links to the hoisted vitest:
+    // another peer variant (e.g. @types/node) than this package's, so the matchers vanished.
+    // Resolve every `vitest` import, jest-dom's included, to this package's instance.
+    "paths": { "vitest": ["./node_modules/vitest"] }
   },
   "include": ["src"]
 }

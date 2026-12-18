@@ -20,7 +20,9 @@ import { htmlAssets, lazyImport, registryChunks, staticClosure } from './size-ch
 const BUDGET_KB = 300
 // Measured 281.3 KB on 2026-12-08 (ComponentPreview with every demo + the Shiki highlighter). The cap
 // sits just above it: a new demo dependency has to be argued for, not absorbed.
-const DEFERRED_BUDGET_KB = 290
+// 2026-12-18: 290.1 KB after the latest-stable dependency refresh (signals-core 1.15, shiki and
+// preact patch releases); +1 KB for that, no new dependency.
+const DEFERRED_BUDGET_KB = 291
 const ROUTE = 'docs/components/button'
 const HOPS = ['DocsApp', 'ComponentPage']
 const DEFERRED = ['ComponentPreview', 'highlighter']
