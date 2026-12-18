@@ -35,10 +35,11 @@ Full guide: <https://cascivo.com/docs/guides/using-cascivo-server>.
 - `View`: `page`, `ctx`, `fragment`, `oob(tpl, block, ctx)`, `toast(ToastKind, key)`, `trigger(event, detail)`, `status`, `push_url`.
   Redirect with `see_other(&hx, &LocalPath)` (303, or `HX-Location` for htmx). `Hx` headers are untrusted: never pick
   a block from them. Block names are static strings.
-- Sessions: `.sessions(CookieStore::new(&[secret])?, SessionConfig::default())` (also `MemoryStore`, `SqliteStore`,
-  `cascivo_worker::KvStore`). `rotate_id()` at login, `destroy()` at logout. Auth: `impl Authenticator`, extractors
+- Sessions: `.sessions(CookieStore::new(&[secret])?, SessionConfig::default())` (also `MemoryStore`, `SqliteStore`, `PgStore`,
+  `cascivo_worker::KvStore`). `rotate_id()` at login, `set_user_id(id)` to bind the user (`store.delete_user(id)` = log out everywhere), `destroy()` at logout. Auth: `impl Authenticator`, extractors
   `User<U>` / `MaybeUser<U>`; passwords `hash_password` / `verify_password(pw, Option<&str>)` (Argon2id);
   OAuth `Session::oauth_begin` / `oauth_callback`.
+- No templates (SPA/JSON backend): depend on `cascivo-server-core` (sessions, `Csrf::apply`, `Headers::layer`), same types, no engine.
 - CSRF is on for every unsafe method: `<body hx-headers='{"X-CSRF-Token":"{{ request.csrf }}"}'>`, `form.csrf()` in forms.
   After login answer htmx with `HX-Redirect` (full reload) so the new token reaches `<body>`.
 - Strict CSP with a nonce (`request.nonce`; `theme_script()`/`islands_script()` add it). No inline scripts, no `hx-on`,

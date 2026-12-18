@@ -42,8 +42,8 @@
     "test": "node --test src/*.test.js"
   },
   "devDependencies": {
-    "@typescript-eslint/parser": "8.66.0",
-    "eslint": "10.8.0"
+    "@typescript-eslint/parser": "8.76.0",
+    "eslint": "10.17.0"
   },
   "peerDependencies": {
     "eslint": ">=9.0.0"

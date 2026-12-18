@@ -12,16 +12,16 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@cascivo/app": "1.14.0",
-    "@cascivo/charts": "1.14.0",
-    "@cascivo/core": "1.14.0",
-    "@cascivo/i18n": "1.14.0",
+    "@cascivo/app": "1.15.0",
+    "@cascivo/charts": "1.15.0",
+    "@cascivo/core": "1.15.0",
+    "@cascivo/i18n": "1.15.0",
     "@cascivo/icons": "1.1.2",
-    "@cascivo/react": "1.14.0",
-    "@cascivo/storage": "1.14.0",
-    "@cascivo/themes": "1.1.1",
+    "@cascivo/react": "1.15.0",
+    "@cascivo/storage": "1.15.0",
+    "@cascivo/themes": "1.2.0",
     "@preact/signals-react": ">=3.0.0",
-    "preact": "^10.29.0"
+    "preact": "^11.3.0"
   },
   "devDependencies": {
     "@babel/core": "^7.0.0",

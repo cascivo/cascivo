@@ -44,6 +44,7 @@
     "./functions": "./src/functions.css",
     "./functions.css": "./src/functions.css",
     "./screens": "./src/screens.ts",
+    "./data": "./src/data.ts",
     "./tokens.json": "./tokens.json",
     "./dtcg/*": "./dtcg/*",
     "./tokens": {

@@ -1,6 +1,14 @@
 use std::fmt::Write as _;
 
+use std::sync::Arc;
+
+use axum::Router;
+use axum::extract::{Request, State};
 use axum::http::{HeaderMap, HeaderName, HeaderValue, header};
+use axum::middleware::{Next, from_fn_with_state};
+use axum::response::{IntoResponse, Response};
+
+use crate::Error;
 
 /// The CSP nonce of one request: 128 random bits, hex. In the request extensions
 /// (`Extension<Nonce>`) and in every template as `request.nonce`; `theme_script()` and
@@ -48,6 +56,7 @@ pub struct Headers {
     pub nosniff: bool,
 }
 
+/// The default [`Headers::csp`]; `{nonce}` is the request's [`Nonce`].
 pub const DEFAULT_CSP: &str = "default-src 'self'; script-src 'nonce-{nonce}' 'strict-dynamic'; \
      style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; \
      object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
@@ -80,9 +89,19 @@ impl Headers {
         }
     }
 
+    /// Wraps `router`: a fresh [`Nonce`] goes into the request extensions and the headers onto
+    /// every response. Errors on an invalid value (see [`compile`](Self::compile)).
+    pub fn layer<S: Clone + Send + Sync + 'static>(
+        &self,
+        router: Router<S>,
+    ) -> Result<Router<S>, String> {
+        let c = Arc::new(self.compile()?);
+        Ok(router.layer(from_fn_with_state(c, layer)))
+    }
+
     /// Checks every value once, so a typo fails at startup instead of silently dropping a
     /// header (and with it the CSP) on each response.
-    pub(crate) fn compile(&self) -> Result<Compiled, String> {
+    pub fn compile(&self) -> Result<Compiled, String> {
         let value = |name: &str, v: &str| {
             HeaderValue::from_str(v)
                 .map_err(|_| format!("security header `{name}`: invalid value {v:?}"))
@@ -121,14 +140,16 @@ impl Headers {
     }
 }
 
+/// [`Headers`] checked once: `Headers::compile`, then [`apply`](Self::apply) per response.
 #[derive(Debug, Clone)]
-pub(crate) struct Compiled {
+pub struct Compiled {
     fixed: Vec<(HeaderName, HeaderValue)>,
     csp: Option<String>,
 }
 
 impl Compiled {
-    pub(crate) fn apply(&self, h: &mut HeaderMap, nonce: &Nonce) {
+    /// Adds the headers (and the CSP with `nonce`) that `h` does not already carry.
+    pub fn apply(&self, h: &mut HeaderMap, nonce: &Nonce) {
         for (name, v) in &self.fixed {
             h.entry(name).or_insert_with(|| v.clone());
         }
@@ -140,6 +161,20 @@ impl Compiled {
             h.insert(header::CONTENT_SECURITY_POLICY, v);
         }
     }
+}
+
+async fn layer(State(c): State<Arc<Compiled>>, mut req: Request, next: Next) -> Response {
+    let nonce = match Nonce::generate() {
+        Ok(n) => n,
+        Err(e) => {
+            return Error::internal(format!("no randomness for the CSP nonce: {e}"))
+                .into_response();
+        }
+    };
+    req.extensions_mut().insert(nonce.clone());
+    let mut res = next.run(req).await;
+    c.apply(res.headers_mut(), &nonce);
+    res
 }
 
 #[cfg(test)]

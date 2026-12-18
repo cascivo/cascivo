@@ -14,11 +14,11 @@
     "test": "vp test"
   },
   "dependencies": {
-    "@remotion/cli": "4.0.481",
-    "@remotion/transitions": "4.0.481",
+    "@remotion/cli": "4.0.550",
+    "@remotion/transitions": "4.0.550",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "remotion": "4.0.481"
+    "remotion": "4.0.550"
   },
   "devDependencies": {
     "@types/react": "catalog:",

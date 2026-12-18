@@ -115,13 +115,32 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "base64",
+ "cascivo-html",
+ "cascivo-server-core",
  "cascivo-web",
+ "form_urlencoded",
+ "futures-util",
+ "getrandom",
+ "hmac",
+ "minijinja",
+ "serde",
+ "serde_html_form",
+ "serde_json",
+ "serde_path_to_error",
+ "sha2",
+]
+
+[[package]]
+name = "cascivo-server-core"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "base64",
  "chacha20poly1305",
  "form_urlencoded",
  "getrandom",
  "hmac",
  "js-sys",
- "minijinja",
  "serde",
  "serde_json",
  "sha2",
@@ -145,7 +164,9 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "cascivo-server",
+ "futures-util",
  "getrandom",
+ "serde",
  "serde_json",
  "tower-service",
  "worker",
@@ -780,6 +801,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "serde_html_form"
+version = "0.4.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5cb47bbdfe5aaf62921705c1be39c4bde7da0ac74cb3d64f3038869c7097ae2f"
+dependencies = [
+ "form_urlencoded",
+ "indexmap",
+ "itoa",
+ "serde_core",
+ "zmij",
+]
+
+[[package]]
 name = "serde_json"
 version = "1.0.154"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -790,6 +824,17 @@ dependencies = [
  "serde",
  "serde_core",
  "zmij",
+]
+
+[[package]]
+name = "serde_path_to_error"
+version = "0.1.20"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "10a9ff822e371bb5403e391ecd83e182e0e77ba7f6fe0160b795797109d1b457"
+dependencies = [
+ "itoa",
+ "serde",
+ "serde_core",
 ]
 
 [[package]]

@@ -42,6 +42,21 @@ impl From<cascivo_web::Errors> for AppError {
     }
 }
 
+impl From<cascivo_server_core::Error> for AppError {
+    fn from(e: cascivo_server_core::Error) -> Self {
+        Self {
+            status: e.status,
+            detail: e.detail,
+        }
+    }
+}
+
+impl From<cascivo_server_core::StoreError> for AppError {
+    fn from(e: cascivo_server_core::StoreError) -> Self {
+        Self::internal(e)
+    }
+}
+
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
         if self.status.is_server_error() {

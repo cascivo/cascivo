@@ -470,6 +470,13 @@ jobs:
       - name: React Compiler leg
         run: pnpm run compiler:check
 
+      # @cascivo/react on Preact 11 under a strict CSP + Trusted Types (docs/USING-WITH-PREACT.md).
+      # The app's vitest suite already ran in `vp run -r test`.
+      - name: Preact 11 strict-CSP check
+        run: |
+          pnpm --filter @cascivo/example-preact-11 exec playwright install chromium --with-deps
+          pnpm --filter @cascivo/example-preact-11 test:csp
+
       - name: Doctor (component rule violations)
         run: node packages/cli/dist/index.mjs doctor --ci
 

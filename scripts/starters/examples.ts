@@ -93,7 +93,7 @@ function resolveDependencies(app: Record<string, unknown>): Record<string, strin
       if (typeof version !== 'string') throw new Error(`packages/${dir} has no version`)
       out[name] = version
     } else if (name === 'preact') {
-      out[name] = '^10.29.0'
+      out[name] = '^11.3.0'
     } else if (name === '@preact/signals-react') {
       out[name] = '>=3.0.0'
     } else {

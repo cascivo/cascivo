@@ -1,0 +1,38 @@
+{
+  "name": "@cascivo/example-preact-11",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Vite + Preact 11 (CSR, preact/compat) example proving @cascivo/react under a strict CSP",
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "build": "vp build",
+    "preview": "vp preview",
+    "test": "vp test",
+    "test:csp": "node scripts/csp-check.mjs",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@cascivo/core": "workspace:*",
+    "@cascivo/react": "workspace:*",
+    "@cascivo/themes": "workspace:*",
+    "@cascivo/tokens": "workspace:*",
+    "@preact/signals": "^2.12.0",
+    "@preact/signals-core": "^1.15.0",
+    "@preact/signals-react": "catalog:",
+    "preact": "^11.3.0",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "catalog:",
+    "@testing-library/preact": "^3.2.6",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "jsdom": "catalog:",
+    "playwright": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:",
+    "vitest": "catalog:"
+  }
+}

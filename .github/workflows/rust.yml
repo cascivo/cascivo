@@ -46,6 +46,7 @@ jobs:
               - '.github/workflows/rust.yml'
             wasm:
               - 'crates/cascivo-server/**'
+              - 'crates/cascivo-server-core/**'
               - 'crates/cascivo-worker/**'
               - 'apps/examples/track-lite-htmx/**'
               - 'Cargo.toml'
@@ -55,6 +56,18 @@ jobs:
 
   rust:
     runs-on: ubuntu-latest
+    # PgStore (cascivo-server-core, feature `postgres`) tests skip without a database.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      CASCIVO_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v4
       # rust-toolchain.toml pins the version and the rustfmt/clippy components.
@@ -66,6 +79,8 @@ jobs:
       # `cargo test` covers them. cascivo-blitz has its own job.
       - run: cargo clippy --workspace --exclude cascivo-blitz --all-targets --all-features -- -D warnings
       - run: cargo test --workspace --exclude cascivo-blitz --locked
+      # The postgres feature is off by default: run the core's PgStore tests against the service.
+      - run: cargo test -p cascivo-server-core --all-features --locked
       # cascivo-web's axum adapter is feature-gated; its integration test needs the feature on.
       - run: cargo test -p cascivo-web --features axum --locked
       # cargo package drops nested Cargo.toml dirs and `exclude` globs match at any depth: every
@@ -94,7 +109,7 @@ jobs:
       - name: Toolchain
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@v2
-      - run: cargo doc --no-deps --locked -p cascivo-html -p cascivo-web -p cascivo-server
+      - run: cargo doc --no-deps --locked -p cascivo-html -p cascivo-web -p cascivo-server -p cascivo-server-core
 
   # Each crate must build on the Rust version it declares in `rust-version`, with the committed
   # lockfile. Keep the matrix in step with the crates' Cargo.toml.
@@ -105,7 +120,7 @@ jobs:
       matrix:
         include:
           - rust: '1.88'
-            packages: -p cascivo-html -p cascivo-html-cli -p cascivo-server -p cascivo-web -p cascivo-tui -p livo-cli
+            packages: -p cascivo-html -p cascivo-html-cli -p cascivo-server -p cascivo-server-core -p cascivo-web -p cascivo-tui -p livo-cli
           - rust: '1.91'
             packages: -p cascivo-worker -p cascivo-blitz
     steps:
@@ -155,6 +170,7 @@ jobs:
             .
             apps/examples/track-lite-htmx/worker
       # cascivo-server on Cloudflare Workers: wasm32, no tokio, `?Send`.
+      - run: cargo check -p cascivo-server-core --target wasm32-unknown-unknown --no-default-features --features workers --locked
       - run: cargo check -p cascivo-server --target wasm32-unknown-unknown --no-default-features --features workers --locked
       # cascivo-worker: its JS bindings only run on wasm, so native clippy does not see every path.
       - run: cargo build -p cascivo-worker --target wasm32-unknown-unknown --locked

@@ -10,6 +10,6 @@
   },
   "devDependencies": {
     "esbuild": "catalog:",
-    "gscan": "^6.5.0"
+    "gscan": "^6.8.0"
   }
 }
