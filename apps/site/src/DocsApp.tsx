@@ -204,6 +204,7 @@ const exploreGroups = [
       { label: 'AI / MCP', href: '/docs/ai' },
       { label: 'Context Explorer', href: '/docs/context' },
       { label: 'Design tool', href: '/docs/guides/using-cascivo-design' },
+      { label: 'Anti-slop UI', href: '/docs/guides/anti-slop-ui' },
       { label: 'cascivo-html', href: '/docs/guides/using-cascivo-html' },
       { label: 'cascivo-web', href: '/docs/guides/using-cascivo-web' },
       { label: 'cascivo-server', href: '/docs/guides/using-cascivo-server' },

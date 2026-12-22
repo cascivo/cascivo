@@ -56,12 +56,13 @@ client config for you.
 
 ## Agent endpoints
 
-| URL               | Contents                                                |
-| ----------------- | ------------------------------------------------------- |
-| `/llms.txt`       | Project overview, authoring rules, full component index |
-| `/llms/<name>.md` | Per-component: props table, examples, tokens, a11y      |
-| `/registry.json`  | Machine-readable registry (CLI + MCP + docs source)     |
-| `/view.v1.json`   | JSON Schema for cascivo view configs                    |
+| URL                | Contents                                                        |
+| ------------------ | --------------------------------------------------------------- |
+| `/llms.txt`        | Project overview, authoring rules, full component index         |
+| `/llms/<name>.md`  | Per-component: props table, examples, tokens, a11y              |
+| `/anti-slop-ui.md` | UI that does not look generated: rules for any agent, any stack |
+| `/registry.json`   | Machine-readable registry (CLI + MCP + docs source)             |
+| `/view.v1.json`    | JSON Schema for cascivo view configs                            |
 
 Generate the llms.txt and per-component markdown files:
 

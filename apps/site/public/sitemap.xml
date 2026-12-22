@@ -1929,6 +1929,14 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://cascivo.com/docs/guides/anti-slop-ui</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://cascivo.com/docs/guides/anti-slop-ui-research</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://cascivo.com/docs/guides/using-cascivo-html</loc>
     <priority>0.6</priority>
   </url>

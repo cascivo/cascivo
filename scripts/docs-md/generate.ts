@@ -147,7 +147,7 @@ function channelLabel(c: { name: string; install?: string }): string {
 function main() {
   mkdirSync(OUT_DIR, { recursive: true })
   let count = 0
-  for (const { src, slug } of GUIDES) {
+  for (const { src, slug, root } of GUIDES) {
     const srcFile = join(DOCS_DIR, src)
     if (!existsSync(srcFile)) {
       console.warn(`docs-md: source ${src} missing — skipping`)
@@ -155,6 +155,7 @@ function main() {
     }
     const body = rewriteLinks(srcFile, readFileSync(srcFile, 'utf8'))
     writeFileSync(join(OUT_DIR, `${slug}.md`), header(slug) + body, 'utf8')
+    if (root) writeFileSync(join(OUT_DIR, '..', `${slug}.md`), header(slug) + body, 'utf8')
     count++
   }
   writeFileSync(join(OUT_DIR, 'components.md'), componentsIndex(), 'utf8')

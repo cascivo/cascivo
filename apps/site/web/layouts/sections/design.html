@@ -36,7 +36,8 @@ warn token/spacing main &gt; div.card ×4
       <p class="pg-body"><code>@cascivo/design</code> is deterministic: the same input gives the same output, and no model is involved. <code>check</code> exits 1 while an error is left, so it works as a CI gate. Agents get the same two commands as the MCP tools <code>design_plan</code> and <code>design_check</code>.</p>
       {{ snippet(design_loop, "bash", "multi") }}
       <p class="pg-body">Native app? <code>cascivo-blitz design check app.cv</code> runs the same rules and scoring inside the Blitz engine, and <code>design see</code> screenshots the real native render. No browser, no Chromium.</p>
-      <a class="pg-link" href="/docs/guides/using-cascivo-design">Read the design tool guide →</a> <a class="pg-link" href="/docs/guides/using-cascivo-blitz#command-line">Native apps →</a>
+      <p class="pg-body">A clean score does not make a page look designed. <code>/anti-slop-ui.md</code> is one file you can give to any agent, for any stack, so its pages stop looking generated.</p>
+      <a class="pg-link" href="/anti-slop-ui.md">Get the raw file →</a> <a class="pg-link" href="/docs/guides/using-cascivo-design">Read the design tool guide →</a> <a class="pg-link" href="/docs/guides/using-cascivo-blitz#command-line">Native apps →</a>
     </div>
   </div>
 </section>

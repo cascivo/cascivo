@@ -7,8 +7,11 @@
  *
  * `route` serves a guide at an existing docs URL instead of `/docs/guides/<slug>` — the guide
  * replaced a hand-built page there, and the URL is linked from too many places to move.
+ *
+ * `root` also writes the raw file to the site root (`/<slug>.md`): a short, stable URL for a guide
+ * that people paste into agent prompts in projects that do not use cascivo.
  */
-export const GUIDES: { src: string; slug: string; route?: string }[] = [
+export const GUIDES: { src: string; slug: string; route?: string; root?: boolean }[] = [
   { src: 'GETTING-STARTED.md', slug: 'getting-started', route: '/docs/getting-started' },
   { src: 'UPGRADING.md', slug: 'upgrading', route: '/docs/upgrading' },
   { src: 'THEMING.md', slug: 'theming' },
@@ -41,6 +44,8 @@ export const GUIDES: { src: string; slug: string; route?: string }[] = [
   { src: 'CONTRACT.md', slug: 'contract' },
   { src: 'USING-CASCIVO-DESIGN.md', slug: 'using-cascivo-design' },
   { src: 'design-eval.md', slug: 'design-eval' },
+  { src: 'ANTI-SLOP-UI.md', slug: 'anti-slop-ui', root: true },
+  { src: 'ANTI-SLOP-UI-RESEARCH.md', slug: 'anti-slop-ui-research' },
   { src: 'USING-CASCIVO-HTML.md', slug: 'using-cascivo-html' },
   { src: 'USING-CASCIVO-WEB.md', slug: 'using-cascivo-web' },
   { src: 'USING-CASCIVO-SERVER.md', slug: 'using-cascivo-server' },
