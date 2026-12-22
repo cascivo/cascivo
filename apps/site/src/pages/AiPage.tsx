@@ -188,6 +188,12 @@ export function AiPage() {
             — per-component markdown: props table, examples, tokens, a11y notes
           </li>
           <li>
+            <a href="/anti-slop-ui.md">
+              <code>/anti-slop-ui.md</code>
+            </a>{' '}
+            — one-file instructions for UI that does not look generated, for any agent and any stack
+          </li>
+          <li>
             <a href="/registry.json">
               <code>/registry.json</code>
             </a>{' '}

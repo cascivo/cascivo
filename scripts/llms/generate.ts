@@ -786,6 +786,9 @@ function generateLlmsTxt(registry: Registry, entries: RegistryEntry[]): string {
   )
   lines.push(`- DESIGN.md (single-file design summary for prompt-to-UI tools): ${DOCS}/DESIGN.md`)
   lines.push(
+    `- UI that does not look generated (one-file instructions for any agent, any stack; read it before designing a page): ${DOCS}/anti-slop-ui.md`,
+  )
+  lines.push(
     `- Breaking/feature changes (major+minor releases per package — detect API drift): ${DOCS}/breaking-changes.json`,
   )
   lines.push('')

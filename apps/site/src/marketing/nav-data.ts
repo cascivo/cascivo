@@ -95,6 +95,7 @@ export const FOOTER_COLUMNS: { label: string; links: NavLink[] }[] = [
     label: 'Machine',
     links: [
       { label: 'llms.txt', href: '/llms.txt', mono: true },
+      { label: 'anti-slop-ui.md', href: '/anti-slop-ui.md', mono: true },
       { label: 'registry.json', href: '/registry.json', mono: true },
       { label: 'MCP', href: `${REPO}/tree/main/packages/mcp` },
     ],

@@ -4,6 +4,8 @@ Use this when no `frontend-design` skill is installed. Decide all six before wri
 in about five minutes. The aim: someone who sees the page for two seconds can say what it is
 for and would not mistake it for another product.
 
+The default looks to avoid, and what to do instead: <https://cascivo.com/anti-slop-ui.md>.
+
 ## 1. Start from the subject, not from "modern"
 
 Write one line: who uses this, where, in what mood. Then name a real-world reference the
