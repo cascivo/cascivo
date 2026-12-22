@@ -16,6 +16,8 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
 
+import { GUIDES } from '../docs-md/guides.ts'
+
 const REPO_ROOT = join(import.meta.dirname, '../..')
 const DOCS_APP_PATH = join(REPO_ROOT, 'apps/site/src/DocsApp.tsx')
 const SEO_PATH = join(REPO_ROOT, 'apps/site/src/seo.ts')
@@ -98,6 +100,26 @@ describe('docs-routes:check — every static docs route is indexable', () => {
         `${missing.length} docs route(s) missing from the sitemap generator (invisible to ` +
           `crawlers):\n${missing.map((m) => `  ${m}`).join('\n')}`,
       )
+    }
+  })
+})
+
+describe('docs-routes:check — root guides are served at the site root', () => {
+  const publicDir = join(REPO_ROOT, 'apps/site/public')
+  const rootGuides = GUIDES.filter((guide) => guide.root)
+
+  it('serves the anti-slop UI guide at the root (its URL is pasted into agent prompts)', () => {
+    assert.ok(rootGuides.some((guide) => guide.slug === 'anti-slop-ui'))
+  })
+
+  it('every root file matches its /docs mirror and has a _headers rule', () => {
+    const headers = readFileSync(join(publicDir, '_headers'), 'utf8').split('\n')
+    for (const { slug } of rootGuides) {
+      assert.equal(
+        readFileSync(join(publicDir, `${slug}.md`), 'utf8'),
+        readFileSync(join(publicDir, 'docs', `${slug}.md`), 'utf8'),
+      )
+      assert.ok(headers.includes(`/${slug}.md`), `no _headers rule for /${slug}.md`)
     }
   })
 })
