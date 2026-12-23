@@ -34,6 +34,7 @@ import ttfautohint  # noqa: E402
 from ttfautohint.options import StemWidthMode  # noqa: E402
 
 import glyphs as GL  # noqa: E402
+import symbols  # noqa: E402  (also registers the round-11 signs)
 import family  # noqa: E402
 import cyrillic  # noqa: E402  (also registers the Cyrillic drawings)
 import greek  # noqa: E402  (also registers the Greek drawings)
@@ -460,6 +461,7 @@ def add_composites(o):
     fr = o.adv['fraction']
     for cp, a, b in ((0xBC, 'one', 'four'), (0xBD, 'one', 'two'), (0xBE, 'three', 'four')):
         comp(f'{a}{b}frac', [(a + '.numr', 0, 0, 1), ('fraction', fw - fr * 0.5 - S * 0.2, 0, 1), (b + '.dnom', fw + fr * 0.2, 0, 1)], 2 * fw + fr * 0.2, cp)
+    symbols.composites(o, comp)
     # ordinals larger than the superior figures, tops at the cap height: at 0.6 they were 0.75x
     # Inter's and Geist's size and sat 0.14 x-height low
     ko = 0.7
@@ -1333,7 +1335,7 @@ def finish(vf, italic=False):
         vf['hhea'].caretSlopeRise, vf['hhea'].caretSlopeRun = 1000, round(1000 * math.tan(math.radians(ITALIC_ANGLE)))
 
 
-LATIN = 'U+0020-007E,U+00A0-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039-203A,U+20AC,U+2122,U+2212'
+LATIN = 'U+0020-007E,U+00A0-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2013-2014,U+2018-201A,U+201C-201E,U+2020-2022,U+2026,U+2032-2033,U+2039-203A,U+20AC,U+2122,U+2190-2193,U+2212,U+2260,U+2264-2265,U+2713'
 
 
 def _roundtrip(font):
