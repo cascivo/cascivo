@@ -77,6 +77,7 @@ def _percent_ring(g, p):
 @glyph('infinity', 0x221E)
 def _infinity(g, p):
     w, cy, t = GL._mathy(p)
+    t /= 1 + GL.MATH_BLACK * p.heavy  # two closed bowls: at the operators' weight they fill in
     w, h = w * 1.42, w * (0.62 + 0.1 * p.heavy)
     t *= 1 - 0.12 * p.heavy
     x0, x1, xc, ry = t / 2, w - t / 2, w / 2, (h - t) / 2

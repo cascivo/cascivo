@@ -2979,11 +2979,15 @@ def _ring_circle(g, p, k):
 
 # (C)'s and (R)'s letters. Set as the capitals scaled to 0.5 and 0.34, their strokes scaled too: 0.5 and 0.34 of a stem, hairlines inside a
 # full ring, and the C 0.52 of the cap tall (Inter's 0.58 at Regular, 0.53 at Black). Drawn, the pen is chosen for the size.
-# Both are placed on the ring's 'top' anchor (composites.SYMBOL_PARTS), so they are drawn about it: RING_TOP is how far over the cap it sits.
+# Both are placed on the ring's 'top' anchor (build.add_composites), so they are drawn about it: RING_TOP is how far over the cap it sits.
 RING_TOP = 70
 RING_C = (0.57, -0.035)  # the C's height (share of the cap), and what Black adds
 RING_C_ASPECT = {'mono': 0.66, 'condensed': 0.8}.get(family.NAME, 0.99)
 RING_PEN_C, RING_PEN_R = (0.86, 0.14, -0.28), (0.6, 0.3, -0.27)  # share of the stem at Regular, what Thin adds, what Black adds
+
+
+def ring_letter(name):
+    return glyph(name) if family.NAME != 'serif' else lambda fn: fn  # Serif sets its own capitals in the ring
 
 
 def _ring_pen(p, pen):
@@ -2991,7 +2995,7 @@ def _ring_pen(p, pen):
     return p.V * k, p.H * k
 
 
-@glyph('copyright.c')
+@ring_letter('copyright.c')
 def _copyright_c(g, p):
     V, H = _ring_pen(p, RING_PEN_C)
     h = p.cap * (RING_C[0] + RING_C[1] * p.heavy)
@@ -3003,7 +3007,7 @@ def _copyright_c(g, p):
     g.mark = True
 
 
-@glyph('registered.r')
+@ring_letter('registered.r')
 def _registered_r(g, p):
     V, H = _ring_pen(p, RING_PEN_R)
     h = p.cap * 0.36

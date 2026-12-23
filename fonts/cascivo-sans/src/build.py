@@ -473,8 +473,12 @@ def add_composites(o):
     # (R) is a raised mark, about two thirds of (C), as in Inter and Geist: drawn as large as
     # (C), it stood 1.44x their size and sat below the cap height's middle
     for name, cp, letter, ring in (('copyright', 0xA9, 'C', 'ring.circle'), ('registered', 0xAE, 'R', 'ring.circle.small')):
+        if family.NAME != 'serif':  # the letters drawn for the ring (glyphs.py)
+            comp(name, [(ring, 0, 0, 1), at(ring, {'C': 'copyright.c', 'R': 'registered.r'}[letter], 'top')], o.adv[ring], cp)
+            continue
+        # Serif keeps its serifed capitals, scaled: the C to about RING_C's height, by one scale at every weight (a component's scale can't vary)
         rb = o.bounds[ring]
-        s = 0.5 * (rb[3] - rb[1]) / (o.bounds['ring.circle'][3] - o.bounds['ring.circle'][1])
+        s = (0.55 if letter == 'C' else 0.5) * (rb[3] - rb[1]) / (o.bounds['ring.circle'][3] - o.bounds['ring.circle'][1])
         lw = o.bounds[letter][2] - o.bounds[letter][0]
         lx = (rb[0] + rb[2]) / 2 - (o.bounds[letter][0] + lw / 2) * s
         ly = (rb[1] + rb[3]) / 2 - p.cap * s / 2
@@ -1539,7 +1543,7 @@ def _coverage(font):
 
 
 def save_family(upright, italic=None):
-    """A sibling family's outputs: the variable TTF, its WOFF2, the Latin WOFF2, the family's STATICS and coverage.json."""
+    """A sibling family's outputs: the variable TTF, its WOFF2, the Latin WOFF2, the family's STATICS and Mono's coverage.json."""
     for fn in os.listdir(DIST):
         if fn.endswith(('.ttf', '.woff2')):
             os.remove(os.path.join(DIST, fn))
@@ -1556,9 +1560,10 @@ def save_family(upright, italic=None):
     for style, wght in family.get('STATICS', ()):
         src = f'{PS}-Italic' if 'Italic' in style else PS
         _save_static(TTFont(os.path.join(DIST, f'{src}[opsz,wght].ttf')), style, wght)
-    with open(os.path.join(family.ROOT, 'coverage.json'), 'w') as f:
-        json.dump(_coverage(TTFont(os.path.join(DIST, f'{PS}[opsz,wght].ttf'))), f, indent=2, ensure_ascii=False)
-        f.write('\n')
+    if family.NAME == 'mono':  # its NOTES.md quotes the counts
+        with open(os.path.join(family.ROOT, 'coverage.json'), 'w') as f:
+            json.dump(_coverage(TTFont(os.path.join(DIST, f'{PS}[opsz,wght].ttf'))), f, indent=2, ensure_ascii=False)
+            f.write('\n')
     for fn in sorted(os.listdir(DIST)):
         print(f'{os.path.getsize(os.path.join(DIST, fn)):>8}  {fn}')
 
