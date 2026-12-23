@@ -6,6 +6,8 @@ What repeats an existing shape is a composite (composites(), called by build.add
 
 The signs sit on the operators' geometry (glyphs._mathy), the currencies on the figures' (glyphs.fw), so both follow later changes there,
 and take the tabular advance as € and ¥ do, in proportional text too.
+
+Round 14 (characters) adds the fixed spaces, ↗ ↔ ↵ (on glyphs._arrow's geometry), ▾ ★ ⌘ ⚠, ₸, and more cmap aliases.
 """
 
 import copy
@@ -13,7 +15,8 @@ import math
 
 import family
 import glyphs as GL
-from geom import L
+from geom import L, orient
+from params import P
 
 # Mono draws ≤ ≥ ≠ ✓ ✗ itself, after this module: registered here too, they would be in the glyph order twice
 MONO = family.NAME == 'mono'
@@ -279,6 +282,196 @@ def _bitcoin(g, p):
 
 
 # ---------------------------------------------------------------------------------------------
+# round 14: spaces
+# ---------------------------------------------------------------------------------------------
+
+
+def _space(width):
+    def draw(g, p):
+        g.adv_fixed = round(width(p))
+    return draw
+
+
+for _cps, _width in (((0x2002,), 500), ((0x2003,), 1000), ((0x2009, 0x202F), 200), ((0x200A,), 100), ((0x200B,), 0)):
+    glyph(f'uni{_cps[0]:04X}', *_cps)(_space(lambda p, w=_width: w))
+glyph('uni2007', 0x2007)(_space(lambda p: p.fig_adv))
+
+
+# ---------------------------------------------------------------------------------------------
+# round 14: arrows, on the geometry of → (glyphs._arrow)
+# ---------------------------------------------------------------------------------------------
+
+
+def _shear(p):
+    """The italic's run over rise, 0 upright: a tall sign gives it back from its width, to stay inside its advance."""
+    return abs(p.slant)
+
+
+def _one_size(fn):
+    """Drawn at every optical size as at 14, for size: a sign that moves with the text size costs deltas, and these gain nothing by it."""
+    def draw(g, p):
+        q = P(p.wght, 14, p.italic)
+        g.p = q
+        fn(g, q)
+        g.p = p
+        for s in g.strokes:
+            s.pen = s.pen or (q.V, q.H)
+    return draw
+
+
+def _head(t, h):
+    """glyphs._arrow's head and flat tip as one side of an outline, for a tip at (0, 0) pointing left: from the shaft's upper edge round the
+    tip to its lower edge. ↗ ↵ are one outline each, for size."""
+    q = t * math.sqrt(0.125)  # half the flat tip
+    join = t / 2 + 2 * q  # where an arm's inner edge meets the shaft's
+    up = [(join, t / 2), (h + q, h - q), (h - q, h + q), (-q, q)]
+    return up + [(x, -y) for x, y in reversed(up)]
+
+
+@glyph('uni2197', 0x2197)
+@_one_size
+def _arrowne(g, p):
+    cy, t, w, h = GL._arrow_size(p)
+    d = (w + t * 0.71 - t) / (1 + _shear(p))  # the side of the square the shaft crosses
+    k = h * (0.96 - 0.04 * p.heavy)  # the arms, level and plumb, about as long as →'s
+    r = math.sqrt(0.5)
+    length = d * math.sqrt(2)
+    pts = [(length, -t / 2)] + _head(t, k)[::-1] + [(length, t / 2)]
+    # turned to point up and right, the tip at the square's corner
+    _poly(g, [(d - r * (x - y), cy + d / 2 - r * (x + y)) for x, y in pts])
+    g.tab_dx = -_shear(p) * (cy - p.xh / 2)
+    g.tab = True
+
+
+@glyph('uni21B5', 0x21B5)
+@_one_size
+def _return(g, p):
+    cy, t, w, h = GL._arrow_size(p)
+    y0, top = cy - h * 0.45, cy + h * 1.5
+    x = w + t * 0.71 - t - _shear(p) * (top - y0)  # the stem's middle
+    stem = [(x + t / 2, -t / 2), (x + t / 2, top - y0), (x - t / 2, top - y0), (x - t / 2, t / 2)]
+    _poly(g, [(px, y0 + py) for px, py in _head(t, h)[::-1] + stem[::-1]])
+    g.tab_dx = -_shear(p) * ((top + y0) / 2 - p.xh / 2)
+    g.tab = True
+
+
+# ---------------------------------------------------------------------------------------------
+# round 14: solid and outlined signs
+# ---------------------------------------------------------------------------------------------
+
+
+def _poly(g, pts, hole=False):
+    g.raw.append(orient([L(a, b) for a, b in zip(pts, pts[1:] + pts[:1])], outer=not hole))
+
+
+@glyph('uni25BE', 0x25BE)
+@_one_size
+def _triangle_down(g, p):
+    _, cy, _ = GL._mathy(p)
+    w = GL.fw(p) * (0.7 + 0.06 * p.heavy)
+    h = w * 0.68
+    _poly(g, [(0, cy + h / 2), (w, cy + h / 2), (w / 2, cy - h / 2)])
+    g.tab = True
+
+
+@glyph('uni2605', 0x2605)
+@_one_size
+def _star(g, p):
+    top, bot = p.cap + p.ov, -p.ov
+    r = (top - bot) / (1 + math.cos(math.radians(36)))
+    if MONO:  # the cell is narrower than a cap-high star: smaller, on the capitals' middle
+        r = 270
+        bot = (p.cap - r * 1.809) / 2
+        top = bot + r * 1.809
+    inner = r * (0.42 + 0.05 * p.heavy)
+    cy = top - r
+    pts = [(rr * math.sin(math.radians(36 * i)), cy + rr * math.cos(math.radians(36 * i))) for i, rr in zip(range(10), (r, inner) * 5)]
+    _poly(g, pts)
+    g.ht = 'c'
+    g.sb = (0.5, 0.5)
+
+
+@glyph('uni2318', 0x2318)
+@_one_size
+def _command(g, p):
+    # the loops' centre line is one radius at every weight, so a weight moves points by half the pen only (for size)
+    r = 74 if MONO else 108
+    t = min(p.H * (1 - 0.28 * p.heavy), r * 0.95)
+    size = 6.2 * r + t
+    a = 1.1 * r
+    e = a + r
+    c, m = size / 2, p.cap / 2
+    h = t / 2
+
+    def loop(x, y, rr, a0, turns):
+        """Quarter turns of a circle, each one quadratic: a third of cu2qu's points, and a few units squarer, as the family's rounds."""
+        out = []
+        for i in range(abs(turns)):
+            u, v = (math.radians(a0 + 90 * math.copysign(j, turns)) for j in (i, i + 1))
+            p0, p3 = ((x + rr * round(math.cos(w)), y + rr * round(math.sin(w))) for w in (u, v))
+            c = (p0[0] + p3[0] - x, p0[1] + p3[1] - y)
+            out.append(('C', p0, *((q[0] + (c[0] - q[0]) * 2 / 3, q[1] + (c[1] - q[1]) * 2 / 3) for q in (p0, p3)), p3))
+        return out
+
+    # one outline: each loop's outer three quarters, then in to the middle square's side and out to the next loop
+    quarter = loop(e, e, r + h, -90, 3)
+    path = [(a - h, e), (a - h, a + h), (h - a, a + h), (h - a, e)]
+    quarter += [L(u, v) for u, v in zip(path, path[1:])]
+    outline, holes = [], []
+    turn = lambda q: q  # noqa: E731
+    for _ in range(4):
+        outline += [(s[0],) + tuple((c + x, m + y) for x, y in map(turn, s[1:])) for s in quarter]
+        hx, hy = turn((e, e))
+        holes.append(loop(c + hx, m + hy, r - h, 90, 4))
+        turn = lambda q, f=turn: (-f(q)[1], f(q)[0])  # noqa: E731
+    g.raw.append(orient(outline, outer=True))
+    g.raw += [orient(s, outer=False) for s in holes]
+    i = a - h
+    _poly(g, [(c - i, m - i), (c + i, m - i), (c + i, m + i), (c - i, m + i)], hole=True)
+    g.ht = 'c'
+    g.sb = (0.5, 0.5)
+
+
+@glyph('uni26A0', 0x26A0)
+@_one_size
+def _warning(g, p):
+    w, top = (530, p.cap * 0.9) if MONO else (p.cap * 1.14, p.cap)
+    t = p.H * (1 - (0.45 if MONO else 0.3) * p.heavy)
+    side = math.hypot(w / 2, top)
+    rin = w * top / (w + 2 * side)  # the incircle's radius: the counter is the outline shrunk about its centre
+    k = (rin - t) / rin
+    corners = [(0, 0), (w / 2, top), (w, 0)]
+    _poly(g, corners)
+    _poly(g, [(w / 2 + (x - w / 2) * k, rin + (y - rin) * k) for x, y in corners], hole=True)
+    hin, x = top * k, w / 2
+    base = rin * (1 - k)  # the counter's floor
+    d = t * (0.95 - 0.12 * p.heavy)
+    foot = base + max(t * 0.4, hin * 0.08)
+    y0, y1 = foot + d + max(t * 0.35, hin * 0.07), base + hin * 0.68
+    _poly(g, [(x - d / 2, foot), (x + d / 2, foot), (x + d / 2, foot + d), (x - d / 2, foot + d)])
+    _poly(g, [(x - d * 0.36, y0), (x + d * 0.36, y0), (x + d / 2, y1), (x - d / 2, y1)])
+    g.ht = 'c'
+    g.sb = (0.4, 0.4)
+
+
+# ---------------------------------------------------------------------------------------------
+# round 14: currencies
+# ---------------------------------------------------------------------------------------------
+
+
+@glyph('uni20B8', 0x20B8)
+@_one_size
+def _tenge(g, p):
+    w = GL.fw(p) * 0.95
+    hb = p.H * (1 - 0.2 * p.heavy)
+    y = p.cap - hb * 1.5 - max(hb * 0.75, p.cap * 0.09)  # the lower bar's middle
+    _poly(g, [(0, p.cap - hb), (0, p.cap), (w, p.cap), (w, p.cap - hb)])  # not hbar: its ends stay upright in the italic
+    a, b, t = (w - p.V) / 2, (w + p.V) / 2, y + hb / 2
+    _poly(g, [(a, 0), (a, y - hb / 2), (0, y - hb / 2), (0, t), (w, t), (w, y - hb / 2), (b, y - hb / 2), (b, 0)])
+    _money(g)
+
+
+# ---------------------------------------------------------------------------------------------
 # composites and cmap entries
 # ---------------------------------------------------------------------------------------------
 
@@ -295,9 +488,17 @@ def composites(o, comp, fraction_places):
         o.cmap[cp] = n + '.sups'
     for cp, n in SUBS.items():
         o.cmap[cp] = n + '.sinf'
-    o.cmap[0x2011] = 'hyphen'
+    for cp, n in ((0x2010, 'hyphen'), (0x2011, 'hyphen'), (0x2015, 'emdash')):
+        o.cmap[cp] = n
+    # composites, not cmap entries: names come from the cmap, and U+02BB/C would take the quotes' name from U+2018/9
+    for cp, n in ((0x02BB, 'quoteleft'), (0x02BC, 'quoteright')):
+        comp(f'uni{cp:04X}', [(n, 0, 0, 1)], o.adv[n], cp)
 
     _, _, gap = GL._straight_quote(p)
+    # ↔ is ← and → laid over each other, the two tips as far out as each arrow's own
+    d = GL._arrow_size(p)[1] * math.sqrt(0.125) / (4 if p.italic else 2)  # the italic's right tip reached its advance
+    comp('uni2194', [('arrowleft', -d, 0, 1), ('arrowright', d, 0, 1)], o.adv['arrowright'], 0x2194)
+
     comp('second', [('minute', 0, 0, 1), ('minute', gap, 0, 1)], o.adv['minute'] + gap, 0x2033)
 
     # ≈: the distance keeps white between the waves where they rise, which brings them closer than their middles are
