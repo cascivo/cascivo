@@ -1,4 +1,4 @@
-"""Round 11 (coverage): signs every family lacked (fonts/PLAN-round-11.md, findings 4 and 5).
+"""Round 11 (coverage): signs every family lacked.
 
 † ‡ ′ ″ ‰ № ≈ ∞ ≤ ≥ ≠ ✓ ✗ ⅓ ⅔ ⅛, the currencies ₩ ₫ ₴ ₹ ₺ ₽ ₿, superscript 4-9, the subscript figures and U+2011. build.py imports this right
 after glyphs.py and before the family module, so a family can override any drawing (family.override) as it does Sans's own.

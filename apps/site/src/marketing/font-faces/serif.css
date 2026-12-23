@@ -1,7 +1,7 @@
 /* Site-wide "Aa" choice — imported only once the visitor picks Cascivo Serif. */
 @font-face {
   font-family: 'Cascivo Serif';
-  src: url('/fonts/cascivo-serif/CascivoSerif-Latin[opsz,wght].woff2?v=a737dd15ea') format('woff2');
+  src: url('/fonts/cascivo-serif/CascivoSerif-Latin[opsz,wght].woff2?v=616150916c') format('woff2');
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
@@ -9,7 +9,7 @@
 
 @font-face {
   font-family: 'Cascivo Serif';
-  src: url('/fonts/cascivo-serif/CascivoSerif-Italic-Latin[opsz,wght].woff2?v=f8b3e079ef')
+  src: url('/fonts/cascivo-serif/CascivoSerif-Italic-Latin[opsz,wght].woff2?v=8bfa8eca6c')
     format('woff2');
   font-weight: 100 900;
   font-style: italic;
