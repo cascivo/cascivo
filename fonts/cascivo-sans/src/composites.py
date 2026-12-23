@@ -7,6 +7,8 @@ this family are composites.
 
 import unicodedata
 
+import family
+
 # combining mark -> mark glyph
 MARK_OF = {
     0x300: 'gravecomb', 0x301: 'acutecomb', 0x302: 'circumflexcomb', 0x303: 'tildecomb',
@@ -92,6 +94,11 @@ CYR_LOCL = {
     'uni0433.loclSRB': ('dotlessi', 'macroncomb'), 'uni0434.loclSRB': ('g', None),
     'uni043F.loclSRB': ('u', 'macroncomb'), 'uni0442.loclSRB': ('uni0448.loclBGR', 'macroncomb'),
 }
+# (C) and (R): the ring and its own drawn letter, where build.add_composites first sets the capital scaled down. The same loop builds
+# them, a base and a piece on its top anchor. Not in Serif: its (C) and (R) keep the serifed capitals.
+SYMBOL_PARTS = {'copyright': ('ring.circle', 'copyright.c'), 'registered': ('ring.circle.small', 'registered.r')}
+if family.NAME != 'serif':
+    CYR_LOCL.update(SYMBOL_PARTS)
 ITALIC_ONLY = {'uni0433.loclSRB', 'uni0434.loclSRB', 'uni043F.loclSRB', 'uni0442.loclSRB'}
 
 
