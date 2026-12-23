@@ -13,6 +13,7 @@ import unicodedata
 from fontTools.agl import toUnicode
 
 import family as _hook
+from composites import is_cap
 from geom import C, L, _open_sides, arc, norm, orient, pen_thickness, seg_point
 import glyphs as _G
 from glyphs import term_taper
@@ -331,12 +332,24 @@ def _g2(g, p):
     lx0, lx1, ly1 = G2['loop']
     g.oval(bx0 * w, by0 * p.xh, bx1 * w, p.xh + p.ov, V=V * 0.92)
     g.oval(lx0 * w, p.desc - p.ov, lx1 * w, ly1 * p.xh + H, V=V * 0.85)
-    # the link: from the bowl's foot down and left onto the loop's top, a hairline swelling a little
+    # the link: from the bowl's foot down and left, a hairline swelling a little, then along the loop's top. It ends on the loop's
+    # centre line, tangent to it and as thick as it: a flat end above the loop stood out as a prong
     lk = G2['link'] * w
-    g.stroke([C((lk + V * 0.4, by0 * p.xh + H * 0.5), (lk - V * 0.1, by0 * p.xh - H), (lk - V * 0.2, ly1 * p.xh + H * 2.2), (lk - V * 0.6, ly1 * p.xh + H * 0.5))], w=H * 1.5, caps=('b', 'b'))
+    cx, rx = (lx0 + lx1) * w / 2, (lx1 - lx0) * w / 2 - V * 0.85 / 2
+    top, ry = ly1 * p.xh + H, (ly1 * p.xh + H - p.desc + p.ov - H) / 2
+    sweep = 1 - min(1.0, _black(p) / 0.6)  # from Bold the bowl sits on the loop: the link drops straight in, a sweep would spur out
+    u = max(-0.7, (lk - V * 0.5 * sweep - cx) / rx)
+    xe = cx + u * rx
+    ye = top - H / 2 - ry * (1 - (1 - u * u) ** 0.5)
+    slope = -ry * u / rx / (1 - u * u) ** 0.5
+    run = w * 0.1 * sweep
+    g.stroke([C((lk + V * 0.4, by0 * p.xh + H * (0.5 + 0.3 * sweep)), (lk - V * 0.1, by0 * p.xh - H), (xe + run, ye + slope * run + H * 0.4), (xe, ye))],
+             w=H * 1.5, taper=(1, 1 / 1.5), caps=('b', 'b'))
     ex0, ex1 = G2['ear']
     g.hbar(ex0 * w, ex1 * w, p.xh - H * 1.25, h=H * 1.25)
-    g.sb = (0.62, 0.45)
+    # the ear's side keeps the room the arm serif it once carried took (glyph, SPUR_SB): a flag needs it, and the advance stays
+    outer = _sizes(p)[0]
+    g.sb = (0.62, 0.45 + SPUR_SB * (p.V * SPUR_TIP + outer * SPUR_BASE) / p.S)
 
 
 SINK = 5  # units a beak's bracket ends inside the stroke
@@ -360,6 +373,23 @@ def _ya(g, p):
 
 
 YA_WIDER, YA_LIGHT = 0.12, 0.3
+
+
+# з at Black: the Sans pen under this contrast left its counters 0.6 of the 3's. Regular is unchanged.
+ZE_LIGHT, ZE_FLAT, ZE_WIDER = 0.2, 0.2, 0.04  # off the bowls' sides, off the bars, onto the width
+_ze_sans = _G.GLYPHS['uni0437'][1]
+
+
+@_hook.override('uni0437')
+def _ze(g, p):
+    q = copy.copy(p)
+    q.V, q.H = p.V * (1 - ZE_LIGHT * _black(p)), p.H * (1 - ZE_FLAT * _black(p))
+    q.cn = p.nw * (1 + ZE_WIDER * _black(p)) - 2 * q.V  # nw is cn + 2V: the lighter pen must not narrow the letter
+    g.p = q
+    _ze_sans(g, q)
+    g.p = p
+    for s in g.strokes:
+        s.pen = s.pen or (q.V, q.H)
 
 
 def _vbeak(g, p, s, end, tip_y, wt, run, rise=None):
@@ -609,7 +639,7 @@ def _terminals(g, name):
             continue
         for end in (0, 1):
             seg = s.segs[0] if end == 0 else s.segs[-1]
-            if seg[0] != 'C' or s.caps[end] != 'b' or (s.taper[end] != 1.0 and base not in FIG_BALL):
+            if seg[0] != 'C' or s.caps[end] != 'b' or (s.taper[end] != 1.0 and base not in FIG_BALL and base != 'r'):  # r's arm swells into its ball
                 continue
             pt, (tx, ty) = _tangent(seg, end)
             if any(j != i and min(abs(q[0] - pt[0]) + abs(q[1] - pt[1]) for sg in o.segs for q in sg[1:]) < g.p.V for j, o in enumerate(g.strokes)):
@@ -668,6 +698,20 @@ def _terminal(g, p, kind, s, end, reach):
     return orient(arc(cx, cy, r, r, 90, 450), outer=True)
 
 
+R_BALL_KEEP = 0.5  # share of the ball's overhang Black still adds to r: taking all of it back would set the ball on the stem
+
+
+def _tuck_ball(g, p, s, end, reach):
+    """Shorten r's arm by what its ball stands out past it, so the ball ends where the bare arm did and Regular's advance stays."""
+    right = lambda: max(q[0] for sg in _terminal(g, p, 'ball', s, end, reach) for q in sg[1:])  # noqa: E731
+    x0 = s.segs[0][1][0]
+    edge = max(q[0] for side in _drawn_sides(s, p) for sg in side for q in sg[1:])  # the bare arm's right edge
+    want = edge + R_BALL_KEEP * _black(p) * max(0.0, right() - edge)
+    for _ in range(3):  # the ball turns with the arm's end, so settle
+        f = 1 - (right() - want) / (right() - x0)
+        s.segs = s.transformed(lambda q, f=f: (x0 + (q[0] - x0) * f, q[1])).segs
+
+
 def _diag_serif(cx, hw, Y, d, sl, sr, rl, rr, t, Bl, Br):
     """A slab on a diagonal's end: the stem's walls lean by sl and sr (x per unit away from the slab; a tapered stroke's differ), the
     brackets follow them."""
@@ -702,6 +746,7 @@ _DPLAN = {}
 _TPLAN = {}
 _DOTS = {}
 _VPLAN = {}
+_COVERED = set()
 
 
 # A foot serif under a bowl that runs into the stem shut a pocket of white between the two at 100-300: a's left half and the italic
@@ -717,7 +762,7 @@ def _plan(g, p, name):
     reach, _, t, bf = _sizes(p)
     B = reach * bf
     plan = []
-    is_cap = name[:1].isupper()
+    cap = is_cap(name)  # by codepoint: a uni0416 is a capital too
     xmin = min((q[0] for s in g.strokes for seg in s.segs for q in seg[1:]), default=0)
     xmax = max((q[0] for s in g.strokes for seg in s.segs for q in seg[1:]), default=0)
     for i, end, kind in _ends(g, p):
@@ -734,9 +779,9 @@ def _plan(g, p, name):
         for side in (-1, 1):
             if d > 0 and side < 0 and name.split('.')[0] in NO_LEFT_FOOT:
                 continue
-            if not is_cap and d < 0 and side > 0:
+            if not cap and d < 0 and side > 0:
                 continue  # lowercase head serifs point left only
-            if not is_cap and kind == 'xh' and cx - hw > xmin + 1:
+            if not cap and kind == 'xh' and cx - hw > xmin + 1:
                 continue  # an x-height top inside the letter (q, d, u's right stem) joins a bowl
             if not _blocked(g, p, i, cx, hw, b[1], d, side, reach, t + B):
                 outer = cx - hw <= xmin + 1 if side < 0 else cx + hw >= xmax - 1
@@ -953,7 +998,10 @@ def glyph(g, p, name):
         _PLAN[key] = _plan(g, p, name)
         letter = unicodedata.category(toUnicode(name.split('.')[0]))[0] == 'L'
         base = name.split('.')[0]
-        _DPLAN[key] = (_diag_ends(g, p), _arm_ends(g, p)) if letter else ([], [a for a in _arm_ends(g, p) if a[3] == FIG_ARM.get(base)])
+        # g's ear is a flag, not an arm: no spur
+        _DPLAN[key] = (_diag_ends(g, p), [] if base == 'g' else _arm_ends(g, p)) if letter else ([], [a for a in _arm_ends(g, p) if a[3] == FIG_ARM.get(base)])
+        if base in ('uni0414', 'uni0434'):  # their left leg runs into the top bar: a head serif there was a hook under it
+            _COVERED.update((key, i, end) for i, end, kind, _ in _DPLAN[key][0] if kind not in ('base', 'desc'))
         _TPLAN[key] = _terminals(g, name) if letter or base in FIG_BALL else []
     nk = NARROW.get(name, 1.0) * _pw(p.V, NARROW_W.get(name, [(0, 1.0)]))
     if nk != 1.0:
@@ -961,7 +1009,7 @@ def glyph(g, p, name):
         _squeeze(g, nk, (min(xs) + max(xs)) / 2)
     outer, inner, t, bf = _sizes(p)
     arm = None
-    k = CAP_REACH if name[:1].isupper() else 1.0
+    k = CAP_REACH if is_cap(name) else 1.0
     if _DPLAN[key][0]:
         xs = [q[0] for s in g.strokes for seg in s.segs for q in seg[1:]]
         sides = {side for *_, side in _DPLAN[key][0]}
@@ -976,9 +1024,11 @@ def glyph(g, p, name):
         arm = 1, _join_y(g, p)
     slabs = []
     for kind, i, end in _TPLAN[key]:
+        if name == 'r' and not p.italic:
+            _tuck_ball(g, p, g.strokes[i], end, outer * k)
         g.raw.append(_terminal(g, p, kind, g.strokes[i], end, outer * k))
     if name in VBEAK:
-        h = p.cap if name.isupper() else p.xh
+        h = p.cap if is_cap(name) else p.xh
         g.raw.append(_vbeak(g, p, g.strokes[0], 0, VBEAK[name] * h, p.V * VBEAK_TIP, p.V * VBEAK_TIP + outer * k * BRACKET))
         if name == 'C':  # the lower end: a short spur standing up, as Merriweather's (Source Serif's a hint of one)
             g.raw.append(_vbeak(g, p, g.strokes[0], 1, 0, p.V * VBEAK_TIP * 0.7, p.V * 0.35 + outer * k * 0.6, rise=VBEAK_FOOT * (h * (1 - VBEAK[name]))))
@@ -992,6 +1042,8 @@ def glyph(g, p, name):
         rl, rr = (ro, ri) if side < 0 else (ri, ro)
         B = outer * k * bf
         Bl, Br = (B * DIAG_LEAN, B) if sl < 0 else (B, B * DIAG_LEAN)
+        if (key, i, end) in _COVERED:
+            continue
         hw = _hw(g, s, a, b)
         thin = hw * (1 - s.taper[1 - end]) / abs(a[1] - b[1])  # w's and k's strokes thin toward their joins, evenly
         s.reach = (None, None)
@@ -1043,7 +1095,7 @@ def glyph(g, p, name):
         # the engine spaces the ink's extremes: a shorter outer head would pull the stem toward its neighbour by what it gave up,
         # so the sidebearing takes it back and only the x-height white grows
         g.sb = (g.sb[0] + head_back / p.S, g.sb[1])
-    if tuck and not name[:1].isupper():
+    if tuck and not is_cap(name):
         # An outer serif widens the ink, so the stem would sit a reach further from its neighbour: heavy lowercase set
         # loose (nn 1.29 gap/counter at 900, Source Serif 1.14). Part of the reach is taken back from the sidebearing.
         d = (_pw(p.V, TUCK) + (_pw(p.V, ITALIC_TUCK) if p.italic else -TRIM_BACK * _pw(p.V, HEAVY_TRIM))) / p.S

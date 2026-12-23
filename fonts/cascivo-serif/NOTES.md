@@ -178,4 +178,16 @@ Known gaps (v2):
 - Heavy capitals' P R B counters run open against Source Serif (shape row); rounds (oo, OO) set tighter than Source Serif's.
 - Weight axis and opsz rows score low (engine-wide, inherited from Sans).
 
+## Round 13
+
+- g (both styles): the ear is a plain flag (no arm serif; the sidebearing it paid for stays, so the advance does), and the link ends
+  on the loop's centre line instead of in a prong. From Bold the link drops straight in.
+- Capitals named uniXXXX (Cyrillic, some Greek) take capital serifs and spacing (`composites.is_cap`, by codepoint). Their advances
+  widen (П 806 -> 857 at 400).
+- Д д: no head serif where the leg runs into the top bar.
+- Upright r has a ball. The arm gives up what the ball would add (all of it to Regular, half at Black).
+- з: from 500 a lighter pen (20% off the sides and bars at Black) on a slightly wider letter; lower counter 82 -> 127 units at 900.
+- Gates: `test_r13.py`.
+- Left: Thin Г Б carry a small tick over the arm's end, and the heavy italic's top bars stand 5 units over the serifs (both older).
+
 Licence: SIL OFL 1.1, see [OFL.txt](./OFL.txt).
