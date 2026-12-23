@@ -130,15 +130,41 @@ def _ya_open(g, p):
     g.ht = 'x'
 
 
+# Round 12, VE_BLACK (side, bars): Black's в stacks three bars in an x-height: with B's pen its two counters were 0.01x and 0.09x b's
+VE_BLACK = (0.2, 0.3)
+
+
 @glyph('uni0432', 0x432)
 def _ve(g, p):
-    _B(g, _small(p, 0.98))
+    side, bar = (k * black_share(p) for k in VE_BLACK)
+    if family.NAME == 'serif':  # its bowls' pen is thin already (family.SMALL_BOWLS)
+        side *= 0.5
+    pc = _small(p, 0.98)
+    w = pc.Hw
+    pc.V, pc.H = p.V * (1 - side), p.H * (1 - bar)
+    pc.cH = w - 2 * pc.V
+    g.p = pc
+    _B(g, pc)
+    g.p = p
+    bowls, g.strokes = g.strokes[1:], []  # the stem keeps its weight
+    g.vstem(0, 0, pc.cap)
+    g.strokes += bowls
     g.ht = 'x'
+
+
+# Round 12, EM_BLACK (width, weight): Black's м is this share of its width wider and its four strokes this share lighter. An x-height
+# leaves M's diagonals two thirds of the room to part in: with M's pen the middle was one dark mass, 0.84 ink in its box (M 0.70).
+EM_BLACK = (0.16, 0.15)
 
 
 @glyph('uni043C', 0x43C)
 def _em(g, p):
-    _M(g, _small(p, 0.98))
+    wide, light = (k * black_share(p) for k in EM_BLACK)
+    pc = _small(p, 0.98)
+    pc.cH = pc.Hw * (1 + wide) - 2 * p.V  # so pc.Hw is the wider width
+    _M(g, pc)
+    for st in g.strokes:  # about their centrelines, so M's corners still meet
+        st.pen = (p.V * (1 - light), p.H * (1 - light))
     g.ht = 'x'
 
 
@@ -196,11 +222,14 @@ def _Gheup(g, p, top, W, cap):
     g.sb = (1, 0.6)
 
 
+DE_BLACK = 0.08  # round 12: Black's д this share wider: an x-height tall, its counter was still a slit in Condensed
+
+
 @both(0x414, 0x434, 1.06)
 def _De(g, p, top, W, cap):
     """Д: a Л standing on a bar, the bar's ends dropping below the line."""
     V, H = p.V, p.H
-    w = W * (1.06 + 0.12 * p.heavy)  # Black's counter closed to a slit at 1.06
+    w = W * (1.06 + 0.12 * p.heavy + (0.0 if cap else DE_BLACK * black_share(p)))  # Black's counter closed to a slit at 1.06
     xl, xr = w * 0.16, w - V * 0.6
     g.vstem(xr - V, _tail(p), top)
     g.hbar(xl, xr - V / 2, top - H)
@@ -210,12 +239,19 @@ def _De(g, p, top, W, cap):
     g.sb = (0.35, 0.35)
 
 
+EL_BLACK = 0.1  # round 12: Black's л (and љ) is this share wider: 30 units of white between its legs in Sans, a hairline in Condensed
+
+
+def _el_width(p, W, cap):
+    return W * (1.02 + (0.0 if cap else EL_BLACK * black_share(p)))
+
+
 @both(0x41B, 0x43B)
 def _El(g, p, top, W, cap):
     """Л: a stem, and a leg that drops straight and curls out to a foot on the left, under one
     bar (Inter, Geist, Plex; a straight diagonal leg read as a lean beside Н and П)."""
     V, H = p.V, p.H
-    w = W * 1.02
+    w = _el_width(p, W, cap)
     xl = w * 0.22
     g.vstem(w - V, 0, top)
     g.hbar(xl, w - V / 2, top - H)
@@ -248,20 +284,27 @@ def _Zhe(g, p, top, W, cap):
     g.sb = (0.1, 0.1)
 
 
+ZE_BLACK = 0.18
+
+
 @both(0x417, 0x437, 0.96)
 def _Ze(g, p, top, W, cap):
     """З: the 3 at letter height and width."""
-    H = p.H
+    # Round 12, ZE_BLACK: Black's з and ε take a pen this share lighter in the bowls' sides: wider than their radius, it folded their
+    # inner edges into spikes. Lowercase only: the capital's bowls have the room.
+    V, H = p.V * (1 - (0 if cap else ZE_BLACK * black_share(p))), p.H
     w = W * (0.86 + 0.04 * p.heavy)
     ym = top * 0.55
-    cxu, cyu, rxu, ryu = g.box(w * 0.07, ym - H / 2, w * 0.95, top + p.ov)
-    cxl, cyl, rxl, ryl = g.box(0, -p.ov, w, ym + H / 2)
+    cxu, cyu, rxu, ryu = g.box(w * 0.07, ym - H / 2, w * 0.95, top + p.ov, V)
+    cxl, cyl, rxl, ryl = g.box(0, -p.ov, w, ym + H / 2, V)
     g.stroke(g.arc(cxu, cyu, rxu, ryu, 162 - p.ap, -90), caps=('b', 'b'), cut='h')
     g.hbar(w * 0.36 + (cxu - w * 0.36) * 0.5 * p.heavy, cxu + 2, ym - H / 2)
     g.stroke(g.arc(cxl, cyl, rxl, ryl, 90, -160 + p.ap), caps=('b', 'b'), cut='h')
     g.sb = (0.45, 0.62)
     if not cap:
         _lighter(g, p)
+        for st in (g.strokes[0], g.strokes[-1]):
+            st.pen = (V, st.pen[1])
 
 
 @both(0x426, 0x446, 1.0)
@@ -336,15 +379,36 @@ def _Che(g, p, top, W, cap):
     g.sb = (0.9, 1)
 
 
+# Round 12, SOFT_BLACK: the small-cap bowl of Black's ь ъ ы љ њ is this share lighter at its side and in its bars, and stands this share of the
+# x-height higher: with the capital's pen its counter was a pinhole, 0.03-0.15x b's (Regular's 0.35x). Serif's pen is thin already (family.SMALL_BOWLS).
+SOFT_BLACK = (0.12, 0.24, 0.05)
+# and the letters are these shares of the width wider: ь, ъ, ы
+SOFT_WIDER = (0.06, 0.1, 0.13)
+
+
+def _soft_bowl(g, p, top, x0, xr):
+    """Ь's bowl from a stem centred at x0, its outer edge at xr."""
+    black = 0.0 if top == p.cap else black_share(p)
+    side, bar = (0.0, 0.0) if family.NAME == 'serif' else (k * black for k in SOFT_BLACK[:2])
+    V, H = p.V * (1 - side), p.H * (1 - bar)
+    _bowl_right(g, x0, xr - V / 2, top * (0.56 - 0.03 * p.heavy + SOFT_BLACK[2] * black), H / 2, 1.08, H)
+    pen = g.strokes[-1].pen
+    g.strokes[-1].pen = (V, pen[1])
+
+
+def _soft_wider(p, cap, k):
+    return 0.0 if cap else SOFT_WIDER[k] * black_share(p)
+
+
 def _soft(g, p, top, x0, w):
     """Ь's stem at x0 and its bowl, half the letter's height, reaching w."""
     g.vstem(x0, 0, top)
-    _bowl_right(g, x0 + p.V / 2, w - p.V / 2, top * (0.56 - 0.03 * p.heavy), p.H / 2, 1.08)
+    _soft_bowl(g, p, top, x0 + p.V / 2, w)
 
 
 @both(0x42C, 0x44C, 0.96)
 def _Soft(g, p, top, W, cap):
-    _soft(g, p, top, 0, W * 0.9)
+    _soft(g, p, top, 0, W * (0.9 + _soft_wider(p, cap, 0)))
     g.sb = (1, 0.62)
 
 
@@ -352,13 +416,13 @@ def _Soft(g, p, top, W, cap):
 def _Hard(g, p, top, W, cap):
     xs = W * 0.26
     g.hbar(0, xs + p.V / 2, top - p.H)
-    _soft(g, p, top, xs, xs + W * 0.86)
+    _soft(g, p, top, xs, xs + W * (0.86 + _soft_wider(p, cap, 1)))
     g.sb = (0.2, 0.62)
 
 
 @both(0x42B, 0x44B, 0.96)
 def _Yeru(g, p, top, W, cap):
-    wb = W * 0.84
+    wb = W * (0.84 + _soft_wider(p, cap, 2))
     _soft(g, p, top, 0, wb)
     g.vstem(wb + W * 0.2, 0, top)
 
@@ -367,9 +431,8 @@ def _Yeru(g, p, top, W, cap):
 def _Lje(g, p, top, W, cap):
     """Љ: Л whose stem carries Ь's bowl."""
     _El(g, p, top, W, cap)
-    w = W * 1.02
-    ym = top * (0.56 - 0.03 * p.heavy)
-    _bowl_right(g, w - p.V / 2, w - p.V / 2 + W * 0.66, ym, p.H / 2, 1.08)
+    w = _el_width(p, W, cap)
+    _soft_bowl(g, p, top, w - p.V / 2, w + W * 0.66)
     g.sb = (0.12, 0.62)
 
 
@@ -378,10 +441,10 @@ def _Nje(g, p, top, W, cap):
     """Њ: Н whose bar runs on into Ь's bowl."""
     V, H = p.V, p.H
     w = W * 0.96
-    ym = top * (0.56 - 0.03 * p.heavy)
+    ym = top * (0.56 - 0.03 * p.heavy + (0 if cap else SOFT_BLACK[2] * black_share(p)))
     g.vstem(0, 0, top).vstem(w - V, 0, top)
     g.hbar(V / 2, w - V / 2, ym - H / 2)
-    _bowl_right(g, w - V / 2, w - V / 2 + W * 0.66, ym, H / 2, 1.08)
+    _soft_bowl(g, p, top, w - V / 2, w + W * 0.66)
     g.sb = (1, 0.62)
 
 

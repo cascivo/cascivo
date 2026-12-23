@@ -8,8 +8,8 @@ and ς, and the round υ ψ ω.
 
 import family
 from cyrillic import _mirror, _Ze
-from geom import L, expand
-from glyphs import _bowl_lc, _bowl_right, black_share, comma_shape, glyph, m_tilde, on_line, shoulder, thin_blend
+from geom import L, expand, orient
+from glyphs import _bowl_lc, _bowl_right, black_share, comma_shape, flat_pen, glyph, m_tilde, on_line, shoulder, thin_blend
 
 
 def _iota_stroke(g, p, x, top):
@@ -63,13 +63,42 @@ def _Xi(g, p):
     g.sb = (0.4, 0.4)
 
 
+def _miter(g, p, a, b, share):
+    """Fill the white between two strokes whose square ends meet at a join on their right (round 12: a bite 28-50 units deep in Σ at 700-900):
+    a wedge from their corners out to where their right edges cross at share 1. At share 0 it lies inside the strokes, so Regular keeps its
+    outline; 700, drawn between the two, comes out closed as Black's tip stands further out than Regular's bite is deep."""
+    s = p.slant
+    lean = lambda st: expand(st.transformed(lambda q: (q[0] + s * q[1], q[1]), slant=s), p.V, p.H)[0]  # noqa: E731  as the italic draws it
+    edge = lambda st: max(((q[1], q[2]) for q in lean(st) if abs(q[1][1] - q[2][1]) > p.H), key=lambda e: e[0][0] + e[1][0])  # noqa: E731
+    (a0, a1), (b0, b1) = (sorted(edge(st), key=lambda q: abs(q[1] - p.cap / 2), reverse=True) for st in (a, b))  # each ends at the join
+    ma, mb = ((q1[0] - q0[0]) / (q1[1] - q0[1]) for q0, q1 in ((a0, a1), (b0, b1)))
+    y = (b1[0] - a1[0] + ma * a1[1] - mb * b1[1]) / (ma - mb)
+    x = a1[0] + ma * (y - a1[1])
+    (nx, ny) = a.segs[-1][-1]
+    nx += s * ny
+    tip = (nx - 2 + (x - nx + 2) * share, ny + (y - ny) * share)
+    pts = [(q[0] - s * q[1], q[1]) for q in (a1, tip, b1, (nx - 20, ny))]
+    g.raw.append(orient([L(q, t) for q, t in zip(pts, pts[1:] + pts[:1])], outer=True))
+
+
 @glyph('uni03A3', 0x3A3)
 def _Sigma(g, p):
     w = p.Hw * 0.92
     xm = w * 0.52
     g.hbar(0, w, p.cap - p.H).hbar(0, w, 0)
-    g.diag(0, p.cap - p.H / 2, xm, p.cap / 2, 'l', 'r', ws=0.95, caps=('h', 'b'))
-    g.diag(xm, p.cap / 2, 0, p.H / 2, 'r', 'l', ws=0.95, caps=('b', 'h'))
+    black = black_share(p)
+    if family.NAME == 'serif' and black:
+        # Serif thins the lower stroke afterwards (family.THIN_DIAG), so a wedge drawn here would miss it: Black's strokes are cut level at the
+        # join instead, their right edges in one corner at the widths they end up with
+        thin = family.get('THIN_DIAG')
+        # (the upper runs 8 units past the middle: cut on it, the two parted at opsz 8, which no Black master draws)
+        g.diag(0, p.cap - p.H / 2, xm, p.cap / 2 - 8, 'l', 'r', ws=0.95, caps=('h', 'h'), exact=(False, True))
+        g.diag(xm - 3, p.cap / 2, 0, p.H / 2, 'r', 'l', ws=0.95, caps=('h', 'h'), exact=(True, True), w=max(p.H * thin[0], p.V * thin[1]))
+    else:
+        g.diag(0, p.cap - p.H / 2, xm, p.cap / 2, 'l', 'r', ws=0.95, caps=('h', 'b'))
+        g.diag(xm, p.cap / 2, 0, p.H / 2, 'r', 'l', ws=0.95, caps=('b', 'h'))
+    if family.NAME != 'serif':
+        _miter(g, p, *g.strokes[-2:], black)
     g.ht = 'c'
     g.sb = (0.35, 0.35)
 
@@ -125,20 +154,30 @@ def _alpha(g, p):
     g.sb = (0.62, 0.3)
 
 
+BETA_BLACK = (0.2, 0.11, 0.35)
+BETA_SIDE = 0.12
+
+
 @glyph('uni03B2', 0x3B2)
 def _beta(g, p):
     """β: a stem from the descender rising into a small bowl at the ascender, a larger one below."""
-    V, H = p.V, p.H
+    # Round 12, BETA_BLACK (bars, rise, start): Black's bars are lighter, its waist this share of the x-height higher and the middle bar starts
+    # nearer the stem's centre: the lower counter was a slit 54 units high beside an upper one of 260.
+    bars, rise, start = (k * black_share(p) for k in BETA_BLACK)
+    V, H = p.V, p.H * (1 - bars)
     w = p.nw * 0.98
     a = V / 2
-    ym = p.xh * 0.62
+    ym = p.xh * (0.62 + rise)
     rxt = (w * 0.86 - a) / 2
     ryt = (p.asc + p.ov * 0.4 - ym) / 2
     cyt = p.asc + p.ov * 0.4 - H / 2 - ryt
-    g.stroke([L((a, p.desc), (a, cyt))] + g.arc(a + rxt, cyt, rxt, ryt, 180, -90), caps=('b', 'b'))
+    g.stroke([L((a, p.desc), (a, cyt))] + g.arc(a + rxt, cyt, rxt, ryt, 180, -90), caps=('b', 'b'), pen=flat_pen(p, H))
     yj = cyt - ryt
-    _bowl_right(g, a + rxt * 0.5, w - V / 2, yj, H / 2, 1.08)
-    g.stroke([L((a + rxt * 0.5, H / 2), (a, H / 2))])
+    xs = a + rxt * (0.5 - start)
+    Vb = V * (1 - BETA_SIDE * black_share(p))
+    _bowl_right(g, xs, w - Vb / 2, yj, H / 2, 1.08, H)
+    g.strokes[-1].pen = (Vb, g.strokes[-1].pen[1])
+    g.stroke([L((xs, H / 2), (a, H / 2))], pen=flat_pen(p, H))
     g.ht = 'a'
     g.sb = (1, 0.62)
 
@@ -214,18 +253,26 @@ def _lambda(g, p):
     g.sb = (0.1, 0.1)
 
 
+XI_BLACK = (0.12, 0.2, 0.06, 0.24)
+
+
 @glyph('uni03BE', 0x3BE)
 def _xi(g, p):
     """ξ: a bar at the ascender over two left-facing bowls; the lower one ends in a hook below."""
-    V, H = p.V, p.H
+    # Round 12, XI_BLACK (side, bars, drop, arm): Black's pen is lighter, its waist this share of the x-height lower and the waist's arm runs this
+    # share of the width past the bowls: they had closed on the full pen, bar, bowl and waist one block with stroke ends showing at its edge.
+    side, bars, drop, arm = (k * black_share(p) for k in XI_BLACK)
+    V, H = p.V * (1 - side), p.H * (1 - bars)
     w = p.nw * 0.92
-    g.hbar(w * 0.2, w * 0.92, p.asc - H)
-    ym = p.xh * 0.86
-    cu = g.box(w * 0.12, ym - H / 2, w * 0.88, p.asc - H / 2)
+    g.hbar(w * 0.2, w * 0.92, p.asc - H, h=H)
+    ym = p.xh * (0.86 - drop)
+    cu = g.box(w * 0.12, ym - H / 2, w * 0.88, p.asc - H / 2 * (1 - black_share(p)), V, H)  # Black's begins inside the bar: its end showed below
     g.stroke(g.arc(cu[0], cu[1], cu[2], cu[3], 90, 270), caps=('b', 'b'))
-    cl = g.box(0, -p.ov, w, ym + H / 2)
-    g.stroke(g.arc(cl[0], cl[1], cl[2], cl[3], 90, 270) + [('C', (cl[0], -p.ov + H / 2), (cl[0] + cl[2], -p.ov + H / 2), (w * 0.95, p.desc * 0.3), (w * 0.62, p.desc * 0.78))], caps=('b', 'b'))
-    g.hbar(cu[0] - 2, cl[0] + 2, ym - H / 2)
+    cl = g.box(0, -p.ov, w, ym + H / 2, V, H)
+    g.stroke(g.arc(cl[0], cl[1], cl[2], cl[3], 90, 270) + [('C', (cl[0], -p.ov + H / 2), (cl[0] + cl[2], -p.ov + H / 2), (w * 0.95, p.desc * 0.3), (w * 0.62, p.desc * 0.78))], caps=('b', 'b'), cut='t' if black_share(p) else 'v')  # square to the hook: cut toward the vertical it ran to a point
+    g.hbar(cu[0] - 2, cl[0] + 2 + arm * w, ym - H / 2, h=H)
+    for i in (1, 2):
+        g.strokes[-4 + i].pen = (V, H)
     if p.italic:  # the italic pen folded the upper bowl at Black (see cyrillic._ge_bg)
         g.raw += [c for st in g.strokes for c in expand(st, p.V, p.H)]
         g.strokes = []
