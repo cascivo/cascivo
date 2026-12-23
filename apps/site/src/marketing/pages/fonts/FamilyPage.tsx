@@ -6,7 +6,14 @@ import { LinkButton } from '../../sections/LinkButton'
 import { TypeTester } from '../cascivo-sans/TypeTester'
 import { WeightWaterfall } from '../cascivo-sans/WeightWaterfall'
 import { formatKb } from '../cascivo-sans/data'
-import { FAMILIES, familyCssFamily, familyHref, familySnippet, type FontFamily } from './families'
+import {
+  FAMILIES,
+  familyCssFamily,
+  familyHref,
+  familySnippet,
+  hasItalic,
+  type FontFamily,
+} from './families'
 import { FAMILY_SIZES } from './sizes.generated'
 import '../cascivo-sans/font.css'
 import './fonts.css'
@@ -28,6 +35,7 @@ const PARAGRAPH =
 export function FamilyPage({ family }: { family: FontFamily }) {
   const snippet = familySnippet(family)
   const slug = family.id
+  const italic = hasItalic(family)
   return (
     <>
       <SkipNavLink />
@@ -68,6 +76,7 @@ export function FamilyPage({ family }: { family: FontFamily }) {
           <section id="cs-styles" className="cs-section" aria-labelledby="cs-styles-title">
             <h2 id="cs-styles-title">Character set</h2>
             <p className="cs-pair-text">{PARAGRAPH}</p>
+            {italic ? <p className="cs-pair-text cs-italic">{PARAGRAPH}</p> : null}
             <div className="cs-charset" role="group" aria-label="Latin character set">
               {CHARSET.map((line) => (
                 <p key={line}>{line}</p>
@@ -77,7 +86,7 @@ export function FamilyPage({ family }: { family: FontFamily }) {
 
           <section id="cs-try" className="cs-section" aria-labelledby="cs-try-title">
             <h2 id="cs-try-title">Try it</h2>
-            <TypeTester italic={false} />
+            <TypeTester italic={italic} />
           </section>
 
           <section id="cs-get" className="cs-section" aria-labelledby="cs-get-title">

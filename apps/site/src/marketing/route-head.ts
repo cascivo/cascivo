@@ -128,7 +128,7 @@ export const ROUTE_HEAD: Record<string, RouteHead> = {
   '/cascivo-serif': {
     title: 'Cascivo Serif — cascivo',
     description:
-      'A slab-bracket serif variable font for reading and headings. Weight 100–900, optical size 8–48. Try it and download it.',
+      'A slab-bracket serif variable font, upright and italic. Weight 100–900, optical size 8–48. Try it and download it.',
     ogTitle: 'Cascivo Serif — cascivo',
   },
   '/cascivo-condensed': {

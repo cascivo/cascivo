@@ -44,11 +44,14 @@ afterEach(() => {
 
 describe('FamilyPage', () => {
   it.each(FAMILIES)(
-    '$name: heading, upright-only tester, no compare, its own downloads',
+    '$name: heading, italic only where built, no compare, its own downloads',
     (family) => {
       const el = mount(<FamilyPage family={family} />)
       expect(el.querySelector('h1')?.textContent).toBe(family.name)
-      expect(el.querySelector('[data-testid=tester]')?.getAttribute('data-italic')).toBe('false')
+      expect(el.querySelector('[data-testid=tester]')?.getAttribute('data-italic')).toBe(
+        String(family.id === 'serif'),
+      )
+      expect(el.querySelector('.cs-italic') !== null).toBe(family.id === 'serif')
       expect(el.querySelector('[data-testid=waterfall]')?.getAttribute('data-compare')).toBe(
         'false',
       )
