@@ -15,3 +15,44 @@
   font-style: italic;
   font-display: swap;
 }
+
+/* Metric-matched stand-ins while the web font loads, so the swap moves no lines. size-adjust is the
+   ratio of letter-frequency-weighted advances (wght 400 / 700, opsz 14); the overrides restore the
+   real line box (hhea / size-adjust). */
+@font-face {
+  font-family: 'Cascivo Serif Fallback';
+  src:
+    local('Times New Roman'), local('TimesNewRomanPSMT'), local('Liberation Serif'),
+    local('LiberationSerif');
+  font-weight: 100 500;
+  font-style: normal;
+  size-adjust: 121.51%;
+  ascent-override: 82.3%;
+  descent-override: 24.69%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Cascivo Serif Fallback';
+  src:
+    local('Times New Roman Bold'), local('TimesNewRomanPS-BoldMT'), local('Liberation Serif Bold'),
+    local('LiberationSerif-Bold');
+  font-weight: 600 900;
+  font-style: normal;
+  size-adjust: 115.92%;
+  ascent-override: 86.27%;
+  descent-override: 25.88%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Cascivo Serif Fallback';
+  src:
+    local('Times New Roman Italic'), local('TimesNewRomanPS-ItalicMT'),
+    local('Liberation Serif Italic'), local('LiberationSerif-Italic');
+  font-style: italic;
+  size-adjust: 108.63%;
+  ascent-override: 92.05%;
+  descent-override: 27.62%;
+  line-gap-override: 0%;
+}

@@ -19,27 +19,40 @@ export const siteFont = persistedSignal<FontChoice>('cascivo-font-sans', 'defaul
   parse: (raw) => (isFontChoice(raw) ? raw : 'default'),
 })
 
-const loaders: Record<Exclude<FontChoice, 'default'>, () => Promise<unknown>> = {
-  cascivo: () =>
-    Promise.all([
-      import('./pages/cascivo-sans/font.css'),
-      import('./font-faces/mono.css'),
-      import('./font-faces/serif.css'),
-      import('./font-faces/condensed.css'),
-    ]),
+type Family = Exclude<FontChoice, 'default' | 'cascivo'>
+
+const sheets: Record<Family, () => Promise<unknown>> = {
   sans: () => import('./pages/cascivo-sans/font.css'),
   mono: () => import('./font-faces/mono.css'),
   serif: () => import('./font-faces/serif.css'),
   condensed: () => import('./font-faces/condensed.css'),
 }
-const loaded = new Set<FontChoice>()
+const families: Record<Family, string> = {
+  sans: 'Cascivo Sans',
+  mono: 'Cascivo Mono',
+  serif: 'Cascivo Serif',
+  condensed: 'Cascivo Condensed',
+}
+const loaded = new Set<Family>()
+
+// Start the download as soon as the rules exist, not when layout first needs a glyph. Asking by
+// family name keeps the hashed URL in the CSS alone.
+async function loadFamily(family: Family): Promise<void> {
+  await sheets[family]()
+  // A failed font download is not retried: the browser keeps the failed face, and the fallback stays.
+  await document.fonts?.load(`1em "${families[family]}"`).catch(() => {})
+}
 
 // @font-face rules are imported only for the chosen family, so visitors who never opt in
 // download nothing extra.
 function loadFaces(choice: Exclude<FontChoice, 'default'>): void {
-  if (loaded.has(choice)) return
-  loaded.add(choice)
-  void loaders[choice]()
+  const wanted: Family[] = choice === 'cascivo' ? ['sans', 'mono', 'serif', 'condensed'] : [choice]
+  for (const family of wanted) {
+    if (loaded.has(family)) continue
+    loaded.add(family)
+    // Forget a failed sheet import so choosing the family again retries it.
+    loadFamily(family).catch(() => loaded.delete(family))
+  }
 }
 
 if (typeof document !== 'undefined') {

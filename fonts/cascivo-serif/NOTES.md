@@ -190,4 +190,13 @@ Known gaps (v2):
 - Gates: `test_r13.py`.
 - Left: Thin Г Б carry a small tick over the arm's end, and the heavy italic's top bars stand 5 units over the serifs (both older).
 
+## Round 14
+
+- 4 (both styles): the crossbar shows past the stem and past the foot slab. The bar runs to where the slab ended, the stem comes in, and
+  the diagonal (and Black's stem) is thinner to keep the counter. Advances stay (italic 900: -1 unit).
+- Capitals' diagonals (X Y, and Cyrillic and Greek alike): the inner serif is measured at the slab's lower edge, at least half the outer
+  reach past the wall (`DIAG_LEDGE`). At Black X's and Y's showed 7-18 units, now over 40, as V's.
+- Gates: `test_r14.py`.
+- Left: lowercase x's inner serifs are still flush with its walls at 700-900 (no room: `FOOT_GAP`).
+
 Licence: SIL OFL 1.1, see [OFL.txt](./OFL.txt).

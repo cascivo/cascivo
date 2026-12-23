@@ -6,3 +6,17 @@
   font-style: normal;
   font-display: swap;
 }
+
+/* Metric-matched stand-ins while the web font loads, so the swap moves no lines. size-adjust is the
+   ratio of letter-frequency-weighted advances (wght 400 / 700, opsz 14); the overrides restore the
+   real line box (hhea / size-adjust). */
+@font-face {
+  font-family: 'Cascivo Mono Fallback';
+  src:
+    local('Courier New'), local('CourierNewPSMT'), local('Liberation Mono'), local('LiberationMono');
+  font-style: normal;
+  size-adjust: 99.98%;
+  ascent-override: 100.02%;
+  descent-override: 30.01%;
+  line-gap-override: 0%;
+}
