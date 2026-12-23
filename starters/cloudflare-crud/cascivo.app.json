@@ -14,5 +14,5 @@
     }
   ],
   "examples": ["crud"],
-  "cascivo": "1.11.0"
+  "cascivo": "1.11.1"
 }
