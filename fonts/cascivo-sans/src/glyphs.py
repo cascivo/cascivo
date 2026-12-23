@@ -1807,7 +1807,9 @@ def _t(g, p):
     # Black, kerning opens the pair (kern.OWN_SHAPE_PAIRS).
     g.sb = ((0.4 - 0.3 * heavy) if p.italic else (0.55 - 0.25 * heavy), (0.05 + 0.25 * heavy) if p.italic else (0.25 + 0.35 * heavy))  # Black's right 0.2 -> 0.35 with the longer right arm (T_STEM_IN): tu 0.73 -> 0.8 of the nn gap, Inter's 0.80
     g.anchors['topright_x'] = xs + V + p.S * 0.4
-    g.anchors['topright_y'] = p.asc  # ť's comma reaches the ascender, as ď's and ľ's (and Inter's, Geist's)
+    g.anchors['edge_x'] = xs + V
+    # ť's comma reaches the ascender, as ď's and ľ's (and Inter's, Geist's); Black's stands higher, off the crossbar
+    g.anchors['topright_y'] = p.asc + 30 * black_share(p)
 
 
 # Black's k and w thin their strokes into the joints, as Inter's do: the arm toward the stem and the leg toward the arm (K_JOIN of
@@ -3250,11 +3252,18 @@ def _guillemotright(g, p):
     g.sb = (0.5, 0.5)
 
 
+ARROW_SB = 0.25  # the arrows' sidebearing, in the figures' (the plus has 0.7)
+ARROW_STEM = 0.18  # and the most their stroke takes of that advance: at the plus's weight Sans's Black head closed on the shaft
+
+
 def _arrow(g, p, rot):
-    w, cy, t = _mathy(p)
-    w = w * 1.25
+    # Round 13: the arrows keep the figures' advance and stay inside it. At 1.25x the plus they stood 25 units out of it on either side at
+    # Regular and 70 at Black, through the letter beside them.
+    _, cy, t = _mathy(p)
+    t = min(t, p.fig_adv * ARROW_STEM)
+    w = p.fig_adv - 2 * p.Sfig * ARROW_SB - t * 0.71  # the flat tip stands out past the arms' middle
     c = (w / 2, cy)
-    h = w * 0.36
+    h = w * (0.36 + 0.04 * black_share(p))
     ca, sa = math.cos(math.radians(rot)), math.sin(math.radians(rot))
     turn = lambda q: (c[0] + (q[0] - c[0]) * ca - (q[1] - c[1]) * sa, c[1] + (q[0] - c[0]) * sa + (q[1] - c[1]) * ca)  # noqa: E731
     tail, tip, *ends = map(turn, ((0, cy), (w, cy), (w - h, cy + h), (w - h, cy - h)))
@@ -3526,9 +3535,14 @@ _strokebar('barcomp.t', lambda p: (-p.nw * 0.24, p.nw * 0.24), lambda p: p.xh * 
 _strokebar('barcomp.h', lambda p: (-50, p.V + 110), lambda p: p.asc * 0.83)
 
 
+LSLASH_SHORT = 0.22
+
+
 @glyph('lslash.comp')
 def _lslash(g, p):
-    g.line((-60 - p.V * 0.2, p.cap * 0.32), (60 + p.V * 1.2, p.cap * 0.6), w=p.H * 0.9, caps=('b', 'b'))
+    # Round 13: both arms are shorter from Regular up (LSLASH_SHORT of a stem each at Black): the right one ran through the next letter
+    s = p.V * LSLASH_SHORT * black_share(p)
+    g.line((-60 - p.V * 0.2 + s, p.cap * 0.32), (60 + p.V * 1.2 - s, p.cap * 0.6), w=p.H * 0.9, caps=('b', 'b'))
     g.mark = True
 
 
@@ -3726,9 +3740,15 @@ def m_commabelow(g, p, s):
     comma_shape(g, d, 0, -58, ln - d)  # the same comma as , and the quotes
 
 
+CARON_ALT_BLACK = 0.22  # round 13: Black's caron of ď ľ ť is this share narrower than its comma, so the letter widens less for it
+CARON_ALT_SHORT = 0.1  # and this share shorter, clear of ť's crossbar
+
+
 def m_caronalt(g, p, s):
     d = p.dot * 0.95
     ln = min(d * 2.0, 140 + d * 0.6)
+    d *= 1 - CARON_ALT_BLACK * black_share(p)
+    ln *= 1 - CARON_ALT_SHORT * black_share(p)
     comma_shape(g, d, 0, 0, ln - d)  # the apostrophe-like caron of ď ľ ť is a comma too
 
 

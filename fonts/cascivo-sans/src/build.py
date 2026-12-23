@@ -188,6 +188,8 @@ def draw_master(p):
             'ogonek': (xmax + dx - 70 - p.V * 0.3, 0),
             'topright': ((g.anchors['topright_x'] + dx) if 'topright_x' in g.anchors else xmax + dx + p.S * 0.35, g.anchors.get('topright_y', p.asc if g.ht == 'a' else p.cap)),
         }
+        # the right edge of the stem at the ascender (or cap height): the caron of ď ľ ť Ľ stands clear of it
+        a['edge'] = ((g.anchors['edge_x'] if 'edge_x' in g.anchors else max(top) if top else xmax) + dx, a['topright'][1])
         if 'stem_x' in g.anchors:  # a stem's middle: Đ's bar, ƒ's hook
             a['stem'] = (g.anchors['stem_x'] + dx, 0)
         if 'horn_x' in g.anchors:
@@ -251,6 +253,10 @@ def add_polytonic(o, comp, at, tw):
         ch = chr(cp)
         d = unicodedata.normalize('NFD', ch)
         name = 'uni%04X' % cp
+        if len(eq := unicodedata.normalize('NFC', ch)) == 1 and 0x370 <= ord(eq) < 0x400 and ord(eq) in GREEK_ACCENTED:
+            # ά έ ... ΐ ΰ with an oxia are canonically the tonos letters: the same glyph, not one that sets otherwise
+            o.cmap[cp] = 'uni%04X' % ord(eq)
+            continue
         if d == '\u03b9':  # ι prosgegrammeni is the iota
             comp(name, [('uni03B9', 0, 0, 1)], o.adv['uni03B9'], cp)
             continue
@@ -285,8 +291,40 @@ def add_polytonic(o, comp, at, tw):
         o.anchors[name] = o.anchors[base]
 
 
+# Round 13: marks that hang out of the letter on the right (the caron of ď ľ ť, the horn of ơ ư, ł's bar) widen its advance: heavy, they
+# ran through the next letter. Shares of the sidebearing unit.
+CARON_CLEAR = 0.25  # between the stem and the caron, which was fused with it
+CARON_RSB = 0.2  # the caron keeps this inside the advance
+HORN_OUT = 0.3  # a horn may reach this far out of it at Regular, not at all at Black
+LSLASH_LEFT = 0.2  # Black's bar stands this share of a stem further left, where it barely left the stem
+LSLASH_OUT = (0.5, -0.15)  # and ł's bar this far, at Regular and at Black
+
 BAR_D_SB = 18  # Đ's bar stays this far inside its advance
 OE_OPEN = 0.2
+
+
+STACK_IN = 0.45  # Black's acute, grave and hook stand this share of their stroke over a small letter's circumflex (0.35 up to Regular)
+STACK_IN_CASE = 0.2  # and over a capital's, which has no ascender to clear and rises only STACK_UP_CASE units
+STACK_UP_CASE = 20
+STACK_CLEAR = 20  # and their foot this far over the ascender
+
+
+def stack_beside(o, circumflex):
+    """How far a Vietnamese acute, grave or hook reaches in over the circumflex it stands beside, and how high its foot is over the
+    circumflex's. Round 13: heavier, it rises until Black's passes over the next letter's ascender (ếh met), and off the circumflex. Condensed's narrow letters need all of it from Regular up."""
+    p, case = o.p, circumflex.endswith('.case')
+    b = GL.thin_blend(p) if family.NAME == 'condensed' and not case else GL.black_share(p)
+    _, y0, _, y1 = o.bounds[circumflex]
+    low = (y1 - y0) * 0.45
+    high = low + STACK_UP_CASE if case else p.asc + STACK_CLEAR - p.xh - 68
+    return p.mt * (0.35 + ((STACK_IN_CASE if case else STACK_IN) - 0.35) * b), low + (high - low) * b
+
+
+def fraction_places(o):
+    """Where the slash and the denominator of ¼ ½ ¾ stand from the numerator's advance on: where `frac` sets a typed 1/2. They were
+    pulled together, and the numerator ran into the slash. Mono keeps them so, in its one cell."""
+    fr = o.adv['fraction']
+    return (-fr * 0.5 - o.p.S * 0.2, fr * 0.2) if family.NAME == 'mono' else (0, fr)
 
 
 def add_composites(o):
@@ -329,14 +367,24 @@ def add_composites(o):
         above = any(m not in BOTTOM for m in marks)
         b = ({'i': 'dotlessi', 'j': 'dotlessj'}.get(base, base) if above else base) + sfx
         parts = [(b, 0, 0, 1)]
+        adv = o.adv[b]
         prev = None  # the last top mark placed: (glyph, x, y)
         for m in marks:
             if m == 'caroncomb.alt':
                 bx, by = o.anchors[b]['topright']
+                mb = o.bounds[m]
+                if family.NAME != 'mono':  # one cell: its caron keeps its place
+                    edge = o.anchors[b]['edge'][0]
+                    left = edge + p.S * CARON_CLEAR
+                    if b == 'L':  # over the middle of the foot, inside the advance
+                        left = max(left, (edge + o.bounds[b][2] - mb[2] + mb[0]) / 2)
+                    bx = left - mb[0]
+                    adv = max(adv, bx + mb[2] + p.S * CARON_RSB)
                 parts.append((m, bx, by, 1))
             elif m == 'horncomb':
                 bx, by = o.anchors[b]['horn']
                 parts.append((m, bx, by, 1))
+                adv = max(adv, bx + o.bounds[m][2] - p.S * HORN_OUT * (1 - GL.black_share(p)))
             elif m in BOTTOM:
                 parts.append(at(b, m, BOTTOM[m]))
             elif m == 'commaturnedabovecomb':
@@ -350,12 +398,13 @@ def add_composites(o):
                     pm, px, py = prev
                     pb, mb = o.bounds[pm], o.bounds[mk]
                     if pm.startswith('circumflexcomb') and m in ('acutecomb', 'gravecomb', 'hookabovecomb'):
-                        bx, by = px + pb[2] - mb[0] - p.mt * 0.35, py + (pb[3] - pb[1]) * 0.45 - mb[1]
+                        dx, dy = stack_beside(o, pm)
+                        bx, by = px + pb[2] - mb[0] - dx, py + dy - mb[1]
                     else:
                         bx, by = px, py + pb[3] + p.mt * 0.45 - mb[1]
                 parts.append((mk, bx, by, 1))
                 prev = (mk, bx, by)
-        comp(glyph_name(ch) + sfx, parts, o.adv[b], None if sfx else ord(ch))
+        comp(glyph_name(ch) + sfx, parts, adv, None if sfx else ord(ch))
         o.anchors[glyph_name(ch) + sfx] = o.anchors[b]
 
     S = p.S
@@ -400,7 +449,11 @@ def add_composites(o):
     comp('Lslash', [('L', S * 0.5, 0, 1), ('lslash.comp', stem + S * 0.5, 0, 1)], ov('L') + S * 0.5, 0x141)
     for sfx in ('', '.ss02'):
         stem = o.bounds['l' + sfx][0] + p.V / 2
-        comp('lslash' + sfx, [('l' + sfx, S * 0.6, 0, 1), ('lslash.comp', stem + S * 0.6, 0, 1)], ov('l' + sfx) + S * 1.2, None if sfx else 0x142)
+        b = GL.black_share(p)
+        x = stem + S * 0.6 - (p.V * LSLASH_LEFT * b if family.NAME != 'mono' else 0)  # Mono centres its bar itself
+        out = LSLASH_OUT[0] + (LSLASH_OUT[1] - LSLASH_OUT[0]) * b
+        comp('lslash' + sfx, [('l' + sfx, S * 0.6, 0, 1), ('lslash.comp', x, 0, 1)],
+             max(ov('l' + sfx) + S * 1.2, x + o.bounds['lslash.comp'][2] - S * out), None if sfx else 0x142)
     comp('Ldot', [('L', 0, 0, 1), ('periodcentered', o.bounds['L'][0] + p.V + S * 0.5 - S * 0.9, p.cap * 0.5 - p.xh * 0.5, 1)], ov('L'), 0x13F)
     for sfx in ('', '.ss02'):
         comp('ldot' + sfx, [('l' + sfx, 0, 0, 1), ('periodcentered', ov('l' + sfx) - S * 0.6, 0, 1)], ov('l' + sfx) + ov('periodcentered') - S * 0.6, None if sfx else 0x140)
@@ -483,10 +536,10 @@ def add_composites(o):
     o.cmap[0xB2] = 'two.sups'
     o.cmap[0xB3] = 'three.sups'
     fw = o.adv['one.sups']
-    fr = o.adv['fraction']
+    slash, den = fraction_places(o)
     for cp, a, b in ((0xBC, 'one', 'four'), (0xBD, 'one', 'two'), (0xBE, 'three', 'four')):
-        comp(f'{a}{b}frac', [(a + '.numr', 0, 0, 1), ('fraction', fw - fr * 0.5 - S * 0.2, 0, 1), (b + '.dnom', fw + fr * 0.2, 0, 1)], 2 * fw + fr * 0.2, cp)
-    symbols.composites(o, comp)
+        comp(f'{a}{b}frac', [(a + '.numr', 0, 0, 1), ('fraction', fw + slash, 0, 1), (b + '.dnom', fw + den, 0, 1)], 2 * fw + den, cp)
+    symbols.composites(o, comp, (slash, den))
     # ordinals larger than the superior figures, tops at the cap height: at 0.6 they were 0.75x
     # Inter's and Geist's size and sat 0.14 x-height low
     ko = 0.7
@@ -605,7 +658,10 @@ def add_composites(o):
         if piece == 'cyrtail.foot':
             parts.append((piece, o.bounds[base][2], 0, 1))
         elif piece:
-            parts.append(at(base, piece, 'top'))
+            m, x, y, a = at(base, piece, 'top')
+            if len(C.get(base, ())) > 1:  # above the mark the base has (Macedonian ѓ: the acute over г's bar)
+                y += o.bounds[C[base][-1][0]][3] + p.mt * 0.45 - o.bounds[piece][1]
+            parts.append((m, x, y, a))
         comp(n, parts, o.adv[base])
         o.anchors[n] = o.anchors[base]
 
@@ -918,7 +974,7 @@ def mark_fea(o):
     lines.append('  } MKMK_ABOVE;\n  lookup MKMK_SIDE {')
     for m in ('circumflexcomb', 'circumflexcomb.case'):
         b = o.bounds[m]
-        lines.append(f'    pos mark {m} {sk(b[2] - p.mt * 0.35, (b[3] - b[1]) * 0.45)} mark @MK_side;')
+        lines.append(f'    pos mark {m} {sk(b[2] - stack_beside(o, m)[0], stack_beside(o, m)[1])} mark @MK_side;')
     for m in ('psilicomb', 'dasiacomb'):  # Greek: an acute or grave beside the breathing, as ἄ
         b = o.bounds[m]
         lines.append(f'    pos mark {m} {sk(b[2] + 20 + p.mt * 0.2, b[1])} mark @MK_side;')
@@ -963,16 +1019,18 @@ feature locl {
 @osf = [zero.osf one.osf two.osf three.osf four.osf five.osf seven.osf nine.osf];
 @osf_p = [zero.osf.pnum one.osf.pnum two.osf.pnum three.osf.pnum four.osf.pnum five.osf.pnum seven.osf.pnum nine.osf.pnum];
 
-feature onum { sub @osf_l by @osf; sub @osf_lp by @osf_p; } onum;
-feature lnum { sub @osf by @osf_l; sub @osf_p by @osf_lp; } lnum;
-feature pnum { sub @figs by @pnum; sub zero.slash by zero.zero.pnum; sub @osf by @osf_p; } pnum;
-feature tnum { sub @pnum by @figs; sub zero.zero.pnum by zero.slash; sub @osf_p by @osf; } tnum;
-feature zero { sub zero by zero.slash; sub zero.pnum by zero.zero.pnum; } zero;
+# Before the figures' styles (round 13): these take the plain figures only, so after onum or zero they left 3, 4 or a slashed 0 full size
 feature sups { sub @figs by @sups; sub @pnum by @sups; } sups;
 feature sinf { sub @figs by @sinf; sub @pnum by @sinf; } sinf;
 feature subs { sub @figs by @sinf; sub @pnum by @sinf; } subs;
 feature numr { sub @figs by @numr; sub @pnum by @numr; } numr;
 feature dnom { sub @figs by @dnom; sub @pnum by @dnom; } dnom;
+feature ordn { sub [@figs @pnum] [a o]' by [ordfeminine ordmasculine]; } ordn;
+feature onum { sub @osf_l by @osf; sub @osf_lp by @osf_p; } onum;
+feature lnum { sub @osf by @osf_l; sub @osf_p by @osf_lp; } lnum;
+feature pnum { sub @figs by @pnum; sub zero.slash by zero.zero.pnum; sub @osf by @osf_p; } pnum;
+feature tnum { sub @pnum by @figs; sub zero.zero.pnum by zero.slash; sub @osf_p by @osf; } tnum;
+feature zero { sub zero by zero.slash; sub zero.pnum by zero.zero.pnum; } zero;
 # Only the figures either side of a slash become a fraction, as in Inter: browsers apply
 # `diagonal-fractions` to a whole run, so "7/16 of 100" must leave the 100 alone.
 @fdig = [@figs @pnum zero.slash zero.zero.pnum @osf @osf_p];
@@ -983,7 +1041,6 @@ feature frac {
   lookup FRAC_NUMR { rsub @fdig' fraction by @fnumr; rsub @fdig' @numr by @fnumr; } FRAC_NUMR;
   lookup FRAC_DNOM { sub [fraction @dnom] @fdig' by @fdnom; } FRAC_DNOM;
 } frac;
-feature ordn { sub [@figs @pnum] [a o]' by [ordfeminine ordmasculine]; } ordn;
 feature case { sub @case_in by @case_out; } case;
 
 """
@@ -1045,6 +1102,7 @@ def build_master_font(o, glyf, order):
         # code pages 1252, 1250, 1251 and 1253
         ulUnicodeRange1=(1 << 0) | (1 << 1) | (1 << 2) | (1 << 3) | (1 << 7) | (1 << 9) | (1 << 29), ulCodePageRange1=(1 << 0) | (1 << 1) | (1 << 2) | (1 << 3),
         yStrikeoutPosition=round(p.xh * 0.5), yStrikeoutSize=round(p.H),
+        ySubscriptXSize=650, ySubscriptYSize=600, ySuperscriptXSize=650, ySuperscriptYSize=600,
         ySubscriptYOffset=140, ySuperscriptYOffset=round(p.cap * 0.4),
     )
     fb.setupPost(keepGlyphNames=True, underlinePosition=-110, underlineThickness=round(p.H))

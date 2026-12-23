@@ -1613,6 +1613,10 @@ class Font(unittest.TestCase):
         # Round 10 (engine, glyphs.BAR_SB): | and ¦ open their sidebearings (80 -> 109 units a side upright per a 728 cap; Inter 128)
         reopened['upright'].update({0x7C: 286, 0xA6: 286})
         reopened['italic'].update({0x7C: 300, 0xA6: 300})
+        # Round 13: the caron of ď ľ stands off the stem and inside the advance (Inter's do), and ¼ ½ ¾ are spaced as a typed 1/2 with frac
+        opened |= {0x10F, 0x13E, 0xBC, 0xBD, 0xBE}
+        # and the letters with an oxia are the canonically equal tonos letters' glyphs (ΐ set 187 units narrower than U+0390)
+        opened |= {0x1F71, 0x1F73, 0x1F75, 0x1F77, 0x1F79, 0x1F7B, 0x1F7D, 0x1FBB, 0x1FC9, 0x1FCB, 0x1FD3, 0x1FDB, 0x1FE3, 0x1FEB, 0x1FF9, 0x1FFB}
         allowed = {'upright': sized | opened | set(reopened['upright']), 'italic': sized | opened | set(reopened['italic'])}
         for kind, path in (('upright', VF), ('italic', VFI)):
             f = instantiateVariableFont(TTFont(path), {'wght': 400, 'opsz': 14})
@@ -1942,8 +1946,8 @@ class Font(unittest.TestCase):
             glyf, hmtx = font['glyf'], font['hmtx']
             for name in font.getGlyphOrder():
                 comps = glyf[name].components if glyf[name].isComposite() else []
-                # (polytonic capitals widen to fit their marks beside the letter, by design)
-                if len(comps) > 1 and not name.startswith('uni1F') and not comps[0].glyphName.endswith('comb') and all(c.glyphName.endswith(('comb', 'comb.case', 'comb.alt')) for c in comps[1:]):
+                # (polytonic capitals widen to fit their marks beside the letter, and ď ľ ť ơ ư to hold theirs, by design)
+                if len(comps) > 1 and not name.startswith('uni1F') and not any(c.glyphName in ('horncomb', 'caroncomb.alt') for c in comps) and not comps[0].glyphName.endswith('comb') and all(c.glyphName.endswith(('comb', 'comb.case', 'comb.alt')) for c in comps[1:]):
                     yield name, comps[0].glyphName, hmtx[name][0], hmtx[comps[0].glyphName][0]
 
         found = 0
