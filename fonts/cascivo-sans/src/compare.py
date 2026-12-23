@@ -4,7 +4,7 @@
     python3 -I src/compare.py --cascivo-only    # re-measure only the Cascivo entry (no refs needed)
 
 Every font is cut down the same way: axes other than `wght` pinned at their defaults, subset
-to build.LATIN with fontTools (default subsetter options, which drop the ssXX/cvXX features that
+to CODEPOINTS with fontTools (default subsetter options, which drop the ssXX/cvXX features that
 the shipped Latin file keeps, so these figures sit below the file sizes in the README), saved as WOFF2. The reference figures are committed in comparison.json so
 neither the site build nor the tests need the reference fonts; a test checks that the Cascivo
 entry still matches the current font files.
@@ -24,10 +24,14 @@ from fontTools import subset  # noqa: E402
 from fontTools.ttLib import TTFont  # noqa: E402
 from fontTools.varLib import instancer  # noqa: E402
 
-import build  # noqa: E402
+import build  # noqa: E402,F401  (sets the timestamp and the WOFF2 compression every figure is measured with)
 
 FONTS = os.path.join(HERE, '..', 'fonts')
 OUT = os.path.join(HERE, '..', 'comparison.json')
+# Fixed, not build.LATIN: the reference figures were measured on this list, so Cascivo's must be too. Round 11 put arrows and signs
+# in the web file; following it, the table would set a larger Cascivo set beside the same Inter, Geist and Plex figures. The shipped
+# files' own sizes are budgeted in test_font.BUDGETS. Change this list only together with a new measurement of every font (--refs).
+CODEPOINTS = 'U+0020-007E,U+00A0-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039-203A,U+20AC,U+2122,U+2212'
 
 # Static facts that cannot be read from a font file. Each carries its source; where the file
 # cannot prove a fact it is stated conservatively (a year range) rather than guessed.
@@ -80,7 +84,7 @@ def _unhint(font):
 
 
 def _latin_woff2(font, keep=('wght',)):
-    """Instance (if variable) to the `keep` axes, subset to LATIN, return (woff2 bytes, codepoints)."""
+    """Instance (if variable) to the `keep` axes, subset to CODEPOINTS, return (woff2 bytes, codepoints)."""
     font = TTFont(io.BytesIO(_save(font)))
     if 'fvar' in font:
         pin = {a.axisTag: a.defaultValue for a in font['fvar'].axes if a.axisTag not in keep}
@@ -89,7 +93,7 @@ def _latin_woff2(font, keep=('wght',)):
     opts = subset.Options()
     opts.flavor = 'woff2'
     sub = subset.Subsetter(opts)
-    sub.populate(unicodes=subset.parse_unicodes(build.LATIN))
+    sub.populate(unicodes=subset.parse_unicodes(CODEPOINTS))
     sub.subset(font)
     cps = len(font.getBestCmap())
     font.flavor = 'woff2'
@@ -149,7 +153,7 @@ def measure_references(refs, plex_dir):
         # IBM's own static files are one weight each, so Plex is measured from its variable
         # release instead: the npm package above, files/ibm-plex-sans-latin-wght-{normal,italic}
         # .woff2 (IBM Plex Sans Variable 3.201, wght axis only, already a Latin slice of the
-        # full font, so the LATIN subset below is of that slice). The full family also has a
+        # full font, so the CODEPOINTS subset below is of that slice). The full family also has a
         # width axis, which this build leaves out, as opsz is pinned for Inter and Cascivo.
         _entry(
             'IBM Plex Sans', q('ibm-plex-sans-latin-wght-normal.woff2'),
@@ -171,13 +175,13 @@ def main():
         data['fonts'][0] = measure_cascivo()
     elif args.refs and args.plex_var:
         data = {
-            'codepoints': build.LATIN,
+            'codepoints': CODEPOINTS,
             'measured': datetime.date.today().isoformat(),
             'fonts': [measure_cascivo(), *measure_references(args.refs, args.plex_var)],
         }
     else:
         ap.error('pass --refs DIR --plex-var DIR, or --cascivo-only')
-    data['codepoints'] = build.LATIN
+    data['codepoints'] = CODEPOINTS
     with open(OUT, 'w', encoding='utf-8') as fh:
         json.dump(data, fh, indent=2, ensure_ascii=False)
         fh.write('\n')

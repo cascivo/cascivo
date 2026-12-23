@@ -8,11 +8,13 @@ build_glyf, a few build.py functions are wrapped on the first master() call (see
 
 import copy
 import importlib.util
+import math
 import os
 import re
 import sys
 
 import family as _hooks  # fonts/cascivo-sans/src/family.py: the override decorator
+import glyphs as _GL
 
 NAME = 'Cascivo Mono'
 PS = 'CascivoMono'
@@ -191,6 +193,50 @@ def _drawn_with(g, q, draw):
     for st in g.strokes[n0:]:
         if st.pen is None and st.w is None:
             st.pen = (q.V, q.H)
+
+
+# Round 12: Y's arms and stem as one outline (glyphs.Y_DRAWN_JOIN, as Condensed). Drawn as strokes, an arm's upright end cut turned
+# horizontal at Black Display (geom._open_sides) while the other masters' stayed: past opsz 14 two spikes grew either side of the stem.
+_GL.Y_DRAWN_JOIN = True
+# Round 12: & at Black, on the engine's knobs (all of them nothing at Regular). Its loop's sides stood 0.52 of H's stem, its leg and bowl
+# 0.86, and the wide drawing was squeezed into the cell on top. Drawn to the cell's width with a heavier pen.
+_GL.AMP_LOOP, _GL.AMP_LOOP_PEN, _GL.AMP_LEG, _GL.AMP_BOWL, _GL.AMP_WIDE, _GL.AMP_LOW = 0.09, -0.03, 0.08, 0.02, -0.02, 0.08
+AMP_LEG_IN = 0.3  # stems the leg starts further down its own line at Black: a corner of its square start stood in the loop's counter
+_amp = _GL.GLYPHS['ampersand'][1]
+
+
+@_hooks.override('ampersand')
+def _ampersand(g, p):
+    _amp(g, p)
+    leg = g.strokes[1]
+    (x0, y0), (x1, y1) = leg.segs[0][1:]
+    k = AMP_LEG_IN * p.V * p.heavy / math.hypot(x1 - x0, y1 - y0)
+    leg.segs = [('L', (x0 + (x1 - x0) * k, y0 + (y1 - y0) * k), (x1, y1))]
+
+
+# Round 12: the rings of (C) and (R). The engine's are circles 790 and 537 units wide: the first was squeezed into the cell, an oval with
+# thin sides (0.67 of its top), the second fitted and stayed a round, even, heavy ring. Both are now drawn for the cell: one shape
+# (RING_ASPECT, height over width), one pen all round, the small one's a little lighter. Centred where the engine puts the letters.
+RING_W, RING_SMALL, RING_ASPECT = 530, 0.8, 1.27
+RING_PEN, RING_PEN_SMALL = 0.82, 0.86  # of the engine's pen at the full circle; of that for the small ring
+
+
+def _cell_ring(g, p, k, yc):
+    w, h = RING_W * k, RING_W * k * RING_ASPECT
+    t = (p.V * (0.62 + 0.25 * (1 - p.heavy)) + 6) * RING_PEN * (1 if k == 1 else RING_PEN_SMALL)
+    g.oval(0, yc - h / 2, w, yc + h / 2, V=t, H=t)
+    g.sb = (0.6, 0.6)
+    g.ht = 'c'
+
+
+@_hooks.override('ring.circle')
+def _ring(g, p):
+    _cell_ring(g, p, 1, p.cap / 2 - 4)
+
+
+@_hooks.override('ring.circle.small')
+def _ring_small(g, p):
+    _cell_ring(g, p, RING_SMALL, p.cap + 8 - (p.cap + 90) * 0.34)
 
 
 INK_LC, INK_CAP = 520, 530  # m w and M W ink width, every weight
@@ -790,8 +836,27 @@ def _delims(o):
         o.bounds[n] = _bounds(B, o.contours[n])
 
 
+def _turned_quotes(o):
+    """‘ “ as high as ’ ”. The engine lifts the turned comma by Sans's comma depth, but Mono's tail is capped (COMMA_DEPTH), so the
+    opening quotes hung at the x-height at Thin (489 units; the closing ones reach 700). Placed by the comma's own ink instead."""
+    _, y0, _, y1 = o.bounds['comma']
+    for left, right in (('quoteleft', 'quoteright'), ('quotedblleft', 'quotedblright')):
+        o.comps[left] = [(g, x, o.comps[right][0][2] + y1 + y0, a) for g, x, _, a in o.comps[left]]
+
+
+def _lslash_bar(o):
+    """ł's bar crosses the stem. The engine measures the stem from the l's left edge, which is the slab's tip here: the bar stood on the
+    slab's side of the stem and at 100-200 did not touch it."""
+    x0 = o.bounds['l'][0]
+    stem = max(q[0] for c in o.contours['l'] for q in _points(c) if abs(q[1] - o.p.asc) < 1) - o.p.V / 2  # the top slab ends in the stem
+    base, (g, x, y, a) = o.comps['lslash']
+    o.comps['lslash'] = [base, (g, x + stem - (x0 + o.p.V), y, a)]  # lslash.comp's middle is V / 2 right of its origin
+
+
 def master(o):
     _patch()
+    _turned_quotes(o)
+    _lslash_bar(o)
     _delims(o)
     mono(o, keep=BOX)
     cell(o)

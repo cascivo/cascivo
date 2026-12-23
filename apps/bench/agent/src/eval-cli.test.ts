@@ -4,11 +4,15 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { parseEvalRun } from './eval/results.ts'
 
 const PKG = join(dirname(fileURLToPath(import.meta.url)), '..')
 const CLI = join(PKG, 'src', 'eval-cli.ts')
+
+// Each test starts one or more real processes, which on a CI runner busy with the other suites can
+// pass the default 5 s (5.3 s seen).
+vi.setConfig({ testTimeout: 30_000 })
 
 // Plain `node`, not vitest: vitest transforms TypeScript itself and would hide anything Node's
 // own type stripping rejects, which is how `pnpm eval` runs.

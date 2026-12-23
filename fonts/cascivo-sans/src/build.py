@@ -34,6 +34,7 @@ import ttfautohint  # noqa: E402
 from ttfautohint.options import StemWidthMode  # noqa: E402
 
 import glyphs as GL  # noqa: E402
+import symbols  # noqa: E402  (also registers the round-11 signs)
 import family  # noqa: E402
 import cyrillic  # noqa: E402  (also registers the Cyrillic drawings)
 import greek  # noqa: E402  (also registers the Greek drawings)
@@ -159,7 +160,7 @@ def draw_master(p):
         elif g.tab:
             o.kind[name] = 'tab'
             adv = p.fig_adv
-            dx = (adv - (xmax - xmin)) / 2 - xmin
+            dx = (adv - (xmax - xmin)) / 2 - xmin + g.tab_dx
         else:
             unit = p.Sc if is_cap(name) else p.S
             l, r = g.sb[0] * unit, g.sb[1] * unit
@@ -187,6 +188,8 @@ def draw_master(p):
             'ogonek': (xmax + dx - 70 - p.V * 0.3, 0),
             'topright': ((g.anchors['topright_x'] + dx) if 'topright_x' in g.anchors else xmax + dx + p.S * 0.35, g.anchors.get('topright_y', p.asc if g.ht == 'a' else p.cap)),
         }
+        if 'stem_x' in g.anchors:  # a stem's middle: Đ's bar, ƒ's hook
+            a['stem'] = (g.anchors['stem_x'] + dx, 0)
         if 'horn_x' in g.anchors:
             a['horn'] = (g.anchors['horn_x'] + dx, g.anchors['horn_y'])
         a.update({k: (v[0] + dx, v[1]) for k, v in g.anchors.items() if k.startswith('mk_')})  # traced scripts' marks
@@ -280,6 +283,10 @@ def add_polytonic(o, comp, at, tw):
             parts.append(at(base, 'ypogegrammenicomb', 'bottom'))
         comp(name, parts, o.adv[base], cp)
         o.anchors[name] = o.anchors[base]
+
+
+BAR_D_SB = 18  # Đ's bar stays this far inside its advance
+OE_OPEN = 0.2
 
 
 def add_composites(o):
@@ -377,8 +384,11 @@ def add_composites(o):
     comp('quotedblbase', [('comma', 0, 0, 1), ('comma', gap, 0, 1)], cadv + gap, 0x201E)
 
     # stroked / combined letters
-    comp('Eth', [('D', 0, 0, 1), ('barcomp.D', 0, 0, 1)], ov('D'), 0xD0)
-    comp('Dcroat', [('D', 0, 0, 1), ('barcomp.D', 0, 0, 1)], ov('D'), 0x110)
+    # the D moves right only where its sidebearing is too small to hold the bar's end (Black, Condensed)
+    stem = o.anchors['D']['stem'][0]
+    out = max(0.0, BAR_D_SB - (stem + o.bounds['barcomp.D'][0]))
+    for name, cp in (('Eth', 0xD0), ('Dcroat', 0x110)):
+        comp(name, [('D', out, 0, 1), ('barcomp.D', stem + out, 0, 1)], ov('D') + out, cp)
     comp('dcroat', [('d', 0, 0, 1), ('barcomp.d', o.bounds['d'][0], 0, 1)], ov('d'), 0x111)
     comp('Hbar', [('H', 0, 0, 1), ('barcomp.H', o.bounds['H'][0], 0, 1)], ov('H'), 0x126)
     comp('hbar', [('h', 0, 0, 1), ('barcomp.h', o.bounds['h'][0], 0, 1)], ov('h'), 0x127)
@@ -396,10 +406,26 @@ def add_composites(o):
         comp('ldot' + sfx, [('l' + sfx, 0, 0, 1), ('periodcentered', ov('l' + sfx) - S * 0.6, 0, 1)], ov('l' + sfx) + ov('periodcentered') - S * 0.6, None if sfx else 0x140)
     comp('Oslash', [('O', 0, 0, 1), ('slashcomp.cap', o.bounds['O'][0], 0, 1)], ov('O'), 0xD8)
     comp('oslash', [('o', 0, 0, 1), ('slashcomp.lc', o.bounds['o'][0], 0, 1)], ov('o'), 0xF8)
+    # Round 12: the E's stem covers the O's side (which stood 0.15 of a stem out of it between the arms; Serif's left slivers behind it). The
+    # width that takes comes out of the sidebearings up to Regular, whose advance is pinned, and widens the heavier ones.
+    b = GL.black_share(p)
     ox = o.bounds['O'][2] - p.V * 1.15 - o.bounds['E'][0]
-    comp('OE', [('O', 0, 0, 1), ('E', ox, 0, 1)], ox + ov('E'), 0x152)
-    ox = o.bounds['o'][2] - p.V * 1.2 - o.bounds['e'][0]
+    wider = o.bounds['O'][2] - o.anchors['E']['stem'][0] - p.V / 2 - ox + (p.V * 0.05 if p.italic else 0)  # the italic's Bold O leans a little further out
+    left = -wider / 2 * (1 - b)
+    comp('OE', [('O', left, 0, 1), ('E', ox + left + wider, 0, 1)], ox + wider * b + ov('E'), 0x152)
+    # Black's e stands a full stem over the o's side, not 1.2: each bit into the other's counter
+    ox = o.bounds['o'][2] - p.V * (1.2 - OE_OPEN * b) - o.bounds['e'][0]
     comp('oe', [('o', 0, 0, 1), ('e', ox, 0, 1)], ox + ov('e'), 0x153)
+    # ﬁ ﬂ: the two letters as typed (ccmp takes them apart again, for the kerning and the features). ƒ: the italic f, which descends, or f and
+    # the j's hook
+    comp('fi', [('f', 0, 0, 1), ('i', ov('f'), 0, 1)], ov('f') + ov('i'), 0xFB01)
+    comp('fl', [('f', 0, 0, 1), ('l', ov('f'), 0, 1)], ov('f') + ov('l'), 0xFB02)
+    own = {'mono': 'f.cv03', 'serif': 'f.hook'}.get(family.NAME)
+    f = 'f' if p.italic or not own else own
+    parts = [(f, 0 if f != 'f.hook' else o.anchors['f']['stem'][0] - o.anchors[f]['stem'][0], 0, 1)]
+    if not own and not p.italic:
+        parts.append(('dotlessj', o.anchors['f']['stem'][0] - o.anchors['dotlessj']['top'][0], 0, 1))
+    comp('florin', parts, ov('f'), 0x192)
     for sfx in ('', '.ss02'):
         comp('IJ' + sfx, [('I' + sfx, 0, 0, 1), ('J', ov('I' + sfx) - S * 0.4, 0, 1)], ov('I' + sfx) + ov('J') - S * 0.4, None if sfx else 0x132)
     comp('ij', [('i', 0, 0, 1), ('j', ov('i') - S * 0.4, 0, 1)], ov('i') + ov('j') - S * 0.4, 0x133)
@@ -460,6 +486,7 @@ def add_composites(o):
     fr = o.adv['fraction']
     for cp, a, b in ((0xBC, 'one', 'four'), (0xBD, 'one', 'two'), (0xBE, 'three', 'four')):
         comp(f'{a}{b}frac', [(a + '.numr', 0, 0, 1), ('fraction', fw - fr * 0.5 - S * 0.2, 0, 1), (b + '.dnom', fw + fr * 0.2, 0, 1)], 2 * fw + fr * 0.2, cp)
+    symbols.composites(o, comp)
     # ordinals larger than the superior figures, tops at the cap height: at 0.6 they were 0.75x
     # Inter's and Geist's size and sat 0.14 x-height low
     ko = 0.7
@@ -471,8 +498,12 @@ def add_composites(o):
     # (R) is a raised mark, about two thirds of (C), as in Inter and Geist: drawn as large as
     # (C), it stood 1.44x their size and sat below the cap height's middle
     for name, cp, letter, ring in (('copyright', 0xA9, 'C', 'ring.circle'), ('registered', 0xAE, 'R', 'ring.circle.small')):
+        if family.NAME != 'serif':  # the letters drawn for the ring (glyphs.py)
+            comp(name, [(ring, 0, 0, 1), at(ring, {'C': 'copyright.c', 'R': 'registered.r'}[letter], 'top')], o.adv[ring], cp)
+            continue
+        # Serif keeps its serifed capitals, scaled: the C to about RING_C's height, by one scale at every weight (a component's scale can't vary)
         rb = o.bounds[ring]
-        s = 0.5 * (rb[3] - rb[1]) / (o.bounds['ring.circle'][3] - o.bounds['ring.circle'][1])
+        s = (0.55 if letter == 'C' else 0.5) * (rb[3] - rb[1]) / (o.bounds['ring.circle'][3] - o.bounds['ring.circle'][1])
         lw = o.bounds[letter][2] - o.bounds[letter][0]
         lx = (rb[0] + rb[2]) / 2 - (o.bounds[letter][0] + lw / 2) * s
         ly = (rb[1] + rb[3]) / 2 - p.cap * s / 2
@@ -919,7 +950,7 @@ languagesystem grek dflt;
 @case_out = [hyphen.case endash.case emdash.case guilsinglleft.case guilsinglright.case guillemotleft.case guillemotright.case periodcentered.case bullet.case parenleft.case parenright.case bracketleft.case bracketright.case braceleft.case braceright.case at.case];
 
 lookup DOTLESS { sub i by dotlessi; sub j by dotlessj; sub uni0456 by dotlessi; sub uni0458 by dotlessj; } DOTLESS;
-feature ccmp { sub [i j uni0456 uni0458]' lookup DOTLESS @topmarks; } ccmp;
+feature ccmp { {ligs}sub [i j uni0456 uni0458]' lookup DOTLESS @topmarks; } ccmp;
 
 feature locl {
   script latn;
@@ -1020,6 +1051,7 @@ def build_master_font(o, glyf, order):
     ss02 = sorted(n[:-5] for n in o.comps.keys() | o.contours.keys() if n.endswith('.ss02') and n[:-5] in o.adv)
     # a right-to-left run takes no kerning from DFLT's record in HarfBuzz, only from its own script's
     fea = GSUB_FEA.replace('{hebr}', 'languagesystem hebr dflt;\n' if HEBREW else '')
+    fea = fea.replace('{ligs}', '' if family.NAME == 'mono' else 'sub fi by f i; sub fl by f l; ')  # as typed, kerning included; Mono's are one cell
     # ss01 follows `zero` and `tnum`, so the slashed zero wins when both are on and the dotted one lands on the spacing tnum chose
     fea += '\nfeature ss01 {\n  featureNames { name "Dotted zero"; };\n  sub zero by zero.dot.tf;\n  sub zero.pnum by zero.dot;\n} ss01;\n'
     fea += '\nfeature ss02 {\n  featureNames { name "Plain I and l (as in Helvetica)"; };\n'
@@ -1333,7 +1365,7 @@ def finish(vf, italic=False):
         vf['hhea'].caretSlopeRise, vf['hhea'].caretSlopeRun = 1000, round(1000 * math.tan(math.radians(ITALIC_ANGLE)))
 
 
-LATIN = 'U+0020-007E,U+00A0-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039-203A,U+20AC,U+2122,U+2212'
+LATIN = 'U+0020-007E,U+00A0-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2013-2014,U+2018-201A,U+201C-201E,U+2020-2022,U+2026,U+2032-2033,U+2039-203A,U+20AC,U+2122,U+2190-2193,U+2212,U+2260,U+2264-2265,U+2713'
 
 
 def _roundtrip(font):
@@ -1537,7 +1569,7 @@ def _coverage(font):
 
 
 def save_family(upright, italic=None):
-    """A sibling family's outputs: the variable TTF, its WOFF2, the Latin WOFF2, the family's STATICS and coverage.json."""
+    """A sibling family's outputs: the variable TTF, its WOFF2, the Latin WOFF2, the family's STATICS and Mono's coverage.json."""
     for fn in os.listdir(DIST):
         if fn.endswith(('.ttf', '.woff2')):
             os.remove(os.path.join(DIST, fn))
@@ -1554,9 +1586,10 @@ def save_family(upright, italic=None):
     for style, wght in family.get('STATICS', ()):
         src = f'{PS}-Italic' if 'Italic' in style else PS
         _save_static(TTFont(os.path.join(DIST, f'{src}[opsz,wght].ttf')), style, wght)
-    with open(os.path.join(family.ROOT, 'coverage.json'), 'w') as f:
-        json.dump(_coverage(TTFont(os.path.join(DIST, f'{PS}[opsz,wght].ttf'))), f, indent=2, ensure_ascii=False)
-        f.write('\n')
+    if family.NAME == 'mono':  # its NOTES.md quotes the counts
+        with open(os.path.join(family.ROOT, 'coverage.json'), 'w') as f:
+            json.dump(_coverage(TTFont(os.path.join(DIST, f'{PS}[opsz,wght].ttf'))), f, indent=2, ensure_ascii=False)
+            f.write('\n')
     for fn in sorted(os.listdir(DIST)):
         print(f'{os.path.getsize(os.path.join(DIST, fn)):>8}  {fn}')
 

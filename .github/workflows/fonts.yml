@@ -9,15 +9,27 @@ on:
     paths:
       - 'fonts/cascivo-sans/**'
       - 'fonts/cascivo-mono/**'
+      - 'fonts/cascivo-serif/**'
+      - 'fonts/cascivo-condensed/**'
       - 'apps/site/public/fonts/cascivo-sans/**'
+      - 'apps/site/public/fonts/cascivo-mono/**'
+      - 'apps/site/public/fonts/cascivo-serif/**'
+      - 'apps/site/public/fonts/cascivo-condensed/**'
       - 'apps/site/src/marketing/pages/cascivo-sans/**'
+      - 'apps/site/src/marketing/pages/fonts/**'
+      - 'apps/site/src/marketing/font-faces/**'
       - '.github/workflows/fonts.yml'
   push:
     branches: [main]
     paths:
       - 'fonts/cascivo-sans/**'
       - 'fonts/cascivo-mono/**'
+      - 'fonts/cascivo-serif/**'
+      - 'fonts/cascivo-condensed/**'
       - 'apps/site/public/fonts/cascivo-sans/**'
+      - 'apps/site/public/fonts/cascivo-mono/**'
+      - 'apps/site/public/fonts/cascivo-serif/**'
+      - 'apps/site/public/fonts/cascivo-condensed/**'
       - '.github/workflows/fonts.yml'
 
 concurrency:
@@ -84,8 +96,76 @@ jobs:
       - name: Tests (one advance, cells, features, statics, coverage)
         run: python3 -I -m unittest discover -s src
 
+      - name: Tests (round 11 characters, shared with Sans)
+        run: (cd ../cascivo-sans && CASCIVO_FAMILY=mono python3 -I -m unittest discover -s src -p test_r11_coverage.py)
+
       # Separately: run together, the family checks compare the variable font with the statics
       - name: Font Bakery
         run: |
           fontbakery check-universal "fonts/CascivoMono[opsz,wght].ttf"
           fontbakery check-universal fonts/CascivoMono-*.ttf
+
+  # Serif and Condensed are built by the Sans engine too, so an engine change re-gates them
+  cascivo-serif:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: fonts/cascivo-serif
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: fonts/cascivo-sans/requirements.txt
+
+      - name: Install
+        run: pip install -r ../cascivo-sans/requirements.txt
+
+      - name: Build, and check the committed fonts match the source
+        run: |
+          (cd ../cascivo-sans && CASCIVO_FAMILY=serif python3 -I src/build.py)
+          git diff --exit-code --stat -- fonts/
+
+      - name: Tests
+        run: python3 -I -m unittest discover -s src
+
+      - name: Tests (round 11 characters, shared with Sans)
+        run: (cd ../cascivo-sans && CASCIVO_FAMILY=serif python3 -I -m unittest discover -s src -p test_r11_coverage.py)
+
+      # Upright and italic together: the family checks (vertical metrics) compare the two
+      - name: Font Bakery
+        run: fontbakery check-universal "fonts/CascivoSerif[opsz,wght].ttf" "fonts/CascivoSerif-Italic[opsz,wght].ttf"
+
+  # Upright only
+  cascivo-condensed:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: fonts/cascivo-condensed
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: fonts/cascivo-sans/requirements.txt
+
+      - name: Install
+        run: pip install -r ../cascivo-sans/requirements.txt
+
+      - name: Build, and check the committed fonts match the source
+        run: |
+          (cd ../cascivo-sans && CASCIVO_FAMILY=condensed python3 -I src/build.py)
+          git diff --exit-code --stat -- fonts/
+
+      - name: Tests
+        run: python3 -I -m unittest discover -s src
+
+      - name: Tests (round 11 characters, shared with Sans)
+        run: (cd ../cascivo-sans && CASCIVO_FAMILY=condensed python3 -I -m unittest discover -s src -p test_r11_coverage.py)
+
+      - name: Font Bakery
+        run: fontbakery check-universal "fonts/CascivoCondensed[opsz,wght].ttf"

@@ -18,21 +18,34 @@ export interface FontFamily {
   files: readonly FontFile[]
 }
 
-function files(id: FamilyId, Name: string): readonly FontFile[] {
-  const build = `fonts/cascivo-${id}/fonts/`
+function files(id: FamilyId, Name: string, italic = false): readonly FontFile[] {
+  const face = (name: string, kind: 'web' | 'desktop', label: string): FontFile => ({
+    name,
+    source: `fonts/cascivo-${id}/fonts/${name}`,
+    kind,
+    label,
+  })
+  const styles = italic
+    ? [
+        ['', 'Upright'],
+        ['-Italic', 'Italic'],
+      ]
+    : [['', 'Upright']]
   return [
-    {
-      name: `Cascivo${Name}-Latin[opsz,wght].woff2`,
-      source: `${build}Cascivo${Name}-Latin[opsz,wght].woff2`,
-      kind: 'web',
-      label: 'Upright — variable WOFF2, Latin',
-    },
-    {
-      name: `Cascivo${Name}[opsz,wght].ttf`,
-      source: `${build}Cascivo${Name}[opsz,wght].ttf`,
-      kind: 'desktop',
-      label: 'Upright — variable TTF, all scripts',
-    },
+    ...styles.map(([suffix, style]) =>
+      face(
+        `Cascivo${Name}${suffix}-Latin[opsz,wght].woff2`,
+        'web',
+        `${style} — variable WOFF2, Latin`,
+      ),
+    ),
+    ...styles.map(([suffix, style]) =>
+      face(
+        `Cascivo${Name}${suffix}[opsz,wght].ttf`,
+        'desktop',
+        `${style} — variable TTF, all scripts`,
+      ),
+    ),
   ]
 }
 
@@ -59,13 +72,13 @@ export const FAMILIES: readonly FontFamily[] = [
     fallback: "ui-serif, Georgia, Cambria, 'Times New Roman', serif",
     tagline: 'Reading and headings',
     summary:
-      'A slab-bracket serif variable font for long reading and headings. Weight 100–900, optical size 8–48, upright only.',
+      'A slab-bracket serif variable font for long reading and headings. Weight 100–900, optical size 8–48, upright and italic.',
     points: [
       'Built on the same skeleton and character set as Cascivo Sans, with serifs added by rule.',
       'Optical size opens the letters at small sizes and tightens them for display.',
       'Set it site-wide from the “Aa” menu in the header.',
     ],
-    files: files('serif', 'Serif'),
+    files: files('serif', 'Serif', true),
   },
   {
     id: 'condensed',
@@ -101,15 +114,23 @@ export function familyCssFamily(f: FontFamily): string {
   return `'${f.name}', ${f.fallback}`
 }
 
+const isItalic = (file: FontFile): boolean => file.name.includes('-Italic')
+
+export const hasItalic = (f: FontFamily): boolean => f.files.some(isItalic)
+
 export function familySnippet(f: FontFamily): string {
-  const web = f.files.find((file) => file.kind === 'web')
-  return `@font-face {
+  const faces = f.files
+    .filter((file) => file.kind === 'web')
+    .map(
+      (file) => `@font-face {
   font-family: '${f.name}';
-  src: url('${web?.name ?? ''}') format('woff2');
+  src: url('${file.name}') format('woff2');
   font-weight: 100 900;
-  font-style: normal;
+  font-style: ${isItalic(file) ? 'italic' : 'normal'};
   font-display: swap;
-}
+}`,
+    )
+  return `${faces.join('\n')}
 
 body {
   font-family: '${f.name}', ${f.fallback};

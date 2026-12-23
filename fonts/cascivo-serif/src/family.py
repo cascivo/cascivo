@@ -6,12 +6,14 @@ Which ends get a serif, and on which sides, is decided once per glyph (the first
 reused for every master, so the masters stay point-compatible; only the sizes vary with the weight.
 """
 
+import copy
+import sys
 import unicodedata
 
 from fontTools.agl import toUnicode
 
 import family as _hook
-from geom import C, L, _open_sides, arc, orient, seg_point
+from geom import C, L, _open_sides, arc, norm, orient, pen_thickness, seg_point
 import glyphs as _G
 from glyphs import term_taper
 
@@ -84,6 +86,19 @@ def _wght_map():
 WGHT_MAP = _wght_map()
 
 
+MATH_K = [(22, 0.95), (92, 0.58), (158, 0.65), (190, 0.64)]  # + - = < > over the stem. The engine draws them with the hairline, which a serif's
+# contrast thins: + and = stood 0.42 of H's stem at 700 beside figures at full weight (Sans 0.72)
+_mathy = _G._mathy
+
+
+def _math(p):
+    w, cy, _ = _mathy(p)
+    return w, cy, max(20.0, p.V * _pw(p.V, MATH_K))
+
+
+_G._mathy = _math
+
+
 def tune(p):
     v0 = p.V
     p.V *= _pw(v0, STEM_K)
@@ -124,6 +139,92 @@ def _I(g, p):
     g.sb = (0.8, 0.8)  # round 7: I set 1.11x Source Serif's, its stem on the 1's at 11 px (I/1 pixel overlap 0.81, Source Serif 0.24)
 
 
+# Round 12: N and M at the heavy end. Their stems and thick diagonals all ran the full stem, so at 900 the joins at the top left and the
+# bottom right were one mass (the largest disc inside N 1.36 of H's, M's 1.40) and the white triangles slots. As in a heavy Source Serif,
+# N's stems and M's left stem are the thin strokes and the \\ diagonal carries the weight. Shares given up at Black; Regular is unchanged.
+N_STEM, N_DIAG = 0.36, 0.13
+M_STEMS, M_DIAG = (0.42, 0.14), 0.17
+K_STEM, K_LEG = 0.14, 0.17  # K's lower white triangle was a chink at 900
+
+
+def _black(p):
+    """0 at Regular, 1 at Black. The engine's p.heavy counts from a 90-unit stem, and this family's Regular is a little over it."""
+    return max(0.0, (p.wght - 400) / 500)
+
+
+def _thinned_stem(g, p, x, side, give):
+    """A cap-high stem `give` of its width thinner at Black, its outer edge kept at x (side -1: x is the left edge, 1: the right)."""
+    ws = 1 - give * _black(p)
+    xc = x - side * p.V * ws / 2
+    g.line((xc, 0), (xc, p.cap), ws=ws)
+
+
+@_hook.override('N')
+def _N(g, p):
+    w = p.Hw
+    _thinned_stem(g, p, 0, -1, N_STEM)
+    _thinned_stem(g, p, w, 1, N_STEM)
+    g.diag(0, p.cap, w, 0, 'l', 'r', ws=0.95 - N_DIAG * _black(p))
+    g.ht = 'c'
+
+
+@_hook.override('M')
+def _M(g, p):
+    w = p.Hw * (1.24 + _G.M_BLACK * p.heavy)
+    _thinned_stem(g, p, 0, -1, M_STEMS[0])
+    _thinned_stem(g, p, w, 1, M_STEMS[1])
+    ws = 0.94 - 0.04 * p.heavy
+    wd = ws - M_DIAG * _black(p)  # the thick one; _thin_slashes sets the other
+    g.diag(_G.exact_shift(g, w / 2, -p.cap, wd), p.cap, w / 2, 0, 'l', 'c', ws=wd)
+    g.diag(w - _G.exact_shift(g, -w / 2, -p.cap, ws), p.cap, w / 2 + _G._vertex_step(g, w / 2, p.cap, ws), 0, 'r', 'c', ws=ws)
+    g.ht = 'c'
+
+
+EM_STEMS, EM_DIAG = (0.36, 0.14), 0.12  # м takes M's shares: beside the opened M it was the darkest letter in the line
+_em_sans = _G.GLYPHS['uni043C'][1]
+
+
+@_hook.override('uni043C')
+def _em(g, p):
+    n = len(g.strokes)
+    _em_sans(g, p)
+    left, right, thick = g.strokes[n:n + 3]
+    for s, give, side in ((left, EM_STEMS[0], -1), (right, EM_STEMS[1], 1), (thick, EM_DIAG, 0)):
+        k = 1 - give * _black(p)
+        if side:  # a stem keeps its outer edge
+            s.segs = s.transformed(lambda q, dx=side * s.pen[0] * (1 - k) / 2: (q[0] + dx, q[1])).segs
+        s.pen = (s.pen[0] * k, s.pen[1] * k)
+
+
+@_hook.override('K')
+def _K(g, p):
+    w = p.Hd * (0.98 + 0.08 * p.heavy)
+    _thinned_stem(g, p, 0, -1, K_STEM)
+    a0, a1 = g.diag(p.V / 2, p.cap * (0.33 - 0.04 * p.heavy), w, p.cap, 'c', 'r', ws=0.92, caps=('v', 'h'))
+    t = 0.38
+    j = (a0[0] + (a1[0] - a0[0]) * t, a0[1] + (a1[1] - a0[1]) * t)
+    g.diag(j[0], j[1], w + 4, 0, 'c', 'r', ws=0.95 - K_LEG * _black(p), caps=('b', 'h'))
+    g.ht = 'c'
+    g.sb = (1, 0.1 + _G.K_FOOT * p.heavy)
+
+
+# Round 12: & at Black. Its pen is Sans's, capped by the loop's size, with the serif's thinned hairlines: its ink was 0.49 of its box beside
+# E's 0.58 and R's 0.63, and it read a weight lighter. AMP_PEN more stem and AMP_HAIR more hairline at Black, on a wider letter.
+AMP_PEN, AMP_HAIR = 0.08, 0.35
+_G.AMP_LOOP, _G.AMP_LOOP_PEN, _G.AMP_WIDE, _G.AMP_LOW = 0.1, -0.01, 0.1, 0.08
+_ampersand_sans = _G.GLYPHS['ampersand'][1]
+
+
+@_hook.override('ampersand')
+def _ampersand(g, p):
+    q = copy.copy(p)
+    q.V, q.H = p.V * (1 + AMP_PEN * _black(p)), p.H * (1 + AMP_HAIR * _black(p))
+    n = len(g.strokes)
+    _ampersand_sans(g, q)
+    for s in g.strokes[n:]:
+        s.pen = s.pen or (q.V, q.H)
+
+
 # Round 6: C G c top terminals. The Sans C ran on to where its stroke falls near vertical and was cut flat ('h'); the serif pass hung a
 # thin barb under that flat face, so the top read as a claw curling into the counter. Source Serif's (and Merriweather's) C stops
 # while the stroke still runs out to the right and drops a heavy beak with a vertical outer face. Here: the arm stops VBEAK_OPEN
@@ -161,6 +262,26 @@ def _clow(g, p):
     cx, cy, rx, ry = g.box(0, -p.ov, w, p.xh + p.ov)
     g.stroke(g.arc(cx, cy, rx, ry, 30 + p.ap - _G.C_RUN * p.heavy + VBEAK_OPEN, 330 - p.ap + _G.C_RUN * p.heavy), caps=('b', 'b'), cut='t', tilt=_G.C_TILT, turn=p.face)
     g.sb = (0.62, 0.42)
+
+
+def _hw(g, s, a, b, end=None):
+    """Horizontal half-width of a straight stroke as it will be drawn: the italic slants the skeleton before the pen expands it, and the
+    serifs (raw contours) are only sheared, so a wall measured on the upright's stroke stood up to 6 units off the italic's."""
+    slant = g.p.slant or 0.0
+    dx, dy = a[0] - b[0], a[1] - b[1]
+    t = norm((dx + dy * slant, dy))
+    V, H = s.pen or (g.p.V, g.p.H)
+    w = pen_thickness(t, V, H, slant) * s.ws if s.w is None else s.w
+    return w / 2 / max(abs(t[1]), 0.2) * (s.taper[end] if end is not None else 1.0)
+
+
+def _drawn_sides(s, p):
+    """An open stroke's two sides as drawn: the italic's are measured on the slanted stroke and sheared back (see _hw)."""
+    if not p.slant:
+        return _open_sides(s, p.V, p.H)
+    t = s.transformed(lambda q: (q[0] + q[1] * p.slant, q[1]), slant=p.slant)
+    back = lambda sg: (sg[0],) + tuple((q[0] - q[1] * p.slant, q[1]) for q in sg[1:])  # noqa: E731
+    return tuple([back(sg) for sg in side] for side in _open_sides(t, p.V, p.H))
 
 
 def _side_pts(side, end, n=24):
@@ -218,12 +339,35 @@ def _g2(g, p):
     g.sb = (0.62, 0.45)
 
 
+SINK = 5  # units a beak's bracket ends inside the stroke
+
+
+@_hook.override('uni044F')
+def _ya(g, p):
+    """я: the engine's is a small-cap R turned round. Its bowl's pen was wider than the bowl's own radius at Black, so the inner edge folded
+    and split the counter in two from 800. A lighter pen in the bowl and a little more width keep one open counter."""
+    w = p.nw * (1.0 + YA_WIDER * p.heavy)
+    V, H = p.V * (1 - YA_LIGHT * p.heavy), p.H * (1 - 0.25 * p.heavy)
+    g.vstem(w - p.V, 0, p.xh)
+    ytop, ybot = p.xh - H / 2, p.xh * (0.46 - 0.05 * p.heavy) + H / 2
+    ry = (ytop - ybot) / 2
+    cx = V / 2 + max(ry * 1.05, V * 0.62)
+    xs = w - p.V / 2
+    g.stroke([L((xs, ytop), (cx, ytop))] + g.arc(cx, (ytop + ybot) / 2, cx - V / 2, ry, 90, 270) + [L((cx, ybot), (xs, ybot))], pen=(V, H))
+    g.diag(cx + V * 0.1, ybot, 0, 0, 'c', 'l', ws=0.95, caps=('b', 'h'))
+    g.ht = 'x'
+    g.sb = (0.12, 1)
+
+
+YA_WIDER, YA_LIGHT = 0.12, 0.3
+
+
 def _vbeak(g, p, s, end, tip_y, wt, run, rise=None):
     """A beak on a curved terminal: from the end face's outer corner a vertical outer side runs to tip_y, a tip wt wide, then a
     concave bracket back into the stroke's inner side, which it meets run units in from the face (x). The outer side being
     vertical is what makes it a beak, not a barb: the engine's face is square to the stroke at light weights and a long
     diagonal at Black, and the wedge covers the corner between that face and the vertical."""
-    left, right = _open_sides(s, p.V, p.H)
+    left, right = _drawn_sides(s, p)
     f1, f2 = (left[0][1], right[0][1]) if end == 0 else (left[-1][-1], right[-1][-1])
     xs = [q[0] for o in g.strokes for sg in o.segs for q in sg[1:]]
     ys = [q[1] for o in g.strokes for sg in o.segs for q in sg[1:]]
@@ -244,6 +388,12 @@ def _vbeak(g, p, s, end, tip_y, wt, run, rise=None):
     j, jb = pts[k], pts[max(k - 1, 0)]
     tn = ((jb[0] - j[0]) ** 2 + (jb[1] - j[1]) ** 2) ** 0.5 or 1.0
     span = ((j[0] - tx) ** 2 + (j[1] - tip_y) ** 2) ** 0.5
+    # The bracket ends SINK units inside the ink, not on the stroke's edge: between masters an end on the edge drifts a unit or two off
+    # it, and the bracket, tangent there, left a hairline sliver of white (C G c at 100-700)
+    nx, ny = (jb[1] - j[1]) / tn, -(jb[0] - j[0]) / tn
+    if (i[0] - o[0]) * nx + (i[1] - o[1]) * ny > 0:
+        nx, ny = -nx, -ny
+    j, jb = (j[0] + nx * SINK, j[1] + ny * SINK), (jb[0] + nx * SINK, jb[1] + ny * SINK)
     c2 = (j[0] + (jb[0] - j[0]) / tn * span * 0.4, j[1] + (jb[1] - j[1]) / tn * span * 0.4)  # leaves the inner side along it: no kink
     seg = s.segs[0] if end == 0 else s.segs[-1]
     _, (ux, uy) = _tangent(seg, end)
@@ -344,10 +494,6 @@ def _metric(p, y, tol=3.0):
     return None
 
 
-def _diag_hw(g, s, a, b):
-    return g.hw(a[0] - b[0], a[1] - b[1], s.ws, s.w)
-
-
 def _diag_ends(g, p):
     """(stroke, end, kind, side of the glyph) for every free straight diagonal end cut along a metric line: v w y x tops,
     A K X feet. An end another stroke also ends beside (V's foot, A's apex, M and N's corners) is a vertex, not a terminal."""
@@ -442,7 +588,7 @@ FIG_BALL_SINK = 0.25
 # and 7's bar hangs a spur from its free left end as E's arms do (sx: the side the free end is on). 5's flag was tried: its ink
 # already ran over Source Serif's (colour row), and Source Serif's 5 has none.
 FIG_ARM = {'seven': -1}
-BEAK_LEN, BEAK_TIP = 1.15, 0.36  # beak length over the stem serif's reach, its tip width over the stem
+BEAK_LEN, BEAK_TIP = 1.15, 0.72  # beak length over the stem serif's reach, its tip width over the stroke's end
 BALL_BACK = 0.1  # how far the ball sits back along the stroke, in radii: further, it leaves the curve and stands out as a knob
 BALL_R = [(24, 0.75), (84, 0.56), (194, 0.36)]  # a ball's radius over the stem (Source Serif's r: ~0.55 at 400, ~0.33 at 900)
 
@@ -485,7 +631,7 @@ def _terminal(g, p, kind, s, end, reach):
     """A beak or a ball on a curved terminal, placed on the stroke's own end face (the engine turns and thins heavy cuts)."""
     seg = s.segs[0] if end == 0 else s.segs[-1]
     (x, y), (tx, ty) = _tangent(seg, end)
-    left, right = _open_sides(s, p.V, p.H)
+    left, right = _drawn_sides(s, p)
     f1, f2 = (left[0][1], right[0][1]) if end == 0 else (left[-1][-1], right[-1][-1])
     if kind == 'beak':
         xs = [q[0] for o in g.strokes for sg in o.segs for q in sg[1:]]
@@ -494,7 +640,16 @@ def _terminal(g, p, kind, s, end, reach):
         d = 1 if ty > 0 else -1  # +1: the stroke ends rising (a foot terminal), the beak stands up from the face
         face = min(out[1], inn[1]) if d < 0 else max(out[1], inn[1])  # the face's far corner: the beak starts below (above) it
         wb = abs(out[0] - inn[0])
-        return _spur(out[0], side, face - d * wb * 0.5, d, face, reach * BEAK_LEN, min(p.V * BEAK_TIP, wb * 0.6), wb)
+        wt, tip = max(14.0, wb * BEAK_TIP), face + d * reach * BEAK_LEN
+        # Round 12: the wedge carries both of the stroke's sides on past the face, corner to corner. As an arm's spur, a box reaching half
+        # its width back up a curved stroke, it stood out past both sides: a spike outside and a tooth in the counter.
+        side_in = _side_pts(left if inn in (left[0][1], left[-1][-1]) else right, end)
+        ux, uy = norm((inn[0] - side_in[1][0], inn[1] - side_in[1][1]))
+        xt, ln = out[0] - side * wt, abs(tip - inn[1])
+        m = ((f1[0] + f2[0]) / 2 - tx * p.H * 0.6, (f1[1] + f2[1]) / 2 - ty * p.H * 0.6)
+        return orient([L(out, (out[0], tip)), L((out[0], tip), (xt, tip)),
+                       C((xt, tip), (xt, tip - d * ln * 0.45), (inn[0] + ux * ln * 0.45, inn[1] + uy * ln * 0.45), inn),
+                       L(inn, m), L(m, out)], outer=True)
     # ball: tangent to the end face's outer corner, hanging toward the curve's inside (a teardrop, as Source Serif's r and f)
     a, b = (seg[-1], seg[-2]) if end == 0 else (seg[1], seg[2])
     q1 = seg[2] if end == 0 else seg[-2]
@@ -513,17 +668,21 @@ def _terminal(g, p, kind, s, end, reach):
     return orient(arc(cx, cy, r, r, 90, 450), outer=True)
 
 
-def _diag_serif(cx, hw, Y, d, sl, rl, rr, t, Bl, Br):
-    """A slab on a diagonal's end: the stem walls lean by sl (x per unit away from the slab), the brackets follow them."""
+def _diag_serif(cx, hw, Y, d, sl, sr, rl, rr, t, Bl, Br):
+    """A slab on a diagonal's end: the stem's walls lean by sl and sr (x per unit away from the slab; a tapered stroke's differ), the
+    brackets follow them."""
     P = lambda x, y: (x, Y + d * y)  # noqa: E731
     wl = lambda y: cx - hw + sl * y  # noqa: E731
-    wr = lambda y: cx + hw + sl * y  # noqa: E731
+    wr = lambda y: cx + hw + sr * y  # noqa: E731
     xl, xr = wl(0) - rl, wr(0) + rr
-    xsr, xsl = wr(t) + rr * 0.6, wl(t) - rl * 0.6
+    # The bracket starts 0.6 of the way out along what the slab still shows past the wall. Where the wall leans out over the slab, 0.6 of
+    # the full reach lay past the slab's own tip: the contour doubled back and stood a spike beside a slit (X x k K at every weight)
+    er, el = max(1.0, xr - wr(t)), max(1.0, wl(t) - xl)
+    xsr, xsl = wr(t) + min(rr, er) * 0.6, wl(t) - min(rl, el) * 0.6
     c = [L(P(xl, 0), P(xr, 0)), L(P(xr, 0), P(xr, t)), L(P(xr, t), P(xsr, t)),
-         C(P(xsr, t), P(wr(t) + rr * 0.2, t), P(wr(t + Br * 0.35), t + Br * 0.35), P(wr(t + Br), t + Br)),
+         C(P(xsr, t), P(wr(t) + min(rr, er) * 0.2, t), P(wr(t + Br * 0.35), t + Br * 0.35), P(wr(t + Br), t + Br)),
          L(P(wr(t + Br), t + Br), P(wl(t + Bl), t + Bl)),
-         C(P(wl(t + Bl), t + Bl), P(wl(t + Bl * 0.35), t + Bl * 0.35), P(wl(t) - rl * 0.2, t), P(xsl, t)),
+         C(P(wl(t + Bl), t + Bl), P(wl(t + Bl * 0.35), t + Bl * 0.35), P(wl(t) - min(rl, el) * 0.2, t), P(xsl, t)),
          L(P(xsl, t), P(xl, t)), L(P(xl, t), P(xl, 0))]
     return orient(c, outer=True)
 
@@ -542,6 +701,16 @@ _PLAN = {}
 _DPLAN = {}
 _TPLAN = {}
 _DOTS = {}
+_VPLAN = {}
+
+
+# A foot serif under a bowl that runs into the stem shut a pocket of white between the two at 100-300: a's left half and the italic
+# b's flick. Source Serif 4's a has a tail to the right only, its italic b no foot.
+NO_LEFT_FOOT = {'a', 'uni0430'}
+NO_FOOT = {('b', True)}
+# Round 12: η's right leg runs through the baseline to the descender. Its arch ends there, and took a slab, and the leg's own end a second one
+# with a bracket: a double hook. Source Serif's leg ends plain; only the left stem keeps its foot.
+PLAIN_LEG = {'uni03B7'}
 
 
 def _plan(g, p, name):
@@ -552,13 +721,19 @@ def _plan(g, p, name):
     xmin = min((q[0] for s in g.strokes for seg in s.segs for q in seg[1:]), default=0)
     xmax = max((q[0] for s in g.strokes for seg in s.segs for q in seg[1:]), default=0)
     for i, end, kind in _ends(g, p):
+        if kind == 'base' and (name.split('.')[0], bool(p.italic)) in NO_FOOT:
+            continue
         s = g.strokes[i]
         seg = s.segs[0] if end == 0 else s.segs[-1]
         b = seg[1] if end == 0 else seg[2]
         cx, hw = b[0], _half(s, p)
+        if name.split('.')[0] in PLAIN_LEG and kind in ('base', 'desc') and cx > (xmin + xmax) / 2:
+            continue
         d = 1 if kind in ('base', 'desc') else -1
         sides = []
         for side in (-1, 1):
+            if d > 0 and side < 0 and name.split('.')[0] in NO_LEFT_FOOT:
+                continue
             if not is_cap and d < 0 and side > 0:
                 continue  # lowercase head serifs point left only
             if not is_cap and kind == 'xh' and cx - hw > xmin + 1:
@@ -632,6 +807,107 @@ def _comma_heads(g, p):
         g.raw.append(orient(arc(cx, cy, r, r, 90, 450), outer=True))
 
 
+def _straight(s):
+    return not s.closed and len(s.segs) >= 1 and s.segs[0][0] == 'L' and not _is_dot(s) and abs(s.segs[0][1][0] - s.segs[0][2][0]) > 0.5
+
+
+def _vertex_pairs(g, p):
+    """(thin stroke, its end, thick stroke, its end) for every vertex of a thin / and a thick \\ (the feet of v V w W, the apex of A)."""
+    out = []
+    ends = [(i, e, s.segs[0][1 + e]) for i, s in enumerate(g.strokes) if _straight(s) and len(s.segs) == 1 for e in (0, 1)]
+    for i, e, b in ends:
+        if g.strokes[i].w is None or g.strokes[i].caps[e] != 'h':
+            continue
+        for j, k, q in ends:
+            if g.strokes[j].w is None and g.strokes[j].caps[k] == 'h' and abs(q[1] - b[1]) < 1 and abs(q[0] - b[0]) < 1.2 * p.V:
+                out.append((i, e, j, k))
+                break
+    return out
+
+
+def _fit_vertices(g, pairs):
+    """Slide a thin stroke's end until its outer edge meets the thick stroke's corner. _thin_slashes thinned it about its own middle, so
+    the thick stroke's corner stood out past it: a notch at the foot of v w y, a step on A's apex."""
+    for i, e, j, k in pairs:
+        s, u = g.strokes[i], g.strokes[j]
+        for _ in range(3):
+            pts = list(s.segs[0][1:])
+            a, b = pts[1 - e], pts[e]
+            ua, ub = u.segs[0][2 - k], u.segs[0][1 + k]
+            side = 1 if a[0] > b[0] else -1
+            pts[e] = (ub[0] + side * (_hw(g, u, ua, ub, k) - _hw(g, s, a, b, e)), b[1])
+            s.segs = [('L', *pts)]
+
+
+Y_LAP = 5  # units Y's arms run into its stem: two strokes that only touched parted between the masters (a white seam at 48 opsz)
+
+
+def _join_Y(g, p):
+    """Y's arms meet the stem's two corners, whatever the serif squeeze and the thinned arm did to them. The thick arm is drawn as an
+    outline: down its walls to the stem's left corner and the thin arm's middle, so nothing of it shows past the thin arm."""
+    thick, thin, stem = g.strokes
+    c = stem.segs[0][1][0]
+    hv = _hw(g, stem, *stem.segs[0][1:])
+    yj = p.cap * 0.43
+    fits = []
+    for s, side in ((thick, -1), (thin, 1)):
+        a = s.segs[0][1]
+        b = (c, yj)
+        for _ in range(4):
+            h = _hw(g, s, a, b)
+            b = (c + side * (hv - h), yj)
+        fits.append((a, b, h))
+    (a, b, h), (ta, tb, _) = fits
+    stem.segs = [L((c, 0), (c, yj))]
+    m = (tb[0] - ta[0]) / (tb[1] - ta[1])
+    thin.segs = [L(ta, (tb[0] - m * Y_LAP, yj - Y_LAP))]
+    thin.caps = ('h', 'h')
+    k = _cross((a[0] + h, a[1]), (b[0] + h, b[1]), ta, tb)
+    return [(a[0] - h, a[1]), (a[0] + h, a[1]), k, (tb[0] - m * Y_LAP, yj - Y_LAP), (c - hv, yj - Y_LAP), (c - hv, yj)]
+
+
+def _join_y(g, p):
+    """y's thick arm ends on the thin stroke's middle, not on a square cut: wider than the thinned stroke, the cut stood out both sides."""
+    thin, thick = g.strokes
+    a, b = thick.segs[0][1:]
+    h = _hw(g, thick, a, b)
+    ta, tb = thin.segs[0][1:]
+    return [(a[0] - h, a[1]), (a[0] + h, a[1]), _cross((a[0] + h, a[1]), (b[0] + h, b[1]), ta, tb), _cross((a[0] - h, a[1]), (b[0] - h, b[1]), ta, tb)]
+
+
+def _cross(p0, p1, q0, q1):
+    (ax, ay), (bx, by), (cx, cy), (dx, dy) = p0, p1, q0, q1
+    r, s = (bx - ax, by - ay), (dx - cx, dy - cy)
+    t = ((cx - ax) * s[1] - (cy - ay) * s[0]) / (r[0] * s[1] - r[1] * s[0])
+    return ax + r[0] * t, ay + r[1] * t
+
+
+def _polygon(pts):
+    return orient([L(q, pts[(i + 1) % len(pts)]) for i, q in enumerate(pts)], outer=True)
+
+
+FOOT_GAP = 30  # white kept between two facing slabs on one line: m's, k's, x's and Cyrillic ya's inner serifs met at 800-900
+
+
+def _part_feet(slabs):
+    """Shorten facing serifs until FOOT_GAP is left between their tips. slabs: dicts with Y, d, l and r (the wall at the slab's edge) and
+    rl, rr (the reaches). Every step is continuous, so the masters stay in line."""
+    for a in slabs:
+        near = [b for b in slabs if b is not a and (b['Y'], b['d']) == (a['Y'], a['d']) and b['l'] > a['l']]
+        if not near:
+            continue
+        b = min(near, key=lambda b: b['l'])
+        over = FOOT_GAP - ((b['l'] - b['rl']) - (a['r'] + a['rr']))
+        total = a['rr'] + b['rl']
+        if over > 0 and total > 0:
+            keep = max(0.05, 1 - over / total)
+            a['rr'], b['rl'] = a['rr'] * keep, b['rl'] * keep
+
+
+K_LEGS, K_TAPER = {'k', 'uni043A', 'kgreenlandic'}, 0.3
+SMALL_BOWLS = {'uni0432', 'uni044A', 'uni044B', 'uni044C', 'uni0459', 'uni045A'}
+JOIN_Y, JOIN_y = {'Y'}, {'y', 'uni0423'}
+
 SPACE = [(100, -37), (400, -13), (900, 42)]  # units on the Sans word space: its space over n's advance stood 0.44 / 0.39 / 0.26 at Thin /
 # Regular / Black (Source Serif 0.39 / 0.37 / 0.32): Thin's words drifted apart, Black's headline words ran together
 
@@ -643,6 +919,22 @@ def glyph(g, p, name):
     # Round 8: the plans are keyed by style too. Upright and italic build in one process, and keyed by name alone the italic
     # reused the upright's stroke indices wherever its drawing differs: the italic f took the upright's stem foot on its tail tip.
     key = (name, bool(p.italic))
+    if name in K_LEGS:  # Black's strokes thinned to half toward their join; over so short a run their walls flared into the serifs
+        for s in g.strokes:
+            s.taper, s.reach = tuple(max(v, 1 - (1 - v) * K_TAPER) for v in s.taper), (None, None)
+    if name.split('.')[0] in ('six', 'nine') and any(s.closed for s in g.strokes):
+        # Round 12: the bowl's pen is capped at a third of its width, the hook's was not: at Black the stem stood 15 units out into the
+        # counter and stopped half way up it. The hook takes the bowl's pen, its outer edge where it was.
+        ring = next(s for s in g.strokes if s.closed)
+        dx = (p.V - ring.pen[0]) / 2 * (1 if name.startswith('nine') else -1)
+        g.strokes = [s if s.closed else s.transformed(lambda q: (q[0] + dx, q[1])) for s in g.strokes]
+        for s in g.strokes:
+            s.pen = s.pen or (ring.pen[0], p.H)
+    if name in SMALL_BOWLS:  # я's fault (see _ya): Black's pen is wider than the bowls' radius, their inner edges folded
+        for s in g.strokes:
+            if any(sg[0] == 'C' for sg in s.segs):
+                v, h = s.pen or (p.V, p.H)
+                s.pen = (v * (1 - YA_LIGHT * p.heavy), h)
     # Sans's dots are squares; a serif's are round (Source Serif's), in punctuation, the i j tittles and the accents alike
     # (decided at the first master, like _PLAN: zero.dot's dot is square at some weights only, and masters must stay compatible)
     if key not in _DOTS:
@@ -668,12 +960,21 @@ def glyph(g, p, name):
         xs = [q[0] for st in g.strokes for seg in st.segs for q in seg[1:]]
         _squeeze(g, nk, (min(xs) + max(xs)) / 2)
     outer, inner, t, bf = _sizes(p)
+    arm = None
     k = CAP_REACH if name[:1].isupper() else 1.0
     if _DPLAN[key][0]:
         xs = [q[0] for s in g.strokes for seg in s.segs for q in seg[1:]]
         sides = {side for *_, side in _DPLAN[key][0]}
         give = k * outer * DIAG_OUTER * DIAG_TAKE * len(sides)
         _squeeze(g, 1 - give / (max(xs) - min(xs) + p.V), (min(xs) + max(xs)) / 2)
+    if key not in _VPLAN:
+        _VPLAN[key] = _vertex_pairs(g, p)
+    _fit_vertices(g, _VPLAN[key])
+    if name in JOIN_Y:
+        arm = 0, _join_Y(g, p)
+    elif name in JOIN_y:
+        arm = 1, _join_y(g, p)
+    slabs = []
     for kind, i, end in _TPLAN[key]:
         g.raw.append(_terminal(g, p, kind, g.strokes[i], end, outer * k))
     if name in VBEAK:
@@ -691,7 +992,12 @@ def glyph(g, p, name):
         rl, rr = (ro, ri) if side < 0 else (ri, ro)
         B = outer * k * bf
         Bl, Br = (B * DIAG_LEAN, B) if sl < 0 else (B, B * DIAG_LEAN)
-        g.raw.append(_diag_serif(b[0], _diag_hw(g, s, a, b), b[1], d, sl, rl, rr, t, Bl, Br))
+        hw = _hw(g, s, a, b)
+        thin = hw * (1 - s.taper[1 - end]) / abs(a[1] - b[1])  # w's and k's strokes thin toward their joins, evenly
+        s.reach = (None, None)
+        slabs.append(dict(Y=b[1], d=d, l=b[0] - hw, r=b[0] + hw, rl=rl, rr=rr, at=len(g.raw),
+                          draw=lambda rl, rr, x=b[0], y=b[1], hw=hw, d=d, sl=sl + thin, sr=sl - thin, Bl=Bl, Br=Br: _diag_serif(x, hw, y, d, sl, sr, rl, rr, t, Bl, Br)))
+        g.raw.append(None)
     for i, end, d, sx, h in _DPLAN[key][1]:
         s = g.strokes[i]
         xe, ye = s.segs[0][1 + end]
@@ -720,7 +1026,19 @@ def glyph(g, p, name):
                 head_back = max(head_back, r[-1] * (1 - ITALIC_HEAD) * HEAD_BACK)
             r = {side: v * ITALIC_HEAD for side, v in r.items()}
         wedge = t * WEDGE if d < 0 and k == 1.0 and -1 in r else 0.0
-        g.raw.append(_serif(b[0], _half(s, p), b[1], d, r.get(-1, 0), r.get(1, 0), t, bf, wedge))
+        hw = _hw(g, s, *seg[1:])
+        slabs.append(dict(Y=b[1], d=d, l=b[0] - hw, r=b[0] + hw, rl=r.get(-1, 0), rr=r.get(1, 0), at=len(g.raw),
+                          draw=lambda rl, rr, x=b[0], y=b[1], hw=hw, d=d, wedge=wedge: _serif(x, hw, y, d, rl, rr, t, bf, wedge)))
+        g.raw.append(None)
+    if name in PLAIN_LEG:  # the left foot keeps its distance from the bare leg as from another foot
+        x, hv = max(s.segs[-1][-1][0] for s in g.strokes), p.V / 2
+        slabs.append(dict(Y=0, d=1, l=x - hv, r=x + hv, rl=0, rr=0))
+    _part_feet(slabs)
+    for sl in (sl for sl in slabs if 'draw' in sl):
+        g.raw[sl['at']] = sl['draw'](sl['rl'], sl['rr'])
+    if arm:
+        g.raw.append(_polygon(arm[1]))
+        del g.strokes[arm[0]]
     if head_back:
         # the engine spaces the ink's extremes: a shorter outer head would pull the stem toward its neighbour by what it gave up,
         # so the sidebearing takes it back and only the x-height white grows
@@ -768,3 +1086,44 @@ ITALIC_TUCK = [(20, 14), (84, 15), (151, 0)]
 # 1.27), the lowercase twin of ROUND_SB. Units per round side, (upright, italic).
 LC_ROUND_SB = {'o': (1, 1), 'c': (1, 0), 'e': (1, 0), 'd': (1, 0), 'q': (1, 0), 'b': (0, 1), 'p': (0, 1)}
 LC_ROUND_SB_K = ([(20, 0), (170, 0), (194, 14)], [(20, 0), (92, 0), (151, 12), (194, 19)])
+
+
+# ------------------------------------------------------------------------------------------------
+# build.py, adjusted from here (the engine stays untouched on disk)
+
+_VFS = []
+_patched = False
+
+
+def master(o):
+    global _patched
+    if _patched:
+        return
+    _patched = True
+    B = sys.modules['__main__']
+    # build.py draws the Bold of T V W X Y Z itself (BOLD_OWN), but converts curves from Regular's and Black's: right for Sans, whose six
+    # are all straight lines. Here their brackets are curves, so at 500-800 each bracket stood up to 11 units off its own slab and
+    # stroke. They interpolate like every other letter.
+    B.BOLD_OWN = B.BOLD_OWN - set('TVWXYZ')
+    # Bold's narrowed counters (counter_squeeze) move a point by where it stands in the counter: along a diagonal that bends the wall away
+    # from its bracket (k's leg at 700)
+    B.BOLD_UNSQUEEZED = B.BOLD_UNSQUEEZED | DIAGONAL
+    # Windows clips to usWinAscent / usWinDescent, and Font Bakery wants one pair for the family: the extremes of upright and italic.
+    # Both are finished before either is saved.
+    finish, extent = B.finish, B._win_extent
+
+    def collect(vf, *a, **k):
+        _VFS.append(vf)
+        return finish(vf, *a, **k)
+
+    cache = []
+
+    def family_extent(vf):
+        if not cache:
+            cache.append(tuple(max(v) for v in zip(*(extent(f) for f in _VFS or [vf]))))
+        return cache[0]
+
+    B.finish, B._win_extent = collect, family_extent
+
+
+DIAGONAL = set('kvwxyz') | {'uni0445', 'uni0443', 'uni043A', 'uni0436'}

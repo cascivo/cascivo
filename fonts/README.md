@@ -1,16 +1,32 @@
 # Cascivo fonts
 
 One parametric engine (`cascivo-sans/src`), four families. Siblings load through
-`cascivo-sans/src/family.py`; see [PLAN-families.md](./PLAN-families.md).
+`cascivo-sans/src/family.py`; see [PLAN-families.md](./PLAN-families.md). All four are variable
+(`wght` 100-900, `opsz` 8-48) and under the SIL OFL 1.1; none is on npm.
 
-| Family            | Dir                  | Status           | Score (refs)                                    |
-| ----------------- | -------------------- | ---------------- | ----------------------------------------------- |
-| Cascivo Sans      | `cascivo-sans/`      | shipped, 0.6.1   | see `cascivo-sans/JUDGING.md`                   |
-| Cascivo Mono      | `cascivo-mono/`      | v1, upright only | 7.78 (JetBrains Mono, Geist Mono)               |
-| Cascivo Serif     | `cascivo-serif/`     | v1, upright only | 5.61 (Source Serif 4; Sans scores 4.41)         |
-| Cascivo Condensed | `cascivo-condensed/` | v1, upright only | 8.06 (Inter Tight, Roboto Condensed; Sans 7.57) |
+| Family            | Dir                  | Styles             | Site page            | History and scores                                                             |
+| ----------------- | -------------------- | ------------------ | -------------------- | ------------------------------------------------------------------------------ |
+| Cascivo Sans      | `cascivo-sans/`      | upright and italic | `/cascivo-sans`      | [CHANGELOG](./cascivo-sans/CHANGELOG.md), [JUDGING](./cascivo-sans/JUDGING.md) |
+| Cascivo Mono      | `cascivo-mono/`      | upright            | `/cascivo-mono`      | [NOTES](./cascivo-mono/NOTES.md)                                               |
+| Cascivo Serif     | `cascivo-serif/`     | upright and italic | `/cascivo-serif`     | [NOTES](./cascivo-serif/NOTES.md)                                              |
+| Cascivo Condensed | `cascivo-condensed/` | upright            | `/cascivo-condensed` | [NOTES](./cascivo-condensed/NOTES.md)                                          |
 
-Build a sibling: `cd cascivo-sans && CASCIVO_FAMILY=mono python3 -I src/build.py`; gates:
-`python3 -I -m unittest discover -s cascivo-mono/src`. Each sibling's `NOTES.md` lists its gaps.
-Scores are v1 numbers from `score.run(ref_paths=...)`; the optical-size item is meaningless where
-the references have no opsz axis. Not wired into the site yet.
+`/fonts` on the site lists all four, and the header "Aa" menu sets any of them site-wide.
+
+## Build and test
+
+```sh
+pip install -r fonts/cascivo-sans/requirements.txt
+cd fonts/cascivo-sans
+python3 -I src/build.py                          # Sans
+CASCIVO_FAMILY=mono python3 -I src/build.py      # or serif, condensed
+```
+
+Tests run from a family's directory: `python3 -I -m unittest discover -s src`.
+
+The built files in `fonts/*/fonts/` are committed. CI (`.github/workflows/fonts.yml`) rebuilds all
+four families, fails if the result differs from the committed files, and runs each family's tests
+and Font Bakery (Sans also runs `src/lint.py`).
+
+The site serves copies from `apps/site/public/fonts/`. After a build, run `pnpm fonts:site:sync`
+(part of `pnpm regen`); `scripts/checks/font-site-sync.test.ts` fails on a stale copy.
