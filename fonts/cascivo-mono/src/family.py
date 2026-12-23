@@ -897,8 +897,290 @@ def _outlines(o, n, B):
     return out
 
 
+# ------------------------------------------------------------------------------------------------
+# Round 13: letters that _flatten squeezed whole, stems and all (Ό's side 0.66 of Ο's at 900, № 0.57 of H's stem), drawn for the cell
+# instead: the width comes out of the counters. They replace the composites (and the engine's Љ Њ) just before build_glyf, where the
+# glyph order already holds them, in every master with the same strokes.
+
+R13_INK = 530  # ink width of the redrawn letters
+R13_INK_BLACK = 8  # more of the cell at Black, as m takes
+TONOS_GAP, TONOS_GAP_BLACK = 40, 10  # white between tonos and letter, and what Black gives up of it
+TONOS_PEN, TONOS_PEN_BLACK = 0.86, 0.36  # of the stem, and what Black gives up: at the engine's accent pen it took 0.4 of the cell
+R13_SQUARE = 0.06  # Œ œ: Black's o squarer, less than the engine's 0.1, which kinks in a round this narrow
+TONOS_LEAN = 22  # half its lean; the engine's 28 is for a mark over a letter
+# letter -> (glyph drawn, the counter that narrows, pen at Regular, pen at Black); at Black the plain round and diagonal ones are
+# squeezed a little themselves, so their pens are lighter, and Ή Ύ go lighter still: at 0.9 of the plain stem H's counter was a slit and
+# Y's arms closed to a wedge
+TONOS_CAPS = {'uni0386': ('A', 'cHd', 0.97, 0.93), 'uni0388': ('E', 'cH', 0.97, 0.95), 'uni0389': ('H', 'cH', 0.96, 0.84),
+              'uni038A': ('I.ss02', 'cH', 1, 1), 'uni038C': ('O', 'cHd', 0.95, 0.88), 'uni038E': ('Y', 'cHd', 1, 0.79),
+              'uni038F': ('uni03A9', 'cH', 0.97, 0.86)}
+OXIA = {'uni1FBB': 'uni0386', 'uni1FC9': 'uni0388', 'uni1FCB': 'uni0389', 'uni1FDB': 'uni038A', 'uni1FF9': 'uni038C',
+        'uni1FEB': 'uni038E', 'uni1FFB': 'uni038F'}
+
+
+def _thinness(p):
+    return max(0.0, (400 - p.wght) / 300)
+
+
+def _r13_ink(p):
+    return R13_INK + R13_INK_BLACK * p.heavy
+
+
+def _r13_pen(p, regular, black, thin=None):
+    """p with its stem k of p's, k set at Thin, Regular and Black; the horizontals give up half as much (Ш's give up nothing)."""
+    k = regular + (black - regular) * p.heavy + ((regular if thin is None else thin) - regular) * _thinness(p)
+    q = copy.copy(p)
+    q.V, q.H, q.bar = p.V * k, p.H * (1 + k) / 2, p.bar * (1 + k) / 2
+    return q
+
+
+def _r13_draw(q, fn):
+    """Contours of a drawing made with q's pen."""
+    B = sys.modules['__main__']
+    g = _GL.G(q)
+    fn(g, q)
+    return [c for s in g.strokes for c in B.expand(s, q.V, q.H)] + g.raw
+
+
+def _moved(cs, dx, dy=0.0):
+    B = sys.modules['__main__']
+    return [B.transform_contour(c, lambda t: (t[0] + dx, t[1] + dy)) for c in cs]
+
+
+def _fit(q, attr, make, ink):
+    """make(q) with q.<attr> narrowed until its ink is `ink` wide; as it is if it already fits."""
+    B = sys.modules['__main__']
+
+    def width(v):
+        setattr(q, attr, v)
+        b = _bounds(B, make(q))
+        return b[2] - b[0]
+
+    hi = getattr(q, attr)
+    if width(hi) > ink:
+        lo = hi - 700
+        for _ in range(24):
+            mid = (lo + hi) / 2
+            lo, hi = (lo, mid) if width(mid) > ink else (mid, hi)
+        setattr(q, attr, lo)
+    return make(q)
+
+
+def _clearance(a, b):
+    """Least distance between two outlines, sampled."""
+    from geom import flatten
+
+    def pts(cs):
+        out = []
+        for c in cs:
+            f = flatten(c)
+            for (x0, y0), (x1, y1) in zip(f, f[1:] + f[:1]):
+                n = max(1, int(math.hypot(x1 - x0, y1 - y0) / 6))
+                out += [(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n) for i in range(n)]
+        return out
+    # only the letter's top left can be near
+    top = min(q[1] for q in pts(a)) - 60
+    near = [q for q in pts(b) if q[1] > top]
+    return min(math.hypot(x - u, y - v) for x, y in pts(a) for u, v in near)
+
+
+def _ring_stroke(g, x0, x1, y0, y1, pen, k):
+    """G.oval without its limit on the pen (a third of the ring) and its extra fill: in these narrow rounds the first thinned the
+    sides and the second left a corner in the counter."""
+    cx, cy, rx, ry = g.box(x0, y0, x1, y1, *pen)
+    g.stroke(g.arc(cx, cy, rx, ry, 90, 450, k), closed=True, pen=pen)
+
+
+def _omega_cap(q):
+    """Ω narrow: the engine's legs left 30 units between the feet here. The arch stops higher, on a level cut, and each leg runs from
+    that cut's corners down to a stem's width."""
+    from geom import L, orient
+
+    w, cy = q.Hw * 1.17, q.cap * 0.56
+    rx, ry, a = w / 2 - q.V / 2 - w * 0.02, q.cap * 0.44 + q.ov - q.H / 2, 50 - 9 * q.heavy
+    arch = _r13_draw(q, lambda g, q: g.stroke(g.arc(w / 2, cy, rx, ry, -a, 180 + a), caps=('h', 'h')))
+    pts = [t for c in arch for t in _points(c)]
+    y0 = min(t[1] for t in pts)
+    cut = [t[0] for t in pts if t[1] < y0 + 0.5 and t[0] > w / 2]
+    xi, xo = min(cut) - w / 2, max(cut) - w / 2
+    legs = []
+    for s in (-1, 1):
+        quad = [(w / 2 + s * x, y) for x, y in ((xi, y0 + 1), (xo, y0 + 1), (xo, 0), (xo - q.V, 0))]
+        legs.append(orient([L(t, quad[(i + 1) % 4]) for i, t in enumerate(quad)], outer=True))
+    return arch + legs + _r13_draw(q, lambda g, q: g.hbar(0, w / 2 - xo + q.V, 0).hbar(w / 2 + xo - q.V, w, 0))
+
+
+def _tonos_cap(p, name):
+    """The letter with its tonos TONOS_GAP off its upper left: over the shoulder of Ά Ό Ώ, beside the others."""
+    letter, attr, regular, black = TONOS_CAPS[name]
+    B = sys.modules['__main__']
+    w = p.V * (TONOS_PEN - TONOS_PEN_BLACK * p.heavy)
+    gap = TONOS_GAP - TONOS_GAP_BLACK * p.heavy
+    mark = _r13_draw(p, lambda g, p: g.diag(-TONOS_LEAN, p.cap - 150, TONOS_LEAN, p.cap + 10, 'c', 'c', w=w, caps=('h', 'h')))
+    mr = _bounds(B, mark)[2]
+
+    def make(q):
+        cs = _omega_cap(q) if letter == 'uni03A9' else _r13_draw(q, _GL.GLYPHS[letter][1])
+        x0 = _bounds(B, cs)[0]
+        far, close = x0 - mr - gap - 5, x0 - mr + 250  # clear of the letter, and well into it
+        for _ in range(12):
+            mid = (far + close) / 2
+            far, close = (mid, close) if _clearance(_moved(mark, mid), cs) > gap else (far, mid)
+        return cs + _moved(mark, far)
+
+    # Ά: Regular fits as it is and Black does not, so Black at opsz 8 adds Regular's whole growth: Black is set that much narrower
+    return _fit(_r13_pen(p, regular, black, 1.05 if letter == 'O' else 1), attr, make, _r13_ink(p) - (12 * p.heavy if letter == 'A' else 0))
+
+
+def _lje(p, top, pen, foot):
+    """Љ љ: the engine's strokes on set widths: `foot` of the free white left of the leg, the rest shared by the two counters."""
+    import cyrillic as CY
+    from geom import L
+
+    q = _r13_pen(p, *pen)
+    V, H, ink = q.V, q.H, _r13_ink(p)
+    free = ink - 3 * V
+    xl = free * (foot[0] + (foot[1] - foot[0]) * p.heavy)
+    xs = xl + V + (free - xl) * 0.46
+
+    def draw(g, q):
+        g.vstem(xs, 0, top)
+        g.hbar(xl, xs + V / 2, top - H)
+        x = xl + V / 2
+        ry = min(x * 1.15, (top - H) * 0.6)
+        g.stroke([L((x, top), (x, H / 2 + ry))] + g.arc(0, H / 2 + ry, x, ry, 0, -90), caps=('b', 'b'))
+        CY._soft_bowl(g, q, top, xs + V / 2, ink)
+
+    return _r13_draw(q, draw)
+
+
+def _nje(p, top, pen, soft):
+    """Њ њ: two stems and the bowl."""
+    import cyrillic as CY
+
+    q = _r13_pen(p, *pen)
+    V, H, ink = q.V, q.H, _r13_ink(p)
+    xs = V + (ink - 3 * V) * 0.5
+    ym = top * (0.56 - 0.03 * p.heavy + soft * CY.SOFT_BLACK[2] * CY.black_share(p))
+
+    def draw(g, q):
+        g.vstem(0, 0, top).vstem(xs, 0, top)
+        g.hbar(V / 2, xs + V / 2, ym - H / 2)
+        CY._soft_bowl(g, q, top, xs + V / 2, ink)
+
+    return _r13_draw(q, draw)
+
+
+NUMERO_N, NUMERO_O = 0.61, 0.33  # ink of №'s N and o, of the letter's
+
+
+def _numero(o):
+    p = o.p
+    q, r = _r13_pen(p, 0.72, 0.62, 0.84), _r13_pen(p, 0.62, 0.36, 0.84)
+    ink = _r13_ink(p)
+    wn, wo, h = ink * NUMERO_N, ink * NUMERO_O, p.xh * 0.7
+
+    def draw(g, q):
+        g.vstem(0, 0, p.cap).vstem(wn - q.V, 0, p.cap)
+        g.diag(0, p.cap, wn, 0, 'l', 'r', ws=0.95)
+        _ring_stroke(g, ink - wo, ink, p.cap + p.ov - h, p.cap + p.ov, (r.V, min(r.H, h * 0.24)), p.k)
+        t = r.H * 1.1
+        g.hbar(ink - wo, ink, p.cap - h - 62 - t, h=t)
+
+    return _r13_draw(q, draw)
+
+
+def _ij_cap(o):
+    p = o.p
+    q = _r13_pen(p, 0.82, 0.73, 0.94)
+    ink, h = _r13_ink(p), p.H * (1 - 0.26 * p.heavy)
+    wi, V = ink * (0.44 - 0.03 * p.heavy), q.V
+    J = _GL.GLYPHS['J'][1]
+
+    def draw(g, q):
+        g.vstem((wi - V) / 2, 0, p.cap)
+        g.hbar(0, wi, 0, h).hbar(0, wi, p.cap - h, h)
+
+    cs, B = _r13_draw(q, draw), sys.modules['__main__']
+    j = _fit(q, 'cHd', lambda q: _r13_draw(q, J), ink - wi - 40 + 10 * p.heavy)
+    return cs + _moved(j, ink - _bounds(B, j)[2])
+
+
+def _oe_cap(o):
+    p = o.p
+    q = _r13_pen(p, 0.82, 0.73, 0.94)
+    ink = _r13_ink(p)
+    wo, V = ink * 0.64, q.V
+
+    def draw(g, q):
+        _ring_stroke(g, 0, wo, -p.ov, p.cap + p.ov, (V, q.H), p.k + R13_SQUARE * p.heavy)
+        x = wo - V / 2  # the E's stem covers the O's side
+        g.vstem(wo - V, 0, p.cap)
+        g.hbar(x, ink, 0).hbar(x, ink * 0.975, p.cap * 0.5 - q.H / 2 + 6).hbar(x, ink, p.cap - q.H)
+
+    return _r13_draw(q, draw)
+
+
+def _oe(o):
+    p = o.p
+    B = sys.modules['__main__']
+
+    def make(q):
+        wo, e = q.nw * (1.1 - 0.05 * p.heavy), _r13_draw(q, _GL.GLYPHS['e'][1])
+        o = _r13_draw(q, lambda g, q: _ring_stroke(g, 0, wo, -p.ov, p.xh + p.ov, (q.V, q.H), p.k + R13_SQUARE * p.heavy))
+        return o + _moved(e, wo - q.V - _bounds(B, e)[0])  # one stem between them: any more bites into both counters
+
+    return _fit(_r13_pen(p, 0.82, 0.79, 0.9), 'cn', make, _r13_ink(p))
+
+
+def _ij(o):
+    from geom import L
+
+    p = o.p
+    m, _, y0, _ = o.comps['i'][1]
+    dot_y = o.bounds[m][1] + y0  # i's
+    q = _r13_pen(p, 0.82, 0.79, 0.92)
+    V, ink, h, d = q.V, _r13_ink(p), p.H * (1 - 0.26 * p.heavy), p.dot * 0.84
+    a, c = ink * 0.27, ink - max(V, d) / 2  # the two stems' middles
+    e = ink * 0.27
+
+    def draw(g, q):
+        g.vstem(a - V / 2, 0, p.xh)
+        g.hbar(a - e, a + e, 0, h).hbar(a - e, a, p.xh - h, h)
+        rx, ry = ink * 0.27, (70 + p.V * 0.3) * 1.5
+        y = p.desc + q.H / 2
+        g.stroke([L((c, p.xh), (c, y + ry))] + g.arc(c - rx, y + ry, rx, ry, 0, -90) + [L((c - rx, y), (c - rx - 12, y))])
+        g.hbar(c - ink * 0.25, c, p.xh - h, h)
+        for x in (a, c):
+            g.dot(x, dot_y, d)
+
+    return _r13_draw(q, draw)
+
+
+CAP_PEN, LC_PEN = (0.81, 0.72, 0.93), (0.81, 0.79, 0.9)  # Љ Њ carry Ш's stem, љ њ about ш's and m's: three stems in the cell
+R13 = {'uni0409': lambda o: _lje(o.p, o.p.cap, CAP_PEN, (0.18, 0.26)), 'uni040A': lambda o: _nje(o.p, o.p.cap, CAP_PEN, 0),
+       'uni0459': lambda o: _lje(o.p, o.p.xh, LC_PEN, (0.18, 0.22)), 'uni045A': lambda o: _nje(o.p, o.p.xh, LC_PEN, 1),
+       'uni2116': _numero, 'IJ': _ij_cap, 'OE': _oe_cap, 'oe': _oe, 'ij': _ij,
+       **{n: (lambda o, n=n: _tonos_cap(o.p, n)) for n in TONOS_CAPS}}
+
+
+def _redraw(outs):
+    B = sys.modules['__main__']
+    for o in outs:
+        for n, draw in R13.items():
+            cs = draw(o)
+            b = _bounds(B, cs)
+            o.contours[n] = _moved(cs, W / 2 - (b[0] + b[2]) / 2)
+            o.bounds[n] = _bounds(B, o.contours[n])
+            o.comps.pop(n, None)
+            o.shift.pop(n, None)  # Bold: the line between two centred masters is centred
+        for n, tonos in OXIA.items():  # the same character twice in Unicode: one outline
+            o.comps[n] = [(tonos, 0.0, 0.0, 1)]
+
+
 def _flatten(outs):
     B = sys.modules['__main__']
+    _redraw(outs)
     for o in outs:
         # the spacing ` is a composite of gravecomb (shared with à è ...): drawn out here, where the glyph order already holds it
         if 'grave' in o.comps:
@@ -909,7 +1191,7 @@ def _flatten(outs):
             cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
             o.contours['grave'] = [B.transform_contour(c, lambda q: (cx + (q[0] - cx) * k, cy + (q[1] - cy) * k)) for c in cs]
             o.bounds['grave'] = _bounds(B, o.contours['grave'])
-    names = sorted(n for n in _OVER if all(n in o.comps for o in outs))
+    names = sorted(n for n in _OVER - set(OXIA) if all(n in o.comps for o in outs))
     for o in outs:
         cs = {n: _outlines(o, n, B) for n in names}
         for n in names:

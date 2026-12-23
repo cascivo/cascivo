@@ -1,4 +1,4 @@
-# Cascivo Mono (v1, round 12)
+# Cascivo Mono (v1, round 13)
 
 Monospaced sibling of Cascivo Sans, built from the Sans engine through the `family.py` hooks (fonts/PLAN-families.md).
 Upright only, axes opsz 8-48 and wght 100-900.
@@ -181,7 +181,8 @@ v1 score vs JetBrains Mono + Geist Mono: overall 7.78; rhythm 7.25, weight axis 
 small sizes 9.84, optical sizes 1.27 (the refs have no opsz axis, so that row is not meaningful).
 
 Known gaps: Black's O Q A 6 9 0 are still squeezed slightly (~0.9); wide non-Latin glyphs (Cyrillic Ш Ж, Georgian, Hebrew) and
-the flattened composites (Greek capitals with breathings down to ~0.65) are squeezed rather than redrawn; stacked Vietnamese
+the flattened composites (Greek capitals with breathings down to ~0.65, Ǆ Ǉ Ǌ) are squeezed rather than redrawn (round 13 redrew the
+tonos capitals and Љ Њ № Ĳ Œ љ њ œ ĳ); Ω's legs keep small notches at the join (Ώ's are clean); stacked Vietnamese
 capitals reach over the line box (to 1206 at Black; the win metrics hold them); Black is a little darker than JetBrains Mono's; f's
 crossbar is short on the left; no ✓ ✗; no italic.
 
@@ -204,5 +205,15 @@ Round 12, QA and build gates (fonts/COMPARISON-openmono.md cluster C; design unt
 - FreeType (C5, `test_qa.TerminalCells`): at 11-16 px, hinted (v40) and unhinted, VF, Regular and Bold statics, every ASCII and
   box glyph advances one rounded cell, and ─ │ ┼ ═ ║ ╬ ━ ┃ █ cover the cell (and line box) edge to edge: no seam.
 - CI (C6): `cascivo-mono` job in `.github/workflows/fonts.yml`: build, committed fonts must match, unittests, Font Bakery.
+
+Round 13, thin letters (`src/family.py`, `_redraw`; engine untouched, only these 23 characters' outlines differ).
+
+- Ά Έ Ή Ί Ό Ύ Ώ were squeezed with their tonos (Ό's side 0.66 of Ο's at 900, Ή's stem 0.68 of Η's). Redrawn: a narrower tonos, 40 units
+  off the letter (30 at Black), over the shoulder of Ά Ό Ώ; the missing width comes out of the counters. Stems >= 0.9 of the plain
+  letter's, but Ή and Ύ go down to 0.83 and 0.81 above 400 (were 0.68 and 0.65): at 0.9 Ή's counter was a slit and Ύ a wedge. The oxia duplicates (U+1FBB ...) are now references to them. Ώ has its own legs.
+- Љ Њ Ĳ Œ carry Ш's stem (57 59 52 51 -> 68 68 69 69 at 400, 107 103 95 100 -> 117 117 119 119 at 900; Ш 68 / 119); №'s N 50 -> 60 and
+  93 -> 101, 0.85 of Ш's: kept lighter for the white in N (0.95 not tried). Their ink is 530 wide, 538 at Black.
+- љ њ œ ĳ were 0.66-0.79 of n's stem; now 0.78-0.83, as ш and m, which carry three stems in the cell too.
+- Bytes: VF WOFF2 80 184 -> 80 468, Latin slice 30 668 -> 30 800, TTF 226 864 -> 225 148. Tests: `test_r13.py`.
 
 Licence: SIL OFL 1.1, see [OFL.txt](./OFL.txt).
