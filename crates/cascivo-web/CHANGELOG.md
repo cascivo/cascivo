@@ -1,5 +1,11 @@
 # cascivo-web
 
+## 0.3.5
+
+### Patch Changes
+
+- Updated internal dependencies.
+
 ## 0.3.4
 
 ### Patch Changes
