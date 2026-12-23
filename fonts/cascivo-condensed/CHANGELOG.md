@@ -1,5 +1,9 @@
 # Cascivo Condensed changelog
 
+## Round 14 (characters)
+
+- 19 characters from the engine: spaces, U+2010, U+2015, `ʻ ʼ ↗ ↔ ↵ ▾ ★ ⌘ ⚠ ₸`.
+
 ## Round 13 (kerning)
 
 - Thin and Black no longer push open pairs apart (LY was +96 at Thin, `F.` +106 and AT +58 at Black).

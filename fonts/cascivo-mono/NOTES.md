@@ -188,7 +188,7 @@ crossbar is short on the left; no ✓ ✗; no italic.
 
 Round 12, QA and build gates (fonts/COMPARISON-openmono.md cluster C; design untouched, VF outlines identical).
 
-- Coverage: 1,164 characters, 1,338 glyphs. Generated at build into `coverage.json` (per Unicode block, from the cmap);
+- Coverage: 1,183 characters, 1,354 glyphs. Generated at build into `coverage.json` (per Unicode block, from the cmap);
   `test_qa.Coverage` fails when this line or the file drifts from the font (C4).
 - Shipped features pinned (C1): `GSUB_FEATURES` / `GPOS_FEATURES` at the top of `test_family.py` must equal the font's feature
   tags. cv01-cv04 and calt (round 13) are listed; `kern` never joins GPOS.

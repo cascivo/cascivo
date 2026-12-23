@@ -1,5 +1,9 @@
 # Cascivo Mono changelog
 
+## Font round 14 (characters)
+
+- 19 characters from the engine: fixed-width spaces, U+2010, U+2015, `ʻ ʼ ↗ ↔ ↵ ▾ ★ ⌘ ⚠ ₸`, all at the 600 advance.
+
 ## Font round 13 (thin letters)
 
 - `Ά Έ Ή Ί Ό Ύ Ώ`: redrawn for the cell with a narrower tonos; stems at least 0.9 of the plain letter's (`Ή Ύ` above 400: 0.81). `Ό`'s
