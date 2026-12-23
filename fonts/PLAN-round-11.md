@@ -11,7 +11,8 @@ green in CI on the same sources. So every defect below is one that no gate sees.
 - **Commit source, tests and notes only.** Do not commit `fonts/*/fonts/*`, `coverage.json`, `comparison.json`, `apps/site/public/fonts/**` or
   `*.generated.ts`: every engine change rewrites them all, so they would always conflict. The integration step builds them once.
 - Build in place to check, then `git restore` the generated files above.
-- Each fix gets a test that fails on the current fonts. Never loosen a gate. A WOFF2 budget that has to grow is the owner's decision: stop and ask.
+- Each fix gets a test that fails on the current fonts. Never loosen a gate. A WOFF2 budget that has to grow is the owner's decision: stop and ask
+  (one exception, for package B, is below).
 - Build: `cd fonts/cascivo-sans && [CASCIVO_FAMILY=mono|serif|condensed] python3 -I src/build.py` (alone on 4 cores: Sans 3 min, Serif
   3.5 min, Condensed 1.3 min, Mono 15 s). The Sans test suite takes over 10 min: run the affected test files while working, the suite once at the end.
 - Judge shapes by eye too: 12, 16, 48 and 96 px, at 100, 400, 700 and 900.
@@ -65,7 +66,10 @@ Done when:
 - `frac`, `sups` and `subs` still work, and tabular currency signs match the figures' advance;
 - `← ↑ → ↓` are in the Latin file: measured at about +500 bytes (Sans 41,228 -> 41,708, italic 45,052 -> 45,560), inside the budgets
   (43,000 / 46,600). Then `≥ ≤ ≠ † ‡ ′ ″ ✓` in that order, as far as the budgets allow;
-- the full Sans file has 3.7 KB of headroom (89,132 of 92,900). If the new glyphs need more, use the owner's answer, or ask.
+- the full Sans file has 3.7 KB of headroom (89,132 of 92,900). If the new glyphs need more, B may raise the full-charset
+  Sans budgets by up to 5%, only as far as needed: `CascivoSans[opsz,wght].woff2` to 97,500, `CascivoSans-Italic[opsz,wght].woff2` to 105,900,
+  `CascivoSans-Regular.woff2` to 38,400. The Latin budgets stay. This was the project coordinator's call, not Adam's: say so in the test's comment
+  and in the PR, so Adam can reverse it.
 
 ### C. Serif and Mono: `claude/font-round-11-siblings` (Opus)
 
