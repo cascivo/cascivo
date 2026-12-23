@@ -22,7 +22,11 @@ import {
   formatKb,
   testerStyle,
 } from '../../apps/site/src/marketing/pages/cascivo-sans/data.ts'
-import { FAMILIES, familySnippet } from '../../apps/site/src/marketing/pages/fonts/families.ts'
+import {
+  FAMILIES,
+  familySnippet,
+  hasItalic,
+} from '../../apps/site/src/marketing/pages/fonts/families.ts'
 import { PRERENDER_ROUTES, ROUTE_HEAD } from '../../apps/site/src/marketing/route-head.ts'
 
 const ROOT = join(import.meta.dirname, '../..')
@@ -83,13 +87,26 @@ describe('site copy of the family fonts', () => {
         join(ROOT, `apps/site/src/marketing/font-faces/${family.id}.css`),
         'utf8',
       )
-      const web = family.files.find((f) => f.kind === 'web')
-      assert.ok(
-        web && css.includes(`/fonts/cascivo-${family.id}/${web.name}`),
-        'picker face drifted',
-      )
+      const webs = family.files.filter((f) => f.kind === 'web')
+      assert.ok(webs.length > 0)
+      for (const web of webs) {
+        assert.ok(css.includes(`/fonts/cascivo-${family.id}/${web.name}`), 'picker face drifted')
+      }
+      assert.equal(css.includes('font-style: italic'), hasItalic(family))
     })
   }
+
+  it('a family with a built italic serves it as web and desktop files', () => {
+    for (const family of FAMILIES) {
+      const Name = family.name.replace('Cascivo ', '')
+      const built = existsSync(
+        join(ROOT, `fonts/cascivo-${family.id}/fonts/Cascivo${Name}-Italic[opsz,wght].ttf`),
+      )
+      assert.equal(hasItalic(family), built, `${family.name}: italic build and site disagree`)
+      const kinds = family.files.filter((f) => f.name.includes('Italic')).map((f) => f.kind)
+      assert.deepEqual(kinds, built ? ['web', 'desktop'] : [])
+    }
+  })
 
   it('every family page is routed, prerendered and has a head', () => {
     for (const route of ['/fonts', ...FAMILIES.map((f) => f.route)]) {
@@ -104,10 +121,35 @@ describe('site copy of the family fonts', () => {
 
   it('familySnippet points relative url()s at the web file', () => {
     for (const family of FAMILIES) {
-      const web = family.files.find((f) => f.kind === 'web')
-      assert.ok(familySnippet(family).includes(`url('${web?.name}')`))
+      const snippet = familySnippet(family)
+      for (const web of family.files.filter((f) => f.kind === 'web')) {
+        assert.ok(snippet.includes(`url('${web.name}')`), `snippet lacks ${web.name}`)
+      }
+      assert.equal(snippet.includes('font-style: italic'), hasItalic(family))
     }
   })
+})
+
+describe('fonts CI', () => {
+  // The fonts are built by Python, so ci.yml never sees them: a family left out of fonts.yml
+  // can ship committed files that no longer match its source.
+  const workflow = readFileSync(join(ROOT, '.github/workflows/fonts.yml'), 'utf8')
+  const [triggers = '', jobs = ''] = workflow.split('\njobs:\n')
+  const filters = triggers.split(/^ {2}push:$/m)
+
+  for (const id of ['sans', 'mono', 'serif', 'condensed']) {
+    it(`cascivo-${id} has a job and triggers it from its sources and site copy`, () => {
+      assert.ok(jobs.includes(`\n  cascivo-${id}:\n`) || jobs.startsWith(`  cascivo-${id}:\n`))
+      assert.equal(filters.length, 2)
+      for (const filter of filters) {
+        assert.ok(filter.includes(`'fonts/cascivo-${id}/**'`), 'source path filter')
+        assert.ok(
+          filter.includes(`'apps/site/public/fonts/cascivo-${id}/**'`),
+          'site copy path filter',
+        )
+      }
+    })
+  }
 })
 
 describe('@font-face cache busting', () => {

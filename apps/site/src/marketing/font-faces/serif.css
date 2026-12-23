@@ -6,3 +6,12 @@
   font-style: normal;
   font-display: swap;
 }
+
+@font-face {
+  font-family: 'Cascivo Serif';
+  src: url('/fonts/cascivo-serif/CascivoSerif-Italic-Latin[opsz,wght].woff2?v=f8b3e079ef')
+    format('woff2');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
