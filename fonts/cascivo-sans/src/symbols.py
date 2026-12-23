@@ -288,7 +288,7 @@ FRACTION_OPEN = 24  # Black's 3 and 8 are wider at the foot than ¼'s 4 and ran 
 FRACTIONS = ((0x2153, 'one', 'three'), (0x2154, 'two', 'three'), (0x215B, 'one', 'eight'))
 
 
-def composites(o, comp):
+def composites(o, comp, fraction_places):
     """Called by build.add_composites once the figures' superiors and the ordinals are in place."""
     p, S = o.p, o.p.S
     for cp, n in SUPERS.items():
@@ -316,7 +316,8 @@ def composites(o, comp):
     mid = n + k * (ob[0] + ob[2]) / 2
     comp('uni2116', [('N', 0, 0, 1), ('o', n, oy, k), ('hyphen', mid - (hb[0] + hb[2]) / 2, oy - 62 - hb[3], 1)], n + o.adv['o'] * k + S * 0.3, 0x2116)
 
-    fw, fr = o.adv['one.sups'], o.adv['fraction']  # as ¼ ½ ¾ (build.add_composites)
-    d = FRACTION_OPEN * p.heavy
+    fw, (slash, den) = o.adv['one.sups'], fraction_places  # as ¼ ½ ¾
+    if slash < 0:  # Mono's, pulled together
+        den += FRACTION_OPEN * p.heavy
     for cp, a, b in FRACTIONS:
-        comp(f'uni{cp:04X}', [(a + '.numr', 0, 0, 1), ('fraction', fw - fr * 0.5 - S * 0.2, 0, 1), (b + '.dnom', fw + fr * 0.2 + d, 0, 1)], 2 * fw + fr * 0.2 + d, cp)
+        comp(f'uni{cp:04X}', [(a + '.numr', 0, 0, 1), ('fraction', fw + slash, 0, 1), (b + '.dnom', fw + den, 0, 1)], 2 * fw + den, cp)

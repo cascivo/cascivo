@@ -84,15 +84,17 @@ CYR_EXT = {
 }
 
 # Local forms (locl) that are composites: alternate -> (base glyph, mark or piece, or None).
-# Bulgarian's in both styles; Serbian's/Macedonian's г д п т only in the italic (ITALIC_ONLY).
+# Bulgarian's in both styles; Serbian's/Macedonian's г ѓ д п т only in the italic (ITALIC_ONLY).
 CYR_LOCL = {
     'uni0434.loclBGR': ('g', None), 'uni0438.loclBGR': ('u', None), 'uni0439.loclBGR': ('u', 'brevecomb'),
     'uni043A.loclBGR': ('k', None), 'uni043F.loclBGR': ('n', None), 'uni0442.loclBGR': ('m', None),
+    'uni045D.loclBGR': ('u', 'gravecomb'),
     'uni0446.loclBGR': ('u', 'cyrtail.foot'), 'uni0449.loclBGR': ('uni0448.loclBGR', 'cyrtail.foot'),
-    'uni0433.loclSRB': ('dotlessi', 'macroncomb'), 'uni0434.loclSRB': ('g', None),
+    'uni0433.loclSRB': ('dotlessi', 'macroncomb'), 'uni0453.loclSRB': ('uni0433.loclSRB', 'acutecomb'),
+    'uni0434.loclSRB': ('g', None),
     'uni043F.loclSRB': ('u', 'macroncomb'), 'uni0442.loclSRB': ('uni0448.loclBGR', 'macroncomb'),
 }
-ITALIC_ONLY = {'uni0433.loclSRB', 'uni0434.loclSRB', 'uni043F.loclSRB', 'uni0442.loclSRB'}
+ITALIC_ONLY = {'uni0433.loclSRB', 'uni0453.loclSRB', 'uni0434.loclSRB', 'uni043F.loclSRB', 'uni0442.loclSRB'}
 
 
 def is_cap(name):
