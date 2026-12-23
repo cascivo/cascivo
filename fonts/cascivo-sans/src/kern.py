@@ -271,6 +271,8 @@ I_WIDE = ['uni00EF', 'uni00EE', 'uni0129', 'uni012B', 'uni012D']  # ï î ĩ ī 
 # every capital and ascender reaches the dots' height (X's and Z's arms met them by 88 at Display
 # Black), and so do i's and j's own dots
 TALL = list('ABCDEFGHIJKLMNOPQRSTUVWXYZbdfhklt') + ['i', 'j'] + I_WIDE
+# ї is ï: the Cyrillic capitals whose arm or bar reaches over it (Уї -87, Гї -78 at Black). Г П К Т and the rest share a Latin side.
+OWN_SHAPE_PAIRS.update({(a, 'uni00EF'): 1 for a in ['uni0423', 'uni040E', 'uni0413', 'uni0490']})
 # Round pairs at the Display and Caption Black corners: Black's sidebearing (HEAVY_TIGHTEN) plus Display's opening leave OO, oo,
 # ss, SS and rv 4-14 units apart and the italic GO overlapping (a855b5e0: 20-63). They open there as far as KEEP_CLEAR asks.
 ROUND_PAIRS = {('O', 'O'), ('o', 'o'), ('s', 's'), ('S', 'S'), ('r', 'v'), ('G', 'O')}
@@ -308,8 +310,19 @@ def _glyph(ch):
 
 
 def white_ref(italic):
-    """{(first glyph, second glyph): {wght: (mean, least)}} of WHITE_REF for the upright or the italic."""
-    return {(_glyph(p[0]), _glyph(p[1])): by for p, by in WHITE_REF['italic' if italic else 'upright'].items()}
+    """{(first glyph, second glyph): {wght: (mean, least)}} of WHITE_REF for the upright or the italic. A sibling family fits
+    SIBLING_WHITE only: these are Inter's whites at Inter's width, and they pushed Condensed's narrower letters apart (LY +96 at Thin,
+    F. +106 at Black) and Serif's points off its F and P (F. +24, P, +28 at Black)."""
+    return {(_glyph(p[0]), _glyph(p[1])): by for p, by in WHITE_REF['italic' if italic else 'upright'].items() if not family.ACTIVE or p in SIBLING_WHITE}
+
+
+# Round 13: the pairs a sibling still fits to WHITE_REF, and only to close them further than they measure (_fitted): without it Serif's “A
+# went from -117 to -61 at Regular and its Black LY from -110 to -62.
+SIBLING_WHITE = {'“A', '‘A', 'A”', 'A’', 'LY'}
+
+
+def _fitted(value, fitted):
+    return min(value, fitted) if family.ACTIVE else fitted
 
 
 def overrides(italic):
@@ -524,8 +537,8 @@ _GROUPS = None  # (right-side rep, left-side rep) of each Cyrillic and Greek gly
 
 def reset():
     """Each font (upright, italic) measures and selects its own pairs."""
-    global _SELECTED, _REGULAR, _BLACK, _GROUPS, _FIX, _DIAG
-    _SELECTED = _REGULAR = _BLACK = _GROUPS = _FIX = _DIAG = None
+    global _SELECTED, _REGULAR, _BLACK, _GROUPS, _FIX, _DIAG, _ACUTE
+    _SELECTED = _REGULAR = _BLACK = _GROUPS = _FIX = _DIAG = _ACUTE = None
     _WHITE0.clear()
     _FIT_O.clear()
 
@@ -674,7 +687,7 @@ def _fit_white(o, vals, loc):
             m4, l4, v4 = _WHITE0[(a, b), 400]
             return f, (1 - f) * (m4 + v4), (1 - f) * (l4 + v4)
 
-        vals[(a, b)] = _clamp_white(refs, vals[(a, b)], mean0, least0, share, *_aim((a, b), o.p.italic))
+        vals[(a, b)] = _fitted(vals[(a, b)], _clamp_white(refs, vals[(a, b)], mean0, least0, share, *_aim((a, b), o.p.italic)))
         _WHITE0[(a, b), w0] = (mean0, least0, vals[(a, b)])
     _FIT_O[w0] = o
     for (a, b), by in FIT_HH.items():
@@ -738,7 +751,7 @@ def _fit_white_bold(o, vals):
             mean_d, least_d = _white0(_Between(other, o, f, (a, b)), a, b)
             return f, mean_d + (1 - f) * v_other - f * mean0, least_d + (1 - f) * v_other - f * least0
 
-        vals[(a, b)] = _clamp_white(refs, vals[(a, b)], mean0, least0, share, *_aim((a, b), o.p.italic))
+        vals[(a, b)] = _fitted(vals[(a, b)], _clamp_white(refs, vals[(a, b)], mean0, least0, share, *_aim((a, b), o.p.italic)))
 
 
 def _values(o, pairs):
@@ -979,6 +992,17 @@ def _diagonal_setup(classes, domain):
     return first_clusters, second_clusters, pairs
 
 
+def _marks(name):
+    """How many accents a uniXXXX glyph carries (Ấ two, Ä one, A none)."""
+    return len(unicodedata.normalize('NFD', chr(int(name[3:7], 16)))) - 1 if name[:3] == 'uni' and len(name) == 7 else 0
+
+
+def _never_meet(a, b):
+    """A sibling does not space a class for a stacked Vietnamese accent beside another accented letter (ẤÄ, ẨŤ), which no language writes:
+    Condensed's Black AA opened by 107 units and AT by 58 for them (round 13). Sans, whose accents fit, keeps its kerning as it is."""
+    return family.ACTIVE and _marks(a) + _marks(b) > 2
+
+
 def _diagonal_fix(o, vals, classes, setup, firsts_fix, seconds_fix, fix):
     """{(first cluster, second cluster): opening} on this master, on top of the class kerning and STRONG_FIX the glyph pair already has."""
     loc = getattr(o, 'loc', {})
@@ -998,7 +1022,7 @@ def _diagonal_fix(o, vals, classes, setup, firsts_fix, seconds_fix, fix):
                 for b in second_clusters[j]:
                     for ga in classes[a][0]:
                         for gb in classes[b][1]:
-                            if ga in m.adv and gb in m.adv and (gap := _gap(m, ga, gb)) is not None:
+                            if ga in m.adv and gb in m.adv and not _never_meet(ga, gb) and (gap := _gap(m, ga, gb)) is not None:
                                 need = max(need, floor - (gap + _diag_have(vals, firsts_fix, seconds_fix, fix, selected, a, b, ga, gb)))
         out[i, j] = 4 * int(math.ceil(max(0, need) / 4))  # steps of 4: the same few values compress
     return out
@@ -1014,6 +1038,38 @@ L_SPACE_SHARE = 0.5
 def l_space(o):
     rsb = lambda g: o.adv[g] - o.bounds[g][2]  # noqa: E731
     return max(0, round(L_SPACE_SHARE * (rsb('n') - rsb('l'))))
+
+
+# í leans over the letter after it and ì over the one before (round 13): íl met at -4 in Black, -37 in Condensed's ("díl", "bílý",
+# "lunedì"). Only that side of i needs opening, so they stay in i's classes and one small lookup adds the room, one value for both sides.
+# A letter joins when a heavy master brings it nearer than ACUTE_NEAR (Condensed's č š ž do, Sans's do not). ř reaches furthest left: where
+# the others' room is not enough for it (Condensed) it takes its own. ì is the siblings' only: dì (-3 at Sans Black) took 50-100 bytes of the
+# Italic Latin file, which has 64. Not fì, rare and the furthest apart of all at Black's Caption corner.
+ACUTE_AFTER = ['b', 'h', 'k', 'l', 'parenright', 'bracketright'] + [glyph_name(c) for c in 'čňšž']
+ACUTE_NEAR, ACUTE_CLEAR = 12, 16  # units of white: under the first a pair is opened to the second
+_ACUTE = None
+
+
+def _acute_room(masters, pairs):
+    """The opening that gives each pair nearer than ACUTE_NEAR its ACUTE_CLEAR on every one of `masters`."""
+    gaps = [_gap(m, a, b) for m in masters for a, b in pairs]
+    return max([0] + [math.ceil(ACUTE_CLEAR - g) for g in gaps if g < ACUTE_NEAR])
+
+
+def acute_fix(o, tailed):
+    """[(first glyphs, second glyphs, opening on this master)] for í before and ì after a tall letter."""
+    global _ACUTE
+    acute, grave, rcaron = glyph_name('í'), glyph_name('ì'), glyph_name('ř')
+    if _ACUTE is None:  # the first master decides the classes
+        after = [g for g in ACUTE_AFTER if _acute_room(_HEAVY, [(acute, g)])]
+        before = [g for g in (('d', 'l') if family.ACTIVE else ()) if _acute_room(_HEAVY, [(g, grave)])]
+        pairs = [(acute, g) for g in after] + [(g, grave) for g in before]
+        own = _acute_room(_HEAVY, [(acute, rcaron)]) > _acute_room(_HEAVY, pairs)
+        rules = [([acute], after + ([] if own else [rcaron]), pairs)] + [(tailed if g == 'l' else [g], [grave], pairs) for g in before]
+        _ACUTE = rules + ([([acute], [rcaron], [(acute, rcaron)])] if own else [])
+    loc = getattr(o, 'loc', {})
+    where = [o] + (list(_HEAVY[1:]) if loc.get('wght') == 900 and loc.get('opsz') == 14 else [])  # the Black corners take Black's value
+    return [(firsts, seconds, _acute_room(where, pairs)) for firsts, seconds, pairs in _ACUTE]
 
 
 def kern_fea(o):
@@ -1086,6 +1142,7 @@ def kern_fea(o):
     tailed = [o.cmap[ord(c)] for c in L_TAILED if ord(c) in o.cmap]
     spaces = [o.cmap[c] for c in (0x20, 0xA0) if c in o.cmap]
     lines.append(f'    pos [{" ".join(tailed)}] [{" ".join(spaces)}] {l_space(o)};')
+    lines += [f'    pos [{" ".join(fs)}] [{" ".join(ss)}] {v};' for fs, ss, v in acute_fix(o, tailed)]
     lines.append('  } L_SPACE;')
     lines.append('} kern;')
     return '\n'.join(lines)

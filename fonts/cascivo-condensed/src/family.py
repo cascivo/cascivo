@@ -280,3 +280,25 @@ def _t_full_heavy(g, p):
     pc = copy.copy(p)
     pc.__class__ = type('PFullHeavy', (cls,), {'heavy': property(lambda s: s.sans_heavy)})
     _t(g, pc)
+
+
+# Round 13: the 6 and 9. Their bowl is an oval, whose pen is held under a third of its width (glyphs.G.oval), and in the narrow figure Bold's
+# and Black's pens pass that: the hook kept the full pen, so its stem stood 11 (700) and 18 (900) units into the bowl, a square ledge.
+# The hook takes the bowl's pen, its outer edge where it was.
+_six_strokes = _GL._six_strokes
+
+
+def _six_level(g, p, w):
+    _six_strokes(g, p, w)
+    v = min(p.V, w * 0.33)
+    wide = w * (1.02 + _GL.SIX_HOOK[0] * p.heavy)  # the hook's box, as _six_strokes draws it
+    cx, _, rx, _ = g.box(0, 0, wide, 1)
+    f = (wide / 2 - v / 2) / rx
+    hook = g.strokes[-1] = g.strokes[-1].transformed(lambda q: (cx + (q[0] - cx) * f, q[1]))
+    hook.pen = (v, p.H)
+
+
+_GL._six_strokes = _six_level
+
+# Round 13: the R's leg and bowl stand 28 units off the T's bar at Bold and Black, and the measure still closed them (Regular's -23 eases to Sans's -10).
+KERN_OVERRIDES = {'upright': {'RT': (None, -10, 14)}}
