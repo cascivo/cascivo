@@ -3256,14 +3256,19 @@ ARROW_SB = 0.25  # the arrows' sidebearing, in the figures' (the plus has 0.7)
 ARROW_STEM = 0.18  # and the most their stroke takes of that advance: at the plus's weight Sans's Black head closed on the shaft
 
 
-def _arrow(g, p, rot):
+def _arrow_size(p):
+    """(centre line y, stroke, shaft length, head length) of the arrows."""
     # Round 13: the arrows keep the figures' advance and stay inside it. At 1.25x the plus they stood 25 units out of it on either side at
     # Regular and 70 at Black, through the letter beside them.
     _, cy, t = _mathy(p)
     t = min(t, p.fig_adv * ARROW_STEM)
     w = p.fig_adv - 2 * p.Sfig * ARROW_SB - t * 0.71  # the flat tip stands out past the arms' middle
+    return cy, t, w, w * (0.36 + 0.04 * black_share(p))
+
+
+def _arrow(g, p, rot):
+    cy, t, w, h = _arrow_size(p)
     c = (w / 2, cy)
-    h = w * (0.36 + 0.04 * black_share(p))
     ca, sa = math.cos(math.radians(rot)), math.sin(math.radians(rot))
     turn = lambda q: (c[0] + (q[0] - c[0]) * ca - (q[1] - c[1]) * sa, c[1] + (q[0] - c[0]) * sa + (q[1] - c[1]) * ca)  # noqa: E731
     tail, tip, *ends = map(turn, ((0, cy), (w, cy), (w - h, cy + h), (w - h, cy - h)))
