@@ -180,6 +180,22 @@ def _M(g, p):
     g.ht = 'c'
 
 
+EM_STEMS, EM_DIAG = (0.36, 0.14), 0.12  # м takes M's shares: beside the opened M it was the darkest letter in the line
+_em_sans = _G.GLYPHS['uni043C'][1]
+
+
+@_hook.override('uni043C')
+def _em(g, p):
+    n = len(g.strokes)
+    _em_sans(g, p)
+    left, right, thick = g.strokes[n:n + 3]
+    for s, give, side in ((left, EM_STEMS[0], -1), (right, EM_STEMS[1], 1), (thick, EM_DIAG, 0)):
+        k = 1 - give * _black(p)
+        if side:  # a stem keeps its outer edge
+            s.segs = s.transformed(lambda q, dx=side * s.pen[0] * (1 - k) / 2: (q[0] + dx, q[1])).segs
+        s.pen = (s.pen[0] * k, s.pen[1] * k)
+
+
 @_hook.override('K')
 def _K(g, p):
     w = p.Hd * (0.98 + 0.08 * p.heavy)

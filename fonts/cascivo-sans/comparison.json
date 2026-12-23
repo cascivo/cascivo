@@ -8,15 +8,18 @@
       "license": "OFL 1.1",
       "scripts": "Latin, Cyrillic, Greek",
       "since": "2026",
-      "axes": ["wght", "opsz"],
+      "axes": [
+        "wght",
+        "opsz"
+      ],
       "hinted": true,
-      "latin_wght_upright_bytes": 31544,
-      "latin_wght_italic_bytes": 34396,
+      "latin_wght_upright_bytes": 31524,
+      "latin_wght_italic_bytes": 34408,
       "codepoints_upright": 211,
-      "latin_wght_unhinted_upright_bytes": 25876,
-      "latin_wght_unhinted_italic_bytes": 28552,
-      "latin_opsz_wght_upright_bytes": 38760,
-      "latin_opsz_wght_italic_bytes": 42184
+      "latin_wght_unhinted_upright_bytes": 25840,
+      "latin_wght_unhinted_italic_bytes": 28580,
+      "latin_opsz_wght_upright_bytes": 38820,
+      "latin_opsz_wght_italic_bytes": 42268
     },
     {
       "name": "Inter",
@@ -24,7 +27,10 @@
       "license": "OFL 1.1",
       "scripts": "Latin, Cyrillic, Greek",
       "since": "2016–17",
-      "axes": ["opsz", "wght"],
+      "axes": [
+        "opsz",
+        "wght"
+      ],
       "hinted": false,
       "latin_wght_upright_bytes": 37380,
       "latin_wght_italic_bytes": 40192,
@@ -36,7 +42,9 @@
       "license": "OFL 1.1",
       "scripts": "Latin, Cyrillic",
       "since": "2023–24",
-      "axes": ["wght"],
+      "axes": [
+        "wght"
+      ],
       "hinted": false,
       "latin_wght_upright_bytes": 26364,
       "latin_wght_italic_bytes": null,
@@ -48,7 +56,9 @@
       "license": "OFL 1.1",
       "scripts": "Latin, Cyrillic, Greek",
       "since": "2017–18",
-      "axes": ["wght"],
+      "axes": [
+        "wght"
+      ],
       "hinted": true,
       "latin_wght_upright_bytes": 41520,
       "latin_wght_italic_bytes": 45904,

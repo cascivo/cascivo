@@ -1,11 +1,11 @@
 {
-  "characters": 1161,
-  "glyphs": 1350,
+  "characters": 1164,
+  "glyphs": 1353,
   "blocks": {
     "Basic Latin": 95,
     "Latin-1 Supplement": 95,
     "Latin Extended-A": 128,
-    "Latin Extended-B": 19,
+    "Latin Extended-B": 20,
     "IPA Extensions": 1,
     "Spacing Modifier Letters": 8,
     "Combining Diacritical Marks": 21,
@@ -23,6 +23,7 @@
     "Box Drawing": 128,
     "Block Elements": 32,
     "Dingbats": 2,
-    "Private Use Area": 4
+    "Private Use Area": 4,
+    "Alphabetic Presentation Forms": 2
   }
 }
