@@ -91,6 +91,9 @@ def _Ya(g, p):
 # Round 11, YA_BLACK (Sans and Condensed): Black's я is this share wider, its bowl's side and bars these shares lighter, and the bowl's foot
 # this share of the x-height lower (R's is at 0.44). Drawn as a small R its counter was a slit, 0.22x R's in Sans and 0.20x in Condensed.
 YA_BLACK = (0.04, 0.12, 0.27, 0.05)
+# Black Italic's bowl starts to turn this much further out (a share of its height's half): inside the pen its round was 15 units wide,
+# and slanted it left the counter a beak at its lower left.
+YA_ROUND = 0.2
 
 
 @glyph('uni044F', 0x44F)
@@ -107,6 +110,7 @@ def _ya(g, p):
 
 
 def _ya_open(g, p):
+    # Follows _R's construction constants (0.98, BOWL_NARROW, 0.44, 0.03, 1.05, 0.1, 0.95, sb 0.12): change them there, change them here.
     wide, side, bar, low = (k * black_share(p) for k in YA_BLACK)
     pc = _small(p, 0.98)
     pc.H = p.H * (1 - bar)
@@ -115,7 +119,10 @@ def _ya_open(g, p):
     pen = flat_pen(pc)
     g.vstem(0, 0, pc.cap)
     ym = pc.cap * (0.44 - low) + pc.H / 2
-    cx = _bowl_right(g, p.V / 2, w - pen[0] / 2 - w * 0.03, pc.cap - pc.H / 2, ym, 1.05)
+    xr = w - pen[0] / 2 - w * 0.03
+    top = pc.cap - pc.H / 2
+    rounder = YA_ROUND * black_share(p) if p.italic else 0.0
+    cx = _bowl_right(g, p.V / 2, xr, top, ym, 1.05 + rounder) + rounder * (top - ym) / 2  # the leg stays where R's leaves the bowl
     g.strokes[-1].pen = pen
     g.diag(cx - p.V * 0.1, ym, w, 0, 'c', 'r', ws=0.95, caps=('b', 'h'))
     _mirror(g, w)

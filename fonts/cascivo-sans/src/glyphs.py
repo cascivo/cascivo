@@ -2544,38 +2544,39 @@ def _plusminus(g, p):
     g.tab = True
 
 
-# Two square-ended arms meet in a notch at the tip of < > and the arrows, deeper with the operators' weight. A wedge between them
-# (_tip) carries their outer edges on to a flat face. Regular's ends where the notch begins, inside the arms, so its outline stays.
-# TIP_RUN: how far Black's face stands out, over the arms' own corners: past them, so that Bold's, part of the way there from
-# Regular's, covers its corners too.
-TIP_RUN = 1.42
-
-
 def black_share(p):
     """0 up to Regular, 1 at Black in every family: p.heavy follows the stem, which Condensed's Black only takes to 0.75."""
     return max(0.0, (p.wght - 400) / 500)
 
 
+# Two square-ended arms meet in a notch at the tip of < > and the arrows, deeper with the operators' weight. A wedge between them
+# (_tip) carries their outer edges on to a flat face. The face stands exactly at the arms' own outer corners, in every master of every
+# family: it fills the notch and adds no width, and as corners and face interpolate alike, the weights in between close too.
 def _tip(g, p, tip, ends, out, t):
     """The wedge at `tip` between two arms of width t from `ends`, its face square to `out` (a unit vector along an axis)."""
-    if not R11:
-        return
     s, yc = p.slant, p.xh / 2
     lean = lambda q: (q[0] + (q[1] - yc) * s, q[1])  # noqa: E731  (the arms are slanted before the pen, so their edges are not a slant of the upright's)
     x, y = lean(tip)
     arms = [norm((x - q[0], y - q[1])) for q in map(lean, ends)]
-    run = TIP_RUN * black_share(p) * t / 2 * max(abs(a[0] * out[1] - a[1] * out[0]) for a in arms)
-    pts = []
+    run, back = t / 2 * max(abs(a[0] * out[1] - a[1] * out[0]) for a in arms), -t * 0.3
+    edges = []  # each arm's outer edge as distances across `out`: (at the wedge's back, at its face)
     for a in arms:
         along = a[0] * out[0] + a[1] * out[1]
         across = a[1] * out[0] - a[0] * out[1]  # the arm comes in from the side it moves away from
         half = t / 2 - 1.5  # a hair inside the arm's edge, so that rounding never puts the wedge outside it
-        side = -math.copysign(1.0, across)
-        near = lambda k: side * half / along + k * across / along  # noqa: E731  (the outer edge, k along `out` from the tip)
-        pts.append([(x + out[0] * k - out[1] * near(k), y + out[1] * k + out[0] * near(k)) for k in (-t * 0.3, run)])
-    (a0, a1), (b0, b1) = pts
-    pts = [(q[0] - (q[1] - yc) * s, q[1]) for q in (a0, a1, b1, b0)]
-    g.raw.append(orient([L(a, b) for a, b in zip(pts, pts[1:] + pts[:1])], outer=True))
+        edges.append([(k * across - math.copysign(half, across)) / along for k in (back, run)])
+    at = lambda k, v: (x + out[0] * k - out[1] * v, y + out[1] * k + out[0] * v)  # noqa: E731
+    if not s:
+        pts = [at(back, edges[0][0]), at(run, edges[0][1]), at(run, edges[1][1]), at(back, edges[1][0])]
+        g.raw.append(orient([L(a, b) for a, b in zip(pts, pts[1:] + pts[:1])], outer=True))
+        return
+    # The italic is spaced on its upright drawing. There this wedge, stood back up, would lean out past the arms and move the glyph in its
+    # advance: a stroke, with nothing drawn upright (`post` stays off the slanted copy).
+    mid = (edges[0][1] + edges[1][1]) / 2
+    back_w, face_w = 2 * min(abs(e[0] - mid) for e in edges), abs(edges[0][1] - edges[1][1])
+    ax = [(q[0] - (q[1] - yc) * s, q[1]) for q in (at(back, mid), at(run, mid))]
+    g.line(*ax, w=face_w, taper=(back_w / face_w, 1.0))
+    g.strokes[-1].post = lambda _: []
 
 
 @glyph('less', 0x3C)
@@ -3534,8 +3535,13 @@ def _chevron(g, p, y0, y1):
     """The caron (y0 above y1) and the circumflex: two arms from y0 to a tip at y1."""
     a = 130 + p.V * 0.25  # 0.8x the references' width
     w = p.mt * (1 - CHEVRON_BLACK * black_share(p))
-    g.diag(-a, y0, 0, y1, 'l', 'c', w=w, caps=('h', 'h'))
-    g.diag(a, y0, 0, y1, 'r', 'c', w=w, caps=('h', 'h'))
+    # The italic's slant cuts one arm's end wider than the other's, and it stood out past the narrow arm as a nick at the tip (11 units at
+    # Black): the narrow arm moves out over it. Fades out to Regular, which keeps its outline (and a nick of 8).
+    dx, dy, more = a - g.hw(a, y1 - y0, w=w), y1 - y0, 0.0
+    for _ in range(4):  # moving an arm's end turns it a little
+        more = (g.hw(dx + min(0.0, more), dy, w=w, exact=True) - g.hw(max(0.0, more) - dx, dy, w=w, exact=True)) * black_share(p)
+    g.diag(-a, y0, min(0.0, more), y1, 'l', 'c', w=w, caps=('h', 'h'))
+    g.diag(a, y0, max(0.0, more), y1, 'r', 'c', w=w, caps=('h', 'h'))
 
 
 def m_circumflex(g, p, s):

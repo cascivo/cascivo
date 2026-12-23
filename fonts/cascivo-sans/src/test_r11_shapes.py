@@ -196,13 +196,31 @@ class Shapes(unittest.TestCase):
                 self.assertLessEqual(right[foot:].max() - right[0], 2, 'the diagonal stands out past the bar')
                 self.assertLessEqual(right[0] - right[foot + 1], 12, 'the bar stands out past the diagonal')
 
-    def test_heavy_tips_have_no_notch(self):
-        # Two square ends met at the tip: 18-25 units deep in < > at 700-900 and 32-46 in the arrows, more once they got heavier
-        fonts = {k: ALL[k] for k in ('Sans', 'Sans Italic', 'Condensed')}
-        for kind, path, wght, opsz in self.each(fonts, (700, 800, 900), SIZES):
+    def test_tips_have_no_notch(self):
+        # Two square ends met at the tip: 18-25 units deep in < > at 700-900 and 32-46 in the arrows, in every family and at every weight
+        for kind, path, wght, opsz in self.each(ALL, WEIGHTS, SIZES):
             with self.subTest(font=kind, wght=wght, opsz=opsz):
                 for ch, turns in (('<', 3), ('>', 1), ('\u2190', 3), ('\u2191', 0), ('\u2192', 1), ('\u2193', 2)):
                     self.assertLessEqual(dip(np.rot90(ink(path, ch, wght, opsz), turns)), 2, ch)
+
+    def test_black_less_and_greater_fit_their_advance(self):
+        # The first flat tip stood out past the arms' corners: 649 units of ink on an advance of 635. Upright: the italic's lean adds its own
+        # width. Not Display, whose advance is 6 units under the arms themselves.
+        for kind, path, wght, opsz in self.each({'Sans': VF}, (900,), (8, 14)):
+            with self.subTest(font=kind, wght=wght, opsz=opsz):
+                f = ImageFont.truetype(path, 1000)
+                f.set_variation_by_axes([wght, opsz])
+                for ch in '<>':
+                    self.assertLessEqual(ink(path, ch, wght, opsz).shape[1], round(f.getlength(ch)), ch)
+
+    def test_italic_caron_tip_has_no_nick(self):
+        # Slanted, the arms' ends are of unequal width: the wide one stood out 11 units past the narrow arm at 900
+        for kind, path, wght, opsz in self.each({k: ALL[k] for k in ('Sans Italic', 'Serif Italic')}, (700, 800, 900), SIZES):
+            with self.subTest(font=kind, wght=wght, opsz=opsz):
+                for ch, m in (('\u02c7', ink(path, '\u02c7', wght, opsz)), ('\u02c6', np.rot90(ink(path, '\u02c6', wght, opsz), 2))):
+                    left = m.argmax(axis=1)  # runs in all the way down to the tip
+                    self.assertGreaterEqual(np.diff(left[len(left) // 2:]).min(), -1, ch)
+                    self.assertLessEqual(left[len(left) // 2:].max() - left[-1], 3, ch)
 
 
 if __name__ == '__main__':
