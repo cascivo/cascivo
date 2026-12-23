@@ -1,5 +1,11 @@
 # Cascivo Mono changelog
 
+## Font round 11 (quotes, ł)
+
+- `‘ “` reach the height of `’ ”` at every weight (489 against 700 units at Thin before).
+- `ł`: the bar crosses the stem; it stood beside it, and apart from it at 100-200.
+- Gates: `src/test_r11.py`.
+
 ## Round 13 (OpenType features)
 
 - `cv01` slashed zero, `cv02` single-storey a, `cv03` tailed f, `cv04` tailed l: off by default, named in the UI; accented a and l
