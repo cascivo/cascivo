@@ -1593,8 +1593,10 @@ class Font(unittest.TestCase):
         with open(os.path.join(HERE, 'advances_a855b5e0.json'), encoding='utf-8') as fh:
             ref = json.load(fh)
         # glyphs the font gained after a855b5e0 have no entry; list their codepoints here so that adding one is deliberate and a lost
-        # one cannot hide behind the skip below (none so far: the cmap's set equals the fixture's keys)
-        added = {'upright': set(), 'italic': set()}
+        # one cannot hide behind the skip below
+        signs = {0x2011, 0x2020, 0x2021, 0x2030, 0x2032, 0x2033, 0x2070, 0x20A9, 0x20AB, 0x20B4, 0x20B9, 0x20BA, 0x20BD, 0x20BF, 0x2116}  # round 11 (symbols.py)
+        signs |= {0x2153, 0x2154, 0x215B, 0x221E, 0x2248, 0x2260, 0x2264, 0x2265, 0x2713, 0x2717} | set(range(0x2074, 0x207A)) | set(range(0x2080, 0x208A))
+        added = {'upright': signs, 'italic': signs}
         # Punctuation sized for interfaces (the quotes, comma, guillemets, straight quotes and the semicolon and Greek question mark built on the
         # comma, plus the parentheses by a unit): their advances follow the larger ink. Nothing else may move.
         sized = {0x22, 0x27, 0x28, 0x29, 0x2C, 0x3B, 0xAB, 0xBB, 0x149, 0x37E, 0x2018, 0x2019, 0x201A, 0x201C, 0x201D, 0x201E, 0x2039, 0x203A}
@@ -2647,12 +2649,11 @@ class Font(unittest.TestCase):
         font files. After a rebuild run `python3 -I src/compare.py --cascivo-only`."""
         import json
 
-        import build
         import compare
 
         with open(os.path.join(HERE, '..', 'comparison.json'), encoding='utf-8') as fh:
             data = json.load(fh)
-        self.assertEqual(data['codepoints'], build.LATIN)
+        self.assertEqual(data['codepoints'], compare.CODEPOINTS)
         self.assertEqual(compare.measure_cascivo(), data['fonts'][0], 'run src/compare.py --cascivo-only')
 
 

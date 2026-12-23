@@ -18,7 +18,7 @@ small-size strings, is at [cascivo.com/cascivo-sans/specimen](https://cascivo.co
 | ------------------------------------------------- | ----------------- | --------------------- | -------------------------- |
 | `fonts/CascivoSans-Latin[wght].woff2`             | wght              | Latin                 | 25.1 KB                    |
 | `fonts/CascivoSans-Latin[opsz,wght].woff2`        | wght, opsz        | Latin                 | 31.2 KB                    |
-| `fonts/CascivoSans[opsz,wght].woff2`              | wght, opsz        | full (956 codepoints) | 74.8 KB                    |
+| `fonts/CascivoSans[opsz,wght].woff2`              | wght, opsz        | full (997 codepoints) | 74.8 KB                    |
 | `fonts/CascivoSans[opsz,wght].ttf`                | wght, opsz        | full                  | 265.8 KB (desktop install) |
 | `fonts/CascivoSans-Italic-Latin[wght].woff2`      | wght              | Latin                 | 27.8 KB                    |
 | `fonts/CascivoSans-Italic-Latin[opsz,wght].woff2` | wght, opsz        | Latin                 | 34.4 KB                    |
