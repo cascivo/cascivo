@@ -181,6 +181,35 @@ def _M(g, p):
     g.ht = 'c'
 
 
+# Round 14: the 4's bar ended a stub short of its own foot slab (0.63 / 0.20 / 0.14 of the stem past it at 400 / 700 / 900, Source Serif 4
+# 1.4 / - / 0.5): Sans places the stem by the width alone and lets a growing stem eat the stub, and the slab then reaches past what is left.
+# Here the stub is set in stems: the bar runs out to where the slab ended (the drawing's extremes set the proportional advance, which stays)
+# and the stem comes in. A thinner diagonal (Source Serif's is its thin stroke) and at Black a thinner stem give the counter back.
+FOUR_STUB = [(24, 1.0), (84, 1.09), (146, 0.6), (194, 0.53)]  # over the stem
+FOUR_STEM = 0.1  # share of the stem given up at Black (more, and the foot no longer spans 1.5x the Sans stem: test_figures_serifed)
+FOUR_DIAG = ([(24, 0.9), (84, 0.74), (194, 0.6)], [(24, 0.9), (84, 0.64), (194, 0.56)])  # (upright, italic): the slanted triangle runs smaller
+
+
+@_hook.override('four')
+def _four(g, p):
+    w, V, H = _G.fw(p), p.V, p.H
+    xr = w * (0.79 if p.italic else 0.77) + V / 2  # Sans's stem, its right edge
+    ws = 1 - FOUR_STEM * _black(p)
+    end = max(w, xr + _sizes(p)[1] * (ITALIC_FOOT if p.italic else 1.0))
+    stub = max(w - xr, _pw(V, FOUR_STUB) * V * ws)
+    xr = end - stub
+    yb = p.cap * (0.23 - 0.05 * p.heavy)
+    g.line((xr - V * ws / 2, 0), (xr - V * ws / 2, p.cap), ws=ws)
+    g.hbar(0, end, yb)
+    wd, rise = _pw(V, FOUR_DIAG[bool(p.italic)]), p.cap - yb - H / 2
+    # The diagonal's left corner stays on or outside the stem's: thinner than the stem, it left the stem's corner standing out as a step
+    half, exact = g.hw(xr, rise, wd), g.hw(xr, rise, wd, exact=True)
+    x0 = min(xr - V * 0.5 * p.heavy, xr - V * ws + half + exact - 1)
+    g.diag(x0, p.cap, exact - half, yb + H / 2, 'r', 'l', ws=wd, caps=('h', 'h'))
+    g.tab = True
+    g.ht = 'c'
+
+
 EM_STEMS, EM_DIAG = (0.36, 0.14), 0.12  # м takes M's shares: beside the opened M it was the darkest letter in the line
 _em_sans = _G.GLYPHS['uni043C'][1]
 
@@ -509,6 +538,9 @@ def _blocked(g, p, i, cx, hw, Y, d, side, reach, depth):
 
 # Round 4: diagonals and arms. v1-3 serifed only vertical stems, so at 400 a headline (v w y, A V W) read as a sans with feet.
 DIAG_OUTER, DIAG_INNER = 0.9, 0.7  # a diagonal's slab reach over a stem's: the outer side longer, as Source Serif's V and v
+# Round 14: an inner wall leans out under its own slab, so a flat reach showed 8-15 units of X's and Y's at Black (V 35, upright): a nick,
+# not a serif. A capital's inner reach is at least the lean over the slab's depth plus this share of the outer reach.
+DIAG_LEDGE = 0.5
 DIAG_TAKE = 0.75  # share of the outer slabs' added width a diagonal letter's skeleton gives back: the serifs reach out,
 # the strokes stand steeper inside them (Source Serif's A V are 712 / 709 at 400; unsqueezed they set 771 / 754)
 DIAG_LEAN = 0.35  # the obtuse side's bracket height over the acute side's: the stroke already leans out over it
@@ -1039,6 +1071,8 @@ def glyph(g, p, name):
         d = 1 if kind in ('base', 'desc') else -1
         sl = (a[0] - b[0]) / abs(a[1] - b[1])  # x the walls move per unit away from the slab
         ro, ri = k * outer * DIAG_OUTER, k * outer * DIAG_INNER
+        if is_cap(name):
+            ri = max(ri, -side * sl * t + k * outer * DIAG_LEDGE)
         rl, rr = (ro, ri) if side < 0 else (ri, ro)
         B = outer * k * bf
         Bl, Br = (B * DIAG_LEAN, B) if sl < 0 else (B, B * DIAG_LEAN)
