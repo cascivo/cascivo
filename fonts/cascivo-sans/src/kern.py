@@ -1046,7 +1046,7 @@ def l_space(o):
 # the others' room is not enough for it (Condensed) it takes its own. ì is the siblings' only: dì (-3 at Sans Black) took 50-100 bytes of the
 # Italic Latin file, which has 64. Not fì, rare and the furthest apart of all at Black's Caption corner.
 ACUTE_AFTER = ['b', 'h', 'k', 'l', 'parenright', 'bracketright'] + [glyph_name(c) for c in 'čňšž']
-ACUTE_NEAR, ACUTE_CLEAR = 12, 16  # units of white: under the first a pair is opened to the second
+ACUTE_NEAR, ACUTE_CLEAR = 12, 18  # units of white: under the first a pair is opened to the second (18, not 16: the Italic Latin file packs 136 bytes smaller)
 _ACUTE = None
 
 

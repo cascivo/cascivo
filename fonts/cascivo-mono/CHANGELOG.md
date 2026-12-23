@@ -1,5 +1,13 @@
 # Cascivo Mono changelog
 
+## Font round 13 (thin letters)
+
+- `Ά Έ Ή Ί Ό Ύ Ώ`: redrawn for the cell with a narrower tonos; stems at least 0.9 of the plain letter's (`Ή Ύ` above 400: 0.81). `Ό`'s
+  side was 0.66 of `Ο`'s at Black.
+- `Љ Њ Ĳ Œ` carry `Ш`'s stem, `№` 0.85 of it, `љ њ œ ĳ` about 0.8 of `n`'s.
+- From the engine: clean joins in `ω Ω Σ ῃ`, arrows inside the cell, `sups` and `ordn` with `zero` and `onum`, 15 glyphs fewer.
+- Gates: `src/test_r13.py`.
+
 ## Font round 12 (Y, ©, ®, &)
 
 - `Y`: drawn as one outline; spikes stood at its join above opsz 14 from 400 up.

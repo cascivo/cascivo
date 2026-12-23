@@ -94,7 +94,7 @@ Read with fontTools from the TTF.
 | hhea ascent / descent / line gap | 1000 / -300 / 0                                                                   |
 | OS/2 typo ascender / descender   | 1000 / -300, line gap 0                                                           |
 | `USE_TYPO_METRICS`               | set                                                                               |
-| OS/2 win ascent / descent        | 1222 / 400 (covers stacked accents)                                               |
+| OS/2 win ascent / descent        | 1222 / 624 (covers stacked accents)                                               |
 | x-height / cap height            | 550 / 700                                                                         |
 | Box lines                        | light 90, heavy 180, double 2 x 70; overshoot the cell 20 across, 100 up and down |
 

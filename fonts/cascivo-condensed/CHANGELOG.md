@@ -1,5 +1,13 @@
 # Cascivo Condensed changelog
 
+## Round 13 (kerning)
+
+- Thin and Black no longer push open pairs apart (LY was +96 at Thin, `F.` +106 and AT +58 at Black).
+- `RT` opens at Bold and Black; `6 9` lose the square ledge inside the bowl.
+- `í` keeps clear of `b h k l č š ž ř ) ]`, `ì` of a `d l` before it, `У Ў Г Ґ` of `ї` (Уї overlapped by 121 units at Black).
+- From the engine: marks, arrows, fractions and Greek joins (Cascivo Sans CHANGELOG, round 13).
+- Gates: `src/test_r13.py`.
+
 ## Round 11 (display headlines)
 
 - Y: a white seam crossed it between arms and stem at every weight from 400 up (the steep arms' end cut turned horizontal and sat

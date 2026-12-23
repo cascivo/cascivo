@@ -41,7 +41,7 @@ Round 3, terminal and code (`src/family.py`, new `src/box.py`; engine untouched,
 
 - x-height 528 -> 550 (JetBrains Mono's; `XH_UP`). Cap height stays 700: 714 and 724 cost shape against the refs.
 - The cell is the line box: hhea = typo = 1000 / -300, line gap 0, USE_TYPO_METRICS (line-height 1.3, JetBrains Mono's 1.32).
-  usWinAscent/Descent cover every glyph (1222 / 400: stacked Vietnamese capitals and the box lines' overshoot).
+  usWinAscent/Descent cover every glyph (1222 / 624: stacked Vietnamese capitals and the box lines' overshoot).
 - Box drawing U+2500-257F complete (light, heavy, double and mixed joins parsed from the Unicode names; dashes, arcs, diagonals,
   half lines), block elements U+2580-259F (eighths, quadrants, shades on a tiling 8 x 16 grid) and Powerline U+E0B0-E0B3. Lines
   light 90 / heavy 180 / double 2 x 70, the same at every weight; lines overshoot the cell 20 units across and 100 up and down so a
@@ -188,7 +188,7 @@ crossbar is short on the left; no ✓ ✗; no italic.
 
 Round 12, QA and build gates (fonts/COMPARISON-openmono.md cluster C; design untouched, VF outlines identical).
 
-- Coverage: 1,164 characters, 1,353 glyphs. Generated at build into `coverage.json` (per Unicode block, from the cmap);
+- Coverage: 1,164 characters, 1,338 glyphs. Generated at build into `coverage.json` (per Unicode block, from the cmap);
   `test_qa.Coverage` fails when this line or the file drifts from the font (C4).
 - Shipped features pinned (C1): `GSUB_FEATURES` / `GPOS_FEATURES` at the top of `test_family.py` must equal the font's feature
   tags. cv01-cv04 and calt (round 13) are listed; `kern` never joins GPOS.
@@ -210,10 +210,11 @@ Round 13, thin letters (`src/family.py`, `_redraw`; engine untouched, only these
 
 - Ά Έ Ή Ί Ό Ύ Ώ were squeezed with their tonos (Ό's side 0.66 of Ο's at 900, Ή's stem 0.68 of Η's). Redrawn: a narrower tonos, 40 units
   off the letter (30 at Black), over the shoulder of Ά Ό Ώ; the missing width comes out of the counters. Stems >= 0.9 of the plain
-  letter's, but Ή and Ύ go down to 0.83 and 0.81 above 400 (were 0.68 and 0.65): at 0.9 Ή's counter was a slit and Ύ a wedge. The oxia duplicates (U+1FBB ...) are now references to them. Ώ has its own legs.
+  letter's, but Ή and Ύ go down to 0.83 and 0.81 above 400 (were 0.68 and 0.65): at 0.9 Ή's counter was a slit and Ύ a wedge. The oxia duplicates (U+1FBB ...) are now references to them. Ώ is the engine's Ω (one stroke from foot to foot).
 - Љ Њ Ĳ Œ carry Ш's stem (57 59 52 51 -> 68 68 69 69 at 400, 107 103 95 100 -> 117 117 119 119 at 900; Ш 68 / 119); №'s N 50 -> 60 and
   93 -> 101, 0.85 of Ш's: kept lighter for the white in N (0.95 not tried). Their ink is 530 wide, 538 at Black.
-- љ њ œ ĳ were 0.66-0.79 of n's stem; now 0.78-0.83, as ш and m, which carry three stems in the cell too.
-- Bytes: VF WOFF2 80 184 -> 80 468, Latin slice 30 668 -> 30 800, TTF 226 864 -> 225 148. Tests: `test_r13.py`.
+- љ њ œ ĳ were 0.66-0.79 of n's stem; now 0.78-0.83, as ш and m, which carry three stems in the cell too. At Black љ's bowl takes a tenth of the free white from its left
+  counter: at opsz 8 it was 0.21 of b's, now 0.26 as њ's.
+- Bytes: VF WOFF2 80 184 -> 80 376, Latin slice 30 668 -> 30 828 (round 13 whole, with the engine). Tests: `test_r13.py`.
 
 Licence: SIL OFL 1.1, see [OFL.txt](./OFL.txt).

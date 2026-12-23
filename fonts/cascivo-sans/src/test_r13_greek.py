@@ -1,6 +1,7 @@
 """Round 13: Greek joins. The middle stem of omega, the feet of Omega, the joins of Sigma and the iota under eta, at every weight.
 Raster tests at 1000 px per em, as test_r11_shapes: all families, upright and italic; families not built are skipped."""
 
+import itertools
 import os
 import unittest
 
@@ -48,9 +49,9 @@ class Greek(unittest.TestCase):
 
     def test_capital_omega_arch_runs_into_its_feet(self):
         # The arch ended on a square cut above the legs: a nick of 20 units at 400, a step of 107 into the counter at 900
-        for kind, path, wght, opsz in self.each():
-            with self.subTest(font=kind, wght=wght, opsz=opsz):
-                m = upright(ink(path, 'Ω', wght, opsz), path)
+        for (kind, path, wght, opsz), ch in itertools.product(self.each(), 'ΩΏ'):  # Mono sets Ώ on its own and once drew its own legs
+            with self.subTest(font=kind, wght=wght, opsz=opsz, ch=ch):
+                m = upright(ink(path, ch, wght, opsz), path)
                 white = []
                 for line in m[::-1][20:round(m.shape[0] * 0.45)]:  # up to the arch's sides, clear of Thin Serif's serifs, which dip under the baseline
                     r = runs(line)

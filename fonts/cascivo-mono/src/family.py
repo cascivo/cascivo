@@ -991,25 +991,6 @@ def _ring_stroke(g, x0, x1, y0, y1, pen, k):
     g.stroke(g.arc(cx, cy, rx, ry, 90, 450, k), closed=True, pen=pen)
 
 
-def _omega_cap(q):
-    """Ω narrow: the engine's legs left 30 units between the feet here. The arch stops higher, on a level cut, and each leg runs from
-    that cut's corners down to a stem's width."""
-    from geom import L, orient
-
-    w, cy = q.Hw * 1.17, q.cap * 0.56
-    rx, ry, a = w / 2 - q.V / 2 - w * 0.02, q.cap * 0.44 + q.ov - q.H / 2, 50 - 9 * q.heavy
-    arch = _r13_draw(q, lambda g, q: g.stroke(g.arc(w / 2, cy, rx, ry, -a, 180 + a), caps=('h', 'h')))
-    pts = [t for c in arch for t in _points(c)]
-    y0 = min(t[1] for t in pts)
-    cut = [t[0] for t in pts if t[1] < y0 + 0.5 and t[0] > w / 2]
-    xi, xo = min(cut) - w / 2, max(cut) - w / 2
-    legs = []
-    for s in (-1, 1):
-        quad = [(w / 2 + s * x, y) for x, y in ((xi, y0 + 1), (xo, y0 + 1), (xo, 0), (xo - q.V, 0))]
-        legs.append(orient([L(t, quad[(i + 1) % 4]) for i, t in enumerate(quad)], outer=True))
-    return arch + legs + _r13_draw(q, lambda g, q: g.hbar(0, w / 2 - xo + q.V, 0).hbar(w / 2 + xo - q.V, w, 0))
-
-
 def _tonos_cap(p, name):
     """The letter with its tonos TONOS_GAP off its upper left: over the shoulder of Ά Ό Ώ, beside the others."""
     letter, attr, regular, black = TONOS_CAPS[name]
@@ -1020,7 +1001,7 @@ def _tonos_cap(p, name):
     mr = _bounds(B, mark)[2]
 
     def make(q):
-        cs = _omega_cap(q) if letter == 'uni03A9' else _r13_draw(q, _GL.GLYPHS[letter][1])
+        cs = _r13_draw(q, _GL.GLYPHS[letter][1])
         x0 = _bounds(B, cs)[0]
         far, close = x0 - mr - gap - 5, x0 - mr + 250  # clear of the letter, and well into it
         for _ in range(12):
@@ -1032,8 +1013,9 @@ def _tonos_cap(p, name):
     return _fit(_r13_pen(p, regular, black, 1.05 if letter == 'O' else 1), attr, make, _r13_ink(p) - (12 * p.heavy if letter == 'A' else 0))
 
 
-def _lje(p, top, pen, foot):
-    """Љ љ: the engine's strokes on set widths: `foot` of the free white left of the leg, the rest shared by the two counters."""
+def _lje(p, top, pen, foot, soft=0):
+    """Љ љ: the engine's strokes on set widths: `foot` of the free white left of the leg, the rest shared by the two counters.
+    `soft`: what the bowl takes of the left counter's share at Black (љ's closed to 0.21 of b's at opsz 8)."""
     import cyrillic as CY
     from geom import L
 
@@ -1041,7 +1023,7 @@ def _lje(p, top, pen, foot):
     V, H, ink = q.V, q.H, _r13_ink(p)
     free = ink - 3 * V
     xl = free * (foot[0] + (foot[1] - foot[0]) * p.heavy)
-    xs = xl + V + (free - xl) * 0.46
+    xs = xl + V + (free - xl) * (0.46 - soft * p.heavy)
 
     def draw(g, q):
         g.vstem(xs, 0, top)
@@ -1159,7 +1141,7 @@ def _ij(o):
 
 CAP_PEN, LC_PEN = (0.81, 0.72, 0.93), (0.81, 0.79, 0.9)  # Љ Њ carry Ш's stem, љ њ about ш's and m's: three stems in the cell
 R13 = {'uni0409': lambda o: _lje(o.p, o.p.cap, CAP_PEN, (0.18, 0.26)), 'uni040A': lambda o: _nje(o.p, o.p.cap, CAP_PEN, 0),
-       'uni0459': lambda o: _lje(o.p, o.p.xh, LC_PEN, (0.18, 0.22)), 'uni045A': lambda o: _nje(o.p, o.p.xh, LC_PEN, 1),
+       'uni0459': lambda o: _lje(o.p, o.p.xh, LC_PEN, (0.18, 0.22), 0.1), 'uni045A': lambda o: _nje(o.p, o.p.xh, LC_PEN, 1),
        'uni2116': _numero, 'IJ': _ij_cap, 'OE': _oe_cap, 'oe': _oe, 'ij': _ij,
        **{n: (lambda o, n=n: _tonos_cap(o.p, n)) for n in TONOS_CAPS}}
 
