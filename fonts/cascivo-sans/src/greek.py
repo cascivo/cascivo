@@ -8,7 +8,7 @@ and ς, and the round υ ψ ω.
 
 import family
 from cyrillic import _mirror, _Ze
-from geom import L, expand, orient
+from geom import C, L, expand, orient, seg_tangent
 from glyphs import _bowl_lc, _bowl_right, black_share, comma_shape, flat_pen, glyph, m_tilde, on_line, shoulder, thin_blend
 
 
@@ -63,44 +63,47 @@ def _Xi(g, p):
     g.sb = (0.4, 0.4)
 
 
-def _miter(g, p, a, b, share):
-    """Fill the white between two strokes whose square ends meet at a join on their right (round 12: a bite 28-50 units deep in Σ at 700-900):
-    a wedge from their corners out to where their right edges cross at share 1. At share 0 it lies inside the strokes, so Regular keeps its
-    outline; 700, drawn between the two, comes out closed as Black's tip stands further out than Regular's bite is deep."""
-    s = p.slant
-    lean = lambda st: expand(st.transformed(lambda q: (q[0] + s * q[1], q[1]), slant=s), p.V, p.H)[0]  # noqa: E731  as the italic draws it
-    edge = lambda st: max(((q[1], q[2]) for q in lean(st) if abs(q[1][1] - q[2][1]) > p.H), key=lambda e: e[0][0] + e[1][0])  # noqa: E731
-    (a0, a1), (b0, b1) = (sorted(edge(st), key=lambda q: abs(q[1] - p.cap / 2), reverse=True) for st in (a, b))  # each ends at the join
-    ma, mb = ((q1[0] - q0[0]) / (q1[1] - q0[1]) for q0, q1 in ((a0, a1), (b0, b1)))
-    y = (b1[0] - a1[0] + ma * a1[1] - mb * b1[1]) / (ma - mb)
-    x = a1[0] + ma * (y - a1[1])
-    (nx, ny) = a.segs[-1][-1]
-    nx += s * ny
-    tip = (nx - 2 + (x - nx + 2) * share, ny + (y - ny) * share)
-    pts = [(q[0] - s * q[1], q[1]) for q in (a1, tip, b1, (nx - 20, ny))]
-    g.raw.append(orient([L(q, t) for q, t in zip(pts, pts[1:] + pts[:1])], outer=True))
-
-
 @glyph('uni03A3', 0x3A3)
 def _Sigma(g, p):
+    """Σ: two bars and one outline over both diagonals. Two strokes with square ends met in a bite on the right, and Serif's thick one stood out
+    over its thin one on the left (round 13): here each side runs to the point where the two strokes' edges cross."""
     w = p.Hw * 0.92
     xm = w * 0.52
+    mid = p.cap / 2
     g.hbar(0, w, p.cap - p.H).hbar(0, w, 0)
-    black = black_share(p)
-    if family.NAME == 'serif' and black:
-        # Serif thins the lower stroke afterwards (family.THIN_DIAG), so a wedge drawn here would miss it: Black's strokes are cut level at the
-        # join instead, their right edges in one corner at the widths they end up with
-        thin = family.get('THIN_DIAG')
-        # (the upper runs 8 units past the middle: cut on it, the two parted at opsz 8, which no Black master draws)
-        g.diag(0, p.cap - p.H / 2, xm, p.cap / 2 - 8, 'l', 'r', ws=0.95, caps=('h', 'h'), exact=(False, True))
-        g.diag(xm - 3, p.cap / 2, 0, p.H / 2, 'r', 'l', ws=0.95, caps=('h', 'h'), exact=(True, True), w=max(p.H * thin[0], p.V * thin[1]))
+    serif = family.NAME == 'serif'
+    thin = {'w': max(p.H * family.get('THIN_DIAG')[0], p.V * family.get('THIN_DIAG')[1])} if serif else {}
+    g.diag(0, p.cap - p.H / 2, xm, mid, 'l', 'r', ws=0.95, exact=(True, True))
+    g.diag(xm, mid, 0, p.H / 2, 'r', 'l', ws=0.95, exact=(True, True), **thin)
+    upper, lower = g.strokes[-2:]
+    s = p.slant
+    lean = lambda q: (q[0] + s * q[1], q[1])  # noqa: E731  the pen sees the italic's slant, so its edges are read off the slanted strokes
+
+    def edges(st):
+        """The stroke's left and right edges, each from its end on a bar to its end at the join."""
+        out = expand(st.transformed(lean, slant=s), p.V, p.H)[0]
+        sides = sorted((sorted(e[1:], key=lambda q: -abs(q[1] - mid)) for e in out if abs(e[1][1] - e[2][1]) > p.cap / 4), key=lambda e: e[0][0])
+        return sides[0], sides[-1]
+
+    (ul, ur), (ll, lr) = edges(upper), edges(lower)
+    pts = [ul[0], ur[0], _cross(ur, lr), lr[0], ll[0], _cross(ul, ll)]
+    pts = [(x - s * y, y) for x, y in pts]
+    g.raw.append(orient([L(q, t) for q, t in zip(pts, pts[1:] + pts[:1])], outer=True))
+    if serif:  # its arms are planned from the strokes (family._arm_ends): the diagonals stay, thin, inside the outline
+        upper.w = lower.w = min(p.V, p.H) * 0.4
     else:
-        g.diag(0, p.cap - p.H / 2, xm, p.cap / 2, 'l', 'r', ws=0.95, caps=('h', 'b'))
-        g.diag(xm, p.cap / 2, 0, p.H / 2, 'r', 'l', ws=0.95, caps=('b', 'h'))
-    if family.NAME != 'serif':
-        _miter(g, p, *g.strokes[-2:], black)
+        del g.strokes[-2:]
     g.ht = 'c'
     g.sb = (0.35, 0.35)
+
+
+def _cross(a, b):
+    """Where the lines through two edges cross."""
+    (x0, y0), (x1, y1) = a
+    (x2, y2), (x3, y3) = b
+    ma, mb = (x1 - x0) / (y1 - y0), (x3 - x2) / (y3 - y2)
+    y = (x2 - x0 + ma * y0 - mb * y2) / (ma - mb)
+    return x0 + ma * (y - y0), y
 
 
 def _cup(g, p, w, top, bottom):
@@ -120,24 +123,41 @@ def _Psi(g, p):
     g.ht = 'c'
 
 
+OMEGA_TURN = 34  # degrees below its middle where Ω's arch leaves the round and turns down
+OMEGA_DROP = 0.62  # how far down to its foot the arch's own line runs before it meets the leg's
+OMEGA_REACH = 24  # Serif's feet reach this much further out at Black: their serifs closed on the legs
+
+
 @glyph('uni03A9', 0x3A9)
 def _Omega(g, p):
-    """Ω: a round arch open at the bottom, standing on two outward feet."""
+    """Ω: a round arch open at the bottom that turns down into two outward feet, one stroke from foot to foot."""
     V, H = p.V, p.H
     w = p.Hw * 1.17
     cx, cy = w / 2, p.cap * 0.56
     rx, ry = w / 2 - V / 2 - w * 0.02, p.cap * 0.44 + p.ov - H / 2
-    g.stroke(g.arc(cx, cy, rx, ry, -58, 238), caps=('b', 'b'))
-    ye = cy - ry * 0.85  # where the arch ends, above the feet
-    xl, xr = cx - rx * 0.62, cx + rx * 0.62
-    g.line((xl, ye + 10), (xl, H / 2), caps=('b', 'h'))
-    g.line((xr, ye + 10), (xr, H / 2), caps=('b', 'h'))
-    g.hbar(0, xl + V / 2, 0).hbar(xr - V / 2, w, 0)
+    arch = g.arc(cx, cy, rx, ry, -OMEGA_TURN, 180 + OMEGA_TURN)
+    a, b = arch[0][1], arch[-1][-1]
+    # the turn: both its handles point at the corner where the arch's own line meets the leg
+    tx, ty = seg_tangent(arch[0], 0)
+    drop = (a[1] - H) * OMEGA_DROP
+    xr = a[0] - drop * tx / ty
+    xl = w - xr
+    leg, turn = H + (a[1] - drop - H) * 0.8, a[1] - drop * 0.6
+    g.stroke([L((xr, H / 2), (xr, H)), C((xr, H), (xr, leg), (a[0] + (xr - a[0]) * 0.6, turn), a)] + arch + [C(b, (b[0] + (xl - b[0]) * 0.6, turn), (xl, leg), (xl, H)), L((xl, H), (xl, H / 2))], caps=('h', 'h'))
+    far = OMEGA_REACH * black_share(p) if family.NAME == 'serif' else 0
+    g.hbar(-far, xl + V / 2, 0, caps=('b', 's')).hbar(xr - V / 2, w + far, 0, caps=('s', 'b'))
     g.ht = 'c'
     g.sb = (0.2, 0.2 + (0.35 if p.italic else 0) * p.heavy)  # the italic's right foot slants out
 
 
 # --- lowercase ----------------------------------------------------------------------------------
+
+IOTA_GAP = 48  # white between ῃ's iota subscript and η's long leg
+
+
+def _iota_width(p):
+    """The iota subscript's width: an accent's stroke to Regular, 0.6 of one at Black, where it was as wide as the dot below and read as one."""
+    return p.mt * (1 - 0.4 * black_share(p))
 
 
 @glyph('uni03B1', 0x3B1)
@@ -225,6 +245,8 @@ def _eta(g, p):
     g.vstem(0, 0, p.xh)
     shoulder(g, 0, p.nw - p.V, p.xh + p.ov * 0.4)
     g.vstem(p.nw - p.V, p.desc, 2)
+    # ῃ: the iota subscript stands off the long leg (they ran together at 900)
+    g.anchors['bottom_x'] = min(p.nw / 2, p.nw - p.V - IOTA_GAP - _iota_width(p) / 2)
 
 
 @glyph('uni03B8', 0x3B8)
@@ -362,6 +384,9 @@ def _psi(g, p):
     g.sb = (0.9, 0.9)
 
 
+OMEGA_JOIN = 0.75  # ω's middle stem and the bowls' ends at it, over the stem
+
+
 @glyph('uni03C9', 0x3C9)
 def _omega(g, p):
     """ω: two round bowls side by side, joined by a short middle stem."""
@@ -371,9 +396,9 @@ def _omega(g, p):
     rx = (c - a) / 2
     ry = min(rx * 1.1, p.xh * 0.55)
     cy = -p.ov + H / 2 + ry
-    g.stroke([L((a, p.xh), (a, cy))] + g.arc(a + rx, cy, rx, ry, 180, 360), taper=(1, 0.6))
-    g.stroke(g.arc(c + rx, cy, rx, ry, 180, 360) + [L((b, cy), (b, p.xh))], taper=(0.6, 1))
-    g.line((c, cy - 2), (c, p.xh * 0.58))
+    g.stroke([L((a, p.xh), (a, cy))] + g.arc(a + rx, cy, rx, ry, 180, 360), taper=(1, OMEGA_JOIN))
+    g.stroke(g.arc(c + rx, cy, rx, ry, 180, 360) + [L((b, cy), (b, p.xh))], taper=(OMEGA_JOIN, 1))
+    g.line((c, cy - V * 0.3), (c, p.xh * 0.58), ws=OMEGA_JOIN)  # as wide as the two bowls' ends, which lie on each other
     g.sb = (0.9, 0.9)
 
 
@@ -426,5 +451,5 @@ def _perispomeni(g, p):
 
 @glyph('ypogegrammenicomb', 0x345)
 def _ypogegrammeni(g, p):
-    g.line((0, -70 - 150), (0, -70), w=p.mt, caps=('b', 'b'))
+    g.line((0, -70 - 150), (0, -70), w=_iota_width(p), caps=('b', 'b'))
     g.mark = True
