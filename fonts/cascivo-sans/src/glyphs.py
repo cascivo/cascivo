@@ -2544,12 +2544,47 @@ def _plusminus(g, p):
     g.tab = True
 
 
+# Two square-ended arms meet in a notch at the tip of < > and the arrows, deeper with the operators' weight. A wedge between them
+# (_tip) carries their outer edges on to a flat face. Regular's ends where the notch begins, inside the arms, so its outline stays.
+# TIP_RUN: how far Black's face stands out, over the arms' own corners: past them, so that Bold's, part of the way there from
+# Regular's, covers its corners too.
+TIP_RUN = 1.42
+
+
+def black_share(p):
+    """0 up to Regular, 1 at Black in every family: p.heavy follows the stem, which Condensed's Black only takes to 0.75."""
+    return max(0.0, (p.wght - 400) / 500)
+
+
+def _tip(g, p, tip, ends, out, t):
+    """The wedge at `tip` between two arms of width t from `ends`, its face square to `out` (a unit vector along an axis)."""
+    if not R11:
+        return
+    s, yc = p.slant, p.xh / 2
+    lean = lambda q: (q[0] + (q[1] - yc) * s, q[1])  # noqa: E731  (the arms are slanted before the pen, so their edges are not a slant of the upright's)
+    x, y = lean(tip)
+    arms = [norm((x - q[0], y - q[1])) for q in map(lean, ends)]
+    run = TIP_RUN * black_share(p) * t / 2 * max(abs(a[0] * out[1] - a[1] * out[0]) for a in arms)
+    pts = []
+    for a in arms:
+        along = a[0] * out[0] + a[1] * out[1]
+        across = a[1] * out[0] - a[0] * out[1]  # the arm comes in from the side it moves away from
+        half = t / 2 - 1.5  # a hair inside the arm's edge, so that rounding never puts the wedge outside it
+        side = -math.copysign(1.0, across)
+        near = lambda k: side * half / along + k * across / along  # noqa: E731  (the outer edge, k along `out` from the tip)
+        pts.append([(x + out[0] * k - out[1] * near(k), y + out[1] * k + out[0] * near(k)) for k in (-t * 0.3, run)])
+    (a0, a1), (b0, b1) = pts
+    pts = [(q[0] - (q[1] - yc) * s, q[1]) for q in (a0, a1, b1, b0)]
+    g.raw.append(orient([L(a, b) for a, b in zip(pts, pts[1:] + pts[:1])], outer=True))
+
+
 @glyph('less', 0x3C)
 def _less(g, p):
     w, cy, t = _mathy(p)
     h = w * 0.42
     g.line((w, cy + h), (0, cy), w=t, caps=('b', 'b'))
     g.line((0, cy), (w, cy - h), w=t, caps=('b', 'b'))
+    _tip(g, p, (0, cy), ((w, cy + h), (w, cy - h)), (-1, 0), t)
     g.tab = True
 
 
@@ -2559,6 +2594,7 @@ def _greater(g, p):
     h = w * 0.42
     g.line((0, cy + h), (w, cy), w=t, caps=('b', 'b'))
     g.line((w, cy), (0, cy - h), w=t, caps=('b', 'b'))
+    _tip(g, p, (w, cy), ((0, cy + h), (0, cy - h)), (1, 0), t)
     g.tab = True
 
 
@@ -3170,13 +3206,11 @@ def _arrow(g, p, rot):
     w = w * 1.25
     c = (w / 2, cy)
     h = w * 0.36
-    segs = [((0, cy), (w, cy)), ((w - h, cy + h), (w, cy)), ((w, cy), (w - h, cy - h))]
-    for a, b in segs:
-        s = Stroke([L(a, b)], w=t, caps=('b', 'b'))
-        if rot:
-            ca, sa = math.cos(math.radians(rot)), math.sin(math.radians(rot))
-            s = s.transformed(lambda q: (c[0] + (q[0] - c[0]) * ca - (q[1] - c[1]) * sa, c[1] + (q[0] - c[0]) * sa + (q[1] - c[1]) * ca))
-        g.strokes.append(s)
+    ca, sa = math.cos(math.radians(rot)), math.sin(math.radians(rot))
+    turn = lambda q: (c[0] + (q[0] - c[0]) * ca - (q[1] - c[1]) * sa, c[1] + (q[0] - c[0]) * sa + (q[1] - c[1]) * ca)  # noqa: E731
+    tail, tip, *ends = map(turn, ((0, cy), (w, cy), (w - h, cy + h), (w - h, cy - h)))
+    g.line(tail, tip, w=t).line(ends[0], tip, w=t).line(tip, ends[1], w=t)
+    _tip(g, p, tip, ends, (round(ca), round(sa)), t)
     g.tab = True
 
 
@@ -3490,18 +3524,26 @@ def lift_macron(p):
     return 45 - (17 if p.italic else 42) * p.heavy  # Inter's heavy italic keeps its macron, tilde and breve higher
 
 
-def m_circumflex(g, p, s):
-    h = (135 + 40 * p.heavy) * s  # the references' grow taller with weight (0.20 → 0.24 cap height at Bold)
+# Round 11, CHEVRON_BLACK: Black's caron and circumflex take a pen this share lighter. At the acute's pen the arms filled the white between
+# them: a solid wedge from 800 (Inter's Black keeps a notch half its caron's height). The mark is no wider for it: the capitals' kerning
+# classes open for their accents, and 45 units more a side set Black's AT 40 units and Condensed's AR 68 further apart.
+CHEVRON_BLACK = 0.36
+
+
+def _chevron(g, p, y0, y1):
+    """The caron (y0 above y1) and the circumflex: two arms from y0 to a tip at y1."""
     a = 130 + p.V * 0.25  # 0.8x the references' width
-    g.diag(-a, 0, 0, h, 'l', 'c', w=p.mt, caps=('h', 'h'))
-    g.diag(a, 0, 0, h, 'r', 'c', w=p.mt, caps=('h', 'h'))
+    w = p.mt * (1 - CHEVRON_BLACK * black_share(p))
+    g.diag(-a, y0, 0, y1, 'l', 'c', w=w, caps=('h', 'h'))
+    g.diag(a, y0, 0, y1, 'r', 'c', w=w, caps=('h', 'h'))
+
+
+def m_circumflex(g, p, s):
+    _chevron(g, p, 0, (135 + 40 * p.heavy) * s)  # the references' grow taller with weight (0.20 → 0.24 cap height at Bold)
 
 
 def m_caron(g, p, s):
-    h = (135 + 40 * p.heavy) * s
-    a = 130 + p.V * 0.25
-    g.diag(-a, h, 0, 0, 'l', 'c', w=p.mt, caps=('h', 'h'))
-    g.diag(a, h, 0, 0, 'r', 'c', w=p.mt, caps=('h', 'h'))
+    _chevron(g, p, (135 + 40 * p.heavy) * s, 0)
 
 
 def m_dieresis(g, p, s):

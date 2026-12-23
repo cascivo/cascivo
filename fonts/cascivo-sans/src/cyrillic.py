@@ -11,7 +11,7 @@ import copy
 
 import family
 from geom import expand
-from glyphs import _B, _K, _M, _N, _R, _S, _T, L, _bowl_right, _kra, _m, _n, _s_extra, _u, _v, glyph, on_line, shoulder, u_arch
+from glyphs import _B, _K, _M, _N, _R, _S, _T, BOWL_NARROW, R11, L, _bowl_right, _kra, _m, _n, _s_extra, _u, _v, black_share, flat_pen, glyph, on_line, shoulder, u_arch
 
 
 def _small(p, ratio):
@@ -88,13 +88,38 @@ def _Ya(g, p):
     _mirror(g, w)
 
 
+# Round 11, YA_BLACK (Sans and Condensed): Black's я is this share wider, its bowl's side and bars these shares lighter, and the bowl's foot
+# this share of the x-height lower (R's is at 0.44). Drawn as a small R its counter was a slit, 0.22x R's in Sans and 0.20x in Condensed.
+YA_BLACK = (0.04, 0.12, 0.27, 0.05)
+
+
 @glyph('uni044F', 0x44F)
 def _ya(g, p):
+    if R11:
+        _ya_open(g, p)
+        return
     pc = _small(p, 0.98)
     w = pc.Hw * 0.98 * ((1 + 0.06 * p.heavy) if p.italic else 1)
     _R(g, pc)
     _mirror(g, w)
     _lighter(g, p)
+    g.ht = 'x'
+
+
+def _ya_open(g, p):
+    wide, side, bar, low = (k * black_share(p) for k in YA_BLACK)
+    pc = _small(p, 0.98)
+    pc.H = p.H * (1 - bar)
+    w = pc.Hw * (0.98 - BOWL_NARROW['R'] * p.heavy + wide) * ((1 + 0.06 * p.heavy) if p.italic else 1)
+    pc.V = p.V * (1 - side)  # after pc.Hw, which counts its stems in pc.V
+    pen = flat_pen(pc)
+    g.vstem(0, 0, pc.cap)
+    ym = pc.cap * (0.44 - low) + pc.H / 2
+    cx = _bowl_right(g, p.V / 2, w - pen[0] / 2 - w * 0.03, pc.cap - pc.H / 2, ym, 1.05)
+    g.strokes[-1].pen = pen
+    g.diag(cx - p.V * 0.1, ym, w, 0, 'c', 'r', ws=0.95, caps=('b', 'h'))
+    _mirror(g, w)
+    g.sb = (0.12, 1)
     g.ht = 'x'
 
 

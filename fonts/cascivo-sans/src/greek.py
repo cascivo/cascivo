@@ -9,7 +9,7 @@ and ς, and the round υ ψ ω.
 import family
 from cyrillic import _mirror, _Ze
 from geom import L, expand
-from glyphs import _bowl_lc, _bowl_right, comma_shape, glyph, m_tilde, on_line, shoulder, thin_blend
+from glyphs import _bowl_lc, _bowl_right, black_share, comma_shape, glyph, m_tilde, on_line, shoulder, thin_blend
 
 
 def _iota_stroke(g, p, x, top):
@@ -159,14 +159,23 @@ def _zeta(g, p):
     """ζ: a short bar at the ascender, a curve down to the left and round to a hook below."""
     V, H = p.V, p.H
     w = p.nw * 0.9
-    yt = p.asc - H / 2
     g.hbar(w * 0.3, w, p.asc - H)
-    p0 = (w * 0.86, yt)
+    # The diagonal's outer edge leaves the bar at its lower right corner (round 11): begun inside the bar at 0.86 of the width, it left a
+    # stub of bar beside it at Regular and stood out past the bar's end at Black. It starts a hair up in the bar, so no seam opens.
+    lift = 2 + (8 * p.heavy if p.italic else 0)  # the italic's flatter diagonal outruns the pen's cut (geom._open_sides) by that much
+    yt = p.asc - H + lift
+    xt = w * 0.86
+    for _ in range(4):
+        run = (xt - w * 0.3) / (yt - p.asc * 0.6)
+        # the slant moves the bar's end, whose middle is higher, further than the diagonal (0.4 H, not 0.5: Regular keeps its advance);
+        # and the edge is wanted at the bar's foot
+        xt = w - g.hw(run, 1, exact=True) + p.slant * (H * 0.4 - lift) + (lift - 2) * 1.4 * (run + p.slant)
+    p0 = (xt, yt)
     p1 = (V / 2, p.xh * 0.3)
     p2 = (w * 0.55, H / 2)
     g.stroke([('C', p0, (w * 0.3, p.asc * 0.6), (V / 2, p.xh * 0.75), p1),
-              ('C', p1, (V / 2, H / 2 + p.xh * 0.08), (w * 0.2, H / 2), p2),
-              ('C', p2, (w * 0.95, H / 2), (w * 0.95, p.desc * 0.25), (w * 0.62, p.desc * 0.75))], caps=('h', 'b'))
+              ('C', p1, (V / 2, H / 2 + p.xh * 0.08), (w * (0.2 + 0.12 * p.heavy), H / 2), p2),
+              ('C', p2, (w * 0.95, H / 2), (w * 0.95, p.desc * 0.25), (w * 0.62, p.desc * 0.75))], caps=('h', 'b'), cut='t')
     g.ht = 'a'
     g.sb = (0.6, 0.3)
 
@@ -224,11 +233,18 @@ def _xi(g, p):
     g.sb = (0.6, 0.3)
 
 
+# Round 11, PI_BLACK: Black's π is this share of nw wider, and its bar stands out this share of the width less a side: its legs stood 22
+# units apart in Sans and touched in Condensed
+PI_BLACK = (0.07, 0.1)
+
+
 @glyph('uni03C0', 0x3C0)
 def _pi(g, p):
-    w = p.nw * 1.12
+    black = black_share(p)
+    w = p.nw * (1.12 + PI_BLACK[0] * black)
+    out = w * (0.16 - PI_BLACK[1] * black)
     g.hbar(0, w, p.xh - p.H)
-    g.vstem(w * 0.16, 0, p.xh - p.H / 2).vstem(w * 0.84 - p.V, 0, p.xh - p.H / 2)
+    g.vstem(out, 0, p.xh - p.H / 2).vstem(w - out - p.V, 0, p.xh - p.H / 2)
     g.sb = (0.3, 0.3)
 
 

@@ -1,5 +1,5 @@
 """Round 11 (package A) symbol shapes: the section sign's middle bowl, the weight of the euro, dollar, ampersand and operators in bold
-text, the pilcrow's bowl and the size of the C in the copyright sign. Raster tests: each glyph is filled by FreeType at 1000 px per em (1 px
+text, the pilcrow's bowl and the size of the C in the copyright sign; and the heavy caron, ya, pi, zeta and the tips of < > and the arrows. Raster tests: each glyph is filled by FreeType at 1000 px per em (1 px
 is 1 unit) and measured, upright and italic; the section sign and the pilcrow in all four families. Families not built are skipped."""
 
 import functools
@@ -67,6 +67,12 @@ def holes(m):
 
 def stem(path, wght, opsz=14):
     return width(row(ink(path, 'H', wght, opsz), 0.3)[0])
+
+
+def dip(m):
+    """How deep the top of the ink falls between two higher places: the notch of a caron, or of a tip that points up."""
+    top = m.argmax(axis=0)
+    return int((top - np.maximum(np.minimum.accumulate(top), np.minimum.accumulate(top[::-1])[::-1])).max())
 
 
 class Shapes(unittest.TestCase):
@@ -147,6 +153,56 @@ class Shapes(unittest.TestCase):
                 for got, want in zip(((np.ptp(xs) + 1) / cap, (np.ptp(ys) + 1) / cap), INTER_C[kind][wght]):
                     self.assertAlmostEqual(got / want, 1, delta=0.1)
                 self.assertGreaterEqual(width(runs(c[(ys.min() + ys.max()) // 2])[0]) / stem(path, wght), 0.55)
+
+    def test_heavy_caron_keeps_its_notch(self):
+        # Its arms filled the white between them: 0 deep at 900 in every family, alone and on the letters. Inter's is half its height.
+        for kind, path, wght, opsz in self.each(ALL, (700, 800, 900), SIZES):
+            with self.subTest(font=kind, wght=wght, opsz=opsz):
+                marks = {'\u02c7': ink(path, '\u02c7', wght, opsz), '\u02c6': ink(path, '\u02c6', wght, opsz)[::-1]}
+                for ch in '\u0158\u0160\u010e\u0161\u010d':
+                    m = ink(path, ch, wght, opsz)
+                    labels, _ = ndi.label(m)
+                    m = labels == labels[0, m[0].argmax()]  # the piece on top, clear of the letter
+                    marks[ch] = m[np.ix_(m.any(axis=1), m.any(axis=0))]
+                for ch, m in marks.items():
+                    self.assertLess(m.shape[0], 250, f'{ch}: the mark touches the letter')
+                    self.assertGreaterEqual(dip(m) / m.shape[0], 0.3, ch)
+
+    def test_black_ya_counter_is_open(self):
+        # Drawn as a small R, its counter was 0.22x R's in Sans and 0.20x in Condensed (Regular's 0.4x)
+        fonts = {k: ALL[k] for k in ('Sans', 'Sans Italic', 'Condensed')}
+        for kind, path, wght, opsz in self.each(fonts, (900,), SIZES):
+            with self.subTest(font=kind, wght=wght, opsz=opsz):
+                ya, r = (holes(ink(path, ch, wght, opsz)) for ch in '\u044fR')
+                self.assertEqual(len(ya), 1, ya)
+                self.assertGreaterEqual(ya[0][0] / r[0][0], 0.4)
+
+    def test_heavy_pi_legs_stand_apart(self):
+        # 22 units apart in Sans at 900, on legs of 190; in Condensed they were one block
+        for kind, path, wght, opsz in self.each(ALL, (700, 800, 900), SIZES):
+            with self.subTest(font=kind, wght=wght, opsz=opsz):
+                legs = row(ink(path, '\u03c0', wght, opsz), 0.4)
+                self.assertEqual(len(legs), 2, legs)
+                self.assertGreaterEqual(legs[1][0] - legs[0][1], max(map(width, legs)) / 2, legs)
+
+    def test_zeta_bar_ends_with_its_diagonal(self):
+        # A stub of bar stood out right of the diagonal up to Regular; from 600 the diagonal's corner stood out past the bar (61 units at 900)
+        for kind, path, wght, opsz in self.each(ALL, WEIGHTS, SIZES):
+            with self.subTest(font=kind, wght=wght, opsz=opsz):
+                m = ink(path, '\u03b6', wght, opsz)
+                m = m[:round(m.shape[0] * 0.45)]
+                left, right = m.argmax(axis=1), m.shape[1] - m[:, ::-1].argmax(axis=1)
+                foot = int(np.diff(left).argmax()) + 1  # the bar's foot: the left edge steps in to the diagonal
+                self.assertLessEqual(right[foot:].max() - right[0], 2, 'the diagonal stands out past the bar')
+                self.assertLessEqual(right[0] - right[foot + 1], 12, 'the bar stands out past the diagonal')
+
+    def test_heavy_tips_have_no_notch(self):
+        # Two square ends met at the tip: 18-25 units deep in < > at 700-900 and 32-46 in the arrows, more once they got heavier
+        fonts = {k: ALL[k] for k in ('Sans', 'Sans Italic', 'Condensed')}
+        for kind, path, wght, opsz in self.each(fonts, (700, 800, 900), SIZES):
+            with self.subTest(font=kind, wght=wght, opsz=opsz):
+                for ch, turns in (('<', 3), ('>', 1), ('\u2190', 3), ('\u2191', 0), ('\u2192', 1), ('\u2193', 2)):
+                    self.assertLessEqual(dip(np.rot90(ink(path, ch, wght, opsz), turns)), 2, ch)
 
 
 if __name__ == '__main__':
