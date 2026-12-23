@@ -1,5 +1,12 @@
 # Cascivo Mono changelog
 
+## Font round 12 (Y, ©, ®, &)
+
+- `Y`: drawn as one outline; spikes stood at its join above opsz 14 from 400 up.
+- `©` `®`: one ring shape (1.27 high over wide) with one pen all round; `©` was a squeezed oval, `®` a round ring 1.5x its sides.
+- `&` at Black: loop sides 0.48 -> 0.6+ of H's stem, leg and bowl heavier.
+- Gates: `src/test_r12.py`.
+
 ## Font round 11 (quotes, ł)
 
 - `‘ “` reach the height of `’ ”` at every weight (489 against 700 units at Thin before).

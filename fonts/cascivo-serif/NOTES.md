@@ -19,6 +19,14 @@ Round 11 (joins). Gates in `src/test_r11.py`, all failing on the fonts before it
 - One usWinAscent for both styles (Font Bakery `family/vertical_metrics`). WOFF2: 91,552 -> 91,220, italic 100,028 -> 99,064.
 - Left: з and д still clog at 900; the engine's own flat terminals on y.
 
+Round 12 (heavy joins). Gates in `src/test_r12.py`, all failing on the fonts before it; Regular's shapes stay but η and the italic S s:
+
+- N Ñ M К K at 500-900: stems and diagonals thinned toward Black (`N_STEM`, `M_STEMS`, `K_STEM`); the largest disc in N is 1.00 of H's (1.36), M 1.03 (1.40).
+- η's right leg ends plain at the descender (`PLAIN_LEG`; two slabs before), 51 units narrower at Regular.
+- & at Black: heavier pen and hairlines, a wider letter (`AMP_PEN`, `AMP_HAIR`): 0.54 of its box is ink (0.49).
+- Italic S s, Є є: the beaks run on from the stroke's own corners; they stood out as spikes at every weight. 6 9: the hook takes the bowl's pen.
+- Left: the engine's & shows its bowl's end right of the loop at 100-500; И and other Cyrillic capitals named uniXXXX take the lowercase's one-sided head serifs.
+
 What `src/family.py` does:
 
 - `tune(p)`: hairlines (`H`) at 0.84 (Thin) / 0.62 (Regular) / 0.48 (Black) of Sans's, crossbars (`bar`) at that factor ^0.6 (thin bars opened P R e counters past Source Serif's); sidebearings +4%. o's H/V contrast at 400 / 900 is 0.54 / 0.36 (Source Serif 0.54 / 0.32; v1 0.61 / 0.45).
