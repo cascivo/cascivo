@@ -24,6 +24,8 @@ from fontTools import subset  # noqa: E402
 from fontTools.ttLib import TTFont  # noqa: E402
 from fontTools.varLib import instancer  # noqa: E402
 
+import build  # noqa: E402,F401  (sets the timestamp and the WOFF2 compression every figure is measured with)
+
 FONTS = os.path.join(HERE, '..', 'fonts')
 OUT = os.path.join(HERE, '..', 'comparison.json')
 # Fixed, not build.LATIN: the reference figures were measured on this list, so Cascivo's must be too. Round 11 put arrows and signs

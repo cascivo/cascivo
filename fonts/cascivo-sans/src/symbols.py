@@ -179,10 +179,10 @@ def _hryvnia(g, p):
         yo = p.cap + p.ov - H / 2 - m  # the bowl's crown, from the middle
         ry = (yo - d) / 2
         rx = w / 2 - V / 2
-        # straight into the bar from 38 degrees below the side, cut level on its middle: a curved end stood out of the bar as a spur
-        segs = g.arc(0, d + ry, rx, ry, 152, -38)
+        # straight into the bar from 28 degrees below the side, cut level on its middle: a curved end stood out of the bar as a spur
+        segs = g.arc(0, d + ry, rx, ry, 152, -28)
         ex, ey = segs[-1][-1]
-        segs.append(L((ex, ey), (ex - (ey - d) * math.tan(math.radians(38)) * rx / ry, d)))
+        segs.append(L((ex, ey), (ex - (ey - d) * math.tan(math.radians(28)) * rx / ry, d)))
         g.stroke([(q[0],) + tuple((w / 2 + s * x, m + s * y) for x, y in q[1:]) for q in segs], caps=('b', 'h'), pen=(V, H), cut='t')
     ext = w * 0.09
     for s in (1, -1):
