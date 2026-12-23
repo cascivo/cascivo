@@ -9,6 +9,7 @@ and take the tabular advance as € and ¥ do, in proportional text too.
 """
 
 import copy
+import math
 
 import family
 import glyphs as GL
@@ -178,7 +179,11 @@ def _hryvnia(g, p):
         yo = p.cap + p.ov - H / 2 - m  # the bowl's crown, from the middle
         ry = (yo - d) / 2
         rx = w / 2 - V / 2
-        g.stroke([(q[0],) + tuple((w / 2 + s * x, m + s * y) for x, y in q[1:]) for q in g.arc(0, d + ry, rx, ry, 152, -62)], caps=('b', 'b'), pen=(V, H), cut='t')
+        # straight into the bar from 38 degrees below the side, cut level on its middle: a curved end stood out of the bar as a spur
+        segs = g.arc(0, d + ry, rx, ry, 152, -38)
+        ex, ey = segs[-1][-1]
+        segs.append(L((ex, ey), (ex - (ey - d) * math.tan(math.radians(38)) * rx / ry, d)))
+        g.stroke([(q[0],) + tuple((w / 2 + s * x, m + s * y) for x, y in q[1:]) for q in segs], caps=('b', 'h'), pen=(V, H), cut='t')
     ext = w * 0.09
     for s in (1, -1):
         g.hbar(-ext, w + ext, m + s * d - hb / 2, h=hb)

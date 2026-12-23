@@ -2649,12 +2649,11 @@ class Font(unittest.TestCase):
         font files. After a rebuild run `python3 -I src/compare.py --cascivo-only`."""
         import json
 
-        import build
         import compare
 
         with open(os.path.join(HERE, '..', 'comparison.json'), encoding='utf-8') as fh:
             data = json.load(fh)
-        self.assertEqual(data['codepoints'], build.LATIN)
+        self.assertEqual(data['codepoints'], compare.CODEPOINTS)
         self.assertEqual(compare.measure_cascivo(), data['fonts'][0], 'run src/compare.py --cascivo-only')
 
 
