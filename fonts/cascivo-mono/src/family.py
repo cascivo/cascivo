@@ -790,8 +790,27 @@ def _delims(o):
         o.bounds[n] = _bounds(B, o.contours[n])
 
 
+def _turned_quotes(o):
+    """‘ “ as high as ’ ”. The engine lifts the turned comma by Sans's comma depth, but Mono's tail is capped (COMMA_DEPTH), so the
+    opening quotes hung at the x-height at Thin (489 units; the closing ones reach 700). Placed by the comma's own ink instead."""
+    _, y0, _, y1 = o.bounds['comma']
+    for left, right in (('quoteleft', 'quoteright'), ('quotedblleft', 'quotedblright')):
+        o.comps[left] = [(g, x, o.comps[right][0][2] + y1 + y0, a) for g, x, _, a in o.comps[left]]
+
+
+def _lslash_bar(o):
+    """ł's bar crosses the stem. The engine measures the stem from the l's left edge, which is the slab's tip here: the bar stood on the
+    slab's side of the stem and at 100-200 did not touch it."""
+    x0 = o.bounds['l'][0]
+    stem = max(q[0] for c in o.contours['l'] for q in _points(c) if abs(q[1] - o.p.asc) < 1) - o.p.V / 2  # the top slab ends in the stem
+    base, (g, x, y, a) = o.comps['lslash']
+    o.comps['lslash'] = [base, (g, x + stem - (x0 + o.p.V), y, a)]  # lslash.comp's middle is V / 2 right of its origin
+
+
 def master(o):
     _patch()
+    _turned_quotes(o)
+    _lslash_bar(o)
     _delims(o)
     mono(o, keep=BOX)
     cell(o)

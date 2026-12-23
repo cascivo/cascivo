@@ -4,8 +4,20 @@ Serif sibling of Cascivo Sans, built by the Sans engine through the family hooks
 Upright and (round 7) italic, axes wght 100-900 and opsz 8-48, same cmap as Sans, engine kerning kept.
 
 Round 11 (display): the `!` stem stops 0.07 cap above its dot (`EXCLAM_GAP`; at 800-900 the dot met the stem), and the cu2qu
-tolerance is 1.0 units (`MAX_ERR`, Sans 2.5) for smoother rounds at headline sizes (Latin WOFF2 37,800 -> 39,580 bytes). Open:
-white nicks where the bracketed serifs meet the X and Y diagonals, and C G c serif corners that split off at some weights.
+tolerance is 1.0 units (`MAX_ERR`, Sans 2.5) for smoother rounds at headline sizes (Latin WOFF2 37,800 -> 39,580 bytes).
+
+Round 11 (joins). Gates in `src/test_r11.py`, all failing on the fonts before it:
+
+- Slivers in X Y V W T Z at 500-800: `build.py` draws their Bold itself (`BOLD_OWN`) but takes the curves from Regular and Black, so each
+  bracket stood up to 11 units off its stroke. Serif now interpolates all six. They set 1-4% wider at 600-700, on a straighter line from 400 to 900.
+- Italic serifs, beaks and balls are measured on the slanted stroke (`_hw`, `_drawn_sides`); beaks end `SINK` units inside the ink.
+- A bracket on a slab's short side stays within the slab (it doubled back: the spikes in X x k K).
+- Y's arms land on the stem's corners, y's thick arm ends inside the thin stroke, v w A V W vertices line up (`_join_Y`, `_join_y`, `_fit_vertices`).
+- Facing slabs keep `FOOT_GAP` (m k x R ж). a has no left foot, the italic b none: both shut a pocket at 100-300.
+- я is drawn here (`_ya`), в and the ь family with a lighter bowl pen: the heavy pen folded their counters. A change to the engine's я does not reach Serif.
+- `_mathy` (+ - = < > × ÷) takes its weight from the stem (`MATH_K`): 0.65 of it at 700, was 0.42.
+- One usWinAscent for both styles (Font Bakery `family/vertical_metrics`). WOFF2: 91,552 -> 91,220, italic 100,028 -> 99,064.
+- Left: з and д still clog at 900; the engine's own flat terminals on y.
 
 What `src/family.py` does:
 
