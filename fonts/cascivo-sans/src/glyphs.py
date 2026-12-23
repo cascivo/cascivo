@@ -62,6 +62,7 @@ class G:
         self.anchors = {}
         self.mark = False
         self.tab = False
+        self.tab_dx = 0.0  # a tab glyph's step off the middle of its advance
         self.adv_fixed = None
 
     # -- drawing primitives ------------------------------------------------------------------
@@ -211,6 +212,7 @@ def _E(g, p):
     w = p.Hw * 0.82
     g.vstem(0, 0, p.cap)
     g.hbar(p.V / 2, w, 0, pen=flat_pen(p)).hbar(p.V / 2, w * 0.95, p.cap * 0.5 - p.H / 2 + 6).hbar(p.V / 2, w, p.cap - p.H, pen=flat_pen(p))
+    g.anchors['stem_x'] = p.V / 2  # Œ
     g.ht = 'c'
     g.sb = (1, 0.5)
 
@@ -546,6 +548,7 @@ def _D(g, p):
     cx, cy = xr - rx, p.cap / 2
     g.stroke([L((V / 2, p.cap - H / 2), (cx, p.cap - H / 2))] + g.arc(cx, cy, rx, ry, 90, -90) + [L((cx, H / 2), (V / 2, H / 2))], pen=flat_pen(p, H))
     g.vstem(0, 0, p.cap)
+    g.anchors['stem_x'] = V / 2  # Đ's bar
     g.ht = 'c'
     g.sb = (1, 0.62)
 
@@ -570,6 +573,9 @@ def _P(g, p):
     g.sb = (1, 0.55)
 
 
+R_BOWL_IT = 0.35
+
+
 @glyph('R', 0x52)
 def _R(g, p):
     w = p.Hw * (0.98 - BOWL_NARROW['R'] * p.heavy)
@@ -578,7 +584,8 @@ def _R(g, p):
     V, H = p.V, p.H
     g.vstem(0, 0, p.cap)
     ym = p.cap * 0.44 + H / 2
-    cx = _bowl_right(g, V / 2, w - V / 2 - w * 0.03, p.cap - H / 2, ym, 1.05)
+    # Round 12: the italic's Black bowl turns wider. At 1.05 its inner edge had a radius of a fifth of a stem, which the slanted pen cut to a beak
+    cx = _bowl_right(g, V / 2, w - V / 2 - w * 0.03, p.cap - H / 2, ym, 1.05 + (R_BOWL_IT * p.heavy if p.italic else 0))
     g.diag(cx - V * 0.1, ym, w, 0, 'c', 'r', ws=0.95, caps=('b', 'h'))
     g.ht = 'c'
     g.sb = (1, 0.12)
@@ -811,6 +818,7 @@ JOIN_RUN = 8
 FLAT_TILT = 18
 A_END = 18  # degrees further round at Black: the top arc of the æ's a half (the g's tail has its own run in _g)
 AE_A, AE_E = 0.1, 0.05  # Black's wider a and e halves of æ, as shares of the n width
+AEI_CUT = 1.15
 AEI_A, AEI_E = -0.04, 0.14  # the italic's single-storey a half is a little narrower and its e wider: its eye closed to 0.65x Inter's
 A_ARC_IN = 0.24  # Black's top arc starts this many stems further right: its terminal sat 0.15 x-heights left of the bowl, a beak (Inter's sits inside)
 A_BOWL_SLOPE = 0.15  # extra slope of the bowl's top at Black, so its counter rises toward the stem like Inter's (Black read 3.6 deg, Inter 12)
@@ -1690,6 +1698,7 @@ def _f(g, p):
     ext = F_HOOK_CAP * V * max(0.0, p.ap) / 7  # Caption only (ap 7); Regular and Display are unchanged
     give = ext * (1 + math.cos(math.radians(end))) / p.S  # what the longer hook adds to the ink's width, in sidebearings
     top_hook = g.arc(sx + rx + ext, cy, rx + ext, ry, 180, end)
+    g.anchors['stem_x'] = sx  # ƒ's hook
     if p.italic:
         # the italic f descends and hooks left under the preceding letter
         hook, cyb = _italic_descender(g, p, sx, F_TAIL_END)
@@ -1717,6 +1726,19 @@ def _f(g, p):
         arm = F_ARM * V * p.heavy
     g.hbar(arm, w * 0.96, p.xh - H)
     g.ht = 'a'
+
+
+if family.NAME == 'serif':
+    @glyph('f.hook')
+    def _florin(g, p):
+        """ƒ upright: the f with the j's tail, no foot. The other families lay f and j over each other (build.add_composites)."""
+        if p.italic:
+            return _f(g, p)
+        _f(g, p)
+        s, x = g.strokes[0], g.anchors['stem_x']
+        rx = 70 + p.V * 0.3
+        cy = p.desc + p.H / 2 + rx * 1.15
+        g.strokes[0] = Stroke(g.arc(x - rx, cy, rx, rx * 1.15, -120, 0) + [L((x, cy), s.segs[0][2])] + s.segs[1:], caps=('b', 'b'), cut=s.cut)
 
 
 T_STEM_IN = 0.25
@@ -2521,13 +2543,17 @@ def _multiply(g, p):
     g.tab = True
 
 
+DIV_DOT = 1.15  # round 12: the division sign's dots are never thinner than this share of its bar: Black's were 0.99 of it, and read as specks
+
+
 @glyph('divide', 0xF7)
 def _divide(g, p):
     w, cy, t = _mathy(p)
-    d = p.dot * 0.95
+    d = max(p.dot * 0.95, t * DIV_DOT)
+    gap = w * (0.12 - 0.02 * p.heavy)
     g.hbar(0, w, cy - t / 2, h=t)
-    g.dot(w / 2, cy + t / 2 + w * 0.12, d)
-    g.dot(w / 2, cy - t / 2 - w * 0.12 - d, d)
+    g.dot(w / 2, cy + t / 2 + gap, d)
+    g.dot(w / 2, cy - t / 2 - gap - d, d)
     g.tab = True
 
 
@@ -2579,10 +2605,22 @@ def _tip(g, p, tip, ends, out, t):
     g.strokes[-1].post = lambda _: []
 
 
+# Round 12: slanted, an open side reaches past the advance (Black Italic's < inked 679 units on 635). The italic's < > (and symbols' ≤ ≥)
+# are this much narrower at Black, and centred on the ink they have once slanted, not on the upright drawing's: ANGLE_DX, units for < and >
+# (half for ≤ and ≥, whose bar leans the other way). One step for every master, so it costs no deltas.
+ANGLE_IT, ANGLE_DX = 58, (-24, 12)
+
+
+def angle_width(p, w):
+    return w - ANGLE_IT * black_share(p) if p.italic else w
+
+
 @glyph('less', 0x3C)
 def _less(g, p):
     w, cy, t = _mathy(p)
     h = w * 0.42
+    w = angle_width(p, w)
+    g.tab_dx = ANGLE_DX[0] if p.italic else 0.0
     g.line((w, cy + h), (0, cy), w=t, caps=('b', 'b'))
     g.line((0, cy), (w, cy - h), w=t, caps=('b', 'b'))
     _tip(g, p, (0, cy), ((w, cy + h), (w, cy - h)), (-1, 0), t)
@@ -2593,6 +2631,8 @@ def _less(g, p):
 def _greater(g, p):
     w, cy, t = _mathy(p)
     h = w * 0.42
+    w = angle_width(p, w)
+    g.tab_dx = ANGLE_DX[1] if p.italic else 0.0
     g.line((0, cy + h), (w, cy), w=t, caps=('b', 'b'))
     g.line((w, cy), (0, cy - h), w=t, caps=('b', 'b'))
     _tip(g, p, (w, cy), ((0, cy + h), (0, cy - h)), (1, 0), t)
@@ -3040,7 +3080,11 @@ def _cent(g, p):
     w = fw(p) * 0.92
     cx, cy, rx, ry = g.box(0, -p.ov, w, p.xh + p.ov + 40)
     _c_stroke(g, p, cx, cy, rx, ry)  # as c
-    g.line((w * 0.53, -110), (w * 0.53, p.xh + 150), w=p.V * 0.72)
+    # Round 12: the bar stops inside the c's stroke, above and below. Drawn through, it left slivers of the counter at Bold and none at Black
+    # (a blob in Condensed and Serif). At every weight, so that no weight on the way has half a bar.
+    lap = 2 + 45 * p.heavy  # inside the c's stroke in every master, and no function of the optical size, so it costs no deltas there
+    for y0, y1 in ((-110, lap), (p.xh + 40 - lap, p.xh + 150)):
+        g.line((w * 0.53, y0), (w * 0.53, y1), w=p.V * 0.72)
     g.tab = True
 
 
@@ -3349,7 +3393,9 @@ def _ae(g, p):
     V, H = p.V, p.H
     if p.italic:  # single-storey, matching the italic a
         wa = p.nw * (1.0 + AEI_A * p.heavy)
-        g.vstem(wa - V, 0, p.xh)
+        cut = AEI_CUT * p.H * p.heavy  # round 12: Black's stem ends inside the e's curve; its square head and foot stood out of the join
+        # (Regular keeps the a's bare stem, test_italic_letterforms_are_drawn; ttfautohint pulls the foot back to the baseline under its size limit)
+        g.vstem(wa - V, cut, p.xh - cut)
         _bowl_lc(g, p, wa, False)
         _ae_e(g, p, wa - V)
         g.sb = (0.62, 0.5)
@@ -3469,7 +3515,10 @@ def _strokebar(name, w_fn, y_fn):
         g.mark = True
 
 
-_strokebar('barcomp.D', lambda p: (-p.V * 0.7 - 20, p.V * 1.6 + 70), lambda p: p.cap * 0.5)
+# Round 12: from the middle of the D's stem, BAR_D_OUT past its left side (as the Ħ's) and into the counter by a share of it. From the
+# glyph's origin it reached 170 units past the stem at Regular and 212 at Black, over the letter before (ÞÐ touched).
+BAR_D_OUT = 50
+_strokebar('barcomp.D', lambda p: (-p.V / 2 - BAR_D_OUT, p.V / 2 + (p.Hw * 1.06 - 2 * p.V) * 0.36), lambda p: p.cap * 0.5)
 _strokebar('barcomp.H', lambda p: (-50, p.Hw + 50), lambda p: p.cap * 0.76)
 _strokebar('barcomp.d', lambda p: (p.nw * 1.08 - p.V * 2.2 - 40, p.nw * 1.08 + 50), lambda p: p.asc * 0.83)
 _strokebar('barcomp.T', lambda p: (-p.Hw * 0.24, p.Hw * 0.24), lambda p: p.cap * 0.46)
@@ -3637,10 +3686,14 @@ def _horn_on_bowl(p, w, top):
     return w / 2 + rx * math.cos(a), top / 2 + ry * math.sin(a)
 
 
+DOUBLE_BLACK = 0.24  # round 12: Black's double acute takes a pen this share lighter than Regular's: at the acute's the two strokes met
+
+
 def m_hungarumlaut(g, p, s):
     h = 150 * s
+    w = p.mt * 0.92 * (1 - DOUBLE_BLACK * black_share(p))
     for dx in (-62 - p.V * 0.2, 62 + p.V * 0.2):
-        g.diag(dx - 48, 0, dx + 48, h, 'c', 'c', w=p.mt * 0.92, caps=('h', 'h'))
+        g.diag(dx - 48, 0, dx + 48, h, 'c', 'c', w=w, caps=('h', 'h'))
 
 
 def m_cedilla(g, p, s):

@@ -102,6 +102,8 @@ def _relation(sign):
         w, cy, t = GL._mathy(p)
         h = w * 0.36
         cy += t * 0.7  # the chevron rides above the bar, the pair centred on the axis
+        w = GL.angle_width(p, w)
+        g.tab_dx = GL.ANGLE_DX[sign > 0] / 2 if p.italic else 0.0
         i = t * 0.3 * p.heavy  # Black's square ends and mitred tip reached past the bar and the advance
         a, b = (w - i, i) if sign < 0 else (i, w - i)
         g.line((a, cy + h), (b, cy), w=t, caps=('b', 'b'))
@@ -162,7 +164,7 @@ def _won(g, p):
     apex = p.cap * 0.9
     for x0, x1, a in ((0, 0.26, 'l'), (0.5, 0.26, 'c'), (0.5, 0.74, 'c'), (1, 0.74, 'r')):
         g.diag(w * x0, p.cap if x0 in (0, 1) else apex, w * x1, 0, a, 'c', ws=ws)
-    hb = p.H * (0.85 - 0.35 * p.heavy)
+    hb = p.H * (0.85 - 0.2 * p.heavy)
     g.hbar(0, w, p.cap * 0.5 - hb / 2, h=hb)
     _money(g)
 
@@ -171,10 +173,10 @@ def _won(g, p):
 def _hryvnia(g, p):
     # a reversed S whose spine is the two bars: drawn between them as well, it filled the space that tells them apart
     w = GL.fw(p) * 0.86
-    k = 1 - 0.22 * p.heavy
+    k = 1 - 0.14 * p.heavy
     V, H = p.V * k, p.H * k
-    hb = p.H * (0.9 - 0.42 * p.heavy)
-    d = p.cap * (0.085 + 0.02 * p.heavy)  # half the distance between the bars' middles
+    hb = p.H * (0.9 - 0.28 * p.heavy)  # round 12: near the euro's; it was 0.48 of a crossbar at Black
+    d = p.cap * (0.085 + 0.03 * p.heavy)  # half the distance between the bars' middles
     m = p.cap / 2
     for s in (1, -1):  # the upper hook, and the same turned half round
         yo = p.cap + p.ov - H / 2 - m  # the bowl's crown, from the middle
@@ -194,8 +196,8 @@ def _hryvnia(g, p):
 @glyph('uni20B9', 0x20B9)
 def _rupee(g, p):
     w = GL.fw(p) * 0.94
-    k = 1 - 0.2 * p.heavy
-    V, hb = p.V * k, p.H * (0.95 - 0.35 * p.heavy)
+    k = 1 - 0.06 * p.heavy
+    V, hb = p.V * k, p.H * (0.95 - 0.27 * p.heavy)
     y1, y2, y3 = p.cap - hb / 2, p.cap * 0.72, p.cap * 0.43
     ry = (y1 - y3) / 2
     rx = min(ry * 1.05, w * 0.4)

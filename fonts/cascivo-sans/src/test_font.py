@@ -1596,6 +1596,7 @@ class Font(unittest.TestCase):
         # one cannot hide behind the skip below
         signs = {0x2011, 0x2020, 0x2021, 0x2030, 0x2032, 0x2033, 0x2070, 0x20A9, 0x20AB, 0x20B4, 0x20B9, 0x20BA, 0x20BD, 0x20BF, 0x2116}  # round 11 (symbols.py)
         signs |= {0x2153, 0x2154, 0x215B, 0x221E, 0x2248, 0x2260, 0x2264, 0x2265, 0x2713, 0x2717} | set(range(0x2074, 0x207A)) | set(range(0x2080, 0x208A))
+        signs |= {0x192, 0xFB01, 0xFB02}  # round 12: ƒ ﬁ ﬂ
         added = {'upright': signs, 'italic': signs}
         # Punctuation sized for interfaces (the quotes, comma, guillemets, straight quotes and the semicolon and Greek question mark built on the
         # comma, plus the parentheses by a unit): their advances follow the larger ink. Nothing else may move.
