@@ -23,6 +23,9 @@ R8 = not family.ACTIVE
 R9 = not family.ACTIVE
 # Round 10 (engine: A_THIN on, BAR_SB, Q_HEAVY_RISE) likewise.
 R10 = not family.ACTIVE
+# Round 16's shapes are in every sibling family. In Sans they need more bytes than its size limits leave: R16_SANS turns them on there
+R16_SANS = False
+R16 = family.ACTIVE or R16_SANS
 
 GLYPHS = {}  # name -> (codepoints, fn)
 ORDER = []
