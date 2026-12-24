@@ -1619,6 +1619,7 @@ class Font(unittest.TestCase):
         opened |= {0x10F, 0x13E, 0xBC, 0xBD, 0xBE}
         # and the letters with an oxia are the canonically equal tonos letters' glyphs (ΐ set 187 units narrower than U+0390)
         opened |= {0x1F71, 0x1F73, 0x1F75, 0x1F77, 0x1F79, 0x1F7B, 0x1F7D, 0x1FBB, 0x1FC9, 0x1FCB, 0x1FD3, 0x1FDB, 0x1FE3, 0x1FEB, 0x1FF9, 0x1FFB}
+        opened |= {0x390}  # round 16: ΐ's dots hang out of its advance nearly as ϊ's do, where they left a hole on both sides
         allowed = {'upright': sized | opened | set(reopened['upright']), 'italic': sized | opened | set(reopened['italic'])}
         for kind, path in (('upright', VF), ('italic', VFI)):
             f = instantiateVariableFont(TTFont(path), {'wght': 400, 'opsz': 14})

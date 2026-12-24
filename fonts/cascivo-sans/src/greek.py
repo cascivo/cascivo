@@ -9,7 +9,7 @@ and ς, and the round υ ψ ω.
 import family
 from cyrillic import _mirror, _Ze
 from geom import C, L, expand, orient, seg_tangent
-from glyphs import _bowl_lc, _bowl_right, black_share, comma_shape, flat_pen, glyph, m_tilde, on_line, shoulder, thin_blend
+from glyphs import GLYPHS, G, _bowl_lc, _bowl_right, black_share, comma_shape, flat_pen, glyph, m_tilde, on_line, shoulder, thin_blend
 
 
 def _iota_stroke(g, p, x, top):
@@ -415,6 +415,17 @@ def m_tonos(g, p, s):
 def _tonoscomb(g, p):
     m_tonos(g, p, 1.0)
     g.mark = True
+
+
+if family.NAME == 'condensed':  # its dieresis has smaller dots than the dot accent's, which ΐ and ΰ take elsewhere
+    @glyph('dialytikadot')
+    def _dialytikadot(g, p):
+        """One dot of the family's own dieresis, for ΐ and ΰ (round 16)."""
+        both = G(p)
+        GLYPHS['dieresiscomb'][1](both, p)
+        (x0, y0), (_, y1) = both.strokes[0].segs[0][1:]
+        g.dot(0, y0, y1 - y0)
+        g.mark = True
 
 
 # --- polytonic marks ----------------------------------------------------------------------------
