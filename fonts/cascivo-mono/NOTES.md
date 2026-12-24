@@ -1,4 +1,4 @@
-# Cascivo Mono (v1, round 13)
+# Cascivo Mono (v1, round 17)
 
 Monospaced sibling of Cascivo Sans, built from the Sans engine through the `family.py` hooks (fonts/PLAN-families.md).
 Upright only, axes opsz 8-48 and wght 100-900.
@@ -184,7 +184,7 @@ Known gaps: Black's O Q A 6 9 0 are still squeezed slightly (~0.9); wide non-Lat
 the flattened composites (Ǆ Ǉ Ǌ) are squeezed rather than redrawn (round 13 redrew the
 tonos capitals, round 16 the polytonic ones, and round 13 Љ Њ № Ĳ Œ љ њ œ ĳ); Ω's legs keep small notches at the join (Ώ's are clean); stacked Vietnamese
 capitals reach over the line box (to 1206 at Black; the win metrics hold them); Black is a little darker than JetBrains Mono's; f's
-crossbar is short on the left; no ✓ ✗; no italic.
+crossbar is short on the left; no italic.
 
 Round 12, QA and build gates (fonts/COMPARISON-openmono.md cluster C; design untouched, VF outlines identical).
 
@@ -227,5 +227,16 @@ Round 16, polytonic capitals and ≤ ≥ (`src/family.py`, `_poly_caps`; engine 
   Sans and the siblings set them before it.
 - ≤ ≥ have the flat tip of < > (`glyphs._tip`).
 - Bytes: VF WOFF2 81 184 -> 78 668, the Latin slice 30 732 -> 30 840. Tests: `test_r16_mono.py`.
+
+Round 17, terminals (`src/{family,box}.py`; engine untouched).
+
+- `||` is out of `calt`: 50 units apart, two bars were one at 11-14 px. `|>` and `<|` still close up.
+- Signs of command-line tools, missing until now (a fallback font broke the grid): ● ○ ◉ ◯ ⏺ ◆ ◇ ■ □ ▶ ◀ ⎿, the spinner's ✢ ✳ ✶ ✻ ✽ and
+  braille are in `box.py`, the same at every weight as the box lines; ❯ ❮ ⇒ ⇐ ▸ ✔ ✖ follow the weight (`family.py`). Shapes sit on the
+  operators' axis (294), the spinner on `*`'s middle (344), ▸ is ▾ turned.
+- Braille is 254 composites of U+2801's dot on a 300 x 325 lattice that runs on across cells: dot graphs stay even. U+2800 is empty.
+- ✗ wider with a lighter pen at Black: its arms had filled all but two nicks. ✖ is square and off the baseline, so it is no bold X.
+- None of the new signs are in the Latin slice. Tests: `test_r17_mono.py`.
+- Bytes: VF WOFF2 80 224 -> 82 048 (budget 120 000), Latin slice 30 896 -> 30 888; static files +22 to +23 KB each.
 
 Licence: SIL OFL 1.1, see [OFL.txt](./OFL.txt).

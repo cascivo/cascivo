@@ -1,4 +1,5 @@
-"""Box drawing (U+2500-257F), block elements (U+2580-259F) and the Powerline arrows (U+E0B0-E0B3), drawn on the terminal cell.
+"""Box drawing (U+2500-257F), block elements (U+2580-259F), the Powerline arrows (U+E0B0-E0B3), braille's dot and the solid and outlined
+signs of command-line tools, drawn on the terminal cell.
 
 The cell is the advance (600) by the line box (hhea ascent 1000 to descent -300): at line-height 1 a terminal stacks cells with no
 gap, so lines and blocks reach the cell's edges. Lines run OVER units past the edges (JetBrains Mono's 20/100): a terminal rounds the
@@ -187,6 +188,64 @@ def powerline():
     return {0xE0B0: solid_r, 0xE0B1: thin_r, 0xE0B2: mirror(solid_r), 0xE0B3: mirror(thin_r)}
 
 
+# ------------------------------------------------------------------------------------------------ signs
+
+AXIS = 294  # the operators' and arrows' middle (family._axis)
+SPIN_Y = 344  # the asterisk's: spinners step through it and ✢ ✳ ✶ ✻ ✽
+RING = 60  # the pen of ○ ◉ ◯ ◇ □
+DOT = 160  # a braille dot; its lattice (half a cell by a quarter) runs on across cells, so graphs drawn with it stay even
+
+
+def disc(r, cx=CX, cy=AXIS, outer=True):
+    return orient(arc(cx, cy, r, r, 0, 360, 0.5523), outer=outer)
+
+
+def ring(r, t=RING):
+    return [disc(r), disc(r - t, outer=False)]
+
+
+def turned(pts, n, cy=SPIN_Y):
+    """The outline `pts`, drawn pointing up from (0, 0), n times round the cell's middle."""
+    out = []
+    for i in range(n):
+        c, s = math.cos(2 * math.pi * i / n), math.sin(2 * math.pi * i / n)
+        out.append(poly([(round(CX + x * c + y * s), round(cy + y * c - x * s)) for x, y in pts]))  # whole units: Bold rounded apart
+    return out
+
+
+def drops(n, r, half):
+    """n teardrops, narrow in the middle and round outside."""
+    k = r - half
+    round_end = [(half * math.cos(math.radians(a)), k + half * math.sin(math.radians(a))) for a in range(0, 181, 30)]
+    return turned([(12, 0), *round_end, (-12, 0)], n)
+
+
+def braille():
+    """{codepoint: [(dx, dy)]} from U+2801's dot. Bits 0-2 and 6 are the left column from the top, 3-5 and 7 the right one."""
+    at = [(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2), (0, 3), (1, 3)]
+    return {0x2800 + b: [(at[i][0] * W // 2, -at[i][1] * H // 4) for i in range(8) if b >> i & 1] for b in range(2, 256)}
+
+
+def signs():
+    square = lambda h: [(CX - h, AXIS - h), (CX - h, AXIS + h), (CX + h, AXIS + h), (CX + h, AXIS - h)]  # noqa: E731
+    diamond = lambda h: [(CX - h, AXIS), (CX, AXIS + h), (CX + h, AXIS), (CX, AXIS - h)]  # noqa: E731
+    hole = lambda pts: orient([L(a, b) for a, b in zip(pts, pts[1:] + pts[:1])], outer=False)  # noqa: E731
+    star = [(round(r * math.sin(math.radians(30 * i))), round(r * math.cos(math.radians(30 * i)))) for i, r in zip(range(12), (265, 125) * 6)]
+    t, foot = LIGHT, 0
+    return {
+        0x25CF: [disc(230)], 0x25CB: ring(230), 0x25C9: [*ring(230, 50), disc(110)], 0x25EF: ring(265), 0x23FA: [disc(265)],
+        0x25A0: [poly(square(215))], 0x25A1: [poly(square(215)), hole(square(215 - RING))],
+        0x25C6: [poly(diamond(265))], 0x25C7: [poly(diamond(265)), hole(diamond(265 - RING * math.sqrt(2)))],
+        0x25B6: [poly([(60, AXIS + 270), (540, AXIS), (60, AXIS - 270)])],
+        0x25C0: [poly([(540, AXIS + 270), (60, AXIS), (540, AXIS - 270)])],
+        # hangs a tool's output under its call: from the line above down to the baseline, then to the text
+        0x23BF: [poly([(CX - t / 2, Y1), (CX + t / 2, Y1), (CX + t / 2, foot + t), (W, foot + t), (W, foot), (CX - t / 2, foot)])],
+        0x2722: drops(4, 265, 62), 0x2733: turned([(24, 0), (34, 265), (-34, 265), (-24, 0)], 8), 0x2736: [poly([(CX + x, SPIN_Y + y) for x, y in star])],
+        0x273B: drops(6, 265, 46), 0x273D: drops(6, 265, 72),
+        0x2801: [disc(DOT / 2, W / 4, round(ASC - H / 8))],
+    }
+
+
 def glyphs():
     """{codepoint: [contour]} for every cell glyph."""
     g = {}
@@ -204,4 +263,5 @@ def glyphs():
             g[cp] = lines(parse(name))
     g.update(blocks())
     g.update(powerline())
+    g.update(signs())
     return g

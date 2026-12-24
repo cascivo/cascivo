@@ -515,7 +515,9 @@ def _load_box():
     return mod
 
 
-BOX = {f'uni{cp:04X}': cs for cp, cs in _load_box().glyphs().items()}
+_box = _load_box()
+BOX = {f'uni{cp:04X}': cs for cp, cs in _box.glyphs().items()}
+BRAILLE = {f'uni{cp:04X}': [('uni2801', float(x), float(y), 1) for x, y in at] for cp, at in _box.braille().items()}  # one dot, 254 composites
 
 
 def _register_box():
@@ -529,6 +531,10 @@ def _register_box():
             g.tab = True
 
         GL.glyph(name, cp)(draw)
+
+    @GL.glyph('uni2800', 0x2800)
+    def blank(g, p):
+        g.adv_fixed = W
 
 
 _register_box()
@@ -584,16 +590,79 @@ def _marks():
     def ballot(g, p):
         # tilted and smaller than the capital, between the x-height and the cap height (JetBrains Mono's sits there too): a
         # cap-height cross read as X in `// fail ✗`
-        w, top = CHECK_W * 0.8, BALLOT_H
-        g.diag(w * 0.06, top * 0.96, w, 0, 'l', 'r', ws=0.9)
-        g.diag(w, top * 1.04, 0, top * 0.04, 'r', 'l', ws=0.9)
+        # round 17: wider with a lighter pen at Black, whose arms filled all but two nicks
+        w, top, ws = CHECK_W * (0.8 + 0.22 * p.heavy), BALLOT_H, 0.9 - 0.2 * p.heavy
+        g.diag(w * 0.06, top * 0.96, w, 0, 'l', 'r', ws=ws)
+        g.diag(w, top * 1.04, 0, top * 0.04, 'r', 'l', ws=ws)
+        g.ht = 'c'
+
+    # round 17: ✔ ✖, the heavy pair test runners print
+    def heavy_check(g, p):
+        top, w, ws = p.cap * 1.02, CHECK_W + 20, 1.55 - 0.45 * p.heavy
+        g.diag(0, p.cap * 0.5, w * 0.37, 0, 'l', 'c', ws=ws)
+        g.diag(w, top, w * 0.37, 0, 'r', 'c', ws=ws)
+        g.ht = 'c'
+
+    def heavy_ballot(g, p):
+        w, y, ws = CHECK_W + 20, 30, 1.5 - 0.65 * p.heavy  # square and off the baseline: taller, it read as a bold X
+        g.diag(0, y + w, w, y, 'l', 'r', ws=ws)
+        g.diag(w, y + w, 0, y, 'r', 'l', ws=ws)
         g.ht = 'c'
 
     GL.glyph('uni2713', 0x2713)(check)
     GL.glyph('uni2717', 0x2717)(ballot)
+    GL.glyph('uni2714', 0x2714)(heavy_check)
+    GL.glyph('uni2716', 0x2716)(heavy_ballot)
 
 
 _marks()
+
+ANGLE_RUN, ANGLE_H = 200, 290  # ❯ ❮: how far an arm runs in, and its height each side of the axis
+
+
+def _pointers():
+    """Round 17: ❯ ❮ (prompts, menus), ⇒ ⇐ and ▸, on the operators' axis."""
+    import glyphs as GL
+    from geom import L, orient
+
+    def poly(g, pts):
+        g.raw.append(orient([L(a, b) for a, b in zip(pts, pts[1:] + pts[:1])], outer=True))
+        g.tab = True
+
+    def angle(sign):
+        def draw(g, p):
+            k = (p.V * 1.05 + 14) * math.hypot(ANGLE_RUN, ANGLE_H) / ANGLE_H  # the pen, measured level
+            cy, h, r = _axis(p), ANGLE_H, ANGLE_RUN
+            poly(g, [(sign * x, y) for x, y in ((0, cy + h), (k, cy + h), (r + k, cy), (k, cy - h), (0, cy - h), (r, cy))])
+        return draw
+
+    def double(sign):
+        def draw(g, p):
+            cy, t, w, h = GL._arrow_size(p)
+            h *= 1.3
+            ts = t * (0.9 - 0.25 * p.heavy)  # two shafts keep their white at Black
+            d = ts / 2 + 44 - 12 * p.heavy
+            for y in (cy + d, cy - d):  # each ends on the middle line of the head's arm
+                g.line((0, y), (sign * (w - d), y), w=ts)
+            tip, ends = (sign * w, cy), [(sign * (w - h), cy + h), (sign * (w - h), cy - h)]
+            g.line(ends[0], tip, w=t).line(tip, ends[1], w=t)
+            GL._tip(g, p, tip, ends, (sign, 0), t)
+            g.tab = True
+        return draw
+
+    def small_right(g, p):
+        w = GL.fw(p) * (0.7 + 0.06 * p.heavy)  # ▾ turned (symbols._triangle_down): trees swap one for the other
+        h, cy = w * 0.68, _axis(p)
+        poly(g, [(0, cy + w / 2), (h, cy), (0, cy - w / 2)])
+
+    GL.glyph('uni276F', 0x276F)(angle(1))
+    GL.glyph('uni276E', 0x276E)(angle(-1))
+    GL.glyph('uni21D2', 0x21D2)(double(1))
+    GL.glyph('uni21D0', 0x21D0)(double(-1))
+    GL.glyph('uni25B8', 0x25B8)(small_right)
+
+
+_pointers()
 
 
 def fea(text):
@@ -726,7 +795,7 @@ def _patch():
             m.comps[n] = [(g, lerp(ox, bx), lerp(oy, by), lerp(a, ba_)) for (g, ox, oy, a), (_, bx, by, ba_) in zip(parts, black.comps[n])]
         m.squeeze = {}
         before = {n: [c for c in cs] for n, cs in m.contours.items()}
-        mono(m, scale=False, keep=own | set(BOX) | _NUDGED)  # the calt nudges are lerped already; centring would undo them
+        mono(m, scale=False, keep=own | set(BOX) | set(BRAILLE) | _NUDGED)  # the calt nudges are lerped already; centring would undo them
         # build_glyf ignores Bold's own contours (outside BOLD_OWN): carry the centring as o.shift
         sh = {}
         for n, cs in m.contours.items():
@@ -862,6 +931,8 @@ def master(o):
     _delims(o)
     mono(o, keep=BOX)
     cell(o)
+    for n, parts in BRAILLE.items():
+        o.comps[n], o.adv[n], o.cmap[int(n[3:], 16)] = list(parts), W, n
     _cv_comps(o)
     _OVER.update(n for n in o.comps if _overflows(o, n))
     _nudge(o)
@@ -1413,11 +1484,11 @@ def _cv_fea():
 # to CALT_EDGE units from its cell's edge (`.nr`) and the last one's slides left (`.nl`), so `==` `->` `::` read as one sign
 # while every glyph keeps its own 600 cell: cursor, selection and column counts are those of plain text. A middle glyph stays.
 # Each nudge is a composite of the plain glyph (no new outlines). A sequence inside a longer run of these characters
-# (==== --> ///) is left alone. Off with `font-feature-settings: "calt" 0`.
+# (==== --> ///) is left alone. Not `||` (round 17): 50 units apart, under a pixel at 14 px, two bars read as one. Off with `font-feature-settings: "calt" 0`.
 CALT_EDGE = 25  # the pair's gap is then 2 CALT_EDGE at every weight (the overflow check, _overflows, allows MARGIN / 2)
 CALT_GLYPHS = {'=': 'equal', '!': 'exclam', '<': 'less', '>': 'greater', '-': 'hyphen', ':': 'colon', '/': 'slash',
                '&': 'ampersand', '|': 'bar'}
-CALT_SEQS = ['!==', '===', '<=>', '<->', '==', '!=', '<=', '>=', '=>', '->', '<-', '::', '//', '&&', '||', '|>', '<|']
+CALT_SEQS = ['!==', '===', '<=>', '<->', '==', '!=', '<=', '>=', '=>', '->', '<-', '::', '//', '&&', '|>', '<|']
 _NUDGED = {n + s for n in CALT_GLYPHS.values() for s in ('.nr', '.nl')}
 
 
