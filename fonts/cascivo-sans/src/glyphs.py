@@ -12,6 +12,7 @@ import math
 
 from params import ITALIC_ANGLE, MID_WGHT
 import family
+from composites import takes
 from geom import L, lerp, Stroke, _smooth, arc, contour_bounds, expand, norm, orient, pen_thickness, reverse_seg, seg_point, split_cubic
 
 # Round 7 (G_DROP, Q_LIGHT, A_BOWL_UP, S_CAP8, SIX_CAP8, FIVE_LEAN) is Sans only: R7 is False for the sibling families (family.ACTIVE),
@@ -3350,8 +3351,11 @@ def _germandbls(g, p):
     yt = cy - ry
     ryl = (yt - H / 2) / 2
     rxl = min(ryl * 1.05, (w - V / 2 - w * 0.36) * 0.8)
+    foot = max(w * 0.3, V + 45)  # past the stem by more than a heavy pen's width: the white between them stays open
+    if family.ACTIVE:  # a narrow heavy letter: the lower corner tightens, or the foot's last segment would run backwards and fold
+        rxl = min(rxl, w - V / 2 - foot - 4)
     cxl = w - V / 2 - rxl
-    g.stroke([L((w * 0.36, yt), (cxl, yt))] + g.arc(cxl, (yt + H / 2) / 2, rxl, ryl, 90, -90) + [L((cxl, H / 2), (w * 0.3, H / 2))])
+    g.stroke([L((w * 0.36, yt), (cxl, yt))] + g.arc(cxl, (yt + H / 2) / 2, rxl, ryl, 90, -90) + [L((cxl, H / 2), (foot, H / 2))])
     g.ht = 'a'
     g.sb = (0.1 + give_tail if p.italic else 1, 0.6)
 
@@ -3381,9 +3385,14 @@ def _eth(g, p):
     w = p.nw * 1.06
     V, H = p.V, p.H
     g.oval(0, -p.ov, w, p.xh * 0.92)
-    cx, cy, rx, ry = g.box(0, -p.ov, w, p.asc)
-    g.stroke([L((cx + rx, p.xh * 0.4), (cx + rx, cy))] + g.arc(cx, cy, rx, ry, 0, 118), caps=('b', 'b'))
-    g.diag(w * 0.28, p.asc * 0.76, w * 0.8, p.asc * 0.98, 'c', 'c', ws=0.8, caps=('b', 'b'))
+    # one curve from the bowl's side to the upper left, the bar across it (an arc over the top left a stub beside the bar).
+    # The siblings' pen is no heavier than their oval's (Glyphs.oval clips it), or its foot stood into the counter as a ledge
+    Va = min(V, w * 0.33) if family.ACTIVE else V
+    cx, cy, rx, ry = g.box(0, -p.ov, w, p.asc, V=Va)
+    y0 = p.xh * 0.45
+    g.stroke([('C', (cx + rx, y0), (cx + rx, p.xh * 0.94), (w * 0.62, p.asc * 0.88), (w * 0.24, p.asc - H * 0.4))], caps=('b', 'b'), pen=(Va, H))
+    out = p.heavy if family.ACTIVE else 0.0  # the siblings' heavy bar runs further left: its end drowned in the ascender's
+    g.diag(w * (0.26 - 0.06 * out), p.asc * (0.77 - 0.02 * out), w * 0.86, p.asc * 0.97, 'c', 'c', ws=0.82, caps=('b', 'b'))
     del V, H
     g.ht = 'a'
     g.sb = (0.62, 0.62)
@@ -3557,7 +3566,9 @@ _strokebar('barcomp.D', lambda p: (-p.V / 2 - BAR_D_OUT, p.V / 2 + (p.Hw * 1.06 
 _strokebar('barcomp.H', lambda p: (-50, p.Hw + 50), lambda p: p.cap * 0.76)
 _strokebar('barcomp.d', lambda p: (p.nw * 1.08 - p.V * 2.2 - 40, p.nw * 1.08 + 50), lambda p: p.asc * 0.83)
 _strokebar('barcomp.T', lambda p: (-p.Hw * 0.24, p.Hw * 0.24), lambda p: p.cap * 0.46)
-_strokebar('barcomp.t', lambda p: (-p.nw * 0.24, p.nw * 0.24), lambda p: p.xh * 0.42)
+# ŧ: heavier, the stem took the bar's left half (2 units stood out at Black). With 'tbar' it runs at least 56 past V's half, and on by
+# up to 24 at Black, where the t's stem (Serif's, Condensed's) sits left of the bar's middle: 40 clear of the stem in every family
+_strokebar('barcomp.t', lambda p: (min(-p.nw * 0.24, -p.V / 2 - 56) - 24 * p.heavy if takes('tbar', p.italic) else -p.nw * 0.24, p.nw * 0.24), lambda p: p.xh * 0.42)
 _strokebar('barcomp.h', lambda p: (-50, p.V + 110), lambda p: p.asc * 0.83)
 
 
@@ -3750,6 +3761,20 @@ def m_ogonek(g, p, s):
     t = p.mt * 0.85
     r = 80 + p.V * 0.2
     g.stroke([L((0, 10), (0, -40))] + g.arc(r, -40, r, r * 1.05, 180, 270) + [L((r, -40 - r * 1.05), (r * 1.5, -40 - r * 1.05))], w=t)
+
+
+if takes('ogonek_join'):
+    @glyph('ogonekcomb.join')
+    def _ogonek_join(g, p):
+        """The ogonek of ą and ų, its neck reaching up into the letter where the two left a pinhole: under the stem as far as the
+        hole went, and less on the other side, where it would stand into the counter. Thin had no hole and gets no reach."""
+        m_ogonek(g, p, None)
+        f = min(1.0, (p.wght - 100) / 300)
+        a, right = p.mt * 0.85 / 2, 10 + 90 * f
+        left = 10 + 30 * f + 60 * max(0.0, (p.wght - 400) / 500)  # a heavy bowl hides it
+        pts = [(-a, 0), (a, 0), (a, right), (-a, left)]
+        g.raw.append(orient([L(q, pts[(i + 1) % 4]) for i, q in enumerate(pts)], outer=True))
+        g.mark = True
 
 
 # COMMA_BELOW_LN: the shortest comma below (units, head and tail). Its length followed the dot, and Thin's dot is a floor (params.DOT_FLOOR),
