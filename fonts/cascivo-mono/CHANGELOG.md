@@ -1,5 +1,16 @@
 # Cascivo Mono changelog
 
+## Font round 17 (italic, look-alikes, terminals)
+
+- Italic: variable, WOFF2, Latin WOFF2 and six static files.
+- The l has a tail and the 1 a foot, so `1 l I i` differ at 12 px; the slabbed l is `cv05`. Hyphen, `|` and W are a little heavier.
+- `ss03`, off by default: joined `-> <- <-> => <=> == === != !== <= >=`, each character in its own cell.
+- `calt` leaves `:: |> <| != !== ||` alone: they blurred at 11-14 px.
+- The signs command-line tools, prompts and key hints use, all 256 braille patterns, and Powerline U+E0A0-E0A2, on the 600 advance. Not in
+  the Latin web files.
+- `✗` stays open at Black.
+- Gates: `src/test_r17_mono.py`, `src/test_mono_major.py`.
+
 ## Font round 16 (signs, typed accents)
 
 - `₱ ₦ √ ₪ ∑`, all at the 600 advance.
