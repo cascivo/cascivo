@@ -20,9 +20,10 @@ import glyphs as _GL
 NAME = 'Cascivo Mono'
 PS = 'CascivoMono'
 MAX_ERR = 1.0  # cu2qu tolerance (build.MAX_ERR, Sans 2.5): at 2.5 units the Black rounds showed flats and kinks in 136 px headlines
-ITALIC = False
+ITALIC = True
 # static TTFs beside the variable font, for apps that ignore variable fonts (COMPARISON-openmono.md C3; test_qa.STATICS)
-STATICS = (('Thin', 100), ('Light', 300), ('Regular', 400), ('Medium', 500), ('Bold', 700), ('Black', 900))
+STATICS = (('Thin', 100), ('Light', 300), ('Regular', 400), ('Medium', 500), ('Bold', 700), ('Black', 900), ('Thin Italic', 100),
+           ('Light Italic', 300), ('Italic', 400), ('Medium Italic', 500), ('Bold Italic', 700), ('Black Italic', 900))
 
 
 def vf(font):
@@ -69,7 +70,29 @@ def _freeze(p):
     return h
 
 
+_style = {'italic': False, 'left_out': []}
+
+
+def _for_style(italic):
+    """build.py draws the upright's masters and then the italic's: start the second without what was collected for the first."""
+    if italic == _style['italic']:
+        return
+    _style['italic'] = italic
+    _OVER.clear()
+    _CV_PAIRS.clear()
+    if italic:
+        _style['left_out'] = [(_GL.ORDER.index(n), n, _GL.GLYPHS[n]) for n in _italic.NOT_IN_ITALIC]
+        for _, n, _ in _style['left_out']:
+            _GL.ORDER.remove(n)
+            del _GL.GLYPHS[n]
+    else:
+        for i, n, drawing in _style['left_out']:
+            _GL.ORDER.insert(i, n)
+            _GL.GLYPHS[n] = drawing
+
+
 def tune(p):
+    _for_style(p.italic)
     h = _freeze(p)
     f = 1 - BLACK_LIGHT * h
     thin = 1 + THIN_UP * max(0.0, (400 - p.wght) / 300)
@@ -86,19 +109,41 @@ def tune(p):
     p.dot = max(p.dot, p.V * DOT_K + DOT_MIN)
 
 
+# Mono major: l and I were the closest pair of all look-alikes at 12-13 px (13 % of their ink differed; JetBrains Mono, Fira Code and
+# Cascadia Code 34-42 %), both a stem on a full foot. The l now turns into a tail and the 1 stands on the foot instead. The slabbed l is cv05.
+L_SLAB, L_REACH = 165, 200  # the l's top slab left of the stem, and its tail right of it
+
+
+def _tail(g, p, top):
+    """A stem that turns into a tail along the baseline: the l's, and the italic i's."""
+    from geom import L
+
+    a, y = p.V / 2, p.H / 2 - p.ov * 0.4
+    rx = 96 + p.V * 0.36
+    ry = rx * 1.06
+    g.stroke([L((a, top), (a, y + ry))] + g.arc(a + rx, y + ry, rx, ry, 180, 270) + [L((a + rx, y), (p.V + L_REACH - 0.1 * p.V * p.heavy, y))], caps=('b', 'v'))
+
+
 def _slabs(g, p, name):
     h = p.H * (1 - 0.26 * p.heavy)
     V = getattr(g, 'stem_v', p.V)  # the r draws its own lighter stem (_lighter)
     e = max(70.0, (420 - V) / 2)  # serif reach a side of the stem: the foot is ~420 units at every weight
-    if name == 'dotlessi':
+    if name == 'dotlessi' and p.italic:  # the l's tail: i and l are the italic's own shapes, not the slabs leaning
+        g.strokes = []
+        _tail(g, p, p.xh)
+        g.hbar(-L_SLAB, V / 2, p.xh - h, h)
+    elif name == 'dotlessi':
         g.hbar(-e, V + e, 0, h)
         g.hbar(-e * 0.85, V / 2, p.xh - h, h)
     elif name == 'l':
         g.strokes = []
+        _tail(g, p, p.asc)
+        g.hbar(-L_SLAB, V / 2, p.asc - h, h)
+        g.anchors.pop('top_x', None)
+    elif name == 'l.cv05':
         g.vstem(0, 0, p.asc)
         g.hbar(-e, V + e, 0, h)
         g.hbar(-e * 0.85, V / 2, p.asc - h, h)
-        g.anchors.pop('top_x', None)
     elif name == 'dotlessj':
         x = g.anchors.get('top_x', V * 0.5 + 70)
         g.hbar(x - V / 2 - e * 0.85, x, p.xh - h, h)
@@ -309,7 +354,7 @@ def _w(g, p):
 
 @_hooks.override('W')
 def _W(g, p):
-    _vee(g, _pen(p, 0.99 - 0.04 * p.heavy), INK_CAP, p.cap, p.cap * (0.66 - 0.04 * p.heavy), 0.9)
+    _vee(g, _pen(p, 1.05 - 0.1 * p.heavy), INK_CAP, p.cap, p.cap * (0.66 - 0.04 * p.heavy), 0.9)
     g.ht = 'c'
 
 
@@ -357,6 +402,24 @@ I_INK = 380  # I's slabs: the serifs both sides make it the I beside l (one-side
 ONE_FLAG = 1.35  # the 1's flag stretched this much leftward of its stem: a stub flag read as l's slab at 12 px
 J_TAIL = 1.6  # the j's hook radius x Sans's: its tail reaches under the left half of the cell, as i's slab does
 HASH_LIGHT = 0.18  # # at Black: four strokes at the full pen filled it into a block
+
+
+ONE_FOOT = 400  # with the l tailed, the 1 can stand on a foot as in every reference: its flag slopes, the l's slab is level
+
+
+def _footed_one():
+    plain = _GL.GLYPHS['one'][1]
+
+    def draw(g, p):
+        plain(g, p)
+        x, w = _GL.fw(p) * 0.55, ONE_FOOT + 30 * p.heavy  # x: where Sans's 1 has its stem
+        g.hbar(x - w / 2, x + w / 2, 0, p.H * (1 - 0.26 * p.heavy))
+
+    _hooks.override('one')(draw)
+    _hooks.override('one.osf')(_GL._osf(draw))
+
+
+_footed_one()
 
 
 @_hooks.override('I')
@@ -462,13 +525,13 @@ def _dash(w):
     return draw
 
 
-# hyphen 0.49 of the cell (JetBrains Mono's 0.53, Plex's 0.48), en dash 0.70, em dash the whole cell (FULL_X): three distinct lengths
-_hooks.override('hyphen')(_dash(lambda p: 270 + p.V * 0.3))
+# hyphen 0.56 of the cell (JetBrains Mono's 0.53, Plex's 0.48), en dash 0.70, em dash the whole cell (FULL_X): three distinct lengths
+_hooks.override('hyphen')(_dash(lambda p: 328 + p.V * 0.15))  # was 270: 0.80x the references' ink
 _hooks.override('endash')(_dash(lambda p: 420))
 _hooks.override('emdash')(_dash(lambda p: 520))
 
 
-BAR_K = 0.74  # round 6: at 0.9 of the stem, over the whole line box, | outweighed every letter beside it (`|n|`, `il1I|`)
+BAR_K = 0.79  # round 6: at 0.9 of the stem, over the whole line box, | outweighed every letter beside it (`|n|`, `il1I|`)
 # Round 9: | spanned the whole line box (-300..1000) so stacked bars joined; in code it read as the text cursor (`x |= y`, `a || b`)
 # and stood 190 units over the capitals. Now the delimiters' span (( ) [ ] { } reach -173..807), JetBrains Mono's -110..830 a
 # little further. Joined rules are U+2502 │'s job, which keeps the line box.
@@ -508,14 +571,16 @@ def _asterisk(g, p):
 FULL_X = ('underscore', 'emdash')  # stretched to the cell's edges after centring: ___ and —— join
 
 
-def _load_box():
-    spec = importlib.util.spec_from_file_location('cascivo_mono_box', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'box.py'))
+def _load(name):
+    spec = importlib.util.spec_from_file_location(f'cascivo_mono_{name}', os.path.join(os.path.dirname(os.path.abspath(__file__)), f'{name}.py'))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
 
 
-BOX = {f'uni{cp:04X}': cs for cp, cs in _load_box().glyphs().items()}
+_box, _italic, _joined = _load('box'), _load('italic'), _load('joined')
+BOX = {f'uni{cp:04X}': cs for cp, cs in _box.glyphs().items()}
+BRAILLE = {f'uni{cp:04X}': [('uni2801', float(x), float(y), 1) for x, y in at] for cp, at in _box.braille().items()}  # one dot, 254 composites
 
 
 def _register_box():
@@ -530,8 +595,21 @@ def _register_box():
 
         GL.glyph(name, cp)(draw)
 
+    @GL.glyph('uni2800', 0x2800)
+    def blank(g, p):
+        g.adv_fixed = W
+
+    for name in _joined.NAMES:
+
+        def joined(g, p, name=name):
+            g.raw += _joined.pieces(p, GL._mathy(p))[name]
+            g.tab = True
+
+        GL.glyph(name)(joined)
+
 
 _register_box()
+CELL_SIGNS = set(BOX) | set(_joined.NAMES)  # drawn on the cell's own coordinates: never centred, squeezed or slanted
 
 
 def _math_ops():
@@ -584,21 +662,147 @@ def _marks():
     def ballot(g, p):
         # tilted and smaller than the capital, between the x-height and the cap height (JetBrains Mono's sits there too): a
         # cap-height cross read as X in `// fail ✗`
-        w, top = CHECK_W * 0.8, BALLOT_H
-        g.diag(w * 0.06, top * 0.96, w, 0, 'l', 'r', ws=0.9)
-        g.diag(w, top * 1.04, 0, top * 0.04, 'r', 'l', ws=0.9)
+        # round 17: wider with a lighter pen at Black, whose arms filled all but two nicks
+        w, top, ws = CHECK_W * (0.8 + 0.22 * p.heavy), BALLOT_H, 0.9 - 0.2 * p.heavy
+        g.diag(w * 0.06, top * 0.96, w, 0, 'l', 'r', ws=ws)
+        g.diag(w, top * 1.04, 0, top * 0.04, 'r', 'l', ws=ws)
+        g.ht = 'c'
+
+    # round 17: ✔ ✖, the heavy pair test runners print
+    def heavy_check(g, p):
+        top, w, ws = p.cap * 1.02, CHECK_W + 20, 1.55 - 0.45 * p.heavy
+        g.diag(0, p.cap * 0.5, w * 0.37, 0, 'l', 'c', ws=ws)
+        g.diag(w, top, w * 0.37, 0, 'r', 'c', ws=ws)
+        g.ht = 'c'
+
+    def heavy_ballot(g, p):
+        w, y, ws = CHECK_W + 20, 30, 1.5 - 0.65 * p.heavy  # square and off the baseline: taller, it read as a bold X
+        g.diag(0, y + w, w, y, 'l', 'r', ws=ws)
+        g.diag(w, y + w, 0, y, 'r', 'l', ws=ws)
         g.ht = 'c'
 
     GL.glyph('uni2713', 0x2713)(check)
     GL.glyph('uni2717', 0x2717)(ballot)
+    GL.glyph('uni2714', 0x2714)(heavy_check)
+    GL.glyph('uni2716', 0x2716)(heavy_ballot)
 
 
 _marks()
 
+ANGLE_RUN, ANGLE_H = 200, 290  # ❯ ❮: how far an arm runs in, and its height each side of the axis
+
+
+def _pointers():
+    """Round 17: ❯ ❮ (prompts, menus), ⇒ ⇐ and ▸, on the operators' axis."""
+    import glyphs as GL
+    from geom import L, orient
+
+    def poly(g, pts):
+        g.raw.append(orient([L(a, b) for a, b in zip(pts, pts[1:] + pts[:1])], outer=True))
+        g.tab = True
+
+    def angle(sign):
+        def draw(g, p):
+            k = (p.V * 1.05 + 14) * math.hypot(ANGLE_RUN, ANGLE_H) / ANGLE_H  # the pen, measured level
+            cy, h, r = _axis(p), ANGLE_H, ANGLE_RUN
+            poly(g, [(sign * x, y) for x, y in ((0, cy + h), (k, cy + h), (r + k, cy), (k, cy - h), (0, cy - h), (r, cy))])
+        return draw
+
+    def double(sign):
+        def draw(g, p):
+            cy, t, w, h = GL._arrow_size(p)
+            h *= 1.3
+            ts = t * (0.9 - 0.25 * p.heavy)  # two shafts keep their white at Black
+            d = ts / 2 + 44 - 12 * p.heavy
+            for y in (cy + d, cy - d):  # each ends on the middle line of the head's arm
+                g.line((0, y), (sign * (w - d), y), w=ts)
+            tip, ends = (sign * w, cy), [(sign * (w - h), cy + h), (sign * (w - h), cy - h)]
+            g.line(ends[0], tip, w=t).line(tip, ends[1], w=t)
+            GL._tip(g, p, tip, ends, (sign, 0), t)
+            g.tab = True
+        return draw
+
+    def small_right(g, p):
+        w = GL.fw(p) * (0.7 + 0.06 * p.heavy)  # ▾ turned (symbols._triangle_down): trees swap one for the other
+        h, cy = w * 0.68, _axis(p)
+        poly(g, [(0, cy + w / 2), (h, cy), (0, cy - w / 2)])
+
+    # Mono major: ◂ ▴ beside ▸ ▾, ↳ ↕ ⇥ ⇤ on the arrows' pen, the leaning ✘, ⌈ ⌉ ⌊ ⌋ cut from [ ]
+    def small(left):
+        def draw(g, p):
+            w = GL.fw(p) * (0.7 + 0.06 * p.heavy)
+            h, cy = w * 0.68, _axis(p)
+            poly(g, [(h, cy + w / 2), (h, cy - w / 2), (0, cy)] if left else [(0, cy - h / 2), (w / 2, cy + h / 2), (w, cy - h / 2)])
+        return draw
+
+    def head(g, p, tip, d, h, t):
+        x, y = tip
+        ends = [(x - d[0] * h + d[1] * h * s, y - d[1] * h + d[0] * h * s) for s in (1, -1)]
+        g.line(ends[0], tip, w=t).line(tip, ends[1], w=t)
+        GL._tip(g, p, tip, ends, d, t)
+
+    def updown(g, p):
+        cy, t, w, h = GL._arrow_size(p)
+        h, r = h * 0.8, w * 0.62
+        g.line((0, cy - r), (0, cy + r), w=t)
+        head(g, p, (0, cy + r), (0, 1), h, t)
+        head(g, p, (0, cy - r), (0, -1), h, t)
+        g.tab = True
+
+    def downright(g, p):
+        cy, t, w, h = GL._arrow_size(p)
+        y = cy - w * 0.12
+        g.vstem(0, y - t / 2, y + w * 0.75, w=t)
+        g.line((t / 2, y), (w, y), w=t)
+        head(g, p, (w, y), (1, 0), h * 0.85, t)
+        g.tab = True
+
+    def tabbed(sign):
+        def draw(g, p):
+            cy, t, w, h = GL._arrow_size(p)
+            reach = w - t * 1.5
+            g.line((0, cy), (sign * reach, cy), w=t)
+            head(g, p, (sign * reach, cy), (sign, 0), h, t)
+            g.line((sign * w, cy - h * 1.15), (sign * w, cy + h * 1.15), w=t)
+            g.tab = True
+        return draw
+
+    def tilted_ballot(g, p):
+        w, top, ws = CHECK_W * (0.86 + 0.16 * p.heavy), BALLOT_H, 1.5 - 0.62 * p.heavy
+        g.diag(w * 0.08, top * 0.95, w * 0.97, 0, 'l', 'r', ws=ws)
+        g.diag(w, top * 1.05, 0, top * 0.05, 'r', 'l', ws=ws)
+        g.ht = 'c'
+
+    def corner(bracket, high):
+        def draw(g, p):
+            GL.GLYPHS[bracket][1](g, p)
+            arms = [st for st in g.strokes if st.segs[0][1][1] == st.segs[-1][-1][1]]
+            assert len(arms) == 2, bracket
+            g.strokes.remove(min(arms, key=lambda st: st.segs[0][1][1] * (1 if high else -1)))
+        return draw
+
+    GL.glyph('uni25C2', 0x25C2)(small(True))
+    GL.glyph('uni25B4', 0x25B4)(small(False))
+    GL.glyph('uni2195', 0x2195)(updown)
+    GL.glyph('uni21B3', 0x21B3)(downright)
+    GL.glyph('uni21E5', 0x21E5)(tabbed(1))
+    GL.glyph('uni21E4', 0x21E4)(tabbed(-1))
+    GL.glyph('uni2718', 0x2718)(tilted_ballot)
+    for i, (bracket, high) in enumerate((b, h) for h in (True, False) for b in ('bracketleft', 'bracketright')):
+        GL.glyph(f'uni{0x2308 + i:04X}', 0x2308 + i)(corner(bracket, high))
+    GL.glyph('uni276F', 0x276F)(angle(1))
+    GL.glyph('uni276E', 0x276E)(angle(-1))
+    GL.glyph('uni21D2', 0x21D2)(double(1))
+    GL.glyph('uni21D0', 0x21D0)(double(-1))
+    GL.glyph('uni25B8', 0x25B8)(small_right)
+
+
+_pointers()
+
 
 def fea(text):
     # kerning is meaningless on one advance; kern_fea is also stubbed out in _patch
-    return re.sub(r'feature kern \{.*?\} kern;', '', text, flags=re.S) + _cv_fea() + _calt_fea()
+    return re.sub(r'feature kern \{.*?\} kern;', '', text, flags=re.S) + _cv_fea() + _ss03_fea() + _calt_fea()
 
 
 # ------------------------------------------------------------------------------------------------
@@ -725,8 +929,10 @@ def _patch():
                 continue
             m.comps[n] = [(g, lerp(ox, bx), lerp(oy, by), lerp(a, ba_)) for (g, ox, oy, a), (_, bx, by, ba_) in zip(parts, black.comps[n])]
         m.squeeze = {}
+        fixed = _fixed(m)
+        _italic.stand(m, fixed)
         before = {n: [c for c in cs] for n, cs in m.contours.items()}
-        mono(m, scale=False, keep=own | set(BOX) | _NUDGED)  # the calt nudges are lerped already; centring would undo them
+        mono(m, scale=False, keep=own | CELL_SIGNS | set(BRAILLE) | _NUDGED)  # the calt nudges are lerped already; centring would undo them
         # build_glyf ignores Bold's own contours (outside BOLD_OWN): carry the centring as o.shift
         sh = {}
         for n, cs in m.contours.items():
@@ -735,6 +941,7 @@ def _patch():
             b0 = _bounds(B, before[n])
             b1 = _bounds(B, cs)
             sh[n] = round(b1[0] - b0[0])
+        _italic.lean(m, fixed)
         m.shift = sh
         return m
 
@@ -755,10 +962,19 @@ def _patch():
     orig_glyf = B.build_glyf
 
     def build_glyf(outs, order):
+        fixed = [_fixed(o) for o in outs]
+        for o, still in zip(outs, fixed):  # _flatten draws and measures upright
+            _italic.stand(o, still)
+            _italic.offsets(o, -1, still)
         _flatten(outs)
+        for o, still in zip(outs, fixed):
+            _italic.lean(o, still)
+            _italic.offsets(o, 1, still)
         return orig_glyf(outs, order)
 
     B.build_glyf = build_glyf
+    orig_slant = B.apply_slant
+    B.apply_slant = lambda o: _italic.apply_slant(o, _fixed(o)) if o.p.slant else orig_slant(o)
 
     def save_woff2(font, fn):
         # round 8, free bytes (same font data): Brotli tried the engine's few ways, smallest kept (Sans does this, the siblings did
@@ -774,6 +990,17 @@ def _patch():
         finally:
             woff2.brotli.compress = compress
 
+    orig_finish, extent, built = B.finish, B._win_extent, []
+
+    def finish(font, italic=False):
+        orig_finish(font, italic)
+        built.append(font)
+
+    def win_extent(_):
+        # one clipping extent for upright and italic, as Sans's (Windows compares it across the styles of a family); both are built by now
+        return [max(v) for v in zip(*map(extent, built))]
+
+    B.finish, B._win_extent = finish, win_extent
     orig_save = B._save_woff2
     B._save_woff2 = save_woff2
 
@@ -794,6 +1021,10 @@ OPS_SCALE = {'asciitilde': (0.9, 1.28), 'asciicircum': (1.1, 1.3)}
 # Round 9: the spacing ` at Bold and Black was 1.26x / 1.36x JetBrains Mono's ink, the darkest mark on a line of template literals
 # (`${x}`): GRAVE_HEAVY smaller at Black (stroke and length together), none at Regular
 GRAVE_HEAVY = 0.1
+
+
+for _i, _n in enumerate(('uni2308', 'uni2309', 'uni230A', 'uni230B')):  # the ceiling and floor marks reach as the brackets do
+    DELIMS[_n] = DELIMS[('bracketleft', 'bracketright')[_i % 2]]
 
 
 def _points(c):
@@ -824,9 +1055,10 @@ def _delims(o):
         o.bounds[n] = _bounds(B, o.contours[n])
     cs = o.contours.get('one')
     if cs:
-        # the stem's left edge is the leftmost point under mid-height; only the flag lies left of it
-        xl = min(q[0] for c in cs for q in _points(c) if q[1] < o.p.cap / 2)
-        o.contours['one'] = [B.transform_contour(c, lambda q, xl=xl: (xl - (xl - q[0]) * ONE_FLAG if q[0] < xl else q[0], q[1])) for c in cs]
+        # the stem is the tall contour, the flag the one that stays off the baseline
+        xl = min(q[0] for c in cs if max(q[1] for q in _points(c)) - min(q[1] for q in _points(c)) > o.p.cap * 0.9 for q in _points(c))
+        o.contours['one'] = [B.transform_contour(c, lambda q, xl=xl: (xl - (xl - q[0]) * ONE_FLAG if q[0] < xl else q[0], q[1]))
+                             if min(q[1] for q in _points(c)) > o.p.cap * 0.2 else c for c in cs]
         o.bounds['one'] = _bounds(B, o.contours['one'])
     for n, (sx, sy) in OPS_SCALE.items():
         cs = o.contours.get(n)
@@ -855,16 +1087,31 @@ def _lslash_bar(o):
     o.comps['lslash'] = [base, (g, x + stem - (x0 + o.p.V), y, a)]  # lslash.comp's middle is V / 2 right of its origin
 
 
+def _fixed(o):
+    """The glyphs that do not lean in the italic."""
+    if not o.p.slant:
+        return set()
+    still = _italic.steady(o, CELL_SIGNS)
+    return still | {f'{n}{s}' for n in still for s in ('.nr', '.nl') if n in _CALT_STILL}
+
+
 def master(o):
     _patch()
+    _italic.stand(o)
     _turned_quotes(o)
     _lslash_bar(o)
     _delims(o)
-    mono(o, keep=BOX)
+    mono(o, keep=CELL_SIGNS)
     cell(o)
+    for n, parts in BRAILLE.items():
+        o.comps[n], o.adv[n], o.cmap[int(n[3:], 16)] = list(parts), W, n
+    for cp, same in _box.SAME.items():
+        o.cmap[cp] = f'uni{same:04X}'
+    o.cmap[0x23CE] = 'uni21B5'
     _cv_comps(o)
     _OVER.update(n for n in o.comps if _overflows(o, n))
     _nudge(o)
+    _italic.lean(o, _fixed(o))
 
 
 # Composites whose ink leaves the cell (Ð Ø ¼ Œ ” ǆ, Vietnamese stacked accents, Greek capitals with breathings): mono() can only move
@@ -1333,7 +1580,7 @@ def _flatten(outs):
 def cell(o):
     """After centring: the box glyphs back on their own coordinates, the rules stretched to the cell's edges."""
     B = sys.modules['__main__']
-    for n, cs in BOX.items():
+    for n, cs in [*BOX.items(), *_joined.pieces(o.p, _GL._mathy(o.p)).items()]:
         o.contours[n] = list(cs)
         o.bounds[n] = _bounds(B, cs)
         o.adv[n] = W
@@ -1351,7 +1598,8 @@ def cell(o):
 # cv03 tailed f (the engine's italic drawings, drawn upright), cv04 tailed l (Sans's own l, without Mono's slabs). Accented
 # composites of a and l follow their base. Nothing new is drawn.
 
-CV = {'cv02': ('a', 'Single-storey a'), 'cv03': ('f', 'Tailed f'), 'cv04': ('l', 'Tailed l (as in Cascivo Sans)')}
+CV = {'cv02': ('a', 'Single-storey a'), 'cv03': ('f', 'Tailed f'), 'cv04': ('l', 'Tailed l without a serif'),
+      'cv05': ('l', 'Slabbed l')}
 CV01 = 'Slashed zero'
 _CV_PAIRS = {}  # tag -> [(glyph, alternate)], filled by the first master (fea() runs after every master is drawn)
 
@@ -1369,6 +1617,10 @@ def _register_cv():
     GL.glyph('a.cv02')(italic_drawing(GL.GLYPHS['a'][1]))
     GL.glyph('f.cv03')(italic_drawing(GL.GLYPHS['f'][1]))
     GL.glyph('l.cv04')(GL.GLYPHS['l'][1])  # Mono's slabs are added by name (_slabs), so this l keeps Sans's tail
+
+    @GL.glyph('l.cv05')
+    def slabbed(g, p):
+        g.ht = 'a'  # all of it in _slabs
 
 
 _register_cv()
@@ -1404,6 +1656,8 @@ def _cv_fea():
            '  sub [zero zero.dot.tf] by zero.slash;\n  sub [zero.pnum zero.dot] by zero.zero.pnum;\n} cv01;\n']
     for tag, (_, label) in CV.items():
         pairs = _CV_PAIRS.get(tag, [])
+        if not pairs:  # the italic's a and f are cv02's and cv03's already
+            continue
         out.append(f'\nfeature {tag} {{\n  cvParameters {{ FeatUILabelNameID {{ name "{label}"; }}; }};\n'
                    + ''.join(f'  sub {a} by {b};\n' for a, b in pairs) + f'}} {tag};\n')
     return ''.join(out)
@@ -1413,11 +1667,14 @@ def _cv_fea():
 # to CALT_EDGE units from its cell's edge (`.nr`) and the last one's slides left (`.nl`), so `==` `->` `::` read as one sign
 # while every glyph keeps its own 600 cell: cursor, selection and column counts are those of plain text. A middle glyph stays.
 # Each nudge is a composite of the plain glyph (no new outlines). A sequence inside a longer run of these characters
-# (==== --> ///) is left alone. Off with `font-feature-settings: "calt" 0`.
+# (==== --> ///) is left alone. Not `||` (round 17): 50 units apart, under a pixel at 14 px, two bars read as one. Off with `font-feature-settings: "calt" 0`.
 CALT_EDGE = 25  # the pair's gap is then 2 CALT_EDGE at every weight (the overflow check, _overflows, allows MARGIN / 2)
-CALT_GLYPHS = {'=': 'equal', '!': 'exclam', '<': 'less', '>': 'greater', '-': 'hyphen', ':': 'colon', '/': 'slash',
-               '&': 'ampersand', '|': 'bar'}
-CALT_SEQS = ['!==', '===', '<=>', '<->', '==', '!=', '<=', '>=', '=>', '->', '<-', '::', '//', '&&', '||', '|>', '<|']
+CALT_GLYPHS = {'=': 'equal', '<': 'less', '>': 'greater', '-': 'hyphen', '/': 'slash', '&': 'ampersand'}
+CALT_OTHERS = ['exclam', 'colon', 'bar']  # never moved, but a sequence beside one is part of a longer run
+# Mono major: not `::` `|>` `<|` `!=` `!==` either. At 12-13 px the closed pairs were a block of four dots, a D and a !-with-two-bars
+# (the whitest column between them 39-156 of 255), and `!==` left a hole before it.
+CALT_SEQS = ['===', '<=>', '<->', '==', '<=', '>=', '=>', '->', '<-', '//', '&&']
+_CALT_STILL = {'equal', 'less', 'greater', 'hyphen'}  # of them, those the italic keeps upright
 _NUDGED = {n + s for n in CALT_GLYPHS.values() for s in ('.nr', '.nl')}
 
 
@@ -1433,10 +1690,15 @@ def _nudge(o):
         o.adv[n + '.nr'] = o.adv[n + '.nl'] = W
 
 
+def _ss03_fea():
+    glyph_of = {**CALT_GLYPHS, '!': 'exclam'}
+    return '\n' + _joined.feature(glyph_of, '[' + ' '.join(sorted({*CALT_GLYPHS.values(), *CALT_OTHERS})) + ']')
+
+
 def _calt_fea():
     base = list(CALT_GLYPHS.values())
     seq = lambda s: [CALT_GLYPHS[c] for c in s]  # noqa: E731
-    out = ['\n@calt_run = [' + ' '.join(sorted(set(base) | _NUDGED)) + '];\n',
+    out = ['\n@calt_run = [' + ' '.join(sorted(set(base) | set(CALT_OTHERS) | _NUDGED)) + '];\n',
            'lookup CALT_NR {\n' + ''.join(f'  sub {n} by {n}.nr;\n' for n in base) + '} CALT_NR;\n',
            'lookup CALT_NL {\n' + ''.join(f'  sub {n} by {n}.nl;\n' for n in base) + '} CALT_NL;\n',
            'feature calt {\n  lookup CALT_SEQ {\n']

@@ -57,13 +57,13 @@ export const FAMILIES: readonly FontFamily[] = [
     fallback: "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace",
     tagline: 'Code and data',
     summary:
-      'A monospaced variable font for code, tables and terminals. Weight 100–900, optical size 8–48, upright only.',
+      'A monospaced variable font for code, tables and terminals. Weight 100–900, optical size 8–48, upright and italic.',
     points: [
       'One advance width at every weight, so columns stay aligned when a line turns bold.',
       'The same weight and optical-size axes as Cascivo Sans, in a single variable file.',
       'Set it site-wide from the “Aa” menu in the header.',
     ],
-    files: files('mono', 'Mono'),
+    files: files('mono', 'Mono', true),
   },
   {
     id: 'serif',
