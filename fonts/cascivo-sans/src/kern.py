@@ -1072,6 +1072,37 @@ def acute_fix(o, tailed):
     return [(firsts, seconds, _acute_room(where, pairs)) for firsts, seconds, pairs in _ACUTE]
 
 
+# Round 15: pairs that meet only at one optical size or weight, where the class kerning (Regular's at opsz 8 and 48) cannot reach. f's
+# hook ran into V W X Y at opsz 8 at every weight; the Serif italic's v w y touched u at Black. One rule each, 0 on every other master.
+CLEAR_FIXED = 11  # units of white the rule opens to
+
+
+def _clear_rules(o):
+    """(first letters, second letters, the master that carries the value). None in the upright Sans: its full file has no bytes left."""
+    if not family.ACTIVE and not o.p.italic:
+        return []
+    rules = [('f', 'VWXY', (400, 8))]
+    if family.NAME == 'serif':
+        rules.append(('vwy', 'u', (900, 14)))
+    return rules
+
+
+def clear_fixes(o, vals, first_of, second_of, rep):
+    """[(first glyphs, second glyphs, opening on this master)] for _clear_rules, read on the master and its Black corners."""
+    loc = getattr(o, 'loc', {})
+    out = []
+    for firsts, seconds, at in _clear_rules(o):
+        opening = 0
+        if (loc.get('wght'), loc.get('opsz')) == at:
+            where = [o] + (list(_HEAVY[1:]) if at[0] == 900 else [c for c in [_CORNERS.get(o.name)] if c])
+            for m in where:
+                for a in firsts:
+                    for b in seconds:
+                        opening = max(opening, math.ceil(CLEAR_FIXED - _gap(m, a, b) - vals.get((rep(a, 0), rep(b, 1)), 0)))
+        out.append(([g for a in firsts for g in first_of(a)], [g for b in seconds for g in second_of(b)], opening))
+    return out
+
+
 def kern_fea(o):
     """Same pair set for every master (structure must match); values measured per master."""
     global _SELECTED, _GROUPS, _HEAVY_KEYS, _DIAG
@@ -1144,5 +1175,10 @@ def kern_fea(o):
     lines.append(f'    pos [{" ".join(tailed)}] [{" ".join(spaces)}] {l_space(o)};')
     lines += [f'    pos [{" ".join(fs)}] [{" ".join(ss)}] {v};' for fs, ss, v in acute_fix(o, tailed)]
     lines.append('  } L_SPACE;')
+    clear = clear_fixes(o, vals, first_of, second_of, lambda g, side: (rr, rl)[side](g))
+    if clear:
+        lines.append('  lookup CLEAR_FIX {')
+        lines += [f'    pos [{" ".join(fs)}] [{" ".join(ss)}] {v};' for fs, ss, v in clear]
+        lines.append('  } CLEAR_FIX;')
     lines.append('} kern;')
     return '\n'.join(lines)
