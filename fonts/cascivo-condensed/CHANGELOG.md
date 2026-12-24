@@ -1,5 +1,11 @@
 # Cascivo Condensed changelog
 
+## Round 18 (Greek δ, ampersand)
+
+- `&`: no tooth in the upper loop at 300-400.
+- From the engine: `δ` has its own shape, `’ї` no longer touches, `∂ ∆ ∏ ∕ ∙` are new (Cascivo Sans CHANGELOG, round 18).
+- Gates: `src/test_r18_condensed.py`.
+
 ## Round 17 (kerning)
 
 - `ř í î` clear their neighbours (`Tř ři íj ’î`), `f` clears `i ) ]` at small sizes.
