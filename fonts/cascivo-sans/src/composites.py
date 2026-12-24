@@ -27,14 +27,14 @@ CARON_ALT = set('ďĽľť')
 # 'typed' (build.typed_marks_fea) and 'dialytika' (the narrower ΐ; its dots then need kern.SANS_ROUND_16's 'iota').
 # The siblings always take both.
 SANS_ROUND_16 = ('typed', 'dialytika')
-# Round 17, the same way: Sans has no bytes left for these, so each is off until a build shows it fits. Each works alone:
-# 'anchors' (build.mark_fea: accents typed on ø æ ə ŋ and their capitals), 'ogonek_join' (ą ų without a pinhole, a mark glyph more),
-# 'tbar' (glyphs barcomp.t: heavy ŧ keeps the left of its bar), 'ossetian' (Ӕ ӕ, the Latin Æ æ). The siblings always take all four.
-SANS_ROUND_17 = ()
+# Round 17, the same way, each part on its own: 'anchors' (build.mark_fea: accents typed on ø æ ə ŋ and their capitals), 'tbar' (glyphs
+# barcomp.t: heavy ŧ keeps the left of its bar) and 'ogonek_join' (ą ų without a pinhole, a mark glyph more). The upright Sans takes those
+# listed; none fits its Italic (120 to 380 bytes over its limit, each alone). The siblings always take all three.
+SANS_ROUND_17 = ('anchors', 'tbar')
 
 
-def takes(part):
-    return family.ACTIVE or part in SANS_ROUND_16 + SANS_ROUND_17
+def takes(part, italic=False):
+    return family.ACTIVE or part in SANS_ROUND_16 or (part in SANS_ROUND_17 and not italic)
 
 
 # With a mark above, only those that a typed ogonek or dot below meets first: ǫ́ (Navajo) arrives as ó and an ogonek, ṣ́ (Yoruba) as ś and a dot

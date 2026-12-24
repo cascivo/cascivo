@@ -1013,7 +1013,7 @@ def mark_fea(o):
     ]
     cyr = [n for n in o.anchors if n[:5] in ('uni03', 'uni04') and len(n) == 7 and 'top' in o.anchors[n]]  # Cyrillic, Greek letters
     bases = [n for n in o.anchors if n in GL.GLYPHS and not GL.GLYPHS[n][0] == [] and n.isalpha() and len(n) == 1] + ['dotlessi', 'dotlessj'] + sorted(set(cyr))
-    if takes('anchors'):  # round 17: names of more than one letter, so an accent typed on them lay on the baseline
+    if takes('anchors', o.p.italic):  # round 17: names of more than one letter, so an accent typed on them lay on the baseline
         o.anchors.update(Oslash=o.anchors['O'], oslash=o.anchors['o'])  # composites of O and o carry none of their own
         bases += ['Oslash', 'oslash', 'AE', 'ae', 'uni018F', 'uni0259', 'Eng', 'eng']
     for b in bases:

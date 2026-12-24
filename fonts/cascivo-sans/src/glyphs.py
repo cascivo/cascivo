@@ -3392,7 +3392,7 @@ def _eth(g, p):
     y0 = p.xh * 0.45
     g.stroke([('C', (cx + rx, y0), (cx + rx, p.xh * 0.94), (w * 0.62, p.asc * 0.88), (w * 0.24, p.asc - H * 0.4))], caps=('b', 'b'), pen=(Va, H))
     out = p.heavy if family.ACTIVE else 0.0  # the siblings' heavy bar runs further left: its end drowned in the ascender's
-    g.diag(w * (0.26 - 0.06 * out), p.asc * (0.77 - 0.02 * out), w * 0.86, p.asc * 0.97, 'c', 'c', ws=0.8, caps=('b', 'b'))
+    g.diag(w * (0.26 - 0.06 * out), p.asc * (0.77 - 0.02 * out), w * 0.86, p.asc * 0.97, 'c', 'c', ws=0.82, caps=('b', 'b'))
     del V, H
     g.ht = 'a'
     g.sb = (0.62, 0.62)
@@ -3568,7 +3568,7 @@ _strokebar('barcomp.d', lambda p: (p.nw * 1.08 - p.V * 2.2 - 40, p.nw * 1.08 + 5
 _strokebar('barcomp.T', lambda p: (-p.Hw * 0.24, p.Hw * 0.24), lambda p: p.cap * 0.46)
 # ŧ: heavier, the stem took the bar's left half (2 units stood out at Black). With 'tbar' it runs at least 56 past V's half, and on by
 # up to 24 at Black, where the t's stem (Serif's, Condensed's) sits left of the bar's middle: 40 clear of the stem in every family
-_strokebar('barcomp.t', lambda p: (min(-p.nw * 0.24, -p.V / 2 - 56) - 24 * p.heavy if takes('tbar') else -p.nw * 0.24, p.nw * 0.24), lambda p: p.xh * 0.42)
+_strokebar('barcomp.t', lambda p: (min(-p.nw * 0.24, -p.V / 2 - 56) - 24 * p.heavy if takes('tbar', p.italic) else -p.nw * 0.24, p.nw * 0.24), lambda p: p.xh * 0.42)
 _strokebar('barcomp.h', lambda p: (-50, p.V + 110), lambda p: p.asc * 0.83)
 
 

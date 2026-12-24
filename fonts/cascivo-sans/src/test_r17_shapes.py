@@ -1,5 +1,5 @@
 """Round 17 (shapes): ß's stem and foot stay apart, ð's ascender runs to its end without a knot, and accents typed on ø æ ə ŋ, the
-ogonek's join, ŧ's bar and Ossetian Ӕ ӕ. Every family that is built; Sans takes the last four only with composites.SANS_ROUND_17."""
+ogonek's join and ŧ's bar. Every family that is built; the upright Sans takes of the last three what composites.SANS_ROUND_17 lists."""
 
 import functools
 import math
@@ -21,7 +21,7 @@ PINHOLE = (30, 2500)  # units²: a white closed in that small is a hole at a joi
 
 def fonts(part=None):
     """The built families that have `part` of round 17 (no part: all of them)."""
-    return {k: p for k, p in built().items() if part is None or not k.startswith('Sans') or part in SANS_ROUND_17}
+    return {k: p for k, p in built().items() if part is None or not k.startswith('Sans') or (k == 'Sans' and part in SANS_ROUND_17)}
 
 
 @functools.lru_cache(maxsize=None)
