@@ -1,5 +1,13 @@
 # @cascivo/app
 
+## 1.16.0
+
+### Patch Changes
+
+- Updated dependencies [98e1d78]
+  - @cascivo/data@0.2.0
+  - @cascivo/core@1.16.0
+
 ## 1.15.1
 
 ### Patch Changes

@@ -1,5 +1,13 @@
 # @cascivo/docspack
 
+## 0.3.19
+
+### Patch Changes
+
+- 98e1d78: Add versioned A2UI v1.0 catalogs and a signal-driven renderer with mixed catalogs, composition checks, bidirectional function RPC, and bounded JSONL/SSE streaming. Add offline MCP catalog/validation tools and agent guidance while preserving A2UI v0.9. Document the remaining nested-async and regex conformance limits.
+- 98e1d78: Add an Agent Skills metadata and progressive-disclosure gate, derive theme lists and counts from the canonical 15-theme set, and use the shared development warning in CodeSnippet. Make charts tests build their workspace dependencies and align synthetic pointer-capture stubs with jsdom 31 so the core and component drag suites run reliably.
+- a2487f4: New guide "Anti-slop UI": one stack-neutral Markdown file to give to any coding agent so its pages stop looking generated, with the research behind it. Also served raw at `https://cascivo.com/anti-slop-ui.md`.
+
 ## 0.3.18
 
 ### Patch Changes

@@ -1,5 +1,20 @@
 # @cascivo/render
 
+## 1.16.0
+
+### Minor Changes
+
+- 98e1d78: Add versioned A2UI v1.0 catalogs and a signal-driven renderer with mixed catalogs, composition checks, bidirectional function RPC, and bounded JSONL/SSE streaming. Add offline MCP catalog/validation tools and agent guidance while preserving A2UI v0.9. Document the remaining nested-async and regex conformance limits.
+
+### Patch Changes
+
+- 98e1d78: Parse ViewConfig, registry, CLI, and MCP payloads at untrusted boundaries with actionable path-specific errors. Wire validation into both JSON playgrounds, add registry index parsing, and reject malformed envelopes, unsafe URLs, excessive depth, and oversized node collections before they reach state.
+- Updated dependencies [98e1d78]
+  - @cascivo/react@1.16.0
+  - @cascivo/core@1.16.0
+  - @cascivo/i18n@1.16.0
+  - @cascivo/text@1.16.0
+
 ## 1.15.1
 
 ### Patch Changes
