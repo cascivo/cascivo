@@ -88,6 +88,14 @@ class Round16Kern(unittest.TestCase):
     def test_accented_greek_does_not_collide(self):
         self.clear(('Τά', 'Τέ', 'Τή', 'Τί', 'Τό', 'Τύ', 'Τώ', 'Υά', 'Υό', 'Ύά', 'Γά', 'Γό', '’ά', '’έ', '’ή', 'Ύψ', 'Ύφ'))
 
+    @takes('iota')
+    def test_iota_with_dialytika_and_tonos_clears_an_ascender(self):
+        self.clear(('ΐθ', 'ΐβ', 'ΐλ'))  # -64 in Serif's Black once ΐ's dots hang out of its advance
+
+    @unittest.skipIf(NAME == 'sans', 'left as it is for bytes')
+    def test_iota_with_dialytika_clears_its_neighbours(self):
+        self.clear(('ϊθ', 'ϊβ', 'ϊλ', 'ϊ)', 'ϊ?', 'ϊ”', 'ΐ)', 'ΐ?', 'ΐ”', 'Τϊ', 'Τΐ', 'Γϊ', 'Γΐ', '(ϊ', '“ΐ'))
+
     @takes('f8')
     def test_f_clears_diagonal_capitals_at_caption_size(self):
         self.clear(('fV', 'fW', 'fX', 'fY'), least=6, weights=(400, 900), sizes=(8,))

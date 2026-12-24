@@ -1079,7 +1079,7 @@ CLEAR_FIXED = 11  # units of white the rule opens to
 
 # Round 16: what the Sans files take of this round's pairs. Its full files have about 150 bytes left, so a part waits here until a limit
 # allows it: 'yi' (YI_PAIRS), 'ogonek' (OGONEK_PAIRS), 'greek' (accented Greek in its letter's classes), 'f8' (f before V W X Y at opsz 8,
-# upright; 4 bytes of the full file, so it ships). Empty, the Sans fonts are what they were. The siblings always take all of it.
+# upright; 4 bytes of the full file, so it ships), 'iota' (IOTA_PAIRS). Empty, the Sans fonts are what they were. The siblings always take all of it.
 SANS_ROUND_16 = ('f8',)
 
 
@@ -1095,6 +1095,8 @@ YI_SIBLING = [('ї', 'ћ]!’“'), ('ѓЦЩй', 'ї'), ('ï', '?)]!”’“'),
 OGONEK_PAIRS = [('ĄąĘęĮįŲų', ')]'), ('Ą', ',;j')]
 OGONEK_SIBLING = [('ąęįųĘĮŲ', 'j')]  # Lithuanian "įjungti"
 OGONEK_ITALIC = [('ĄąĘęĮįŲų', 'f')]  # the italic f's hook goes under the letter before it
+IOTA_PAIRS = [('ΐ', 'θβλ')]  # ΐ's dots hang out of its advance as ϊ's do: ΐλ -29 in Sans's Black, -64 in Serif's
+IOTA_SIBLING = [('ϊ', 'θβλ'), ('ϊΐ', ')]?!”’'), ('ΤΓΥΎ(“', 'ϊΐ')]
 GREEK_SIBLING = [('ΤΓ', 'ᾶ'), ('ΥΎ', 'ϋ')]  # wide marks under a bar or an arm, met in Condensed's Black
 CONDENSED_PAIRS = [('fTYFP', 'äöü')]  # "fähig", "Tür", "Yüksek": the dots are as wide as in Sans on narrower letters
 
@@ -1106,8 +1108,10 @@ def _own_pairs(o):
         rules += YI_PAIRS + (YI_SIBLING if family.ACTIVE else [])
     if _takes('ogonek'):
         rules += OGONEK_PAIRS + (OGONEK_SIBLING if family.ACTIVE else []) + (OGONEK_ITALIC if o.p.italic else [])
+    if _takes('iota'):
+        rules += IOTA_PAIRS
     if family.ACTIVE:
-        rules += GREEK_SIBLING
+        rules += IOTA_SIBLING + GREEK_SIBLING
     if family.NAME == 'condensed':
         rules += CONDENSED_PAIRS
     # by code point, not _glyph: ї is a glyph of its own that shares ï's class
