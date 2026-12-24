@@ -15,7 +15,7 @@ import math
 
 import family
 import glyphs as GL
-from geom import L, orient
+from geom import L, left_normal, norm, orient, sub
 from params import P
 
 # Mono draws ≤ ≥ ≠ ✓ ✗ itself, after this module: registered here too, they would be in the glyph order twice
@@ -482,6 +482,109 @@ def _tenge(g, p):
 
 
 # ---------------------------------------------------------------------------------------------
+# round 16: ₱ ₦ √ ₪ ∑
+# ---------------------------------------------------------------------------------------------
+
+# What Sans takes of these, the most wanted first, while glyphs.R16 is on. Its size limits decide: to drop a sign there, delete its name.
+SANS_SIGNS = ('uni20B1', 'uni20A6', 'uni221A', 'uni20AA', 'uni2211')
+
+
+def _in_family(name):
+    return GL.R16 and (family.ACTIVE or name in SANS_SIGNS)
+
+
+def _sign(name, cp):
+    return lambda fn: glyph(name, cp)(_one_size(fn)) if _in_family(name) else fn
+
+
+@_sign('uni20B1', 0x20B1)
+def _peso(g, p):
+    w = GL.fw(p)
+    V, H = p.V * (1 - 0.14 * p.heavy), p.H * (1 - 0.3 * p.heavy)
+    hb = p.H * (0.85 - 0.33 * p.heavy)
+    e = w * 0.08  # how far the bars reach past the letter
+    x0, y0, yb = e + V / 2, p.cap - H / 2, p.cap * 0.31  # a deeper bowl than P's, to hold both bars
+    g.line((x0, 0), (x0, p.cap), w=V)
+    ry = (y0 - yb) / 2
+    rx = min(ry * 1.05, (w - x0) * 0.6)
+    cx = w - e - V / 2 - rx
+    g.stroke([L((x0, y0), (cx, y0))] + g.arc(cx, y0 - ry, rx, ry, 90, -90) + [L((cx, yb), (x0, yb))], pen=(V, H))
+    gap = (y0 - yb - H - 2 * hb) / 3  # the same white over, between and under the bars
+    for i in (1, 2):
+        g.hbar(0, w, yb + H / 2 + i * gap + (i - 1) * hb, h=hb)
+    _money(g)
+
+
+@_sign('uni20A6', 0x20A6)
+def _naira(g, p):
+    w = GL.fw(p) * 1.04
+    k = 0.92 - 0.35 * p.heavy  # near the ₩'s: heavier, the bars' white closes against the diagonal
+    V, e = p.V * k, w * 0.07
+    for x in (e + V / 2, w - e - V / 2):
+        g.line((x, 0), (x, p.cap), w=V)
+    g.diag(e, p.cap, w - e, 0, 'l', 'r', ws=0.95 * k)
+    hb = p.H * (0.85 - 0.35 * p.heavy)
+    d = p.cap * (0.085 + 0.02 * p.heavy)
+    for s in (1, -1):
+        g.hbar(0, w, p.cap / 2 + s * d - hb / 2, h=hb)
+    _money(g)
+
+
+def _outline(pts, pens):
+    """One outline round an open path of straight strokes, each on its own pen, mitred where they meet and cut square at the ends."""
+    n = len(pens)
+    dirs = [norm(sub(b, a)) for a, b in zip(pts, pts[1:])]
+    sides = []
+    for s in (1, -1):
+        edge = lambda i: tuple(c + s * pens[i] / 2 * v for c, v in zip(pts[i], left_normal(dirs[i])))  # noqa: B023,E731
+        side = [edge(0)]
+        for i in range(1, n):
+            (ax, ay), (bx, by), (dx, dy), (ex, ey) = edge(i - 1), edge(i), dirs[i - 1], dirs[i]
+            t = ((bx - ax) * ey - (by - ay) * ex) / (dx * ey - dy * ex)
+            side.append((ax + dx * t, ay + dy * t))
+        end = edge(n - 1)
+        side.append((end[0] + pts[n][0] - pts[n - 1][0], end[1] + pts[n][1] - pts[n - 1][1]))
+        sides.append(side)
+    return sides
+
+
+@_sign('uni221A', 0x221A)
+def _root(g, p):
+    w, _, t = GL._mathy(p)
+    t *= 1 - 0.18 * p.heavy
+    down = (t + p.V * 0.9) / 2
+    w *= 1.04 - 0.06 * p.heavy if MONO else 1.17 + 0.07 * p.heavy  # Mono's stays inside the cell: squeezed into it, its strokes thinned
+    top = p.cap * 1.04
+    xt = w * (0.15 + 0.05 * p.heavy)  # the entry tick, long enough at Black to show an underside
+    xv = w * (0.36 + 0.04 * p.heavy)
+    upper, lower = _outline([(0, p.cap * 0.42), (xt, p.cap * 0.48), (xv, 0), (w * (0.7 + 0.02 * p.heavy), top - t / 2), (w, top - t / 2)], (t, down, t, t))
+    # the vertex is cut flat on the baseline, or its mitre hangs under it as a spike
+    a, v, b = lower[1:4]
+    foot = [(v[0] + (q[0] - v[0]) * v[1] / (v[1] - q[1]), 0) for q in (a, b)]
+    _poly(g, upper + (lower[:2] + foot + lower[3:])[::-1])
+    g.ht = 'c'
+    # the italic's arm leans over what it covers: room for most of the lean, or it runs into √8
+    g.sb = (0.3, 0.4 + 0.7 * _shear(p) * (top - p.xh / 2) / p.S)
+
+
+@_sign('uni20AA', 0x20AA)
+def _shekel(g, p):
+    w = GL.fw(p) * 0.99
+    V = min(p.V * (1 - 0.18 * GL.thin_blend(p)), w / 5.2)  # four stems: at Black the white between them stays near half a stem
+    H = min(p.H * (1 - 0.1 * GL.thin_blend(p)), V)
+    step = (w - V) / 3
+    r = step * 0.95
+    y = p.cap - H / 2
+    for turn in (lambda x, y: (x, y), lambda x, y: (w - x, p.cap - y)):  # the right hook is the left one turned half round
+        g.line(turn(V / 2, 0), turn(V / 2, p.cap), w=V)
+        x = V / 2 + 2 * step
+        arc = [(s[0],) + tuple(turn(*q) for q in s[1:]) for s in g.arc(x - r, y - r, r, r, 90, 0)]
+        g.stroke([L(turn(V / 2, y), turn(x - r, y))] + arc + [L(turn(x, y - r), turn(x, p.cap * 0.33))], pen=(V, H))
+    g.tab_dx = -_shear(p) * (p.cap - p.xh) / 2  # upright stems to both edges: the italic sits on its own middle
+    _money(g)
+
+
+# ---------------------------------------------------------------------------------------------
 # composites and cmap entries
 # ---------------------------------------------------------------------------------------------
 
@@ -500,6 +603,8 @@ def composites(o, comp, fraction_places):
         o.cmap[cp] = n + '.sinf'
     for cp, n in ((0x2010, 'hyphen'), (0x2011, 'hyphen'), (0x2015, 'emdash')):
         o.cmap[cp] = n
+    if _in_family('uni2211'):
+        o.cmap[0x2211] = 'uni03A3'  # ∑ is Σ: the same height, and no bytes
     # composites, not cmap entries: names come from the cmap, and U+02BB/C would take the quotes' name from U+2018/9
     for cp, n in ((0x02BB, 'quoteleft'), (0x02BC, 'quoteright')):
         comp(f'uni{cp:04X}', [(n, 0, 0, 1)], o.adv[n], cp)
