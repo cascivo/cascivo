@@ -1091,14 +1091,15 @@ def _takes(part):
 # Round 16: single glyph pairs whose mark meets the neighbour while the letters' class pair suits every other member. Each opens to
 # PAIR_CLEAR on every master (the Black master covers its optical corners). [(first characters, second characters)]
 PAIR_CLEAR = 18
-YI_PAIRS = [('ї', 'йб?)”'), ('Дґ“(', 'ї'), ('Ї', 'Ї')]  # "їй", "її?", "ЇЇ": Condensed's Black had -71, -103 and -137
-YI_SIBLING = [('ї', 'ћ]!’“'), ('ѓЦЩй', 'ї'), ('ï', '?)]!”’“'), ('“(', 'ï'), ('Ï', 'Ï')]
+YI_PAIRS = [('ї', 'йб?)”'), ('Дґ“(’ʼ\'', 'ї'), ('Ї', 'Ї')]  # з’їзд; "їй", "її?", "ЇЇ": Condensed's Black had -71, -103 and -137
+YI_SIBLING = [('ї', 'ћ]!’“'), ('ѓЦЩй', 'ї'), ('ï', '?)]!”’“'), ('“(’\'', 'ï'), ('Ï', 'Ï')]
 OGONEK_PAIRS = [('ĄąĘęĮįŲų', ')]'), ('Ą', ',;j')]
 OGONEK_SIBLING = [('ąęįųĘĮŲ', 'j'), ('ąęįų', 'pg')]  # Lithuanian "įjungti"; Polish "ęp", "ąg": Serif's ogonek ran into p and g (round 17)
 OGONEK_ITALIC = [('ĄąĘęĮįŲų', 'f')]  # the italic f's hook goes under the letter before it
-IOTA_PAIRS = [('ΐ', 'θβλ')]  # ΐ's dots hang out of its advance as ϊ's do: ΐλ -29 in Sans's Black, -64 in Serif's
+IOTA_PAIRS = [('ΐ', 'θβλ'), ('ϊ', 'δ')]  # ΐ's dots hang out of its advance as ϊ's do: ΐλ -29 in Sans's Black, -64 in Serif's
 IOTA_SIBLING = [('ϊ', 'θβλ'), ('ϊΐ', ')]?!”’'), ('ΤΓΥΎ(“', 'ϊΐ')]
 GREEK_SIBLING = [('ΤΓ', 'ᾶ'), ('ΥΎ', 'ϋ')]  # wide marks under a bar or an arm, met in Condensed's Black
+SERIF_PAIRS = [('αάὰᾶἀἁἄἅ', 'λ')]  # καλά, άλλο: α's tail and λ's foot met in the italic from Bold up (round 18)
 CONDENSED_PAIRS = [('fTYFP', 'äöü')]  # "fähig", "Tür", "Yüksek": the dots are as wide as in Sans on narrower letters
 # Round 17, the same narrowness: Czech "Tř", "při", "říj", French "l’île"; at opsz 8 f met i and the closing brackets
 CONDENSED_PAIRS += [('T', 'ř'), ('ř', 'i'), ('í', 'j'), ('’\'', 'î'), ('f', 'i)]')]
@@ -1117,6 +1118,8 @@ def _own_pairs(o):
         rules += IOTA_PAIRS
     if family.ACTIVE:
         rules += IOTA_SIBLING + GREEK_SIBLING
+    if family.NAME == 'serif':
+        rules += SERIF_PAIRS
     if family.NAME == 'condensed':
         rules += CONDENSED_PAIRS
     # by code point, not _glyph: ї is a glyph of its own that shares ï's class

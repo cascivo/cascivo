@@ -50,7 +50,7 @@ if ARMENIAN:
 HEBREW = os.environ.get('CASCIVO_HEBREW') == '1'  # a draft, not yet shipped (RESEARCH.md section 34)
 if HEBREW:
     import hebrew  # noqa: E402,F401  (registers the Hebrew drawings)
-from composites import ALIAS, BOTTOM, CYR_EXT, CYR_LOCL, GREEK_ACCENTED, GREEK_POLY, ITALIC_ONLY, MARK_OF, POLY_MARK, SANS_TYPED_ABOVE, SPECIAL, accented_chars, glyph_name, is_cap, takes  # noqa: E402
+from composites import ALIAS, BOTTOM, CYR_EXT, CYR_LOCL, GREEK_ACCENTED, GREEK_POLY, ITALIC_ONLY, MARK_OF, POLY_MARK, SANS_TYPED_ABOVE, SIGN_ALIAS, SPECIAL, accented_chars, glyph_name, is_cap, takes  # noqa: E402
 from geom import contour_bounds, expand, flatten, transform_contour  # noqa: E402
 import kern  # noqa: E402
 from kern import kern_fea  # noqa: E402
@@ -614,12 +614,15 @@ def add_composites(o):
     o.cmap.pop(0xAD, None)  # soft hyphen should never render; leave it unmapped
 
     # Cyrillic and Greek letters that are a Latin shape are that glyph, by reference (ss02 included)
+    comp('uni03B4', [('o', 0, 0, 1), ('deltaneck', o.bounds['o'][0] - o.anchors['deltaneck']['mk_bowl'][0], 0, 1)], o.adv['o'], 0x3B4)
     for cp, latin in ALIAS.items():
         n = 'uni%04X' % cp
         comp(n, [(latin, 0, 0, 1)], o.adv[latin], cp)
         o.anchors[n] = o.anchors.get(latin) or o.anchors.get({'hbar': 'h'}.get(latin, latin), {})  # ; and · carry none
         if latin + '.ss02' in o.adv:
             comp(n + '.ss02', [(latin + '.ss02', 0, 0, 1)], o.adv[latin + '.ss02'])
+    for cp, n in (SIGN_ALIAS if family.ACTIVE else {}).items():
+        comp('uni%04X' % cp, [(n, 0, 0, 1)], o.adv[n], cp)
     for cp, latin in (armenian.ALIAS if ARMENIAN else {}).items():  # ։ and ֊: the colon and hyphen
         comp('uni%04X' % cp, [(latin, 0, 0, 1)], o.adv[latin], cp)
     for cp, latin in (hebrew.ALIAS if HEBREW else {}).items():  # ׃: the colon
@@ -1376,7 +1379,10 @@ def _keep_marks_clear(font, masters):
     """ttfautohint hints a composite's components apart: the base's top snaps to its blue zone and the mark's
     offset is only rounded, so at text sizes the i's dot could land on the stem (an i read as an l at 14 px, in
     11 of 32 weight and size cases). Each mark that clears the glyph below it in every master gets a few
-    instructions after ttfautohint's: when the grid-fitted gap is under a pixel, the mark moves up to one."""
+    instructions after ttfautohint's: when the grid-fitted gap is under a pixel, the mark moves up to one.
+
+    The sibling families' marks below move down the same way (round 18): Mono's desktop Bold set ạ ẹ ọ's dot against the bowl at
+    13-14 px. Sans's stand clear at every text size, and have no bytes for it."""
     glyf, maxp = font['glyf'], font['maxp']
     fn = maxp.maxFunctionDefs  # ttfautohint numbers its functions from 0
     amount, counter = maxp.maxStorage, maxp.maxStorage + 1  # two storage slots past ttfautohint's
@@ -1387,6 +1393,7 @@ def _keep_marks_clear(font, masters):
     clear = ['PUSH[ ] 1', 'SZPS[ ]', 'SVTCA[0]', 'MD[0]', 'DUP[ ]', 'PUSH[ ] 64', 'LT[ ]', 'IF[ ]',
              'PUSH[ ] 64', 'SWAP[ ]', 'SUB[ ]', f'PUSH[ ] {amount}', 'SWAP[ ]', 'WS[ ]',
              'SWAP[ ]', f'PUSH[ ] {counter}', 'SWAP[ ]', 'WS[ ]', f'PUSH[ ] {fn + 1}', 'LOOPCALL[ ]', 'ELSE[ ]', 'CLEAR[ ]', 'EIF[ ]']
+    clear_below = [x for op in clear for x in ((op, 'NEG[ ]') if op == 'SUB[ ]' else (op,))]  # d = bottom of the letter - top of the mark
     step = [f'PUSH[ ] {counter}', 'RS[ ]', 'DUP[ ]', 'PUSH[ ] 1', 'ADD[ ]', f'PUSH[ ] {counter}', 'SWAP[ ]', 'WS[ ]', f'PUSH[ ] {amount}', 'RS[ ]', 'SHPIX[ ]']
     deepest, used = 0, False
     for name in font.getGlyphOrder():
@@ -1403,12 +1410,19 @@ def _keep_marks_clear(font, masters):
             below, mark = [i for r in ranges[:k] for i in r], list(ranges[k])
             if not below or not mark:
                 continue
-            gaps, ends = [], None
+            gaps, ends, under, under_ends = [], None, [], None
             for m in masters:
                 ys = [y for _, y in m['glyf'][name].getCoordinates(m['glyf'])[0]]
                 bottom, top = min(mark, key=lambda i: ys[i]), max(below, key=lambda i: ys[i])
                 ends = ends or (bottom, top)
                 gaps.append(ys[bottom] - ys[top] if (bottom, top) == ends else 0)
+                foot, head = min(below, key=lambda i: ys[i]), max(mark, key=lambda i: ys[i])
+                under_ends = under_ends or (foot, head)
+                under.append(ys[foot] - ys[head] if (foot, head) == under_ends else 0)
+            if family.ACTIVE and min(under) > 0:
+                deepest = max(deepest, 8)
+                program += [f'PUSH[ ] {mark[0]} {len(mark)} {under_ends[0]} {under_ends[1]} {fn + 2}', 'CALL[ ]']
+                continue
             if min(gaps) <= 0:  # touching or attached marks (cedilla, ogonek) and stacks that change order stay as drawn
                 continue
             deepest = max(deepest, 8)
@@ -1423,9 +1437,10 @@ def _keep_marks_clear(font, masters):
     if not used:
         return
     p = ttProgram.Program()
-    p.fromAssembly([f'PUSH[ ] {fn}', 'FDEF[ ]'] + clear + ['ENDF[ ]', f'PUSH[ ] {fn + 1}', 'FDEF[ ]'] + step + ['ENDF[ ]'])
+    helpers = [clear, step] + ([clear_below] if family.ACTIVE else [])
+    p.fromAssembly([x for i, body in enumerate(helpers) for x in (f'PUSH[ ] {fn + i}', 'FDEF[ ]', *body, 'ENDF[ ]')])
     font['fpgm'].program.fromBytecode(font['fpgm'].program.getBytecode() + p.getBytecode())
-    maxp.maxFunctionDefs, maxp.maxStorage = fn + 2, counter + 1
+    maxp.maxFunctionDefs, maxp.maxStorage = fn + len(helpers), counter + 1
     maxp.maxStackElements = max(maxp.maxStackElements, deepest)
     maxp.maxSizeOfInstructions = max([maxp.maxSizeOfInstructions, len(font['fpgm'].program.getBytecode())] + [len(glyf[n].program.getBytecode()) for n in font.getGlyphOrder() if getattr(glyf[n], 'program', None) is not None])
 

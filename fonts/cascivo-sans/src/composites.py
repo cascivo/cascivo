@@ -61,10 +61,12 @@ GREEK_ALIAS = {
     0x391: 'A', 0x392: 'B', 0x393: 'uni0413', 0x395: 'E', 0x396: 'Z', 0x397: 'H', 0x399: 'I.ss02',
     0x39A: 'K', 0x39C: 'M', 0x39D: 'N', 0x39F: 'O', 0x3A0: 'uni041F', 0x3A1: 'P', 0x3A4: 'T',
     0x3A5: 'Y', 0x3A6: 'uni0424', 0x3A7: 'X',
-    0x3B3: 'uni04AF', 0x3B4: 'uni0431.loclSRB', 0x3BA: 'kgreenlandic', 0x3BC: 'mu', 0x3BD: 'v',
+    0x3B3: 'uni04AF', 0x3BA: 'kgreenlandic', 0x3BC: 'mu', 0x3BD: 'v',
     0x3BF: 'o', 0x37E: 'semicolon',  # ano teleia (U+0387) is built: the colon's upper dot
 }
 ALIAS = {**CYR_ALIAS, **GREEK_ALIAS}
+# Signs that are only a second name for a glyph: ∂ ∆ ∏ ∕ ∙. Sibling families only: Sans has no bytes for them (108 and 136)
+SIGN_ALIAS = {0x2202: 'uni0431.loclSRB', 0x2206: 'uni0394', 0x220F: 'uni041F', 0x2215: 'fraction', 0x2219: 'periodcentered'}
 # Monotonic Greek's accented letters: tonos, dialytika, and both (ΐ ΰ)
 GREEK_ACCENTED = [0x386, 0x388, 0x389, 0x38A, 0x38C, 0x38E, 0x38F, 0x390, 0x3AA, 0x3AB] + list(range(0x3AC, 0x3B1)) + list(range(0x3CA, 0x3CF))
 
