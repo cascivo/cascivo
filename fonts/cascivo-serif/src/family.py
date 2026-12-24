@@ -870,7 +870,10 @@ FIG_BALL_SWELL = 1.12
 # and 7's bar hangs a spur from its free left end as E's arms do (sx: the side the free end is on). 5's flag was tried: its ink
 # already ran over Source Serif's (colour row), and Source Serif's 5 has none.
 FIG_ARM = {'seven': -1}
-BEAK_LEN, BEAK_TIP = 1.15, 0.72  # beak length over the stem serif's reach, its tip width over the stroke's end
+BEAK_LEN = 1.15  # beak length over the stem serif's reach
+BEAK_SHORT = 0.15  # round 18: and this much less at Black, whose italic s ran its foot beak to 5 units off the spine at 48
+BEAK_THIN = 0.76  # round 18: the italic S s thin toward their beaks to this share, which keeps the tips as narrow as they were
+BEAK_REACH = 1.0  # segments of the S the thinning runs over
 BALL_BACK = 0.1  # how far the ball sits back along the stroke, in radii: further, it leaves the curve and stands out as a knob
 BALL_R = [(24, 0.75), (84, 0.56), (194, 0.36)]  # a ball's radius over the stem (Source Serif's r: ~0.55 at 400, ~0.33 at 900)
 
@@ -923,16 +926,19 @@ def _terminal(g, p, kind, s, end, reach, wide=1.0):
         out, inn = (f1, f2) if side * f1[0] > side * f2[0] else (f2, f1)
         d = 1 if ty > 0 else -1  # +1: the stroke ends rising (a foot terminal), the beak stands up from the face
         face = min(out[1], inn[1]) if d < 0 else max(out[1], inn[1])  # the face's far corner: the beak starts below (above) it
-        wb = abs(out[0] - inn[0])
-        wt, tip = max(14.0, wb * BEAK_TIP), face + d * reach * BEAK_LEN
+        tip = face + d * reach * (BEAK_LEN - BEAK_SHORT * _black(p))
         # Round 12: the wedge carries both of the stroke's sides on past the face, corner to corner. As an arm's spur, a box reaching half
         # its width back up a curved stroke, it stood out past both sides: a spike outside and a tooth in the counter.
         side_in = _side_pts(left if inn in (left[0][1], left[-1][-1]) else right, end)
         ux, uy = norm((inn[0] - side_in[1][0], inn[1] - side_in[1][1]))
-        xt, ln = out[0] - side * wt, abs(tip - inn[1])
+        # Round 18: one curve, turning only as the stroke's inner side does, from its end tangent to upright. The tip was 0.72 of the end
+        # face, further out than that tangent leads: the edge ran out and came back, a dent in the counter of the italic S s
+        dy = tip - inn[1]
+        mid = (inn[0] + (ux / uy * dy / 2 if uy * d > 0.5 else 0.0), inn[1] + dy / 2)  # where the two tangents meet
+        xt = mid[0]
         m = ((f1[0] + f2[0]) / 2 - tx * p.H * 0.6, (f1[1] + f2[1]) / 2 - ty * p.H * 0.6)
         return orient([L(out, (out[0], tip)), L((out[0], tip), (xt, tip)),
-                       C((xt, tip), (xt, tip - d * ln * 0.45), (inn[0] + ux * ln * 0.45, inn[1] + uy * ln * 0.45), inn),
+                       C((xt, tip), (xt, tip - dy / 3), (inn[0] + (mid[0] - inn[0]) * 2 / 3, inn[1] + dy / 3), inn),
                        L(inn, m), L(m, out)], outer=True)
     # ball: tangent to the end face's outer corner, hanging toward the curve's inside (a teardrop, as Source Serif's r and f)
     a, b = (seg[-1], seg[-2]) if end == 0 else (seg[1], seg[2])
@@ -947,6 +953,27 @@ def _terminal(g, p, kind, s, end, reach, wide=1.0):
         r = max(r, ((f1[0] - f2[0]) ** 2 + (f1[1] - f2[1]) ** 2) ** 0.5 / 2 * FIG_BALL_SWELL)
     cx, cy = out[0] + nx * r - tx * r * BALL_BACK, out[1] + ny * r - ty * r * BALL_BACK
     return orient(arc(cx, cy, r * wide, r, 90, 450), outer=True)
+
+
+A_FACE = 0.8  # the stroke's end over a's ball, at most
+A_SB = 2  # units of white for the ink the ball gave up on the left; toward Black the bowl stands further out than the ball
+A_SHORT = 0.12  # share of its end quarter Black's arm gives up: thinner, its outer side sits lower, and the ball touched the bowl at 48
+
+
+def _thin_to_ball(g, p, s, end):
+    """Round 18: a's arm thins into its ball. From 500 up its square end was wider than the ball (Black 1.3 of it), and stood out below as a
+    flat facet. The figures' cure, a ball as wide as the end (FIG_BALL_SWELL), would close Black's a on its bowl."""
+    left, right = _drawn_sides(s, p)
+    f1, f2 = (left[0][1], right[0][1]) if end == 0 else (left[-1][-1], right[-1][-1])
+    face = ((f1[0] - f2[0]) ** 2 + (f1[1] - f2[1]) ** 2) ** 0.5
+    k = min(1.0, A_FACE * 2 * p.V * _pw(p.V, BALL_R) / face)
+    s.segs = _cut_back(s.segs, end, A_SHORT * _black(p))
+    s.taper = tuple(t * k if e == end else t for e, t in enumerate(s.taper))
+
+
+def _span(g, p):
+    xs = [q[0] for s in g.strokes for side in _drawn_sides(s, p) for sg in side for q in sg[1:]]
+    return min(xs), max(xs)
 
 
 TAIL_BALL = [(84, 1.18), (194, 1.08)]  # a tail's ball is wider than high, as Source Serif's j y
@@ -1330,11 +1357,24 @@ def glyph(g, p, name):
     elif name in JOIN_y:
         arm = 1, _join_y(g, p)
     slabs = []
+    thins = p.italic and any(k == 'beak' for k, *_ in _TPLAN[key])
+    was = _span(g, p) if thins else None
     for kind, i, end in _TPLAN[key]:
         if name == 'r' and not p.italic:
             _tuck_ball(g, p, g.strokes[i], end, outer * k)
+        if kind == 'beak' and p.italic:
+            s = g.strokes[i]
+            s.taper = tuple(v * BEAK_THIN if e == end else v for e, v in enumerate(s.taper))
+            if name == 'S':  # over its longer end quarter the thinning is spread, or the counter came to a point under the arch
+                s.reach = tuple(BEAK_REACH if e == end else v for e, v in enumerate(s.reach))
+        if name == 'a' and not p.italic:
+            _thin_to_ball(g, p, g.strokes[i], end)
+            g.sb = (g.sb[0] + A_SB * (1 - _black(p)) / p.S, g.sb[1])
         g.raw.append(_s_beak(g, p, name, i, end, outer * k) if name in S_BEAK and not p.italic
                      else _terminal(g, p, kind, g.strokes[i], end, outer * k, _pw(p.V, TAIL_BALL) if name in ('dotlessj', 'y') else 1.0))
+    if thins:  # what the thinner ends gave up of the ink comes back as white: the advances stay
+        now, unit = _span(g, p), p.Sc if is_cap(name) else p.S
+        g.sb = (g.sb[0] + (now[0] - was[0]) / unit, g.sb[1] + (was[1] - now[1]) / unit)
     if name in VBEAK:
         h = p.cap if is_cap(name) else p.xh
         g.raw.append(_vbeak(g, p, g.strokes[0], 0, VBEAK[name] * h, p.V * VBEAK_TIP, p.V * VBEAK_TIP + outer * k * BRACKET))

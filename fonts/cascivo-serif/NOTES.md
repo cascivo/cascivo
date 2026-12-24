@@ -27,6 +27,14 @@ Round 12 (heavy joins). Gates in `src/test_r12.py`, all failing on the fonts bef
 - Italic S s, Є є: the beaks run on from the stroke's own corners; they stood out as spikes at every weight. 6 9: the hook takes the bowl's pen.
 - Left: the engine's & shows its bowl's end right of the loop at 100-500; И and other Cyrillic capitals named uniXXXX take the lowercase's one-sided head serifs.
 
+Round 18 (terminals). Gates in `src/test_r18_serif.py`:
+
+- Italic S s: the beak's inner edge is one curve from the stroke's tangent to upright. It ran out and back, a dent of up to 15 units. The end
+  thins toward it (`BEAK_THIN`, S over the whole quarter: `BEAK_REACH`), so the tip is about as wide as before; at Black the beak is shorter
+  (`BEAK_SHORT`): s's foot beak stands 19 units off the spine at 900 / opsz 48 (5 before).
+- a: from 500 up the arm thins into its ball (`A_FACE`); its square end was up to 1.45 of the ball and showed as a facet. Black's arm is a little
+  shorter (`A_SHORT`), which keeps the ball off the bowl: 21 units at 900 / opsz 48 (33 before), 42 at opsz 14 (54).
+
 What `src/family.py` does:
 
 - `tune(p)`: hairlines (`H`) at 0.84 (Thin) / 0.62 (Regular) / 0.48 (Black) of Sans's, crossbars (`bar`) at that factor ^0.6 (thin bars opened P R e counters past Source Serif's); sidebearings +4%. o's H/V contrast at 400 / 900 is 0.54 / 0.36 (Source Serif 0.54 / 0.32; v1 0.61 / 0.45).
