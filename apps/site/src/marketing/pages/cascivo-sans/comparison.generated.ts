@@ -14,13 +14,13 @@ export const COMPARISON = {
         "opsz"
       ],
       "hinted": true,
-      "latin_wght_upright_bytes": 31716,
-      "latin_wght_italic_bytes": 34444,
+      "latin_wght_upright_bytes": 31672,
+      "latin_wght_italic_bytes": 34436,
       "codepoints_upright": 211,
-      "latin_wght_unhinted_upright_bytes": 26056,
-      "latin_wght_unhinted_italic_bytes": 28568,
-      "latin_opsz_wght_upright_bytes": 38896,
-      "latin_opsz_wght_italic_bytes": 42316
+      "latin_wght_unhinted_upright_bytes": 25940,
+      "latin_wght_unhinted_italic_bytes": 28404,
+      "latin_opsz_wght_upright_bytes": 38780,
+      "latin_opsz_wght_italic_bytes": 42296
     },
     {
       "name": "Inter",

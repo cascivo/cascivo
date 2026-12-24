@@ -6,7 +6,7 @@ Font information and change log, in the OFL convention. Licence: [OFL.txt](./OFL
 
 Cascivo Mono is the monospaced sibling of Cascivo Sans, built from the same parametric engine
 (`../cascivo-sans/src`) through the family hooks in `src/family.py`. Variable, axes `wght` 100-900 and `opsz` 8-48,
-one 600-unit advance for every spacing glyph, upright only. Design notes: [NOTES.md](./NOTES.md); metrics and usage: [README.md](./README.md).
+one 600-unit advance for every spacing glyph, upright and italic. Design notes: [NOTES.md](./NOTES.md); metrics and usage: [README.md](./README.md).
 
 ## ChangeLog
 

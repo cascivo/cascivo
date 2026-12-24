@@ -9,6 +9,7 @@
 - The signs command-line tools, prompts and key hints use, all 256 braille patterns, and Powerline U+E0A0-E0A2, on the 600 advance. Not in
   the Latin web files.
 - `✗` stays open at Black.
+- From the engine: a whole `S` in the desktop Bold, `ß ð` clean at Black, accents typed on `ø æ ə ŋ` (Cascivo Sans CHANGELOG, round 17).
 - Gates: `src/test_r17_mono.py`, `src/test_mono_major.py`.
 
 ## Font round 16 (signs, typed accents)

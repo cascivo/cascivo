@@ -1,5 +1,10 @@
 # Cascivo Condensed changelog
 
+## Round 17 (kerning)
+
+- `ř í î` clear their neighbours (`Tř ři íj ’î`), `f` clears `i ) ]` at small sizes.
+- From the engine: `ß ð` clean when heavy, accents typed on `ø æ ə ŋ`, no pinhole in `ą ų` (Cascivo Sans CHANGELOG, round 17).
+
 ## Round 16 (marks, signs, kerning)
 
 - The dieresis and tilde are as narrow as the letters under them; `ä ö ü` clear `f T Y F P`.
