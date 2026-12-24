@@ -27,7 +27,9 @@ from fontTools.fontBuilder import FontBuilder  # noqa: E402
 from fontTools.otlLib.builder import buildStatTable  # noqa: E402
 from fontTools.pens.ttGlyphPen import TTGlyphPen  # noqa: E402
 from fontTools.ttLib import TTFont, newTable  # noqa: E402
+from fontTools.ttLib.removeOverlaps import removeOverlaps  # noqa: E402  (needs skia-pathops)
 from fontTools.ttLib.tables import ttProgram  # noqa: E402
+from fontTools.ttLib.tables.O_S_2f_2 import OS2_UNICODE_RANGES  # noqa: E402
 from fontTools.ttLib.tables.TupleVariation import TupleVariation  # noqa: E402
 from fontTools import varLib  # noqa: E402
 from fontTools.varLib import instancer  # noqa: E402
@@ -1117,6 +1119,23 @@ def cyrl_locl(o):
     return '\n'.join(lines)
 
 
+CODE_PAGES = {1252: 0, 1250: 1, 1251: 2, 1253: 3, 1254: 4, 1257: 7, 1258: 8}  # code page: its ulCodePageRange1 bit
+
+
+def _os2_ranges(font):
+    """OS/2 Unicode ranges and code pages from the cmap; again after subsetting, which only ever clears bits. A range needs six
+    characters (fontTools' own recalculation claims a block for one lone arrow or ornament); a code page needs every printable one."""
+    cmap = set(font.getBestCmap())
+    os2 = font['OS/2']
+    os2.setUnicodeRanges({bit for bit, blocks in enumerate(OS2_UNICODE_RANGES)
+                          if sum(lo <= c <= hi for _, (lo, hi) in blocks for c in cmap) >= 6})
+    os2.ulCodePageRange1 = 0
+    for page, bit in CODE_PAGES.items():
+        text = bytes([*range(0x20, 0x7F), *range(0x80, 0x100)]).decode(f'cp{page}', 'ignore')
+        if all(ord(c) in cmap for c in text if unicodedata.category(c) not in ('Cc', 'Cf')):  # soft hyphen is a format control
+            os2.ulCodePageRange1 |= 1 << bit
+
+
 def build_master_font(o, glyf, order):
     p = o.p
     fb = FontBuilder(1000, isTTF=True)
@@ -1155,13 +1174,11 @@ def build_master_font(o, glyf, order):
         usWinAscent=1000, usWinDescent=300,  # set to the real extremes once the variable font exists
         sxHeight=round(p.xh), sCapHeight=p.cap,
         usWeightClass=p.wght, achVendID='CSCV', fsType=0, fsSelection=0x40 | 0x80,
-        # Basic Latin, Latin-1, Latin Extended-A and -B, Greek, Cyrillic, Latin Extended Additional;
-        # code pages 1252, 1250, 1251 and 1253
-        ulUnicodeRange1=(1 << 0) | (1 << 1) | (1 << 2) | (1 << 3) | (1 << 7) | (1 << 9) | (1 << 29), ulCodePageRange1=(1 << 0) | (1 << 1) | (1 << 2) | (1 << 3),
         yStrikeoutPosition=round(p.xh * 0.5), yStrikeoutSize=round(p.H),
         ySubscriptXSize=650, ySubscriptYSize=600, ySuperscriptXSize=650, ySuperscriptYSize=600,
         ySubscriptYOffset=140, ySuperscriptYOffset=round(p.cap * 0.4),
     )
+    _os2_ranges(fb.font)
     fb.setupPost(keepGlyphNames=True, underlinePosition=-110, underlineThickness=round(p.H))
     ss02 = sorted(n[:-5] for n in o.comps.keys() | o.contours.keys() if n.endswith('.ss02') and n[:-5] in o.adv)
     # a right-to-left run takes no kerning from DFLT's record in HarfBuzz, only from its own script's
@@ -1533,6 +1550,7 @@ def _subset_latin(font, unicodes=LATIN):
     s = subset.Subsetter(opts)
     s.populate(unicodes=subset.parse_unicodes(unicodes))
     s.subset(font)
+    _os2_ranges(font)
     return font
 
 
@@ -1660,6 +1678,10 @@ def _save_static(vf, style, wght):
                 c.x, c.y = otRound(c.x), otRound(c.y)
         elif g.numberOfContours > 0:
             g.coordinates.toInt()
+    # S is three strokes that overlap by a few units, and ttfautohint pulls them apart into a slit at text sizes. Its accented
+    # forms and Cyrillic Ѕ are built from it. Bold only: the other desktop styles hint whole and keep their outlines.
+    if 'Bold' in style:
+        removeOverlaps(font, [font.getBestCmap()[ord('S')]])
     font['post'].underlinePosition, font['post'].underlineThickness = under
     bold, italic = 'Bold' in style, 'Italic' in style
     ps = f'{PS}-{style.replace(" ", "")}'
