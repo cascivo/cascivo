@@ -1,4 +1,4 @@
-"""Round 17 (shapes): ß's stem and foot stay apart. Every family that is built."""
+"""Round 17 (shapes): ß's stem and foot stay apart, and ð's ascender runs to its end without a knot. Every family that is built."""
 
 import functools
 import math
@@ -47,6 +47,19 @@ class Shapes(unittest.TestCase):
                     r = runs(m[top - y])
                     white.append(r[1][0] - r[0][1] if len(r) > 1 else 0)
                 self.assertGreaterEqual(min(white), GAP)
+
+    def test_eth_ascender_climbs_to_its_end(self):
+        # an arc over the top came down again to a stub beside the bar: a knot, with a ledge under it
+        for sub, path, c, wght, opsz in self.each('ð'):
+            with self.subTest(**sub):
+                m, top, left = raster(path, c, wght, opsz)
+                slant = math.tan(math.radians(-instance(path, wght, opsz)['post'].italicAngle))
+                ys, xs = np.nonzero(m)
+                y, x = top - ys, left + xs - (top - ys) * slant  # upright again
+                bowl = x[(y > 150) & (y < 350)]
+                lo, w = bowl.min(), bowl.max() - bowl.min()
+                end, middle = (y[(x >= lo + k * w) & (x < lo + (k + 0.02) * w)].max() for k in (0.27, 0.44))
+                self.assertGreater(end, middle + 10)
 
 
 if __name__ == '__main__':
