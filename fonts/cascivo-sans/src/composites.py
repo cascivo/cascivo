@@ -64,8 +64,6 @@ GREEK_ALIAS = {
     0x3B3: 'uni04AF', 0x3B4: 'uni0431.loclSRB', 0x3BA: 'kgreenlandic', 0x3BC: 'mu', 0x3BD: 'v',
     0x3BF: 'o', 0x37E: 'semicolon',  # ano teleia (U+0387) is built: the colon's upper dot
 }
-if takes('ossetian'):
-    CYR_ALIAS.update({0x4D4: 'AE', 0x4D5: 'ae'})
 ALIAS = {**CYR_ALIAS, **GREEK_ALIAS}
 # Monotonic Greek's accented letters: tonos, dialytika, and both (ΐ ΰ)
 GREEK_ACCENTED = [0x386, 0x388, 0x389, 0x38A, 0x38C, 0x38E, 0x38F, 0x390, 0x3AA, 0x3AB] + list(range(0x3AC, 0x3B1)) + list(range(0x3CA, 0x3CF))

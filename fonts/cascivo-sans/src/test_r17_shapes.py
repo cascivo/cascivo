@@ -115,13 +115,6 @@ class Shapes(unittest.TestCase):
                 # the stem's side shows between the two bars, the only rows there that no bar pushes further left
                 self.assertGreaterEqual(max(map(start, range(230, 400))) - min(map(start, range(150, 300))), BAR)
 
-    def test_ossetian_ae(self):
-        for kind, path in fonts('ossetian').items():
-            cmap = TTFont(path).getBestCmap()
-            for cp, latin in ((0x4D4, 'Æ'), (0x4D5, 'æ')):
-                with self.subTest(font=kind, cp=hex(cp)):
-                    self.assertIn(cp, cmap)
-
 
 if __name__ == '__main__':
     unittest.main()
