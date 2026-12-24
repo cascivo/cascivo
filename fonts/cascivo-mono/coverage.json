@@ -1,6 +1,6 @@
 {
-  "characters": 1183,
-  "glyphs": 1354,
+  "characters": 1188,
+  "glyphs": 1358,
   "blocks": {
     "Basic Latin": 95,
     "Latin-1 Supplement": 95,
@@ -15,11 +15,11 @@
     "Greek Extended": 233,
     "General Punctuation": 28,
     "Superscripts and Subscripts": 17,
-    "Currency Symbols": 9,
+    "Currency Symbols": 12,
     "Letterlike Symbols": 2,
     "Number Forms": 3,
     "Arrows": 7,
-    "Mathematical Operators": 6,
+    "Mathematical Operators": 8,
     "Miscellaneous Technical": 1,
     "Box Drawing": 128,
     "Block Elements": 32,

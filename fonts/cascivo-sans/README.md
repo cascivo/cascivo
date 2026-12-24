@@ -16,17 +16,17 @@ small-size strings, is at [cascivo.com/cascivo-sans/specimen](https://cascivo.co
 
 | File                                              | Axes              | Charset                | Size                       |
 | ------------------------------------------------- | ----------------- | ---------------------- | -------------------------- |
-| `fonts/CascivoSans-Latin[wght].woff2`             | wght              | Latin                  | 34.1 KB                    |
+| `fonts/CascivoSans-Latin[wght].woff2`             | wght              | Latin                  | 34.0 KB                    |
 | `fonts/CascivoSans-Latin[opsz,wght].woff2`        | wght, opsz        | Latin                  | 41.8 KB                    |
-| `fonts/CascivoSans[opsz,wght].woff2`              | wght, opsz        | full (1019 codepoints) | 91.6 KB                    |
-| `fonts/CascivoSans[opsz,wght].ttf`                | wght, opsz        | full                   | 312.9 KB (desktop install) |
+| `fonts/CascivoSans[opsz,wght].woff2`              | wght, opsz        | full (1019 codepoints) | 91.5 KB                    |
+| `fonts/CascivoSans[opsz,wght].ttf`                | wght, opsz        | full                   | 312.7 KB (desktop install) |
 | `fonts/CascivoSans-Italic-Latin[wght].woff2`      | wght              | Latin                  | 37.0 KB                    |
 | `fonts/CascivoSans-Italic-Latin[opsz,wght].woff2` | wght, opsz        | Latin                  | 45.5 KB                    |
 | `fonts/CascivoSans-Italic[opsz,wght].woff2`       | wght, opsz        | full                   | 99.8 KB                    |
-| `fonts/CascivoSans-Italic[opsz,wght].ttf`         | wght, opsz        | full                   | 327.1 KB (desktop install) |
-| `fonts/CascivoSans-Regular.woff2`                 | static 400        | full                   | 35.7 KB                    |
-| `fonts/CascivoSans-Regular.ttf`                   | static 400        | full                   | 138.8 KB (desktop, hinted) |
-| `fonts/CascivoSans-Bold.ttf`                      | static 700        | full                   | 139.9 KB (desktop, hinted) |
+| `fonts/CascivoSans-Italic[opsz,wght].ttf`         | wght, opsz        | full                   | 326.7 KB (desktop install) |
+| `fonts/CascivoSans-Regular.woff2`                 | static 400        | full                   | 35.4 KB                    |
+| `fonts/CascivoSans-Regular.ttf`                   | static 400        | full                   | 138.9 KB (desktop, hinted) |
+| `fonts/CascivoSans-Bold.ttf`                      | static 700        | full                   | 140.1 KB (desktop, hinted) |
 | `fonts/CascivoSans-Italic.ttf`                    | static 400 italic | full                   | 139.7 KB (desktop, hinted) |
 | `fonts/CascivoSans-BoldItalic.ttf`                | static 700 italic | full                   | 140.4 KB (desktop, hinted) |
 
@@ -110,7 +110,7 @@ Python 3.11 or later:
 
 ```sh
 pip install -r requirements.txt
-python3 -I src/build.py                    # writes fonts/, takes about 55 s, byte-reproducible
+python3 -I src/build.py                    # writes fonts/, takes about 2 min, byte-reproducible
 python3 -I -m unittest discover -s src     # outline lint, coverage, features, kerning, budgets, OTS
 python3 -I src/lint.py                     # self-intersection check on every stroke, every master, then the Latin quality checks (strict: any failure fails)
 ```

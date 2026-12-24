@@ -11,6 +11,7 @@ import math
 import os
 import sys
 import unicodedata
+from concurrent.futures import ThreadPoolExecutor
 
 # Reproducible bytes: fontTools stamps head.created/modified from this when it is set.
 os.environ.setdefault('SOURCE_DATE_EPOCH', '1791331200')  # 2026-10-07
@@ -1538,7 +1539,10 @@ def _subset_latin(font, unicodes=LATIN):
 # Brotli's block splitting is chaotic: the same bytes compress up to 0.3% apart for a different window or block size,
 # so the compressor is tried a few ways and the smallest stream kept. Every setting is a valid stream any decoder reads
 # (the window stays within RFC 7932's 24 bits).
-BROTLI_TRIES = ({}, {'lgblock': 16}, {'lgblock': 18}, {'lgwin': 18}, {'lgwin': 24}, {'lgwin': 24, 'lgblock': 16})
+# Round 16 tries every block size, two windows and both of brotli's modes that suit a font (its FONT, the default, and GENERIC): the full files
+# pack 100-400 bytes smaller at the same content.
+BROTLI_TRIES = ({}, {'lgwin': 24}, {'lgwin': 24, 'lgblock': 16},
+                *({'lgblock': b, 'lgwin': w, 'mode': m} for m in (2, 0) for w in (18, 22) for b in (0, 16, 17, 18, 19, 20)))
 
 
 def _save_woff2(font, fn):
@@ -1547,7 +1551,10 @@ def _save_woff2(font, fn):
     family.woff2(font)  # a no-op for Sans
     compress = woff2.brotli.compress
     if not family.ACTIVE or family.get('BROTLI_TRIES', False):  # the sibling families keep the stream they have unless they opt in
-        woff2.brotli.compress = lambda data, **kw: min((compress(data, **{**kw, **t}) for t in BROTLI_TRIES), key=len)
+        def smallest(data, **kw):
+            with ThreadPoolExecutor() as pool:  # brotli lets go of the interpreter lock; map keeps the order, so ties fall the same way
+                return min(pool.map(lambda t: compress(data, **{**kw, **t}), BROTLI_TRIES), key=len)
+        woff2.brotli.compress = smallest
     try:
         font.save(os.path.join(DIST, fn))
     finally:
@@ -1612,6 +1619,32 @@ def _flatten_transformed(font):
         pen = TTGlyphPen(None)
         rec.replay(pen)
         glyf[name] = pen.glyph()
+    return font
+
+
+def _drop_idle_kerning(font):
+    """Leave out the kerning lookups that are 0 throughout at this one weight and size: rules for the smallest size or for Black do
+    nothing in the static Regular."""
+    gpos = font['GPOS']
+    lookups = gpos.table.LookupList.Lookup
+
+    def idle(i):
+        records = []
+        for st in lookups[i].SubTable:
+            st = getattr(st, 'ExtSubTable', st)
+            if st.LookupType != 2:
+                return False
+            if st.Format == 1:
+                records += [r for ps in st.PairSet for r in ps.PairValueRecord]
+            else:
+                records += [r for c in st.Class1Record for r in c.Class2Record]
+        return not any(v for r in records for value in (r.Value1, r.Value2) if value for v in vars(value).values())
+
+    for rec in gpos.table.FeatureList.FeatureRecord:
+        if rec.FeatureTag == 'kern':
+            rec.Feature.LookupListIndex = [i for i in rec.Feature.LookupListIndex if not idle(i)]
+            rec.Feature.LookupCount = len(rec.Feature.LookupListIndex)
+    gpos.prune_lookups()
     return font
 
 
@@ -1689,7 +1722,7 @@ def save_all(upright, italic):
         if HEBREW:
             _save_woff2(_subset_latin(load(), HEBREW_RANGE), f'{stem}-Hebrew[opsz,wght].woff2')
     # static Regular, full character set: the static-vs-static comparison
-    _save_woff2(instancer.instantiateVariableFont(TTFont(os.path.join(DIST, f'{PS}[opsz,wght].ttf')), {'wght': 400, 'opsz': 14}), f'{PS}-Regular.woff2')
+    _save_woff2(_drop_idle_kerning(instancer.instantiateVariableFont(TTFont(os.path.join(DIST, f'{PS}[opsz,wght].ttf')), {'wght': 400, 'opsz': 14})), f'{PS}-Regular.woff2')
     # static desktop styles: the four that style-linking apps (word processors) expect
     for style, src, wght in (('Regular', PS, 400), ('Bold', PS, 700), ('Italic', f'{PS}-Italic', 400), ('Bold Italic', f'{PS}-Italic', 700)):
         _save_static(TTFont(os.path.join(DIST, f'{src}[opsz,wght].ttf')), style, wght)

@@ -1,5 +1,12 @@
 # Cascivo Mono changelog
 
+## Font round 16 (signs, typed accents)
+
+- `₱ ₦ √ ₪ ∑`, all at the 600 advance.
+- An accent typed onto a letter that has one already (`ọ̀ ẹ́`) stands over it; it lay on the baseline.
+- Polytonic Greek capitals keep their stems; `≤ ≥` have flat tips.
+- Gates: `src/test_r16_mono.py`.
+
 ## Font round 14 (characters)
 
 - 19 characters from the engine: fixed-width spaces, U+2010, U+2015, `ʻ ʼ ↗ ↔ ↵ ▾ ★ ⌘ ⚠ ₸`, all at the 600 advance.

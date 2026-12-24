@@ -1,5 +1,13 @@
 # Cascivo Condensed changelog
 
+## Round 16 (marks, signs, kerning)
+
+- The dieresis and tilde are as narrow as the letters under them; `ä ö ü` clear `f T Y F P`.
+- `₱ ₦ √ ₪ ∑`; `≤ ≥` have flat tips, `✓` stays open when bold.
+- From the engine: typed accents, superior figures, and kerning for `ї ï ϊ ΐ`, the ogonek and accented Greek (Cascivo Sans CHANGELOG,
+  round 16).
+- Gates: `src/test_r16_condensed.py`.
+
 ## Round 15 (spacing)
 
 - `f` no longer runs into `V W X Y` at small sizes. Gates: `src/test_r15.py`.
