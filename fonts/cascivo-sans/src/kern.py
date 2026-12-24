@@ -1077,10 +1077,11 @@ def acute_fix(o, tailed):
 # hook ran into V W X Y at opsz 8 at every weight; the Serif italic's v w y touched u at Black. One rule each, 0 on every other master.
 CLEAR_FIXED = 11  # units of white the rule opens to
 
-# Round 16: what the Sans files take of this round's pairs. Its full files have about 150 bytes left, so a part waits here until a limit
-# allows it: 'yi' (YI_PAIRS), 'ogonek' (OGONEK_PAIRS), 'greek' (accented Greek in its letter's classes), 'f8' (f before V W X Y at opsz 8,
-# upright; 4 bytes of the full file, so it ships), 'iota' (IOTA_PAIRS). Empty, the Sans fonts are what they were. The siblings always take all of it.
-SANS_ROUND_16 = ('f8',)
+# Round 16: what the Sans files take of this round's pairs. A part its limits have no room for is left out:
+# 'yi' (YI_PAIRS), 'ogonek' (OGONEK_PAIRS), 'greek' (accented Greek in its letter's classes), 'f8' (f before V W X Y at opsz 8,
+# upright), 'iota' (IOTA_PAIRS). 'ogonek' is out: 16 and 205 bytes over.
+# The siblings always take all of it.
+SANS_ROUND_16 = ('f8', 'yi', 'greek', 'iota')
 
 
 def _takes(part):

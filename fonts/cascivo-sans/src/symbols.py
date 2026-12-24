@@ -485,8 +485,8 @@ def _tenge(g, p):
 # round 16: ₱ ₦ √ ₪ ∑
 # ---------------------------------------------------------------------------------------------
 
-# What Sans takes of these, the most wanted first, while glyphs.R16 is on. Its size limits decide: to drop a sign there, delete its name.
-SANS_SIGNS = ('uni20B1', 'uni20A6', 'uni221A', 'uni20AA', 'uni2211')
+# What Sans takes of these, the most wanted first, while glyphs.R16 is on. Its size limits decide: √ (157 bytes over) and ₪ have no room.
+SANS_SIGNS = ('uni20B1', 'uni20A6', 'uni2211')
 
 
 def _in_family(name):

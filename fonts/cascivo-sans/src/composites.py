@@ -23,10 +23,10 @@ COMMA_BELOW = set('ĢģĶķĻļŅņŖŗ')
 # Czech/Slovak: caron on an ascender becomes a vertical comma to the right
 CARON_ALT = set('ďĽľť')
 
-# Round 16: what the Sans files take of the marks package's larger parts. They go over the full files' limits, so each waits here until
-# the owner raises those: 'typed' (build.typed_marks_fea) and 'dialytika' (the narrower ΐ; its dots then need kern.SANS_ROUND_16's 'iota').
+# Round 16: what the Sans files take of the marks package's larger parts, each within the files' limits:
+# 'typed' (build.typed_marks_fea) and 'dialytika' (the narrower ΐ; its dots then need kern.SANS_ROUND_16's 'iota').
 # The siblings always take both.
-SANS_ROUND_16 = ()
+SANS_ROUND_16 = ('typed', 'dialytika')
 
 
 def takes(part):

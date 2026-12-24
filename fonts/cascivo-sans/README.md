@@ -16,19 +16,19 @@ small-size strings, is at [cascivo.com/cascivo-sans/specimen](https://cascivo.co
 
 | File                                              | Axes              | Charset                | Size                       |
 | ------------------------------------------------- | ----------------- | ---------------------- | -------------------------- |
-| `fonts/CascivoSans-Latin[wght].woff2`             | wght              | Latin                  | 34.0 KB                    |
-| `fonts/CascivoSans-Latin[opsz,wght].woff2`        | wght, opsz        | Latin                  | 41.8 KB                    |
-| `fonts/CascivoSans[opsz,wght].woff2`              | wght, opsz        | full (1019 codepoints) | 91.5 KB                    |
-| `fonts/CascivoSans[opsz,wght].ttf`                | wght, opsz        | full                   | 312.7 KB (desktop install) |
+| `fonts/CascivoSans-Latin[wght].woff2`             | wght              | Latin                  | 34.1 KB                    |
+| `fonts/CascivoSans-Latin[opsz,wght].woff2`        | wght, opsz        | Latin                  | 41.9 KB                    |
+| `fonts/CascivoSans[opsz,wght].woff2`              | wght, opsz        | full (1022 codepoints) | 92.5 KB                    |
+| `fonts/CascivoSans[opsz,wght].ttf`                | wght, opsz        | full                   | 315.5 KB (desktop install) |
 | `fonts/CascivoSans-Italic-Latin[wght].woff2`      | wght              | Latin                  | 37.0 KB                    |
-| `fonts/CascivoSans-Italic-Latin[opsz,wght].woff2` | wght, opsz        | Latin                  | 45.5 KB                    |
-| `fonts/CascivoSans-Italic[opsz,wght].woff2`       | wght, opsz        | full                   | 99.8 KB                    |
-| `fonts/CascivoSans-Italic[opsz,wght].ttf`         | wght, opsz        | full                   | 326.7 KB (desktop install) |
-| `fonts/CascivoSans-Regular.woff2`                 | static 400        | full                   | 35.4 KB                    |
-| `fonts/CascivoSans-Regular.ttf`                   | static 400        | full                   | 138.9 KB (desktop, hinted) |
-| `fonts/CascivoSans-Bold.ttf`                      | static 700        | full                   | 140.1 KB (desktop, hinted) |
-| `fonts/CascivoSans-Italic.ttf`                    | static 400 italic | full                   | 139.7 KB (desktop, hinted) |
-| `fonts/CascivoSans-BoldItalic.ttf`                | static 700 italic | full                   | 140.4 KB (desktop, hinted) |
+| `fonts/CascivoSans-Italic-Latin[opsz,wght].woff2` | wght, opsz        | Latin                  | 45.6 KB                    |
+| `fonts/CascivoSans-Italic[opsz,wght].woff2`       | wght, opsz        | full                   | 100.8 KB                   |
+| `fonts/CascivoSans-Italic[opsz,wght].ttf`         | wght, opsz        | full                   | 329.7 KB (desktop install) |
+| `fonts/CascivoSans-Regular.woff2`                 | static 400        | full                   | 35.9 KB                    |
+| `fonts/CascivoSans-Regular.ttf`                   | static 400        | full                   | 140.5 KB (desktop, hinted) |
+| `fonts/CascivoSans-Bold.ttf`                      | static 700        | full                   | 141.7 KB (desktop, hinted) |
+| `fonts/CascivoSans-Italic.ttf`                    | static 400 italic | full                   | 141.4 KB (desktop, hinted) |
+| `fonts/CascivoSans-BoldItalic.ttf`                | static 700 italic | full                   | 142.1 KB (desktop, hinted) |
 
 "Latin" means Basic Latin, Latin-1 and common punctuation. The full charset adds Latin
 Extended-A, Romanian comma letters, Vietnamese, Cyrillic, Greek and combining marks (stacked by
