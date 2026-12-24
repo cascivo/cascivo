@@ -1,6 +1,6 @@
 {
-  "characters": 1502,
-  "glyphs": 1685,
+  "characters": 1507,
+  "glyphs": 1691,
   "blocks": {
     "Basic Latin": 95,
     "Latin-1 Supplement": 95,
@@ -19,7 +19,7 @@
     "Letterlike Symbols": 2,
     "Number Forms": 3,
     "Arrows": 14,
-    "Mathematical Operators": 8,
+    "Mathematical Operators": 13,
     "Miscellaneous Technical": 15,
     "Box Drawing": 128,
     "Block Elements": 32,

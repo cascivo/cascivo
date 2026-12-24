@@ -1,5 +1,10 @@
 # Cascivo Mono changelog
 
+## Font round 18 (Greek δ)
+
+- From the engine: `δ` has its own shape, `∂ ∆ ∏ ∕ ∙` are new, and the dot below stays off its letter in the desktop Bold
+  (Cascivo Sans CHANGELOG, round 18).
+
 ## Font round 17 (italic, look-alikes, terminals)
 
 - Italic: variable, WOFF2, Latin WOFF2 and six static files.
