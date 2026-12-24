@@ -181,8 +181,8 @@ v1 score vs JetBrains Mono + Geist Mono: overall 7.78; rhythm 7.25, weight axis 
 small sizes 9.84, optical sizes 1.27 (the refs have no opsz axis, so that row is not meaningful).
 
 Known gaps: Black's O Q A 6 9 0 are still squeezed slightly (~0.9); wide non-Latin glyphs (Cyrillic Ш Ж, Georgian, Hebrew) and
-the flattened composites (Greek capitals with breathings down to ~0.65, Ǆ Ǉ Ǌ) are squeezed rather than redrawn (round 13 redrew the
-tonos capitals and Љ Њ № Ĳ Œ љ њ œ ĳ); Ω's legs keep small notches at the join (Ώ's are clean); stacked Vietnamese
+the flattened composites (Ǆ Ǉ Ǌ) are squeezed rather than redrawn (round 13 redrew the
+tonos capitals, round 16 the polytonic ones, and round 13 Љ Њ № Ĳ Œ љ њ œ ĳ); Ω's legs keep small notches at the join (Ώ's are clean); stacked Vietnamese
 capitals reach over the line box (to 1206 at Black; the win metrics hold them); Black is a little darker than JetBrains Mono's; f's
 crossbar is short on the left; no ✓ ✗; no italic.
 
@@ -216,5 +216,16 @@ Round 13, thin letters (`src/family.py`, `_redraw`; engine untouched, only these
 - љ њ œ ĳ were 0.66-0.79 of n's stem; now 0.78-0.83, as ш and m, which carry three stems in the cell too. At Black љ's bowl takes a tenth of the free white from its left
   counter: at opsz 8 it was 0.21 of b's, now 0.26 as њ's.
 - Bytes: VF WOFF2 80 184 -> 80 376, Latin slice 30 668 -> 30 828 (round 13 whole, with the engine). Tests: `test_r13.py`.
+
+Round 16, polytonic capitals and ≤ ≥ (`src/family.py`, `_poly_caps`; engine untouched).
+
+- Capitals with breathing or varia (Ἀ to Ὼ, Ῥ) were squeezed whole with their marks: Ἢ's stem 0.61 of Η's at 400 and 0.52 at 900. One rule
+  for all: smaller marks (0.6-0.8 of their width, tops at the tonos's), the letter redrawn beside them out of its counters, TONOS_GAP
+  off. Stems >= 0.8 of the plain letter's at every weight. A series (Ἂ Ἃ Ἄ Ἅ) shares one letter. The perispomeni stands over the
+  breathing and reaches in over the letter, so Ἦ is as wide as Ἠ. Black's Ω beside two marks turns in less: its feet met.
+- With an iota below (ᾈ ...) they are references to the capital without it. Ᾰ Ᾱ Ῐ Ῑ Ῠ Ῡ have breve and macron over the letter, as Ă Ā;
+  Sans and the siblings set them before it.
+- ≤ ≥ have the flat tip of < > (`glyphs._tip`).
+- Bytes: VF WOFF2 81 184 -> 78 668, the Latin slice 30 732 -> 30 840. Tests: `test_r16_mono.py`.
 
 Licence: SIL OFL 1.1, see [OFL.txt](./OFL.txt).
