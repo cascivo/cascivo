@@ -1,8 +1,8 @@
 """Greek: monotonic Greek, with tonos and dialytika.
 
 Capitals and lowercase that are a Latin or Cyrillic shape (Α Β Γ Ε Ζ Η Ι Κ Μ Ν Ο Π Ρ Τ Υ Φ Χ,
-γ δ κ μ ν ο) are composites of that glyph (composites.GREEK_ALIAS). The rest are drawn here,
-after Inter and IBM Plex: an ɑ-shaped α, a β with two bowls on a descending stem, a tailed ι, τ
+γ κ μ ν ο) are composites of that glyph (composites.GREEK_ALIAS), and δ is the o under a neck of its own
+(deltaneck). The rest are drawn here, after Inter and IBM Plex: an ɑ-shaped α, a β with two bowls on a descending stem, a tailed ι, τ
 and ς, and the round υ ψ ω.
 """
 
@@ -19,6 +19,31 @@ def _iota_stroke(g, p, x, top):
     ry = rx * 1.05
     cy = -p.ov * 0.4 + p.H / 2 + ry
     g.stroke([L((a, top), (a, cy))] + g.arc(a + rx, cy, rx, ry, 180, 290), caps=('b', 'b'))
+
+
+DELTA_FLAG = 0.4  # the most of the room between the bowl and the ascender that δ's flag may fill: Black's full pen closed it
+DELTA_WAIST, DELTA_CURL = (0.14, 0.05), (0.6, 0.52)  # where the neck crosses the bowl's top and how low its curl leans, in that room,
+# at Regular and Black. Higher, the curl's inner edge folded in Caption, whose x-height leaves the least room
+DELTA_TAIL = 0.6  # the neck's pen where it ends inside the bowl's side, over its own
+
+
+@glyph('deltaneck')
+def _delta(g, p):
+    """δ's neck, a component over the o (build.add_composites): a flag at the ascender, then down over the bowl and into its right
+    side. δ was the Serbian б, a ∂, until round 18. The tail thins, so that it ends within the bowl's stroke: at the full pen it
+    stood out into Black's rounder counter as a step."""
+    w = p.nw * (1.1 - 0.05 * p.heavy)  # as o
+    h, room = p.heavy, p.asc - p.xh
+    H = min(p.H, room * DELTA_FLAG)
+    V = p.V * (H / p.H) ** 0.8
+    top = p.asc - H / 2
+    y_waist, y_curl = (p.xh + room * (reg + (black - reg) * h) for reg, black in (DELTA_WAIST, DELTA_CURL))
+    waist, side = (w * (0.46 - 0.04 * h), y_waist), w - p.V / 2
+    g.stroke([L((w * (0.86 + 0.02 * h), top), (w * 0.5, top)), C((w * 0.5, top), (w * 0.08, top), (w * 0.12, y_curl), waist),
+              C(waist, (w * 0.74, p.xh * (0.93 - 0.06 * h)), (side, p.xh * 0.75), (side, p.xh / 2))], pen=(V, H), taper=(1.0, DELTA_TAIL), caps=('s', 'b'))
+    g.ht = 'a'
+    g.sb = (0, 0)
+    g.anchors['mk_bowl'] = (0, 0)  # the bowl's left edge
 
 
 # --- capitals -----------------------------------------------------------------------------------
