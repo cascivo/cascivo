@@ -1599,8 +1599,10 @@ class Font(unittest.TestCase):
         signs |= {0x192, 0xFB01, 0xFB02}  # round 12: ƒ ﬁ ﬂ
         signs |= {0x2002, 0x2003, 0x2007, 0x2009, 0x200A, 0x200B, 0x202F, 0x2010, 0x2015, 0x02BB, 0x02BC}  # round 14: spaces and aliases
         signs |= {0x2194, 0x2197, 0x21B5, 0x2318, 0x25BE, 0x2605, 0x26A0, 0x20B8}  # and signs
-        import glyphs
         import symbols
+
+        signs |= {int(n[3:], 16) for n in symbols.SANS_UI}  # round 19
+        import glyphs
 
         if glyphs.R16_SANS:
             signs |= {int(n[3:], 16) for n in symbols.SANS_SIGNS}  # round 16

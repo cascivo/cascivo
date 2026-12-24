@@ -1,11 +1,25 @@
 /* Site-wide "Aa" choice — imported only once the visitor picks Cascivo Condensed. */
+/* The full file first, for letters beyond Latin-1 only: where ranges overlap, the last rule wins
+   (LATIN_RANGE in pages/cascivo-sans/data.ts). */
 @font-face {
   font-family: 'Cascivo Condensed';
-  src: url('/fonts/cascivo-condensed/CascivoCondensed-Latin[opsz,wght].woff2?v=fc5c7bf28b')
+  src: url('/fonts/cascivo-condensed/CascivoCondensed[opsz,wght].woff2?v=8d96af20cd')
     format('woff2');
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
+  unicode-range: U+100-1FFF, U+20A0-20BF;
+}
+
+@font-face {
+  font-family: 'Cascivo Condensed';
+  src: url('/fonts/cascivo-condensed/CascivoCondensed-Latin[opsz,wght].woff2?v=4247ded638')
+    format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2000-209F, U+20AC, U+2100-2BFF, U+E0B0-E0B3;
 }
 
 /* Metric-matched stand-ins while the web font loads, so the swap moves no lines. size-adjust is the

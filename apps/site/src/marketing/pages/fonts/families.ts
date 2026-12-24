@@ -1,6 +1,6 @@
 // Framework-free: `scripts/fonts/sync-site.ts` and `scripts/checks/font-site-sync.test.ts` load
-// this module directly under node. Type-only imports are erased, so they are fine.
-import type { FontFile } from '../cascivo-sans/data.ts'
+// this module directly under node, so its one value import is framework-free too and keeps its `.ts`.
+import { fontFaceRules, type FontFile } from '../cascivo-sans/data.ts'
 
 export type FamilyId = 'mono' | 'serif' | 'condensed'
 
@@ -37,6 +37,13 @@ function files(id: FamilyId, Name: string, italic = false): readonly FontFile[] 
         `Cascivo${Name}${suffix}-Latin[opsz,wght].woff2`,
         'web',
         `${style} — variable WOFF2, Latin`,
+      ),
+    ),
+    ...styles.map(([suffix, style]) =>
+      face(
+        `Cascivo${Name}${suffix}[opsz,wght].woff2`,
+        'web',
+        `${style} — variable WOFF2, all scripts`,
       ),
     ),
     ...styles.map(([suffix, style]) =>
@@ -119,18 +126,7 @@ const isItalic = (file: FontFile): boolean => file.name.includes('-Italic')
 export const hasItalic = (f: FontFamily): boolean => f.files.some(isItalic)
 
 export function familySnippet(f: FontFamily): string {
-  const faces = f.files
-    .filter((file) => file.kind === 'web')
-    .map(
-      (file) => `@font-face {
-  font-family: '${f.name}';
-  src: url('${file.name}') format('woff2');
-  font-weight: 100 900;
-  font-style: ${isItalic(file) ? 'italic' : 'normal'};
-  font-display: swap;
-}`,
-    )
-  return `${faces.join('\n')}
+  return `${fontFaceRules(f.name, f.files)}
 
 body {
   font-family: '${f.name}', ${f.fallback};

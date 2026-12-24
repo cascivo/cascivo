@@ -1099,10 +1099,11 @@ OGONEK_ITALIC = [('ĄąĘęĮįŲų', 'f')]  # the italic f's hook goes under th
 IOTA_PAIRS = [('ΐ', 'θβλ'), ('ϊ', 'δ')]  # ΐ's dots hang out of its advance as ϊ's do: ΐλ -29 in Sans's Black, -64 in Serif's
 IOTA_SIBLING = [('ϊ', 'θβλ'), ('ϊΐ', ')]?!”’'), ('ΤΓΥΎ(“', 'ϊΐ')]
 GREEK_SIBLING = [('ΤΓ', 'ᾶ'), ('ΥΎ', 'ϋ')]  # wide marks under a bar or an arm, met in Condensed's Black
-SERIF_PAIRS = [('αάὰᾶἀἁἄἅ', 'λ')]  # καλά, άλλο: α's tail and λ's foot met in the italic from Bold up (round 18)
+SERIF_PAIRS = [('¿¡', 'j'), ('αάὰᾶἀἁἄἅ', 'λ')]  # καλά, άλλο: α's tail and λ's foot met in the italic from Bold up (round 18)
 CONDENSED_PAIRS = [('fTYFP', 'äöü')]  # "fähig", "Tür", "Yüksek": the dots are as wide as in Sans on narrower letters
 # Round 17, the same narrowness: Czech "Tř", "při", "říj", French "l’île"; at opsz 8 f met i and the closing brackets
 CONDENSED_PAIRS += [('T', 'ř'), ('ř', 'i'), ('í', 'j'), ('’\'', 'î'), ('f', 'i)]')]
+CONDENSED_PAIRS += [('đ', 'iịíìĩỉ')]  # round 19: Vietnamese đi, định: đ's bar ran into the i's dot from Bold up
 # Black's extra for one pair: the Bold/Black branch of pair_fixes reckons the optical master opens more than it does, and Condensed's Tř kept 3 units at 900/48
 PAIR_BLACK_MORE = {('T', 'ř'): 8}
 

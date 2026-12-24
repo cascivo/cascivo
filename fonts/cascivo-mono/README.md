@@ -26,22 +26,37 @@ Variable-font support differs by app. If an app lists no weights, install static
 ```css
 @font-face {
   font-family: 'Cascivo Mono';
+  src: url('CascivoMono[opsz,wght].woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+100-1FFF, U+20A0-20BF;
+}
+@font-face {
+  font-family: 'Cascivo Mono';
+  src: url('CascivoMono-Italic[opsz,wght].woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+100-1FFF, U+20A0-20BF;
+}
+@font-face {
+  font-family: 'Cascivo Mono';
   src: url('CascivoMono-Latin[opsz,wght].woff2') format('woff2');
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
   unicode-range:
-    U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A,
-    U+201C-201E, U+2022, U+2026, U+2039-203A, U+20AC, U+2122, U+2212, U+2260, U+2264-2265,
-    U+2500-259F, U+2713, U+2717, U+E0B0-E0B3;
+    U+0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2000-209F, U+20AC, U+2100-2BFF, U+E0B0-E0B3;
 }
 @font-face {
   font-family: 'Cascivo Mono';
-  src: url('CascivoMono[opsz,wght].woff2') format('woff2');
+  src: url('CascivoMono-Italic-Latin[opsz,wght].woff2') format('woff2');
   font-weight: 100 900;
-  font-style: normal;
+  font-style: italic;
   font-display: swap;
-  unicode-range: U+0100-10FFFF; /* the rest: Greek, Cyrillic, Vietnamese... */
+  unicode-range:
+    U+0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2000-209F, U+20AC, U+2100-2BFF, U+E0B0-E0B3;
 }
 
 code {
@@ -51,7 +66,11 @@ code {
 }
 ```
 
-The first range is the slice's cmap (read with fontTools); regenerate it if the slice changes.
+Keep this order. The browser takes the last rule that fits a character, so the Latin file serves
+everything it can, and the full file is downloaded only when a page has a letter beyond Latin-1 (Polish,
+Turkish, Vietnamese, Greek, Cyrillic). Signs that only the full file has, such as `●`, come from the system
+font; to use them too, serve the full file alone, without `unicode-range`.
+
 Optional features, set with `font-feature-settings`:
 
 - `zero` (or `cv01`): slashed zero; the default is dotted.

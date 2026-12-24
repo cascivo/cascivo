@@ -384,6 +384,47 @@ def _triangle_down(g, p):
     g.tab = True
 
 
+# Round 19: the signs cascivo's own components print. ✕ closes every dialog, toast and tag; ▲ ▼ are Stat's rise and fall, set small. All
+# are near the size system fonts draw them, on the capitals' middle: × and ▾ in their place were 6 and 4 px in a 14 and 12 px line.
+# Sans takes the ones named in SANS_UI: they fit its limits, but for the italic slices and the static Regular WOFF2 (build.py)
+UI_SIDE = 40  # units of white each side
+SANS_UI = ('uni2715', 'uni25B2', 'uni25BC')
+
+
+def has_ui(name):
+    return family.ACTIVE or name in SANS_UI
+
+
+def _close(g, p):
+    w, t = 540, P(p.wght, 14, p.italic).V * (0.9 - 0.1 * p.heavy)  # one drawing at every optical size, as _one_size's
+    w -= _shear(p) * w / 2
+    if MONO:
+        w = min(w, 470)
+    cy, h, d = p.cap / 2, w / 2, t * math.sqrt(0.5)  # d: from an arm's middle to its corner, level and plumb; the ends are cut square
+    e = h - d / 2
+    quarter = [(d, 0), (e + d / 2, e - d / 2), (e - d / 2, e + d / 2)]
+    turn = [(1, 0, 0, 1), (0, -1, 1, 0), (-1, 0, 0, -1), (0, 1, -1, 0)]
+    _poly(g, [(h + a * x + b * y, cy + c * x + k * y) for a, b, c, k in turn for x, y in quarter])
+    g.sb = (UI_SIDE / p.S,) * 2
+
+
+def _big_triangle(up):
+    def draw(g, p):
+        w = 580  # one size at every weight, so ▲ ▼ carry next to no deltas
+        h, cy, s = 460, p.cap / 2, 1 if up else -1
+        _poly(g, [(0, cy - s * h / 2), (w / 2, cy + s * h / 2), (w, cy - s * h / 2)])
+        g.sb = (UI_SIDE / p.S,) * 2
+    return draw
+
+
+if has_ui('uni2715'):
+    glyph('uni2715', 0x2715)(_close)
+if not MONO:  # Mono draws ▲ ▼ as box shapes
+    for _name, _cp, _up in (('uni25B2', 0x25B2, True), ('uni25BC', 0x25BC, False)):
+        if has_ui(_name):
+            glyph(_name, _cp)(_big_triangle(_up))
+
+
 @glyph('uni2605', 0x2605)
 @_one_size
 def _star(g, p):
@@ -613,6 +654,8 @@ def composites(o, comp, fraction_places):
     # ↔ is ← and → laid over each other, the two tips as far out as each arrow's own
     d = GL._arrow_size(p)[1] * math.sqrt(0.125) / (4 if p.italic else 2)  # the italic's right tip reached its advance
     comp('uni2194', [('arrowleft', -d, 0, 1), ('arrowright', d, 0, 1)], o.adv['arrowright'], 0x2194)
+    if family.ACTIVE and not MONO:  # ↕, a sortable column (round 19): ↑ and ↓ as ↔ is ← and →. Mono draws its own
+        comp('uni2195', [('arrowup', 0, d, 1), ('arrowdown', 0, -d, 1)], o.adv['arrowup'], 0x2195)
 
     comp('second', [('minute', 0, 0, 1), ('minute', gap, 0, 1)], o.adv['minute'] + gap, 0x2033)
 

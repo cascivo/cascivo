@@ -84,7 +84,8 @@ class Upright(unittest.TestCase):
     def test_terminal_signs(self):
         self.assertFalse([hex(ord(c)) for c in TOOLS if ord(c) not in self.cmap])
         latin = TTFont(os.path.join(F.FONTS, 'CascivoMono-Latin[opsz,wght].woff2')).getBestCmap()
-        self.assertFalse([c for c in TOOLS if ord(c) in latin], 'in the Latin slice')
+        # ▲ ▼ ↕ are cascivo's own component signs: every family's slice has them (round 19)
+        self.assertFalse([c for c in TOOLS if ord(c) in latin and c not in '▲▼↕'], 'in the Latin slice')
         for loc in F.LOCATIONS:
             for c in TOOLS:
                 b = box(self.font, self.cmap[ord(c)], loc)

@@ -50,17 +50,37 @@ optical sizing:
 ```css
 @font-face {
   font-family: 'Cascivo Sans';
+  src: url('CascivoSans[opsz,wght].woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+100-1FFF, U+20A0-20BF;
+}
+@font-face {
+  font-family: 'Cascivo Sans';
+  src: url('CascivoSans-Italic[opsz,wght].woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+100-1FFF, U+20A0-20BF;
+}
+@font-face {
+  font-family: 'Cascivo Sans';
   src: url('CascivoSans-Latin[opsz,wght].woff2') format('woff2');
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
+  unicode-range:
+    U+0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2000-209F, U+20AC, U+2100-2BFF, U+E0B0-E0B3;
 }
 @font-face {
   font-family: 'Cascivo Sans';
   src: url('CascivoSans-Italic-Latin[opsz,wght].woff2') format('woff2');
   font-weight: 100 900;
-  font-style: italic; /* downloaded only when a page actually uses italic */
+  font-style: italic;
   font-display: swap;
+  unicode-range:
+    U+0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2000-209F, U+20AC, U+2100-2BFF, U+E0B0-E0B3;
 }
 
 body {
@@ -69,8 +89,14 @@ body {
 }
 ```
 
+Keep this order. The browser takes the last rule that fits a character, so the Latin file serves
+everything it can, and the full file is downloaded only when a page has a letter beyond Latin-1 (Polish,
+Turkish, Vietnamese, Greek, Cyrillic). Signs that only the full file has, such as `↗`, come from the system
+font; to use them too, serve the full file alone, without `unicode-range`. Do the same for a site mostly
+in Greek or Cyrillic: letters and punctuation from two files are not kerned with each other.
+
 The italic is drawn, not slanted. It has a single-storey `a`, an `f` that descends, a `y` with a
-curved tail, and stress that follows the 10° angle. Without the second `@font-face` block, the
+curved tail, and stress that follows the 10° angle. Without the italic `@font-face` rules, the
 browser fakes italics by skewing the upright.
 
 ## Weights

@@ -1519,6 +1519,10 @@ def finish(vf, italic=False):
 
 
 LATIN = 'U+0020-007E,U+00A0-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2011,U+2013-2014,U+2018-201A,U+201C-201E,U+2020-2022,U+2026,U+2032-2033,U+2039-203A,U+2044,U+20AC,U+2122,U+2190-2193,U+2212,U+2260,U+2264-2265,U+2713'
+LATIN_ITALIC = LATIN  # Sans's italic slice has no bytes for ✕ ▲ ▼ (76 over), which no one sets in italic
+LATIN += ''.join(f',U+{n[3:]}' for n in ('uni2715', 'uni25B2', 'uni25BC') if symbols.has_ui(n))
+if family.ACTIVE:  # round 19, the other signs an interface prints: ↔ ↕ ↗ ↵ ⌘ ▾ ⚠. Sans's slices have no bytes for them
+    LATIN += ',U+2194-2195,U+2197,U+21B5,U+2318,U+25BE,U+26A0'
 
 
 def _roundtrip(font):
@@ -1571,6 +1575,17 @@ def _subset_latin(font, unicodes=LATIN):
     s.populate(unicodes=subset.parse_unicodes(unicodes))
     s.subset(font)
     _os2_ranges(font)
+    return font
+
+
+def _without_ui(font):
+    """Take the signs of symbols.SANS_UI out: a file that has no bytes for them."""
+    opts = subset.Options()
+    opts.layout_features, opts.name_IDs, opts.name_languages, opts.notdef_outline, opts.glyph_names = ['*'], ['*'], ['*'], True, True
+    s = subset.Subsetter(opts)
+    s.populate(unicodes=set(font.getBestCmap()) - {int(n[3:], 16) for n in symbols.SANS_UI})
+    font = _roundtrip(font)
+    s.subset(font)
     return font
 
 
@@ -1755,16 +1770,17 @@ def save_all(upright, italic):
         load = lambda path=path: TTFont(path)  # noqa: E731
         _save_woff2(load(), f'{stem}[opsz,wght].woff2')
         # Latin slices: the files a website actually serves (unicode-range splits the rest off)
-        _save_woff2(_subset_latin(load()), f'{stem}-Latin[opsz,wght].woff2')
-        _save_woff2(_subset_latin(instancer.instantiateVariableFont(load(), {'opsz': 14})), f'{stem}-Latin[wght].woff2')
+        latin = LATIN if vf is upright else LATIN_ITALIC
+        _save_woff2(_subset_latin(load(), latin), f'{stem}-Latin[opsz,wght].woff2')
+        _save_woff2(_subset_latin(instancer.instantiateVariableFont(load(), {'opsz': 14}), latin), f'{stem}-Latin[wght].woff2')
         if GEORGIAN:
             _save_woff2(_subset_latin(load(), GEORGIAN_RANGE), f'{stem}-Georgian[opsz,wght].woff2')
         if ARMENIAN:
             _save_woff2(_subset_latin(load(), ARMENIAN_RANGE), f'{stem}-Armenian[opsz,wght].woff2')
         if HEBREW:
             _save_woff2(_subset_latin(load(), HEBREW_RANGE), f'{stem}-Hebrew[opsz,wght].woff2')
-    # static Regular, full character set: the static-vs-static comparison
-    _save_woff2(_drop_idle_kerning(instancer.instantiateVariableFont(TTFont(os.path.join(DIST, f'{PS}[opsz,wght].ttf')), {'wght': 400, 'opsz': 14})), f'{PS}-Regular.woff2')
+    # static Regular, full character set: the static-vs-static comparison. Without ✕ ▲ ▼, 86 bytes over its limit
+    _save_woff2(_drop_idle_kerning(instancer.instantiateVariableFont(_without_ui(TTFont(os.path.join(DIST, f'{PS}[opsz,wght].ttf'))), {'wght': 400, 'opsz': 14})), f'{PS}-Regular.woff2')
     # static desktop styles: the four that style-linking apps (word processors) expect
     for style, src, wght in (('Regular', PS, 400), ('Bold', PS, 700), ('Italic', f'{PS}-Italic', 400), ('Bold Italic', f'{PS}-Italic', 700)):
         _save_static(TTFont(os.path.join(DIST, f'{src}[opsz,wght].ttf')), style, wght)

@@ -1,19 +1,43 @@
 /* /cascivo-sans — imported only by CascivoSansPage, so no other route downloads the font. */
+/* The full file first, for letters beyond Latin-1 only: where ranges overlap, the last rule wins
+   (LATIN_RANGE in pages/cascivo-sans/data.ts). */
 @font-face {
   font-family: 'Cascivo Sans';
-  src: url('/fonts/cascivo-sans/CascivoSans-Latin[opsz,wght].woff2?v=88aceb4497') format('woff2');
+  src: url('/fonts/cascivo-sans/CascivoSans[opsz,wght].woff2?v=ab764e9e21') format('woff2');
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
+  unicode-range: U+100-1FFF, U+20A0-20BF;
 }
 
 @font-face {
   font-family: 'Cascivo Sans';
-  src: url('/fonts/cascivo-sans/CascivoSans-Italic-Latin[opsz,wght].woff2?v=af4f38f570')
+  src: url('/fonts/cascivo-sans/CascivoSans-Italic[opsz,wght].woff2?v=15e45b67f3') format('woff2');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+100-1FFF, U+20A0-20BF;
+}
+
+@font-face {
+  font-family: 'Cascivo Sans';
+  src: url('/fonts/cascivo-sans/CascivoSans-Latin[opsz,wght].woff2?v=3a55fc4cbc') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2000-209F, U+20AC, U+2100-2BFF, U+E0B0-E0B3;
+}
+
+@font-face {
+  font-family: 'Cascivo Sans';
+  src: url('/fonts/cascivo-sans/CascivoSans-Italic-Latin[opsz,wght].woff2?v=c86ac10093')
     format('woff2');
   font-weight: 100 900;
   font-style: italic;
   font-display: swap;
+  unicode-range:
+    U+0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2000-209F, U+20AC, U+2100-2BFF, U+E0B0-E0B3;
 }
 
 /* Metric-matched stand-ins while the web font loads, so the swap moves no lines. size-adjust is the

@@ -104,7 +104,7 @@ describe('site copy of the family fonts', () => {
       )
       assert.equal(hasItalic(family), built, `${family.name}: italic build and site disagree`)
       const kinds = family.files.filter((f) => f.name.includes('Italic')).map((f) => f.kind)
-      assert.deepEqual(kinds, built ? ['web', 'desktop'] : [])
+      assert.deepEqual(kinds, built ? ['web', 'web', 'desktop'] : [])
     }
   })
 
@@ -242,9 +242,56 @@ describe('download list and snippet', () => {
     assert.ok(!snippet.includes('/fonts/'), 'snippet must not hard-code a server path')
   })
 
-  it('web files say they are Latin-only slices', () => {
-    for (const f of FONT_FILES.filter((file) => file.kind === 'web')) {
-      assert.match(f.label, /Latin/, `${f.name} label hides that it is a Latin slice`)
+  it('web files say whether they are Latin-only slices', () => {
+    for (const f of [...FONT_FILES, ...FAMILIES.flatMap((family) => family.files)]) {
+      if (f.kind !== 'web') continue
+      assert.match(f.label, f.name.includes('-Latin') ? /Latin$/ : /all scripts$/, f.name)
+    }
+  })
+
+  it('the Latin slice wins every character it has, and other letters reach the full file', () => {
+    // CSS takes the last matching @font-face. The full file last, or without a range, would be
+    // downloaded for every “ and —; the slice alone set "Łódź" in two typefaces.
+    const readme = (id: string) => readFileSync(join(ROOT, `fonts/cascivo-${id}/README.md`), 'utf8')
+    const sources: Record<string, string> = {
+      'sans snippet': fontFaceSnippet(),
+      'sans README': readme('sans'),
+      'mono README': readme('mono'),
+    }
+    for (const family of FAMILIES) {
+      sources[`${family.id} snippet`] = familySnippet(family)
+      const sheet = `apps/site/src/marketing/font-faces/${family.id}.css`
+      sources[sheet] = readFileSync(join(ROOT, sheet), 'utf8')
+    }
+    const sans = 'apps/site/src/marketing/pages/cascivo-sans/font.css'
+    sources[sans] = readFileSync(join(ROOT, sans), 'utf8')
+
+    const parse = (range: string) =>
+      [...range.matchAll(/U\+([0-9a-f]+)(?:-([0-9a-f]+))?/gi)].map(([, from = '', to = from]) => [
+        Number.parseInt(from, 16),
+        Number.parseInt(to, 16),
+      ])
+    for (const [name, css] of Object.entries(sources)) {
+      for (const style of ['normal', 'italic']) {
+        const faces = [...css.matchAll(/@font-face\s*\{([^}]*)\}/g)]
+          .map(([, body = '']) => body)
+          .filter((b) => /url\([^)]*Cascivo/.test(b) && b.includes(`font-style: ${style}`))
+        if (faces.length === 0) continue
+        const pick = (char: string): string | undefined =>
+          faces.findLast((body) =>
+            parse(body.match(/unicode-range:([^;]*)/)?.[1] ?? 'U+0-10FFFF').some(
+              ([from = 0, to = 0]) =>
+                (char.codePointAt(0) ?? 0) >= from && (char.codePointAt(0) ?? 0) <= to,
+            ),
+          )
+        for (const char of 'aé“—…€œ™→−✓✕▲') {
+          assert.match(pick(char) ?? '', /-Latin\[/, `${name} ${style}: ${char}`)
+        }
+        for (const char of 'łşŐəΩжệ₽') {
+          assert.match(pick(char) ?? '', /woff2/, `${name} ${style}: ${char}`)
+          assert.doesNotMatch(pick(char) ?? '', /-Latin\[/, `${name} ${style}: ${char}`)
+        }
+      }
     }
   })
 })
