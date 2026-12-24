@@ -1095,20 +1095,20 @@ COMMA_BELOW_FLOOR = -282  # its tail's end goes no lower: Black 8's ran to -309,
 
 
 def _comma_below(g, p):
-    """Round 17: with the full stop's disc for a head the tail hid inside it from SemiBold up, and ș ț ķ ļ ņ ģ took a dot. The
-    mark takes a smaller head, its stroke narrowed with it, and a tail that reaches COMMA_BELOW_H heads down."""
-    s = next(s for s in g.strokes if s.w is not None and len(s.segs) == 2)
-    k = _pw(p.V, COMMA_BELOW_HEAD)
-    (x0, top), (_, neck) = s.segs[0][1], s.segs[0][2]
-    pts = s.segs[1][2:]  # after the neck: both handles and the end
-    r = p.dot / 2 * ROUND_DOT * k
-    w = 2 * r * 0.82  # the comma's own stem over head at Regular; the mark's thinned to 0.7 by Black
-    cx, cy = p.dot * k * 0.12, top - r  # off the anchor by the tail's share, so head and tail together centre on it
-    x = cx - r / ROUND_DOT + w / 2
-    end = min(pts[-1][1], max(top - 2 * r * COMMA_BELOW_H, COMMA_BELOW_FLOOR))
-    f = (cy - end) / (neck - pts[-1][1])
-    s.w = w
-    s.segs = [('L', (x, cy), (x, cy - 1)), C((x, cy - 1), *((x + (q[0] - x0) * k, cy - 1 - (neck - q[1]) * f) for q in pts))]
+    """Round 17: with the full stop's disc for a head the tail hid inside it from SemiBold up, and ș ț ķ ļ ņ ģ took a dot. The mark takes
+    a smaller head and a tail that reaches COMMA_BELOW_H heads down. The tail is drawn, not stroked: its right side leaves the disc on
+    the tangent and its left side starts inside it, where a stroke's square shoulders stood out at the neck."""
+    i, s = next((i, s) for i, s in enumerate(g.strokes) if s.w is not None and len(s.segs) == 2)
+    top, tip = s.segs[0][1][1], s.segs[1][-1][1]
+    r = p.dot / 2 * ROUND_DOT * _pw(p.V, COMMA_BELOW_HEAD)
+    cx, cy = r * 0.1, top - r  # off the anchor by the tail's share, so head and tail together centre on it
+    end = min(tip, max(top - 2 * r * COMMA_BELOW_H, COMMA_BELOW_FLOOR))
+    depth, xt = cy - end, cx - r * 0.85
+    cut = r * 0.14  # the tip is blunt: a point would vanish at text sizes
+    a, b, t0, t1 = (cx + r, cy), (cx - r * 0.2, cy - r * 0.7), (xt + cut, end), (xt - cut, end + cut * 1.6)
+    g.strokes = g.strokes[:i] + g.strokes[i + 1:]
+    g.raw.append(orient([C(a, (cx + r, cy - depth * 0.5), (cx + r * 0.35, end + depth * 0.2), t0), L(t0, t1),
+                         C(t1, (cx - r * 0.35, end + depth * 0.3), (cx - r * 0.05, cy - depth * 0.45), b), L(b, a)], outer=True))
     g.raw.append(orient(arc(cx, cy, r, r, 90, 450), outer=True))
 
 
@@ -1333,7 +1333,7 @@ def glyph(g, p, name):
     for kind, i, end in _TPLAN[key]:
         if name == 'r' and not p.italic:
             _tuck_ball(g, p, g.strokes[i], end, outer * k)
-        g.raw.append(_s_beak(g, p, name, i, end, outer * k) if name in S_BEAK and not p.italic 
+        g.raw.append(_s_beak(g, p, name, i, end, outer * k) if name in S_BEAK and not p.italic
                      else _terminal(g, p, kind, g.strokes[i], end, outer * k, _pw(p.V, TAIL_BALL) if name in ('dotlessj', 'y') else 1.0))
     if name in VBEAK:
         h = p.cap if is_cap(name) else p.xh
