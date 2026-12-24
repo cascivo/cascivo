@@ -27,10 +27,14 @@ CARON_ALT = set('ďĽľť')
 # 'typed' (build.typed_marks_fea) and 'dialytika' (the narrower ΐ; its dots then need kern.SANS_ROUND_16's 'iota').
 # The siblings always take both.
 SANS_ROUND_16 = ('typed', 'dialytika')
+# Round 17, the same way: Sans has no bytes left for these, so each is off until a build shows it fits. Each works alone:
+# 'anchors' (build.mark_fea: accents typed on ø æ ə ŋ and their capitals), 'ogonek_join' (ą ų without a pinhole, a mark glyph more),
+# 'tbar' (glyphs barcomp.t: heavy ŧ keeps the left of its bar), 'ossetian' (Ӕ ӕ, the Latin Æ æ). The siblings always take all four.
+SANS_ROUND_17 = ()
 
 
 def takes(part):
-    return family.ACTIVE or part in SANS_ROUND_16
+    return family.ACTIVE or part in SANS_ROUND_16 + SANS_ROUND_17
 
 
 # With a mark above, only those that a typed ogonek or dot below meets first: ǫ́ (Navajo) arrives as ó and an ogonek, ṣ́ (Yoruba) as ś and a dot
@@ -60,6 +64,8 @@ GREEK_ALIAS = {
     0x3B3: 'uni04AF', 0x3B4: 'uni0431.loclSRB', 0x3BA: 'kgreenlandic', 0x3BC: 'mu', 0x3BD: 'v',
     0x3BF: 'o', 0x37E: 'semicolon',  # ano teleia (U+0387) is built: the colon's upper dot
 }
+if takes('ossetian'):
+    CYR_ALIAS.update({0x4D4: 'AE', 0x4D5: 'ae'})
 ALIAS = {**CYR_ALIAS, **GREEK_ALIAS}
 # Monotonic Greek's accented letters: tonos, dialytika, and both (ΐ ΰ)
 GREEK_ACCENTED = [0x386, 0x388, 0x389, 0x38A, 0x38C, 0x38E, 0x38F, 0x390, 0x3AA, 0x3AB] + list(range(0x3AC, 0x3B1)) + list(range(0x3CA, 0x3CF))
