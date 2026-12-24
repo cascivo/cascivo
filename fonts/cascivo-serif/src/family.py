@@ -7,14 +7,16 @@ reused for every master, so the masters stay point-compatible; only the sizes va
 """
 
 import copy
+import math
 import sys
 import unicodedata
+from types import SimpleNamespace
 
 from fontTools.agl import toUnicode
 
 import family as _hook
 from composites import is_cap
-from geom import C, L, _open_sides, arc, norm, orient, pen_thickness, seg_point
+from geom import C, L, _open_sides, arc, norm, orient, pen_thickness, seg_point, transform_contour
 import glyphs as _G
 from glyphs import term_taper
 import symbols as _S
@@ -307,6 +309,42 @@ _heavy_sign('uni2318')
 _heavy_sign('uni26A0')
 
 
+# Round 17: © ®'s ring (Sans's) stood at 0.9 of H's stem around serifed letters at 0.55, and ° at 0.72; Source Serif's are lighter
+RING_K = [(24, 0.9), (84, 0.66), (194, 0.7)]
+DEGREE_K = [(24, 0.9), (84, 0.74), (194, 0.85)]
+DASH_H = 1.18  # the dashes' and hyphen's height over Sans's: 55 units at Regular against Source Serif's 73
+
+
+def _scaled(name, attr, k):
+    """Draw Sans's glyph with one of its master numbers scaled."""
+    draw = _G.GLYPHS[name][1]
+
+    @_hook.override(name)
+    def scaled(g, p):
+        q = copy.copy(p)
+        setattr(q, attr, getattr(p, attr) * k(p))
+        real, g.p = g.p, q
+        try:
+            draw(g, q)
+        finally:
+            g.p = real
+
+
+_scaled('ring.circle', 'V', lambda p: _pw(p.V, RING_K))
+_scaled('ring.circle.small', 'V', lambda p: _pw(p.V, RING_K) * 0.96)  # ®'s never the heavier: at Thin italic it rounded a unit over ©'s
+for _name in ('hyphen', 'endash', 'emdash'):
+    _scaled(_name, 'H', lambda p: DASH_H)
+
+
+@_hook.override('degree')
+def _degree(g, p):  # Sans's ring at its size, thinner: scaling V as above would shrink the circle too
+    d = 225 + p.V * 0.75
+    t = min(p.V * 0.72, d * 0.24) * _pw(p.V, DEGREE_K)
+    g.oval(0, p.cap - d, d, p.cap, V=t, H=t)
+    g.sb = (0.6, 0.6)
+    g.ht = 'c'
+
+
 def _split(seg, t):
     """The part of a cubic from t to its end."""
     a, b, c, d = seg[1:]
@@ -368,6 +406,89 @@ def _clow(g, p):
     cx, cy, rx, ry = g.box(0, -p.ov, w, p.xh + p.ov)
     g.stroke(g.arc(cx, cy, rx, ry, 30 + p.ap - _G.C_RUN * p.heavy + VBEAK_OPEN, 330 - p.ap + _G.C_RUN * p.heavy), caps=('b', 'b'), cut='t', tilt=_G.C_TILT, turn=p.face)
     g.sb = (0.62, 0.42)
+
+
+# Round 17: the upright S s had no serifs at all: their ends taper by a hair (TERM_THIN), which _terminals took for a join. They take C's
+# beaks, top and foot alike. (tip height of the top beak, share of cap or x-height; degrees both arcs stop short of the Sans terminals)
+S_BEAK = {'S': ([(24, 0.7), (84, 0.72), (194, 0.73)], 24), 's': ([(24, 0.7), (84, 0.71), (194, 0.74)], 20)}
+
+
+S_SIDE = {'S': [(24, 6), (92, 5.5), (194, 2)], 's': [(24, 5), (92, 5), (194, 0)]}  # what the shorter ends gave up of the ink, back as white
+
+
+def _short_ends(name):
+    draw = _G.GLYPHS[name][1]
+
+    @_hook.override(name)
+    def _short(g, p):
+        draw(g, p)
+        if p.italic:
+            return
+        for s, end in ((g.strokes[0], 0), (g.strokes[2], 1)):
+            s.segs = _cut_back(s.segs, end, S_BEAK[name][1] / 90)
+            s.taper, s.cut = (1.0, 1.0), 'n'  # the beak covers the end: a turned cut only moved its corners
+        g.sb = tuple(v + _pw(p.V, S_SIDE[name]) / (p.Sc if name == 'S' else p.S) for v in g.sb)
+
+
+def _cut_back(segs, end, share):
+    """An arc's end quarter shortened by a share of itself."""
+    segs = list(segs)
+    if end == 0:
+        segs[0] = _split(segs[0], share)
+    else:
+        _, *q = _split(('C', *segs[-1][:0:-1]), share)
+        segs[-1] = ('C', *reversed(q))
+    return segs
+
+
+for _name in S_BEAK:
+    _short_ends(_name)
+
+
+_y_sans = _G.GLYPHS['y'][1]
+
+
+@_hook.override('dotlessj')
+def _dotlessj(g, p):
+    """Round 17: the Sans's tail ended in a short straight cut, 12 units long, that no ball can hang from. A longer sweep, as Source Serif's."""
+    x, rx, ry = 0, _pw(p.V, J_TAIL[0]), _pw(p.V, J_TAIL[1])
+    cy = p.desc + p.H / 2 + ry
+    g.stroke([L((x, p.xh), (x, cy))] + g.arc(x - rx, cy, rx, ry, 0, -90))
+    g.sb = (0, 1)  # the left one: _seat_j
+    g.anchors['top_x'] = x
+
+
+@_hook.override('y')
+def _y(g, p):
+    """Round 17: the tail ends under the left arm at every weight, as the italic's: the upright Regular's stopped half way, and a ball there closed on the stroke."""
+    _y_sans(g, p)
+    s = next(s for s in g.strokes if len(s.segs) == 2)
+    _, q, c1, c2, e = s.segs[1]
+    x = p.dnw * 1.1 * Y_TAIL
+    k = math.hypot(q[0] - x, q[1] - e[1]) / math.hypot(q[0] - e[0], q[1] - e[1])
+    s.segs[1] = ('C', q, (q[0] + (c1[0] - q[0]) * k, q[1] + (c1[1] - q[1]) * k), (x + (c2[0] - e[0]) * k, e[1]), (x, e[1]))
+    g.sb = (g.sb[0] + (3 if p.italic else 4 * p.heavy) / p.S, g.sb[1])  # the ink it lost on the left: the advance holds
+
+
+Y_TAIL = 0.13  # where it ends, a share of the letter's width: any further left it met the ogonek of ą at Black
+
+
+J_TAIL = [(24, 122), (84, 150), (194, 184)], [(24, 125), (84, 145), (194, 155)]  # from the stem's middle to the end; its height
+J_SEAT = [(24, 18), (84, 21), (194, 26)]  # units its stem stands further right than the Sans's: the head serif starts where i's does
+
+
+def _seat_j(g, p):
+    """The tail hangs out under the letter before, as Source Serif's: the stem, not the ball, keeps its distance (and the advance its width)."""
+    left = min(q[0] for c in g.raw for sg in c for q in sg[1:])
+    stem = 82 + p.V * 0.3 + (0.5 + (0.04 + 0.55 * p.heavy if p.italic else 0)) * p.S + _pw(p.V, J_SEAT)
+    g.sb = (stem + left - g.anchors['top_x']) / p.S, g.sb[1]
+
+
+# The ball meets what reaches as low before it. (Thin, Regular, Black), units; the pairs inside words that the advance already clears stay out
+KERN_OVERRIDES = {
+    'upright': {'(j': (0, 30, 52), '{j': (0, 20, 38), 'qj': (0, 20, 72), 'jj': (0, 0, 22)},
+    'italic': {'(j': (0, 10, 18), '{j': (0, 8, 24), 'qj': (0, 12, 54), 'jj': (0, 0, 6)},
+}
 
 
 def _hw(g, s, a, b, end=None):
@@ -549,6 +670,17 @@ def _vbeak(g, p, s, end, tip_y, wt, run, rise=None):
     return orient(c, outer=True)
 
 
+def _s_beak(g, p, name, i, end, reach):
+    """S's beak is C's; the lower one the same drawn on the letter turned half round."""
+    h = p.cap if name == 'S' else p.xh
+    tip, wt = _pw(p.V, S_BEAK[name][0]) * h, p.V * VBEAK_TIP
+    turn = lambda q: (-q[0], h - q[1])  # noqa: E731
+    if end == 0:
+        return _vbeak(g, p, g.strokes[i], end, tip, wt, wt + reach * BRACKET)
+    r = SimpleNamespace(strokes=[s.transformed(turn) for s in g.strokes])
+    return transform_contour(_vbeak(r, p, r.strokes[i], end, tip, wt, wt + reach * BRACKET), turn)
+
+
 def _sizes(p):
     """(outer reach, inner reach, slab, bracket height factor). Outer serifs set the advance, so their reach keeps the
     v1 slope change at Regular (0.19 / stem unit; a sharper bend shows as an advance kink at 400, score's wstep row).
@@ -576,10 +708,15 @@ def _is_dot(s):
     return abs(x0 - x1) < 0.5 and abs(y1 - y0) <= s.w * 1.05 + 1
 
 
+def _char(name):
+    base = name.split('.')[0]
+    return 'j' if base == 'dotlessj' else toUnicode(base)  # the AGL has a private-use code for it: not a letter, so it went bare
+
+
 def _serifed(name):
     """Letters and digits only: a straight quote, | ¦ ¶ or the stem of ! is a vertical stroke on a metric too, and a slab
     there reads as a misdrawn letter."""
-    u = toUnicode(name.split('.')[0])
+    u = _char(name)
     return len(u) == 1 and unicodedata.category(u)[0] in 'LN'
 
 
@@ -724,15 +861,12 @@ BEAK_FOOT = {'S', 's'}
 BALL = {'a', 'r', 'f', 'uni0430'}
 BALL_TAIL = {'dotlessj', 'y', 'uni0443', 'f'}  # descender tails, balled as Source Serif's j and y (round 8: and the italic f's)
 # Round 8: the figures' curved ends (2's head, 3's two ends, 5's tail, 6's and 9's hooks) were the Sans's flat cuts, the last sans
-# tell in a line of figures (round 6 and 7 critiques). They take the letters' ball, a little smaller: a figure's stroke runs
-# shorter than r's or a's, and a full ball crowded 3's ends into its bowls.
+# tell in a line of figures (round 6 and 7 critiques). They take the letters' ball (0.72 of it until round 17, see below).
 FIG_BALL = {'two', 'three', 'five', 'six', 'nine'}
-FIG_BALL_K = [(24, 0.72), (84, 0.72), (194, 0.72)]  # 0.85 carried 3 and 5 to 1.1-1.4 z over Source Serif's ink (colour row)
-# Black: a ball hung off the face's outer corner stood beside a stroke that ends wider than it, a knob with a notch behind it.
-# There the ball moves onto the face's middle and takes the face's width (FIG_BALL_MID, the share of the way): a swelling.
-FIG_BALL_MID = [(24, 0.0), (84, 0.0), (140, 0.6), (194, 1.0)]
-FIG_BALL_SWELL = 1.12  # Black's ball over half the face; it sits FIG_BALL_SINK of its radius back from the face, so it covers both corners
-FIG_BALL_SINK = 0.25
+# Round 17: at 0.72 of the letters' the ball was narrower than the stroke's end, whose inner corner stood out beside it: it looked
+# stuck on. It is now the letters' ball, and never narrower than the end face (FIG_BALL_SWELL over half of it: Black's stroke ends
+# wider than the letters' ball). Tangent at the face's outer corner, it swells inward only.
+FIG_BALL_SWELL = 1.12
 # and 7's bar hangs a spur from its free left end as E's arms do (sx: the side the free end is on). 5's flag was tried: its ink
 # already ran over Source Serif's (colour row), and Source Serif's 5 has none.
 FIG_ARM = {'seven': -1}
@@ -753,7 +887,7 @@ def _terminals(g, name):
     out = []
     base = name.split('.')[0]
     for i, s in enumerate(g.strokes):
-        if s.closed or not s.segs or _is_dot(s) or s.w is not None:
+        if s.closed or not s.segs or _is_dot(s) or (s.w is not None and base not in BALL_TAIL):  # y's tail is a thinned / stroke
             continue
         for end in (0, 1):
             seg = s.segs[0] if end == 0 else s.segs[-1]
@@ -762,7 +896,9 @@ def _terminals(g, name):
             pt, (tx, ty) = _tangent(seg, end)
             if any(j != i and min(abs(q[0] - pt[0]) + abs(q[1] - pt[1]) for sg in o.segs for q in sg[1:]) < g.p.V for j, o in enumerate(g.strokes)):
                 continue  # a join (S's spine meets its ends, r's arm leaves the stem), not a terminal
-            if base in BEAK_TOP and ty < -0.85 and pt[1] > 0.5 * g.p.xh:
+            if base in S_BEAK and not g.p.italic:
+                out.append(('beak', i, end))
+            elif base in BEAK_TOP and ty < -0.85 and pt[1] > 0.5 * g.p.xh:
                 out.append(('beak', i, end))
             elif base in BEAK_FOOT and ty > 0.85 and pt[1] < 0.5 * g.p.xh:
                 out.append(('beak', i, end))
@@ -775,7 +911,7 @@ def _terminals(g, name):
     return out
 
 
-def _terminal(g, p, kind, s, end, reach):
+def _terminal(g, p, kind, s, end, reach, wide=1.0):
     """A beak or a ball on a curved terminal, placed on the stroke's own end face (the engine turns and thins heavy cuts)."""
     seg = s.segs[0] if end == 0 else s.segs[-1]
     (x, y), (tx, ty) = _tangent(seg, end)
@@ -806,16 +942,14 @@ def _terminal(g, p, kind, s, end, reach):
     turn = t1[0] * t0[1] - t1[1] * t0[0]
     nx, ny = (-ty, tx) if turn > 0 else (ty, -tx)
     out, inn = (f1, f2) if (f1[0] - x) * nx + (f1[1] - y) * ny < (f2[0] - x) * nx + (f2[1] - y) * ny else (f2, f1)
-    r = p.V * _pw(p.V, BALL_R) * (_pw(p.V, FIG_BALL_K) if g.tab else 1.0)
+    r = p.V * _pw(p.V, BALL_R)
+    if g.tab:
+        r = max(r, ((f1[0] - f2[0]) ** 2 + (f1[1] - f2[1]) ** 2) ** 0.5 / 2 * FIG_BALL_SWELL)
     cx, cy = out[0] + nx * r - tx * r * BALL_BACK, out[1] + ny * r - ty * r * BALL_BACK
-    m = _pw(p.V, FIG_BALL_MID) if g.tab else 0.0
-    if m:
-        rm = ((f1[0] - f2[0]) ** 2 + (f1[1] - f2[1]) ** 2) ** 0.5 / 2 * FIG_BALL_SWELL
-        mx, my = (f1[0] + f2[0]) / 2 - tx * rm * FIG_BALL_SINK, (f1[1] + f2[1]) / 2 - ty * rm * FIG_BALL_SINK
-        cx, cy, r = cx + (mx - cx) * m, cy + (my - cy) * m, r + (rm - r) * m
-    return orient(arc(cx, cy, r, r, 90, 450), outer=True)
+    return orient(arc(cx, cy, r * wide, r, 90, 450), outer=True)
 
 
+TAIL_BALL = [(84, 1.18), (194, 1.08)]  # a tail's ball is wider than high, as Source Serif's j y
 R_BALL_KEEP = 0.5  # share of the ball's overhang Black still adds to r: taking all of it back would set the ball on the stem
 
 
@@ -881,6 +1015,7 @@ def _plan(g, p, name):
     B = reach * bf
     plan = []
     cap = is_cap(name)  # by codepoint: a uni0416 is a capital too
+    tail = name.split('.')[0] == 'dotlessj'  # its tail reaches left of the stem, whose top still stands alone
     xmin = min((q[0] for s in g.strokes for seg in s.segs for q in seg[1:]), default=0)
     xmax = max((q[0] for s in g.strokes for seg in s.segs for q in seg[1:]), default=0)
     for i, end, kind in _ends(g, p):
@@ -899,10 +1034,10 @@ def _plan(g, p, name):
                 continue
             if not cap and d < 0 and side > 0:
                 continue  # lowercase head serifs point left only
-            if not cap and kind == 'xh' and cx - hw > xmin + 1:
+            if not cap and kind == 'xh' and cx - hw > xmin + 1 and not tail:
                 continue  # an x-height top inside the letter (q, d, u's right stem) joins a bowl
             if not _blocked(g, p, i, cx, hw, b[1], d, side, reach, t + B):
-                outer = cx - hw <= xmin + 1 if side < 0 else cx + hw >= xmax - 1
+                outer = tail or cx - hw <= xmin + 1 if side < 0 else cx + hw >= xmax - 1
                 sides.append((side, outer))
         if sides:
             plan.append((i, end, kind, tuple(sides)))
@@ -915,7 +1050,9 @@ def _serif(cx, hw, Y, d, rl, rr, t, bf, wedge=0.0):
     P = lambda x, y: (x, Y + d * y)  # noqa: E731
     xl, xr = cx - hw - rl, cx + hw + rr
     B = max(rl, rr) * bf  # one bracket height for both sides: the contour's points stay the same in every master
-    c = [L(P(xl, wedge), P(xr, 0))]  # wedge: the left tip drops below the stem top (a lowercase head serif)
+    # wedge: the left tip drops below the stem top (a lowercase head serif). The slope ends at the stem's near edge: run on to the far
+    # one, it left the stem's own square end standing over it, a notch
+    c = [L(P(xl, wedge), P(cx - hw, 0)), L(P(cx - hw, 0), P(xr, 0))] if wedge else [L(P(xl, 0), P(xr, 0))]
     if rr:
         xs = cx + hw + rr * 0.6
         c += [L(P(xr, 0), P(xr, t)), L(P(xr, t), P(xs, t)), C(P(xs, t), P(cx + hw + rr * 0.2, t), P(cx + hw, t + B * 0.35), P(cx + hw, t + B))]
@@ -950,6 +1087,29 @@ def _thin_slashes(g, p):
         (x0, y0), (x1, y1) = s.segs[0][1], s.segs[0][2]
         if abs(x1 - x0) > 0.5 and abs(y1 - y0) > 40 and (x1 - x0) * (y1 - y0) > 0:
             s.w = w
+
+
+COMMA_BELOW_HEAD = [(24, 1.0), (84, 0.85), (151, 0.7), (194, 0.65)]  # the comma below's head over the full stop's
+COMMA_BELOW_H = 1.75  # the shortest mark, in heads
+COMMA_BELOW_FLOOR = -282  # its tail's end goes no lower: Black 8's ran to -309, past the 300 Windows clips at
+
+
+def _comma_below(g, p):
+    """Round 17: with the full stop's disc for a head the tail hid inside it from SemiBold up, and ș ț ķ ļ ņ ģ took a dot. The mark takes
+    a smaller head and a tail that reaches COMMA_BELOW_H heads down. The tail is drawn, not stroked: its right side leaves the disc on
+    the tangent and its left side starts inside it, where a stroke's square shoulders stood out at the neck."""
+    i, s = next((i, s) for i, s in enumerate(g.strokes) if s.w is not None and len(s.segs) == 2)
+    top, tip = s.segs[0][1][1], s.segs[1][-1][1]
+    r = p.dot / 2 * ROUND_DOT * _pw(p.V, COMMA_BELOW_HEAD)
+    cx, cy = r * 0.1, top - r  # off the anchor by the tail's share, so head and tail together centre on it
+    end = min(tip, max(top - 2 * r * COMMA_BELOW_H, COMMA_BELOW_FLOOR))
+    depth, xt = cy - end, cx - r * 0.85
+    cut = r * 0.14  # the tip is blunt: a point would vanish at text sizes
+    a, b, t0, t1 = (cx + r, cy), (cx - r * 0.2, cy - r * 0.7), (xt + cut, end), (xt - cut, end + cut * 1.6)
+    g.strokes = g.strokes[:i] + g.strokes[i + 1:]
+    g.raw.append(orient([C(a, (cx + r, cy - depth * 0.5), (cx + r * 0.35, end + depth * 0.2), t0), L(t0, t1),
+                         C(t1, (cx - r * 0.35, end + depth * 0.3), (cx - r * 0.05, cy - depth * 0.45), b), L(b, a)], outer=True))
+    g.raw.append(orient(arc(cx, cy, r, r, 90, 450), outer=True))
 
 
 def _comma_heads(g, p):
@@ -1125,18 +1285,21 @@ def glyph(g, p, name):
     dots = [s for i, s in enumerate(g.strokes) if i in _DOTS[key]]
     g.strokes = [s for i, s in enumerate(g.strokes) if i not in _DOTS[key]]
     g.raw += [_round_dot(s) for s in dots]
-    _comma_heads(g, p)
+    if name == 'commaaccentcomb':
+        _comma_below(g, p)
+    else:
+        _comma_heads(g, p)
     # Round 6: tabular figures (g.tab) take serifs too: skipped, 0-9 read as the Sans's beside serifed text (critique). Their
     # advance is fixed, so the serifs sit inside it.
     if g.mark or (g.tab and not name.split('.')[0] in FIGS) or g.adv_fixed is not None or not g.strokes or not _serifed(name):
         return
     if p.italic:
         _level_bars(g, p)
-    if name.split('.')[0] not in ('Z', 'z') and unicodedata.category(toUnicode(name.split('.')[0]))[0] == 'L':
+    if name.split('.')[0] not in ('Z', 'z') and unicodedata.category(_char(name))[0] == 'L':
         _thin_slashes(g, p)
     if key not in _PLAN:
         _PLAN[key] = _plan(g, p, name)
-        letter = unicodedata.category(toUnicode(name.split('.')[0]))[0] == 'L'
+        letter = unicodedata.category(_char(name))[0] == 'L'
         base = name.split('.')[0]
         # g's ear is a flag, not an arm: no spur
         _DPLAN[key] = (_diag_ends(g, p), [] if base == 'g' else _arm_ends(g, p)) if letter else ([], [a for a in _arm_ends(g, p) if a[3] == FIG_ARM.get(base)])
@@ -1170,7 +1333,8 @@ def glyph(g, p, name):
     for kind, i, end in _TPLAN[key]:
         if name == 'r' and not p.italic:
             _tuck_ball(g, p, g.strokes[i], end, outer * k)
-        g.raw.append(_terminal(g, p, kind, g.strokes[i], end, outer * k))
+        g.raw.append(_s_beak(g, p, name, i, end, outer * k) if name in S_BEAK and not p.italic
+                     else _terminal(g, p, kind, g.strokes[i], end, outer * k, _pw(p.V, TAIL_BALL) if name in ('dotlessj', 'y') else 1.0))
     if name in VBEAK:
         h = p.cap if is_cap(name) else p.xh
         g.raw.append(_vbeak(g, p, g.strokes[0], 0, VBEAK[name] * h, p.V * VBEAK_TIP, p.V * VBEAK_TIP + outer * k * BRACKET))
@@ -1249,6 +1413,8 @@ def glyph(g, p, name):
         d = (_pw(p.V, TUCK) + (_pw(p.V, ITALIC_TUCK) if p.italic else -TRIM_BACK * _pw(p.V, HEAVY_TRIM))) / p.S
         g.sb = (g.sb[0] - d * (-1 in tuck), g.sb[1] - d * (1 in tuck))
     base = name.split('.')[0]
+    if base == 'dotlessj':
+        _seat_j(g, p)
     if base in U_LSB:
         g.sb = (g.sb[0] - _pw(p.V, U_LSB[base][bool(p.italic)]) / p.S, g.sb[1])
     if base in ROUND_SB:

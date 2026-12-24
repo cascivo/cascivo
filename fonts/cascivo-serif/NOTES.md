@@ -87,8 +87,7 @@ in grey under each line):
   (name, italic). Gate: `test_italic_plans_its_own_strokes` (fails on the round 7 fonts).
 - Italic f: the tail takes a ball (`BALL_TAIL`), as Source Serif 4 Italic's; the top kept its ball. Italic a and e judged close
   enough once the stray serifs left (a's foot is the exit flick).
-- Figures (`FIG_BALL`, `FIG_ARM`): 2 3 5 6 9 end in a ball (0.72 of the letters' ball; at Black it moves onto the face's middle
-  and takes the face's width, `FIG_BALL_MID`, or it read as a knob with a notch behind it); 7's bar hangs a spur from its free
+- Figures (`FIG_BALL`, `FIG_ARM`): 2 3 5 6 9 end in a ball (its size: see Round 17); 7's bar hangs a spur from its free
   end. A flag on 5's bar was tried and dropped (5 already ran over Source Serif's ink). Gates: `test_figure_terminals_balled`,
   `test_seven_bar_spur`.
 - Rhythm: Bold's lowercase set loose (nn 1.18 gap over counter at 700, Source Serif 1.01): `TUCK` gains a Bold point; u looser
@@ -217,5 +216,22 @@ Known gaps (v2):
   between the masters, at 500-650. Its advance grows by 7 (italic 10) units at 900. The bowl's end lies under the leg at every weight (`_amp_tuck`); it made a ledge under the loop.
 - Gates: `test_r16_serif.py`, every 50 weights.
 - Left: x v inner serifs at 700-900 are flush (`FOOT_GAP`): the white between their walls has no room for a ledge.
+
+## Round 17
+
+- Upright S s (and Ѕ ѕ) had no serifs: their ends taper by a hair, which `_terminals` took for a join. They take C's vertical beaks, top and
+  foot (`S_BEAK`, `_s_beak`), at unchanged advances. The italic's beaks are as before.
+- j (and ĵ ȷ ĳ ј ǈ ǉ ǋ ǌ, both styles) takes i's head serif and a tail with a ball. `dotlessj` has a private-use code in the AGL, so it was no
+  letter to `_serifed` (`_char`). Its advance grows, 260 to 282 at Regular and 294 to 320 at Black (`J_SEAT`): Source Serif's is 303 / 334.
+  `KERN_OVERRIDES` keeps the ball off ( { q and another j.
+- y у ў take the ball at the tail that these notes had claimed since round 8.
+- The comma below (ș ț ķ ļ ņ, and ģ's above) has a head smaller than the full stop and a drawn tail (`_comma_below`): with the full stop's disc
+  it was a dot from SemiBold up.
+- Head serifs slope to the stem's near edge; they left a step of 20-40 units.
+- 2 3 5 6 9: the letters' ball, never narrower than the stroke's end (`FIG_BALL_SWELL`). Regular's ink: 3 +3.4%, the others +1.5-1.8%. Black's
+  advances shrink by up to 10.
+- © ® ° have a lighter ring (`RING_K`, `DEGREE_K`), hyphen and dashes are a little heavier (`DASH_H`).
+- Gates: `test_r17_serif.py`, `test_r17_details.py`.
+- Left: j's ball touches an underscore before it (_j); $ and § keep bare cuts; the inner edge of the italic's S s beaks is wavy at Black.
 
 Licence: SIL OFL 1.1, see [OFL.txt](./OFL.txt).
