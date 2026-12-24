@@ -341,3 +341,21 @@ _GL._six_strokes = _six_level
 
 # Round 13: the R's leg and bowl stand 28 units off the T's bar at Bold and Black, and the measure still closed them (Regular's -23 eases to Sans's -10).
 KERN_OVERRIDES = {'upright': {'RT': (None, -10, 14)}}
+
+
+# Round 18: the ampersand's leg. The engine starts it on the loop's lower left where an ellipse runs tangent to it; this family's loop is
+# squarer (SQUARE), so that point lay inside the loop's line and a corner of the leg's end stood in the counter as a tooth, at every weight.
+# It starts on the loop as drawn.
+_amp = _GL.GLYPHS['ampersand'][1]
+
+
+@_hooks.override('ampersand')
+def _ampersand(g, p):
+    _amp(g, p)
+    loop, leg = g.strokes[:2]
+    kind, start, foot = leg.segs[0]
+    # every point of the loop's lower left, and the one the line from the foot touches: the furthest to the leg's left
+    pts = [_GL.seg_point(sg, i / 64) for sg in loop.segs for i in range(64)]
+    dx, dy = foot[0] - start[0], foot[1] - start[1]
+    side = lambda q: (dx * (q[1] - foot[1]) - dy * (q[0] - foot[0]))  # noqa: E731
+    leg.segs = [(kind, min(pts, key=side), foot)]

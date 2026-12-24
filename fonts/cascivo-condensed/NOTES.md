@@ -7,6 +7,12 @@ Test: `python3 -I -m unittest discover -s fonts/cascivo-condensed/src` (loads, L
 of Sans at 100, 400 and 900, o e a B d g b p q & 6 8 9 0 counters open at 900 / opsz 14 and 48, OTS, woff2 budget).
 Specimen (Regular and Black, plus Black at 12/14/16 px): `python3 -I fonts/cascivo-condensed/src/specimen.py` -> `specimen.png`.
 
+## Round 18 (ampersand)
+
+- &: the leg starts on the upper loop as drawn (`_ampersand`, gate in `src/test_r18_condensed.py`). The engine places it on an ellipse, and
+  this family's squarer loop left a corner of it in the counter: a tooth 5.5 units deep at 100, 3.8 at 400, 1.5-2.4 at 700-900.
+- r keeps its extra room before e o s (0.97-1.01 of nn at 400, Sans 0.81-0.86): it holds rn apart from m at 11-12 px, and the gain is too small.
+
 ## Round 16 (dieresis and tilde widths)
 
 Both kept Sans's width on letters about 0.8 as wide (`src/family.py`, gates in `src/test_r16_condensed.py`). At opsz 14:
