@@ -22,6 +22,7 @@ export const URL_KEYS = new Set([
   'poster',
   // A2UI basic Image/Video/AudioPlayer, and ShareMenu: the page links to or loads it.
   'url',
+  'posterUrl',
 ])
 const SAFE_SCHEMES = new Set(['http', 'https', 'mailto', 'tel'])
 

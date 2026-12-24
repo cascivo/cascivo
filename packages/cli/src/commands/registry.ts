@@ -5,6 +5,7 @@ import {
   buildRegistry,
   validateIndex,
   parseLegacyRegistry,
+  parseIndex,
   isTemplateItem,
   validateTemplate,
   type RegistryIndex,
@@ -76,7 +77,7 @@ export async function registryBuild(args: string[]): Promise<void> {
       raw !== null &&
       (raw as Record<string, unknown>)['schemaVersion'] === 2
     ) {
-      return raw
+      return parseIndex(raw, inPath)
     }
     return parseLegacyRegistry(raw)
   })()
@@ -91,7 +92,7 @@ export async function registryBuild(args: string[]): Promise<void> {
     return
   }
 
-  const templateResult = validateTemplates(index as RegistryIndex)
+  const templateResult = validateTemplates(index)
   for (const w of templateResult.warnings) console.warn(`warn: ${w}`)
   if (templateResult.errors.length > 0) {
     for (const e of templateResult.errors) console.error(`error: ${e}`)
@@ -100,6 +101,6 @@ export async function registryBuild(args: string[]): Promise<void> {
   }
 
   const outPath = resolve(outDir)
-  await buildRegistry(index as Parameters<typeof buildRegistry>[0], outPath)
+  await buildRegistry(index, outPath)
   console.log(`cascivo registry build: wrote static output to ${outPath}`)
 }

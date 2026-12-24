@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { reactExportedModules, reactExportedNames } from '../registry/react-exports.ts'
 import { describeWithVisibility } from '../lib/name-visibility-note.ts'
 import { collectionVocabularySentence } from '../lib/collection-vocabulary.ts'
+import { THEMES } from '../../packages/cli/src/utils/config.ts'
 
 /**
  * The MCP tools, grouped by the job an agent is doing. `scripts/checks/llms-mcp-tools.test.ts`
@@ -53,6 +54,13 @@ const MCP_TOOL_GROUPS: [string, [string, string][]][] = [
       ['scaffold_view', 'starter ViewConfig from a description'],
       ['scaffold_flow', 'starter <Flow> diagram'],
       ['scaffold_page', 'deprecated; use scaffold_view'],
+    ],
+  ],
+  [
+    'Agent UI protocol',
+    [
+      ['get_a2ui_catalog', 'bundled A2UI 1.0 (default) or 0.9 catalog; cascivo or basic'],
+      ['validate_a2ui', 'official wire/catalog/composition validation; no function execution'],
     ],
   ],
   [
@@ -950,14 +958,9 @@ function generateLlmsTxt(registry: Registry, entries: RegistryEntry[]): string {
   lines.push('   (~41 KB / ~9 KB gzip). Shipping ONE theme? Import `@cascivo/themes/base` +')
   lines.push('   `@cascivo/themes/<name>` instead (~28 KB / ~7 KB gzip). The export name IS the')
   lines.push(
-    '   attribute value: import `@cascivo/themes/dark` and set `data-theme="dark"`. Fifteen',
+    `   attribute value: import \`@cascivo/themes/dark\` and set \`data-theme="dark"\`. ${THEMES.length}`,
   )
-  lines.push(
-    '   first-party themes: light, dark, warm, flat, minimal, midnight, pastel, brutalist,',
-  )
-  lines.push(
-    '   corporate, terminal, cyberpunk, arcade, night, graphite, graphite-dark (`base` = required',
-  )
+  lines.push(`   first-party themes: ${THEMES.join(', ')} (\`base\` = required`)
   lines.push('   scaffold, not a theme;')
   lines.push(
     '   `tailwind` = a bridge stylesheet). For a user-switchable theme use `<ThemeProvider>`',
@@ -1205,7 +1208,7 @@ function generateLlmsTxt(registry: Registry, entries: RegistryEntry[]): string {
     '- Forms -> `createForm` / `useForm` / `<Form>` / `field()` (`@cascivo/react`): a signal-backed store with sync/async + Standard Schema (zod/valibot) validation and optional `validateOnChange` — keystroke validation, zero re-renders.',
   )
   lines.push(
-    "- Theming -> `<ThemeProvider>` + `useTheme()` / `setTheme()` + `themePreloadScript()` — import from **`@cascivo/core`** on BOTH install paths (`@cascivo/react` re-exports the same names; before 0.17.0 it shipped only from `@cascivo/react`, which told copy-paste adopters to install all 197 components to get a theme signal): persists the choice and drives `data-theme`, SSR no-FOUC. `useTheme()` returns a TUPLE `[string, setTheme]` — the first element is the current theme **name** (a plain string; the component re-renders on change, no signal handling). Do NOT destructure `{ theme, setTheme }` (that is next-themes’ shape). Signal-native code (computed/effect/Preact) can grab the underlying signal via `themeSignal()`. ThemeProvider warns in dev if it sets a `data-theme` for which no `--cascivo-color-*` token resolves (you forgot the `@cascivo/themes` CSS import → grayscale app). `setTheme()` writes the SIGNAL; the mounted `<ThemeProvider>` writes the `data-theme` attribute — with no provider mounted the signal updates, `useTheme()` reports the new value, and nothing restyles (dev warns). Outside React (imperative shell, pre-hydration script) use `applyTheme(theme, target?)`, which writes the attribute directly and keeps the signal in sync. CSS bundles: `@cascivo/themes/light-dark.css` = light + dark (the common case); `@cascivo/themes/all.css` = all fifteen themes; `@cascivo/themes/<name>.css` = one theme. Initial-theme precedence: persisted > `defaultTheme` (if passed) > OS `prefers-color-scheme` > light; pass `defaultTheme` to override the OS. Controlled `<ThemeProvider value=…>` is SSR-safe by itself (emits an inline attribute setter); for the persisted flow add `suppressHydrationWarning` to the `<html>` the preload script writes to. During SSR and the hydration render `useTheme()` returns `'light'` (the real theme arrives one render later, so islands hydrate without #418): put theme-dependent visuals in CSS (`[data-theme='dark'] &`), not in a branch on `theme`. Astro `<ClientRouter>`: `themePreloadScript({ reapplyOn: 'astro:after-swap' })` keeps the theme across soft navigations. Never write a `useEffect` that toggles a `.dark` class.",
+    "- Theming -> `<ThemeProvider>` + `useTheme()` / `setTheme()` + `themePreloadScript()` — import from **`@cascivo/core`** on BOTH install paths (`@cascivo/react` re-exports the same names; before 0.17.0 it shipped only from `@cascivo/react`, which told copy-paste adopters to install the full component package to get a theme signal): persists the choice and drives `data-theme`, SSR no-FOUC. `useTheme()` returns a TUPLE `[string, setTheme]` — the first element is the current theme **name** (a plain string; the component re-renders on change, no signal handling). Do NOT destructure `{ theme, setTheme }` (that is next-themes’ shape). Signal-native code (computed/effect/Preact) can grab the underlying signal via `themeSignal()`. ThemeProvider warns in dev if it sets a `data-theme` for which no `--cascivo-color-*` token resolves (you forgot the `@cascivo/themes` CSS import → grayscale app). `setTheme()` writes the SIGNAL; the mounted `<ThemeProvider>` writes the `data-theme` attribute — with no provider mounted the signal updates, `useTheme()` reports the new value, and nothing restyles (dev warns). Outside React (imperative shell, pre-hydration script) use `applyTheme(theme, target?)`, which writes the attribute directly and keeps the signal in sync. CSS bundles: `@cascivo/themes/light-dark.css` = light + dark (the common case); `@cascivo/themes/all.css` = all fifteen themes; `@cascivo/themes/<name>.css` = one theme. Initial-theme precedence: persisted > `defaultTheme` (if passed) > OS `prefers-color-scheme` > light; pass `defaultTheme` to override the OS. Controlled `<ThemeProvider value=…>` is SSR-safe by itself (emits an inline attribute setter); for the persisted flow add `suppressHydrationWarning` to the `<html>` the preload script writes to. During SSR and the hydration render `useTheme()` returns `'light'` (the real theme arrives one render later, so islands hydrate without #418): put theme-dependent visuals in CSS (`[data-theme='dark'] &`), not in a branch on `theme`. Astro `<ClientRouter>`: `themePreloadScript({ reapplyOn: 'astro:after-swap' })` keeps the theme across soft navigations. Never write a `useEffect` that toggles a `.dark` class.",
   )
   lines.push(
     "- Token names in TypeScript -> `import type { CascivoToken, CascivoColorToken } from '@cascivo/tokens/tokens'` (generated union of every `--cascivo-*` property — no CSS-file lookup).",
@@ -1377,6 +1380,41 @@ function generateLlmsTxt(registry: Registry, entries: RegistryEntry[]): string {
     'To pick a component without MCP, read the intent summaries below (grouped by need) or',
   )
   lines.push(`fetch ${DOCS}/context/<name>.md for the full when-to-use / when-not-to-use of each.`)
+  lines.push('')
+  lines.push('## Agent-declared UI and streaming')
+  lines.push('')
+  lines.push(
+    'Use ViewConfig with `<CascivoView>` or `cascivo generate`; use A2UI v1.0 when agent and renderer',
+  )
+  lines.push(
+    'exchange versioned messages, streaming updates and function RPC. Do not mix A2UI v0.9 and v1.0 envelopes.',
+  )
+  lines.push('')
+  lines.push(
+    'For A2UI, call `get_a2ui_catalog` first, emit `createSurface` before updates, then call',
+  )
+  lines.push('`validate_a2ui` on the ordered messages and fix every reported path. Render with')
+  lines.push(
+    '`createA2uiV1Store` + `A2uiV1Surface` from `@cascivo/render/a2ui/v1_0`; drain and transmit',
+  )
+  lines.push(
+    'outgoing messages after every apply, and apply incoming agentFunctionResponse envelopes.',
+  )
+  lines.push('For JSONL/SSE use `parseJsonLines`/`parseJsonSSE` from `@cascivo/data` with')
+  lines.push('`applyA2uiV1Stream`. The v1 MIME type is `application/a2ui+json`.')
+  lines.push('')
+  lines.push(
+    'At untrusted ViewConfig boundaries call `parseViewConfig` before storing or rendering. Treat all',
+  )
+  lines.push(
+    'payloads as untrusted; never evaluate payload expressions or enable function handlers by default.',
+  )
+  lines.push(
+    'Current limits: nested async custom UI/action handlers are incomplete; regex uses a simplified',
+  )
+  lines.push(
+    'safety dialect and 256-character input cap, not every advanced v1 rule or the 4,096-code-point allowance.',
+  )
   lines.push('')
   lines.push('## Component authoring rules (for cascivo-extend / custom components)')
   lines.push('')

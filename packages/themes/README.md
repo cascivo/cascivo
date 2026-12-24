@@ -21,7 +21,7 @@ First-party themes for cascivo — 15 of them, applied with a single `data-theme
 
 ## The themes
 
-`light` · `dark` · `warm` · `flat` · `minimal` · `midnight` · `pastel` · `brutalist` · `corporate` · `terminal` · `cyberpunk` · `arcade`
+`light` · `dark` · `warm` · `flat` · `minimal` · `midnight` · `night` · `graphite` · `graphite-dark` · `pastel` · `brutalist` · `corporate` · `terminal` · `cyberpunk` · `arcade`
 
 ## Import options
 

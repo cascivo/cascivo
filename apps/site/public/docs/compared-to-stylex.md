@@ -39,7 +39,7 @@ custom properties and cascade layers. cascivo just writes it.**
 | Token checking                             | Lint rule, `satisfies` type, and CI audit, all from one generated set | Compiler error                                                                        |
 | Styling at a distance                      | Prevented (hashed CSS Modules + published `data-cascivo-*` hooks)     | Prevented (selectors rejected by the compiler)                                        |
 | Relational styling (parent hover, sibling) | Native `:has()` and `data-*` attributes                               | `stylex.when.*` + explicit markers (compiles to `:has()`)                             |
-| Theming                                    | `data-theme` on any subtree; twelve themes ship                       | `createTheme()` on any subtree                                                        |
+| Theming                                    | `data-theme` on any subtree; fifteen themes ship                      | `createTheme()` on any subtree                                                        |
 | Components                                 | A component library — accessible, tested, manifested                  | None — StyleX is only the styling layer                                               |
 | DevTools                                   | Hashed CSS-Module class, one rule per element                         | Atomic classes (`x1abc x2def …`) plus `:not(#\#)`                                     |
 | Dynamic styles at runtime                  | Any CSS custom property, set from JS                                  | Not available — everything must be statically analysable                              |

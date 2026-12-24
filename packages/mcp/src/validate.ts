@@ -36,6 +36,13 @@ interface StateInfo {
   booleans: Set<string>
 }
 
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+const MAX_DEPTH = 100
+const MAX_NODES = 10_000
+
 /** Component name → prop name → prop, from the bound vocabulary. */
 type PropIndex = ReadonlyMap<string, ReadonlyMap<string, GrammarProp>>
 
@@ -44,6 +51,7 @@ interface Checks {
   registryNames: ReadonlySet<string> | undefined
   props: PropIndex | undefined
   state: StateInfo
+  nodes: number
   errors: ValidationError[]
   warnings: ValidationError[]
 }
@@ -122,39 +130,57 @@ function levenshtein(a: string, b: string): number {
   return dp[m]![n]!
 }
 
-function validateNode(node: unknown, path: string, checks: Checks): void {
+function validateNode(node: unknown, path: string, checks: Checks, depth = 0): void {
   const { errors, componentNames, registryNames, state } = checks
-  if (typeof node !== 'object' || node === null) {
+  if (depth > MAX_DEPTH) {
+    errors.push({ path, message: `Component nesting exceeds maximum depth ${MAX_DEPTH}` })
+    return
+  }
+  checks.nodes++
+  if (checks.nodes > MAX_NODES) {
+    if (checks.nodes === MAX_NODES + 1) {
+      errors.push({ path, message: `View exceeds maximum of ${MAX_NODES} component nodes` })
+    }
+    return
+  }
+  if (!isObject(node)) {
     errors.push({ path, message: 'Expected a component node object' })
     return
   }
-  const n = node as Record<string, unknown>
-  if (typeof n['component'] !== 'string') {
-    errors.push({ path: `${path}.component`, message: 'component must be a string' })
-    return
+  const n = node
+  const rawComponent = n['component']
+  const validComponent = typeof rawComponent === 'string' && rawComponent.length > 0
+  if (!validComponent) {
+    errors.push({ path: `${path}.component`, message: 'component must be a non-empty string' })
   }
-  const componentName = n['component'] as string
-  if (!componentNames.has(componentName) && registryNames?.has(componentName)) {
+  const componentName = validComponent ? rawComponent : ''
+  const knownComponent = validComponent && componentNames.has(componentName)
+  if (validComponent && !knownComponent && registryNames?.has(componentName)) {
     errors.push({
       path: `${path}.component`,
       message: `"${componentName}" is a cascivo component, but <CascivoView> cannot render it. Use a renderable component (get_view_grammar lists them), or write this part as TSX.`,
     })
-    return
-  }
-  if (!componentNames.has(componentName)) {
+  } else if (validComponent && !knownComponent) {
     const suggestion = closestName(componentName, [...componentNames])
     const hint = suggestion ? ` Did you mean "${suggestion}"?` : ''
     errors.push({
       path: `${path}.component`,
       message: `Unknown component "${componentName}".${hint}`,
     })
-    return
   }
 
-  const known = checks.props?.get(componentName)
-  if (known) checkProps(componentName, n['props'], path, known, checks)
+  const rawProps = n['props']
+  if (rawProps !== undefined && !isObject(rawProps)) {
+    errors.push({ path: `${path}.props`, message: 'props must be an object' })
+  }
+  const known = knownComponent ? checks.props?.get(componentName) : undefined
+  if (known) checkProps(componentName, rawProps, path, known, checks)
 
-  const nodeBind = (n['bind'] ?? {}) as Record<string, string>
+  const rawBind = n['bind']
+  const nodeBind = isObject(rawBind) ? rawBind : {}
+  if (rawBind !== undefined && !isObject(rawBind)) {
+    errors.push({ path: `${path}.bind`, message: 'bind must be an object of string references' })
+  }
   for (const [key, value] of Object.entries(nodeBind)) {
     if (typeof value !== 'string' || (!DATA_REF_RE.test(value) && !STATE_REF_RE.test(value))) {
       errors.push({
@@ -169,7 +195,14 @@ function validateNode(node: unknown, path: string, checks: Checks): void {
     }
   }
 
-  const nodeEvents = (n['events'] ?? {}) as Record<string, string>
+  const rawEvents = n['events']
+  const nodeEvents = isObject(rawEvents) ? rawEvents : {}
+  if (rawEvents !== undefined && !isObject(rawEvents)) {
+    errors.push({
+      path: `${path}.events`,
+      message: 'events must be an object of string references',
+    })
+  }
   for (const [key, value] of Object.entries(nodeEvents)) {
     const isSet = typeof value === 'string' && STATE_SET_RE.test(value)
     const isToggle = typeof value === 'string' && STATE_TOGGLE_RE.test(value)
@@ -194,10 +227,23 @@ function validateNode(node: unknown, path: string, checks: Checks): void {
     }
   }
 
-  if (Array.isArray(n['children'])) {
-    for (let i = 0; i < n['children'].length; i++) {
-      validateNode(n['children'][i] as ComponentNode, `${path}.children[${i}]`, checks)
+  const children = n['children']
+  if (Array.isArray(children)) {
+    children.forEach((child, index) =>
+      validateNode(child, `${path}.children[${index}]`, checks, depth + 1),
+    )
+  } else if (isObject(children)) {
+    if (typeof children['$t'] !== 'string' || children['$t'].length === 0) {
+      errors.push({ path: `${path}.children.$t`, message: '$t must be a non-empty string' })
     }
+    if (children['params'] !== undefined && !isObject(children['params'])) {
+      errors.push({ path: `${path}.children.params`, message: 'params must be an object' })
+    }
+  } else if (children !== undefined && typeof children !== 'string') {
+    errors.push({
+      path: `${path}.children`,
+      message: 'children must be a string, TranslationRef, or an array of component nodes',
+    })
   }
 }
 
@@ -216,22 +262,31 @@ export function validateView(
 ): { valid: boolean; errors: ValidationError[]; warnings?: ValidationError[] } {
   const errors: ValidationError[] = []
 
-  if (typeof config !== 'object' || config === null) {
+  if (!isObject(config)) {
     return { valid: false, errors: [{ path: '', message: 'Config must be an object' }] }
   }
 
-  const c = config as Record<string, unknown>
+  const c = config
+  if (c['version'] !== undefined && c['version'] !== 1) {
+    errors.push({ path: 'version', message: 'version must be 1' })
+  }
+  if (c['$schema'] !== undefined && typeof c['$schema'] !== 'string') {
+    errors.push({ path: '$schema', message: '$schema must be a string' })
+  }
 
   // View-local state: optional object of primitive initial values.
   const state: StateInfo = { keys: new Set(), booleans: new Set() }
   const rawState = c['state']
   if (rawState !== undefined) {
-    if (typeof rawState !== 'object' || rawState === null || Array.isArray(rawState)) {
+    if (!isObject(rawState)) {
       errors.push({ path: 'state', message: 'state must be an object of primitive values' })
     } else {
-      for (const [key, value] of Object.entries(rawState as Record<string, unknown>)) {
+      for (const [key, value] of Object.entries(rawState)) {
         const t = value === null ? 'null' : typeof value
-        if (t !== 'string' && t !== 'number' && t !== 'boolean' && t !== 'null') {
+        if (
+          (t !== 'string' && t !== 'number' && t !== 'boolean' && t !== 'null') ||
+          (typeof value === 'number' && !Number.isFinite(value))
+        ) {
           errors.push({
             path: `state.${key}`,
             message: `state values must be string, number, boolean, or null — got ${t}.`,
@@ -246,17 +301,16 @@ export function validateView(
 
   const view = c['view']
 
-  if (typeof view !== 'object' || view === null) {
+  if (!isObject(view)) {
     return {
       valid: false,
       errors: [...errors, { path: 'view', message: 'view must be an object' }],
     }
   }
 
-  const v = view as Record<string, unknown>
-  const regions = v['regions']
+  const regions = view['regions']
 
-  if (typeof regions !== 'object' || regions === null) {
+  if (!isObject(regions)) {
     errors.push({ path: 'view.regions', message: 'view.regions must be an object' })
     return { valid: false, errors }
   }
@@ -266,10 +320,11 @@ export function validateView(
     registryNames,
     props: grammar ? indexGrammar(grammar) : undefined,
     state,
+    nodes: 0,
     errors,
     warnings: [],
   }
-  for (const [regionName, nodes] of Object.entries(regions as Record<string, unknown>)) {
+  for (const [regionName, nodes] of Object.entries(regions)) {
     if (!Array.isArray(nodes)) {
       errors.push({
         path: `view.regions.${regionName}`,
@@ -278,7 +333,7 @@ export function validateView(
       continue
     }
     for (let i = 0; i < nodes.length; i++) {
-      validateNode(nodes[i] as ComponentNode, `view.regions.${regionName}[${i}]`, checks)
+      validateNode(nodes[i], `view.regions.${regionName}[${i}]`, checks)
     }
   }
 

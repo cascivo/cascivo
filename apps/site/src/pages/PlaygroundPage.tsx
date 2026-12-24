@@ -1,5 +1,5 @@
 import { signal, useSignals } from '@cascivo/core'
-import { CascivoView } from '@cascivo/render'
+import { CascivoView, parseViewConfig } from '@cascivo/render'
 import type { ViewConfig } from '@cascivo/render'
 
 const EXAMPLE_CONFIG: ViewConfig = {
@@ -45,8 +45,7 @@ export function PlaygroundPage() {
   function handleInput(e: Event) {
     const raw = (e.target as HTMLTextAreaElement).value
     try {
-      const parsed = JSON.parse(raw) as ViewConfig
-      configSignal.value = parsed
+      configSignal.value = parseViewConfig(JSON.parse(raw))
       parseErrorSignal.value = null
     } catch (err) {
       parseErrorSignal.value = err instanceof Error ? err.message : 'Invalid JSON'

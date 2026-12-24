@@ -68,7 +68,7 @@ const BUDGETS: Record<string, number> = {
    */
   '@cascivo/email': 30,
   '@cascivo/icons': 55, // measured 40.7, 2026-12 (~480 icons; every `createIcon` is `@__PURE__`, so one icon costs ~0.4 KB: single-import-size.test.ts)
-  '@cascivo/mcp': 30, // measured 13.7
+  '@cascivo/mcp': 36, // measured 34.3 with official A2UI validation and payload schemas
   '@cascivo/editor': 20, // measured 10.4
   '@cascivo/flow': 16, // measured 7.7
   '@cascivo/core': 12, // measured 6.7
@@ -89,13 +89,13 @@ const BUDGETS: Record<string, number> = {
   // table the validator checks every view against; components come from @cascivo/react.
   // Raised 16 → 30 for the A2UI v0.9 entry (store, surface, two catalogs): measured 27.3 across
   // 7 chunks, of which the entry itself is ~14 KB (the planned 24 / 8 KB did not hold).
-  // Raised 30 → 31 for the instrument charts (CompassRose + setpoint/recommended/trend props):
-  // the generated prop-schema table grows with every chart prop; measured 30.0.
-  '@cascivo/render': 31,
+  // Raised 30 → 45 for instrument charts and A2UI v1.0: measured 42.6 across 9 chunks on
+  // 2026-12-24. The generated prop-schema table and shared wire/RPC runtime both contribute.
+  '@cascivo/render': 45,
   // Node-only, so never a browser cost. Measured 40.5 with every module landed: check + see +
   // theme (rules, the in-page collector, the theme token table) are ~12; the rest is data the
   // package answers from offline — the registry index plan() scores a brief against (~18), the
-  // archetypes and their slot fragments (~8), twelve themes' tokens (~2). 46 → 47 when the
+  // archetypes and their slot fragments (~8), fifteen themes' tokens (~2). 46 → 47 when the
   // graphite pair and the spark tokens landed (measured 46.02; registry plan data was at 46.0).
   '@cascivo/design': 47,
   '@cascivo/solid': 4, // measured 2.2: components + helpers, Solid itself stays external
@@ -157,7 +157,7 @@ const CSS_BUDGETS: Record<string, number> = {
 /** Published packages that ship no JS entry, with why. Anything else must be measured. */
 const NO_JS_BUDGET: Record<string, string> = {
   '@cascivo/tokens': 'CSS-only — exports src/index.css, no JS entry',
-  '@cascivo/themes': 'CSS-only — twelve theme stylesheets, no JS entry',
+  '@cascivo/themes': 'CSS-only — fifteen theme stylesheets, no JS entry',
   '@cascivo/platform': 'CSS-only — platform geometry/motion stylesheets, no JS entry',
   '@cascivo/docs': 'content-only — markdown + JSON reference bundle, no JS entry',
   '@cascivo/docspack':

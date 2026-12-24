@@ -100,6 +100,9 @@ jobs:
       - name: Claims guard (hardcoded counts match reality)
         run: pnpm run claims:check
 
+      - name: Agent Skills metadata + progressive-disclosure guard
+        run: pnpm run skills:check
+
       - name: Release-filter guard (build:release covers all published packages)
         run: pnpm run release:check
 

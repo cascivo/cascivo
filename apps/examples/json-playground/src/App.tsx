@@ -1,6 +1,6 @@
 'use client'
 import { signal, useSignals } from '@cascivo/core'
-import { CascivoView } from '@cascivo/render'
+import { CascivoView, parseViewConfig } from '@cascivo/render'
 import type { ViewConfig } from '@cascivo/render'
 import React, { useRef } from 'react'
 import { exampleConfigJson } from './example-config'
@@ -13,7 +13,7 @@ const configSignal = signal<ViewConfig | null>(null)
 const parseErrorSignal = signal<string | null>(null)
 
 try {
-  configSignal.value = JSON.parse(exampleConfigJson) as ViewConfig
+  configSignal.value = parseViewConfig(JSON.parse(exampleConfigJson))
 } catch {
   parseErrorSignal.value = 'Failed to parse example config'
 }
@@ -25,8 +25,7 @@ function App() {
   function handleInput(e: React.ChangeEvent<HTMLTextAreaElement>) {
     const raw = e.target.value
     try {
-      const parsed = JSON.parse(raw) as ViewConfig
-      configSignal.value = parsed
+      configSignal.value = parseViewConfig(JSON.parse(raw))
       parseErrorSignal.value = null
     } catch (err) {
       parseErrorSignal.value = err instanceof Error ? err.message : 'Invalid JSON'

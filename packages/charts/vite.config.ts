@@ -30,6 +30,15 @@ const preactAlias = [
 const PREACT_TEST = 'charts-preact-compat.test.tsx'
 
 export default defineConfig({
+  run: {
+    tasks: {
+      test: {
+        command: 'vp test',
+        dependsOn: [{ task: 'build', from: 'dependencies' }],
+        cache: false,
+      },
+    },
+  },
   plugins: [cssImportEdge('charts.css')],
   build: {
     lib: {

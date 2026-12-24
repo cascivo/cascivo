@@ -86,7 +86,7 @@ describe('createServer', () => {
 //   already ships (26,957 B). Every theme tool now accepts it. Budget 27,000.
 // - 2026-12-16 (#377): the shared theme enum gains `graphite` and `graphite-dark` (27,048 B).
 //   Budget 27,100.
-const TOOL_LIST_BUDGET = 27_100
+const TOOL_LIST_BUDGET = 28_500
 
 // M12: clients decide whether to ask before a call from these hints, so every tool states them.
 describe('tool annotations', () => {
@@ -94,7 +94,7 @@ describe('tool annotations', () => {
 
   it('every tool says whether it is read-only and whether it is destructive', async () => {
     const { tools } = await (await connect()).listTools()
-    expect(tools).toHaveLength(30)
+    expect(tools).toHaveLength(32)
     for (const tool of tools) {
       expect(typeof tool.annotations?.readOnlyHint, tool.name).toBe('boolean')
       expect(typeof tool.annotations?.destructiveHint, tool.name).toBe('boolean')

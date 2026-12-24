@@ -7,6 +7,12 @@ export const BASIC_CATALOG_ID = 'https://a2ui.org/specification/v0_9/catalogs/ba
 // messages.test.ts keeps the two equal.
 export const A2UI_CATALOG_ID = 'https://cascivo.com/a2ui/v0_9/catalog.json'
 
+export const A2UI_COMPONENT_CATALOG = Symbol('a2ui.component.catalog')
+export const A2UI_COMPONENT_METADATA = Symbol('a2ui.component.metadata')
+export const A2UI_COMPONENT_ACCESSIBILITY = Symbol('a2ui.component.accessibility')
+export const A2UI_COMPONENT_CHECKS = Symbol('a2ui.component.checks')
+export const A2UI_LITERAL = Symbol('a2ui.literal')
+
 const ACCEPTED_VERSIONS: ReadonlySet<string> = new Set(['v0.9', 'v0.9.1'])
 
 export interface A2uiComponent {
@@ -14,6 +20,10 @@ export interface A2uiComponent {
   readonly component: string
   /** Every key except `id` and `component`. */
   readonly props: Readonly<Record<string, unknown>>
+  readonly catalogId?: string
+  readonly metadata?: Readonly<Record<string, unknown>>
+  readonly accessibility?: Readonly<Record<string, unknown>>
+  readonly checks?: readonly unknown[]
 }
 
 export type A2uiServerMessage =
@@ -41,11 +51,43 @@ export interface A2uiActionMessage {
     sourceComponentId: string
     timestamp: string
     context: Record<string, unknown>
+    userMessage?: string
+    catalogId?: string
+    metadata?: Readonly<Record<string, unknown>>
   }
 }
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+export function markLiteralDataValue(value: unknown): unknown {
+  const seen = new WeakMap<object, unknown>()
+  const visit = (current: unknown): unknown => {
+    if (typeof current !== 'object' || current === null) return current
+    const existing = seen.get(current)
+    if (existing !== undefined) return existing
+    if (Array.isArray(current)) {
+      const out: unknown[] = []
+      seen.set(current, out)
+      for (const item of current) out.push(visit(item))
+      return out
+    }
+    if (!isRecord(current)) return current
+    const out: Record<string, unknown> = {}
+    seen.set(current, out)
+    for (const [key, child] of Object.entries(current)) {
+      Object.defineProperty(out, key, {
+        value: visit(child),
+        enumerable: true,
+        configurable: true,
+        writable: true,
+      })
+    }
+    Object.defineProperty(out, A2UI_LITERAL, { value: true })
+    return out
+  }
+  return visit(value)
 }
 
 export function errorMessage(
@@ -65,6 +107,9 @@ export function actionMessage(input: {
   surfaceId: string
   sourceComponentId: string
   context?: Record<string, unknown>
+  userMessage?: string
+  catalogId?: string
+  metadata?: Readonly<Record<string, unknown>>
   now?: Date
 }): A2uiActionMessage {
   return {
@@ -75,6 +120,9 @@ export function actionMessage(input: {
       sourceComponentId: input.sourceComponentId,
       timestamp: (input.now ?? new Date()).toISOString(),
       context: input.context ?? {},
+      ...(input.userMessage === undefined ? {} : { userMessage: input.userMessage }),
+      ...(input.catalogId === undefined ? {} : { catalogId: input.catalogId }),
+      ...(input.metadata === undefined ? {} : { metadata: input.metadata }),
     },
   }
 }
@@ -186,7 +234,11 @@ export function parseComponent(
     error: errorMessage('VALIDATION_FAILED', surfaceId, message, `/components/${index}/${field}`),
   })
   if (!isRecord(raw)) return fail('id', `Component ${index} must be an object.`)
-  const { id, component, ...props } = raw
+  const id = raw['id']
+  const component = raw['component']
+  const props = Object.fromEntries(
+    Object.entries(raw).filter(([key]) => key !== 'id' && key !== 'component'),
+  )
   if (typeof id !== 'string' || id === '' || id.length > maxIdLength) {
     return fail(
       'id',
@@ -196,5 +248,20 @@ export function parseComponent(
   if (typeof component !== 'string' || component === '') {
     return fail('component', `Component "${id}" needs a string "component" name.`)
   }
-  return { ok: true, component: { id, component, props } }
+  const catalogId: unknown = Reflect.get(raw, A2UI_COMPONENT_CATALOG)
+  const metadata: unknown = Reflect.get(raw, A2UI_COMPONENT_METADATA)
+  const accessibility: unknown = Reflect.get(raw, A2UI_COMPONENT_ACCESSIBILITY)
+  const checks: unknown = Reflect.get(raw, A2UI_COMPONENT_CHECKS)
+  return {
+    ok: true,
+    component: {
+      id,
+      component,
+      props,
+      ...(typeof catalogId === 'string' ? { catalogId } : {}),
+      ...(isRecord(metadata) ? { metadata } : {}),
+      ...(isRecord(accessibility) ? { accessibility } : {}),
+      ...(Array.isArray(checks) ? { checks } : {}),
+    },
+  }
 }

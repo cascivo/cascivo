@@ -28,7 +28,7 @@ data-theme     →  colour
 
 **Neither axis writes the other's properties.** That is not a convention, it is enforced — `src/parity.test.ts` fails the build if a platform stylesheet sets any `--cascivo-color-*` property.
 
-The payoff is that the axes compose _additively_. Twelve themes plus N platforms, not twelve times N. "Corporate colours, iOS geometry" is one attribute pair, not a hand-maintained combination:
+The payoff is that the axes compose _additively_. 15 themes plus N platforms, not 15 times N. "Corporate colours, iOS geometry" is one attribute pair, not a hand-maintained combination:
 
 ```html
 <html data-theme="corporate" data-platform="web"></html>

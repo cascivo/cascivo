@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { THEMES } from '../../packages/cli/src/utils/config.ts'
 
 const root = fileURLToPath(new URL('../..', import.meta.url))
 
@@ -60,7 +61,7 @@ function rootBadges(componentCount: number, themeCount: number): string {
 // Bundles and interop sheets that are not selectable themes. Keep in sync with
 // NON_THEME_CSS in apps/site/vite.config.ts.
 // `light-dark.css` is a BUNDLE (light + dark), not a selectable theme — the same
-// reason `all.css` is excluded. Counting it would claim 13 themes when 12 ship.
+// reason `all.css` is excluded. Counting either bundle would overstate the selectable themes.
 const NON_THEME_CSS = new Set(['all.css', 'light-dark.css', 'base.css', 'tailwind.css'])
 
 interface Counts {
@@ -102,6 +103,10 @@ function substituteCounts(body: string, counts: Counts, source: string): string 
   })
   if (out.includes('{{count.')) throw new Error(`Unresolved count placeholder left in ${source}`)
   return out
+}
+
+function substituteThemeList(body: string): string {
+  return body.replaceAll('{{themes.list}}', THEMES.map((theme) => `\`${theme}\``).join(' · '))
 }
 
 function packageBadges(pkg: Pkg, installable: boolean): string {
@@ -331,7 +336,8 @@ function buildReadme(dir: string, pkg: Pkg, isRoot: boolean, targets: string[]):
 
   const bodyPath = join(dir, 'readme.body.md')
   if (existsSync(bodyPath)) {
-    sections.push(substituteCounts(readFileSync(bodyPath, 'utf8').trim(), counts, bodyPath), '')
+    const body = substituteThemeList(readFileSync(bodyPath, 'utf8').trim())
+    sections.push(substituteCounts(body, counts, bodyPath), '')
   }
 
   if (installable) {

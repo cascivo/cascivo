@@ -16,6 +16,7 @@ export {
   validateIndex,
   parseLegacyRegistry,
   parseItem,
+  parseIndex,
   isSafeRelativePath,
 } from './validate.ts'
 export type { ValidationResult } from './validate.ts'

@@ -1,8 +1,9 @@
 import { currentLocale } from '@cascivo/i18n'
 import { isSafeUrl } from '../prop-check'
 import { isBinding, isFunctionCall } from './catalog-spec'
+import type { A2uiFunctionSpec, A2uiRemoteRequest } from './catalog-spec'
 import type { DataModel } from './data-model'
-import { errorMessage, isRecord } from './messages'
+import { A2UI_LITERAL, errorMessage, isRecord } from './messages'
 import type { A2uiErrorMessage } from './messages'
 import { A2uiPathError, resolvePath } from './pointer'
 
@@ -17,6 +18,14 @@ export interface ResolveContext {
   surfaceId: string
   /** Internal, for deterministic tests; adopters leave it unset (runtime local zone). */
   timeZone?: string
+  catalogId?: string
+  caller?: 'renderer' | 'agent'
+  userActivation?: boolean
+  strictFunctions?: boolean
+  functionSpec?: ((catalogId: string, name: string) => A2uiFunctionSpec | undefined) | undefined
+  isLocalFunction?: ((catalogId: string, name: string) => boolean) | undefined
+  remoteCall?: ((request: A2uiRemoteRequest) => unknown) | undefined
+  normalizeDataValue?: ((value: unknown, catalogId: string | undefined) => unknown) | undefined
 }
 
 export const BASIC_FUNCTIONS: readonly string[] = [
@@ -286,7 +295,176 @@ function formatDate(value: unknown, format: string, ctx: ResolveContext): string
 
 const bool = (v: unknown): boolean => v === true
 
+export function coerceBoolean(value: unknown): boolean {
+  if (typeof value === 'boolean') return value
+  if (isRecord(value) && typeof value['valid'] === 'boolean') return value['valid']
+  if (typeof value === 'string') return value.toLowerCase() === 'true'
+  if (typeof value === 'number') return value !== 0 && !Number.isNaN(value)
+  return false
+}
+
+export function coerceDynamic(
+  kind: 'string' | 'number' | 'boolean' | 'booleanList' | 'stringList',
+  value: unknown,
+): unknown {
+  if (kind === 'boolean') return coerceBoolean(value)
+  if (kind === 'booleanList') {
+    return Array.isArray(value) ? value.map(coerceBoolean) : value
+  }
+  if (kind === 'string' && value !== null && value !== undefined && typeof value !== 'string') {
+    if (typeof value === 'object') {
+      try {
+        return JSON.stringify(value)
+      } catch {
+        return undefined
+      }
+    }
+    return String(value)
+  }
+  return value
+}
+
+const VALIDATION_FUNCTIONS: ReadonlySet<string> = new Set([
+  'required',
+  'regex',
+  'length',
+  'numeric',
+  'email',
+])
+
+export function matchesReturnType(type: A2uiFunctionSpec['returnType'], value: unknown): boolean {
+  if (type === undefined || type === 'any') return true
+  if (type === 'void') return value === undefined || value === null
+  if (type === 'validationResult') return isRecord(value) && typeof value['valid'] === 'boolean'
+  if (type === 'array') return Array.isArray(value)
+  if (type === 'object') return isRecord(value)
+  return typeof value === type
+}
+
 export function callFunction(
+  call: string,
+  args: Readonly<Record<string, unknown>>,
+  ctx: ResolveContext,
+): unknown {
+  const catalogId = ctx.catalogId ?? ''
+  const caller = ctx.caller ?? 'renderer'
+  const strict = ctx.strictFunctions === true
+  let reported = false
+  const reportCtx: ResolveContext = {
+    ...ctx,
+    report: (error) => {
+      reported = true
+      ctx.report(error)
+    },
+  }
+  const spec = ctx.functionSpec?.(catalogId, call)
+  const deny = (code: string, message: string): undefined => {
+    ctx.report(errorMessage(code, ctx.surfaceId, message))
+    return undefined
+  }
+
+  if (call === '@index') {
+    const match = /(?:^|\/)(0|[1-9]\d*)$/.exec(ctx.scope)
+    if (match === null) {
+      return deny(
+        strict ? 'EXECUTION_ERROR' : 'FUNCTION_ERROR',
+        '@index requires a template scope.',
+      )
+    }
+    const offset = args['offset']
+    if (offset !== undefined && (typeof offset !== 'number' || !Number.isFinite(offset))) {
+      return deny(strict ? 'EXECUTION_ERROR' : 'FUNCTION_ERROR', '@index offset must be a number.')
+    }
+    return Number(match[1]) + (offset ?? 0)
+  }
+
+  if (strict) {
+    const allowed = spec?.allowedCallers ?? 'rendererOnly'
+    if (caller === 'renderer' && allowed === 'agentOnly') {
+      return deny(
+        'EXPRESSION_ERROR',
+        `Function "${call}" is agentOnly and cannot be bound to renderer UI.`,
+      )
+    }
+    if (caller === 'agent' && (spec === undefined || allowed === 'rendererOnly')) {
+      return deny(
+        'INVALID_FUNCTION_CALL',
+        `Function "${call}" cannot be called by an agent in catalog "${catalogId}".`,
+      )
+    }
+    if (spec?.requiresUserActivation === true && ctx.userActivation !== true) {
+      return deny('EXPRESSION_ERROR', `Function "${call}" requires an active user gesture.`)
+    }
+  }
+
+  const coerced: Record<string, unknown> = { ...args }
+  if (strict) {
+    for (const [name, kind] of Object.entries(spec?.argTypes ?? {})) {
+      if (!Object.hasOwn(coerced, name)) continue
+      const value = coerced[name]
+      coerced[name] = coerceDynamic(kind, value)
+    }
+  }
+
+  const argumentError = spec?.validateArgs?.(coerced)
+  if (argumentError !== undefined) {
+    return deny(
+      strict
+        ? caller === 'agent'
+          ? 'INVALID_FUNCTION_CALL'
+          : 'EXPRESSION_ERROR'
+        : 'FUNCTION_ERROR',
+      argumentError,
+    )
+  }
+
+  let result: unknown
+  let local = false
+  if (spec?.handler !== undefined) {
+    result = spec.handler(coerced)
+    local = true
+  } else if (
+    BASIC_FUNCTIONS.includes(call) &&
+    (!strict || ctx.isLocalFunction?.(catalogId, call) === true)
+  ) {
+    result = callBasicFunction(call, coerced, reportCtx)
+    local = true
+    if (strict && VALIDATION_FUNCTIONS.has(call) && typeof result === 'boolean') {
+      result = result ? { valid: true } : { valid: false, severity: 'error' }
+    }
+  } else if (strict && call.startsWith('@')) {
+    return deny('EXPRESSION_ERROR', `Unknown system function "${call}".`)
+  } else if (strict && ctx.remoteCall !== undefined && ctx.catalogId !== undefined) {
+    return ctx.remoteCall({
+      surfaceId: ctx.surfaceId,
+      scope: ctx.scope,
+      catalogId,
+      call,
+      args: coerced,
+      caller,
+      userActivation: ctx.userActivation === true,
+    })
+  } else {
+    return deny(
+      strict
+        ? caller === 'agent'
+          ? 'INVALID_FUNCTION_CALL'
+          : 'UNKNOWN_FUNCTION'
+        : 'UNKNOWN_FUNCTION',
+      `Unknown function "${call}".`,
+    )
+  }
+
+  if (local && strict && !reported && !matchesReturnType(spec?.returnType, result)) {
+    return deny(
+      caller === 'agent' ? 'INVALID_FUNCTION_CALL' : 'EXECUTION_ERROR',
+      `Function "${call}" returned a value that does not match its catalog returnType.`,
+    )
+  }
+  return result
+}
+
+function callBasicFunction(
   call: string,
   args: Readonly<Record<string, unknown>>,
   ctx: ResolveContext,
@@ -325,10 +503,12 @@ export function callFunction(
       const { value } = args
       const min = toNumber(args['min'])
       const max = toNumber(args['max'])
-      if (typeof value !== 'string' || (min === undefined && max === undefined)) return false
-      return (
-        (min === undefined || value.length >= min) && (max === undefined || value.length <= max)
-      )
+      const length =
+        typeof value === 'string' || (ctx.strictFunctions === true && Array.isArray(value))
+          ? value.length
+          : undefined
+      if (length === undefined || (min === undefined && max === undefined)) return false
+      return (min === undefined || length >= min) && (max === undefined || length <= max)
     }
     case 'numeric': {
       const value = args['value']
@@ -353,7 +533,16 @@ export function callFunction(
       return args['value'] !== true
     case 'formatString': {
       const value = args['value']
-      return typeof value === 'string' ? formatString(value, ctx) : ''
+      if (typeof value !== 'string') return ''
+      let failed = false
+      const result = formatString(value, {
+        ...ctx,
+        report: (error) => {
+          failed = true
+          ctx.report(error)
+        },
+      })
+      return failed ? undefined : result
     }
     case 'formatNumber':
       return formatNumeric(args, ctx, false)
@@ -396,13 +585,98 @@ export function callFunction(
   }
 }
 
+const IDENT_START = /[\p{XID_Start}_]/u
+const IDENT_CONTINUE = /[\p{XID_Continue}]/u
+
+export function templateFunctionNames(template: string): string[] {
+  const names: string[] = []
+  const expression = (start: number): number => {
+    let index = start
+    let braces = 1
+    let quote = ''
+    while (index < template.length) {
+      const char = template[index]!
+      if (quote !== '') {
+        if (char === '\\') index += 2
+        else {
+          if (char === quote) quote = ''
+          index++
+        }
+        continue
+      }
+      if (char === "'" || char === '"') {
+        quote = char
+        index++
+        continue
+      }
+      if (char === '\\') {
+        index += 2
+        continue
+      }
+      if (char === '$' && template[index + 1] === '{') {
+        braces++
+        index += 2
+        continue
+      }
+      if (char === '{') {
+        braces++
+        index++
+        continue
+      }
+      if (char === '}') {
+        braces--
+        index++
+        if (braces === 0) return index
+        continue
+      }
+      const system = char === '@' && IDENT_START.test(template[index + 1] ?? '')
+      if (IDENT_START.test(char) || system) {
+        let end = index + (system ? 2 : 1)
+        while (IDENT_CONTINUE.test(template[end] ?? '')) end++
+        const name = template.slice(index, end)
+        let next = end
+        while (/\s/.test(template[next] ?? '')) next++
+        if (template[next] === '(') names.push(name)
+        index = end
+        continue
+      }
+      index++
+    }
+    return index
+  }
+  let index = 0
+  while (index < template.length) {
+    if (template[index] === '\\') {
+      index += 2
+      continue
+    }
+    if (template[index] === '$' && template[index + 1] === '{') {
+      index = expression(index + 2)
+      continue
+    }
+    index++
+  }
+  for (const match of template.matchAll(/\$\{\s*([^\s(),{}]+)\s*\(/g)) {
+    const name = match[1]
+    if (name !== undefined && !names.includes(name)) names.push(name)
+  }
+  return names
+}
+
 // ---- Dynamic values -----------------------------------------------------------------------
 
 function resolveAt(value: unknown, ctx: ResolveContext, depth: number): unknown {
+  const strict = ctx.strictFunctions === true
+  const maximum = strict ? 100 : MAX_DEPTH
+  if (strict && depth >= maximum) {
+    ctx.report(errorMessage('EXECUTION_ERROR', ctx.surfaceId, 'Dynamic values nest too deeply.'))
+    return undefined
+  }
   if (isBinding(value) && isRecord(value)) {
     const path = value['path'] as string
+    let resolved: unknown
     try {
-      return ctx.data.read(resolvePath(path, ctx.scope)).value
+      resolved = ctx.data.read(resolvePath(path, ctx.scope)).value
     } catch (e) {
       if (e instanceof A2uiPathError) {
         ctx.report(errorMessage('INVALID_PATH', ctx.surfaceId, e.message, path))
@@ -410,21 +684,49 @@ function resolveAt(value: unknown, ctx: ResolveContext, depth: number): unknown 
       }
       throw e
     }
+    if (ctx.normalizeDataValue === undefined) return resolved
+    try {
+      const normalized = ctx.normalizeDataValue(resolved, ctx.catalogId)
+      return resolveAt(normalized, ctx, depth + 1)
+    } catch (error) {
+      ctx.report(
+        errorMessage(
+          strict ? 'EXPRESSION_ERROR' : 'FUNCTION_ERROR',
+          ctx.surfaceId,
+          error instanceof Error ? error.message : 'Could not evaluate a data value.',
+        ),
+      )
+      return undefined
+    }
   }
   if (isFunctionCall(value) && isRecord(value)) {
-    if (depth >= MAX_DEPTH) {
+    if (!strict && depth >= maximum) {
       ctx.report(errorMessage('FUNCTION_ERROR', ctx.surfaceId, 'Function calls nest too deeply.'))
       return undefined
     }
+    const callCtx =
+      typeof value['catalogId'] === 'string' ? { ...ctx, catalogId: value['catalogId'] } : ctx
     const raw = isRecord(value['args']) ? value['args'] : {}
     const args: Record<string, unknown> = {}
     // `and`/`or` take an array of dynamic values, so arrays resolve element-wise.
     for (const [k, v] of Object.entries(raw)) {
       args[k] = Array.isArray(v)
-        ? v.map((x) => resolveAt(x, ctx, depth + 1))
-        : resolveAt(v, ctx, depth + 1)
+        ? v.map((x) => resolveAt(x, callCtx, depth + 1))
+        : resolveAt(v, callCtx, depth + 1)
     }
-    return callFunction(value['call'] as string, args, ctx)
+    return callFunction(value['call'] as string, args, callCtx)
+  }
+  if (strict && Array.isArray(value)) {
+    return value.map((item) => resolveAt(item, ctx, depth + 1))
+  }
+  if (strict && isRecord(value)) {
+    const out = Object.fromEntries(
+      Object.entries(value).map(([key, child]) => [key, resolveAt(child, ctx, depth + 1)]),
+    )
+    if (Reflect.get(value, A2UI_LITERAL) === true) {
+      Object.defineProperty(out, A2UI_LITERAL, { value: true })
+    }
+    return out
   }
   return value
 }

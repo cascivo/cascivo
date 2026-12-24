@@ -220,6 +220,14 @@ export function parseItem(raw: unknown, source: string): RegistryItem {
   return raw as RegistryItem
 }
 
+export function parseIndex(raw: unknown, source: string): RegistryIndex {
+  const result = validateIndex(raw)
+  if (!result.ok) {
+    throw new Error(`Invalid registry index from ${source}:\n  ${result.errors.join('\n  ')}`)
+  }
+  return raw as RegistryIndex
+}
+
 export function validateIndex(raw: unknown): ValidationResult {
   if (!raw || typeof raw !== 'object') {
     return fail(['Index must be an object'])

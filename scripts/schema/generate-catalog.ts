@@ -7,11 +7,13 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { componentNames } from '../../packages/render/src/component-names.ts'
 import { toA2uiCatalog } from './a2ui.ts'
+import { toA2uiV1Catalog } from './a2ui-v1.ts'
 import {
   assertChildrenDeclared,
   buildCatalog,
   componentUsesChildren,
   pickCanonical,
+  type JsonSchema,
 } from './catalog-model.ts'
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -70,6 +72,46 @@ for (const p of [
 ]) {
   mkdirSync(dirname(p), { recursive: true })
   writeFileSync(p, a2ui, 'utf-8')
+}
+
+const basicV1: unknown = JSON.parse(
+  readFileSync(
+    join(
+      REPO_ROOT,
+      'packages',
+      'render',
+      'src',
+      '__fixtures__',
+      'a2ui',
+      'v1_0',
+      'basic_catalog.json',
+    ),
+    'utf-8',
+  ),
+)
+if (typeof basicV1 !== 'object' || basicV1 === null || Array.isArray(basicV1)) {
+  throw new Error('A2UI v1.0 basic catalog must be an object')
+}
+const basicFunctions = (basicV1 as Record<string, unknown>)['functions']
+if (
+  typeof basicFunctions !== 'object' ||
+  basicFunctions === null ||
+  Array.isArray(basicFunctions) ||
+  !Object.values(basicFunctions).every(
+    (value) => typeof value === 'object' && value !== null && !Array.isArray(value),
+  )
+) {
+  throw new Error('A2UI v1.0 basic catalog functions must be an object of schemas')
+}
+const a2uiV1 =
+  JSON.stringify(toA2uiV1Catalog(catalog, basicFunctions as Record<string, JsonSchema>), null, 2) +
+  '\n'
+for (const p of [
+  join(REPO_ROOT, 'packages', 'render', 'schema', 'a2ui', 'v1_0', 'catalog.json'),
+  join(REPO_ROOT, 'apps', 'site', 'public', 'a2ui', 'v1_0', 'catalog.json'),
+]) {
+  mkdirSync(dirname(p), { recursive: true })
+  writeFileSync(p, a2uiV1, 'utf-8')
 }
 
 // Runtime table for the A2UI renderer: which props are slots and which are events, nothing else.

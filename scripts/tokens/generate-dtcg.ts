@@ -4,7 +4,7 @@
  *
  *   dtcg/cascivo.tokens.json        every token; semantic → primitive links kept as aliases
  *   dtcg/themes/<theme>.tokens.json the tokens a theme changes, resolved for that theme
- *   dtcg/cascivo.resolver.json      base set + a `theme` modifier over the twelve themes
+ *   dtcg/cascivo.resolver.json      base set + a `theme` modifier over the first-party themes
  *
  * Written to packages/tokens/dtcg (published) and apps/site/public/tokens/dtcg (served, so a
  * design tool can sync from a URL). Inputs are the generated catalogs, so run after
@@ -284,7 +284,7 @@ async function main(): Promise<void> {
     $schema: 'https://www.designtokens.org/schemas/2025.10/resolver.json',
     version: '2025.10',
     name: 'cascivo',
-    description: 'Base tokens, then one of the twelve first-party themes.',
+    description: `Base tokens, then one of the ${themes.length} first-party themes.`,
     sets: { base: { sources: [{ $ref: 'cascivo.tokens.json' }] } },
     modifiers: {
       theme: {

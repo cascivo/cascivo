@@ -1,8 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { z } from 'zod'
 import { CASCIVO_HOST } from './host.js'
 import { intentNames, queryWords } from './intent.js'
+import { parsePayload } from './payload.js'
 
 export interface PropManifest {
   name: string
@@ -61,6 +63,86 @@ export interface Registry {
   components: RegistryComponent[]
 }
 
+const deprecatedSchema = z.looseObject({
+  since: z.string(),
+  replacement: z.string(),
+  note: z.string().optional(),
+})
+
+const registrySchema = z.looseObject({
+  version: z.string(),
+  generatedAt: z.string(),
+  components: z.array(
+    z.looseObject({
+      name: z.string(),
+      type: z
+        .enum(['component', 'layout', 'block', 'chart', 'section', 'flow', 'editor'])
+        .optional(),
+      description: z.string(),
+      category: z.string(),
+      version: z.string(),
+      files: z.array(z.string()),
+      fileHashes: z.record(z.string(), z.string()).optional(),
+      deprecated: deprecatedSchema.optional(),
+      aliases: z.array(z.string()).optional(),
+      dependencies: z.array(z.string()),
+      tags: z.array(z.string()),
+      meta: z.looseObject({
+        name: z.string(),
+        description: z.string(),
+        category: z.string(),
+        deprecated: deprecatedSchema.optional(),
+        states: z.array(z.string()),
+        variants: z.array(z.string()),
+        sizes: z.array(z.string()),
+        props: z.array(
+          z.looseObject({
+            name: z.string(),
+            type: z.string(),
+            required: z.boolean(),
+            default: z.string().optional(),
+            description: z.string().optional(),
+          }),
+        ),
+        tokens: z.array(z.string()),
+        accessibility: z.looseObject({
+          role: z.string(),
+          wcag: z.string(),
+          keyboard: z.array(z.string()),
+        }),
+        examples: z.array(
+          z.looseObject({
+            title: z.string(),
+            code: z.string(),
+            description: z.string().optional(),
+          }),
+        ),
+        dependencies: z.array(z.string()),
+        tags: z.array(z.string()),
+      }),
+    }),
+  ),
+})
+
+const registryDirectorySchema = z.array(
+  z.looseObject({
+    namespace: z.string().min(1),
+    name: z.string().min(1),
+    description: z.string().optional(),
+    registryUrl: z.string().min(1),
+    verified: z.boolean().optional(),
+    homepage: z.string().optional(),
+  }),
+)
+
+export function parseRegistry(raw: unknown): Registry {
+  return parsePayload<Registry>(registrySchema, raw, 'registry')
+}
+
+export function parseRegistryDirectory(raw: unknown): RegistryDirectoryEntry[] {
+  return parsePayload<RegistryDirectoryEntry[]>(registryDirectorySchema, raw, 'registry directory')
+}
+
 const HERE = dirname(fileURLToPath(import.meta.url))
 
 /**
@@ -84,11 +166,13 @@ export function resolveRegistryPath(explicit?: string): string {
 
 export function loadRegistry(path?: string): Registry {
   const resolved = resolveRegistryPath(path)
-  const raw = JSON.parse(readFileSync(resolved, 'utf8')) as Registry
-  if (!Array.isArray(raw.components)) {
-    throw new Error(`Invalid registry at ${resolved}: "components" must be an array`)
+  try {
+    return parseRegistry(JSON.parse(readFileSync(resolved, 'utf8')) as unknown)
+  } catch (error) {
+    throw new Error(
+      `Invalid registry at ${resolved}: ${error instanceof Error ? error.message : String(error)}`,
+    )
   }
-  return raw
 }
 
 /** List component manifests, optionally filtered by category and/or type. */
@@ -234,9 +318,7 @@ export async function fetchDirectory(fetchFn?: FetchFn): Promise<RegistryDirecto
   const raw = await fetchWithGuards(DIRECTORY_URL, fetchFn)
   if (!raw) return []
   try {
-    const parsed = JSON.parse(raw) as unknown
-    if (!Array.isArray(parsed)) return []
-    return parsed as RegistryDirectoryEntry[]
+    return parseRegistryDirectory(JSON.parse(raw) as unknown)
   } catch {
     return []
   }
@@ -254,9 +336,7 @@ export async function fetchRegistryIndex(
   const raw = await fetchWithGuards(indexUrl, fetchFn)
   if (!raw) return null
   try {
-    const parsed = JSON.parse(raw) as Registry
-    if (!Array.isArray(parsed.components)) return null
-    return parsed
+    return parseRegistry(JSON.parse(raw) as unknown)
   } catch {
     return null
   }
@@ -270,9 +350,7 @@ export function getEnvRegistries(): RegistryDirectoryEntry[] {
   const raw = process.env['CASCIVO_REGISTRIES'] || process.env['CASCADE_REGISTRIES']
   if (!raw) return []
   try {
-    const parsed = JSON.parse(raw) as unknown
-    if (!Array.isArray(parsed)) return []
-    return parsed as RegistryDirectoryEntry[]
+    return parseRegistryDirectory(JSON.parse(raw) as unknown)
   } catch {
     return []
   }

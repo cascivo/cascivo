@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { validateView } from './validate'
+import { parseViewConfig, validateView, ViewConfigError } from './validate'
 
 describe('validateView()', () => {
   it('returns valid for a well-formed config', () => {
@@ -162,5 +162,112 @@ describe('validateView()', () => {
       },
     })
     expect(image.valid).toBe(false)
+  })
+})
+
+describe('parseViewConfig()', () => {
+  it('returns the original valid config', () => {
+    const config = { version: 1, view: { regions: { main: [{ component: 'Badge' }] } } }
+    expect(parseViewConfig(config)).toBe(config)
+  })
+
+  it('aggregates malformed root and node envelopes with exact paths', () => {
+    const result = validateView({
+      version: 2,
+      state: [],
+      view: {
+        regions: {
+          main: [
+            {
+              component: 'Badge',
+              props: [],
+              bind: 'variant',
+              events: [],
+              children: 42,
+            },
+          ],
+          secondary: {},
+        },
+      },
+    })
+    expect(result.valid).toBe(false)
+    expect(result.errors.map((error) => error.path)).toEqual(
+      expect.arrayContaining([
+        'version',
+        'state',
+        'view.regions.main[0].props',
+        'view.regions.main[0].bind',
+        'view.regions.main[0].events',
+        'view.regions.main[0].children',
+        'view.regions.secondary',
+      ]),
+    )
+  })
+
+  it('rejects arrays and invalid TranslationRefs instead of coercing them', () => {
+    const result = validateView({
+      view: {
+        regions: {
+          main: [
+            { component: 'Badge', children: { $t: 42, params: { count: true } } },
+            { component: 'Badge', props: { label: { $t: '' } } },
+          ],
+        },
+      },
+    })
+    expect(result.errors.map((error) => error.path)).toEqual(
+      expect.arrayContaining([
+        'view.regions.main[0].children.$t',
+        'view.regions.main[0].children.params.count',
+        'view.regions.main[1].props.label.$t',
+      ]),
+    )
+    expect(validateView([]).valid).toBe(false)
+    expect(validateView({ view: { regions: [] } }).valid).toBe(false)
+  })
+
+  it('checks URLs and JSON values for host components too', () => {
+    const result = validateView(
+      {
+        view: {
+          regions: {
+            main: [
+              {
+                component: 'HostLink',
+                props: { href: 'javascript:alert(1)', callback: () => undefined },
+              },
+            ],
+          },
+        },
+      },
+      { components: ['HostLink'] },
+    )
+    expect(result.errors.map((error) => error.path)).toEqual(
+      expect.arrayContaining([
+        'view.regions.main[0].props.href',
+        'view.regions.main[0].props.callback',
+      ]),
+    )
+  })
+
+  it('throws one error containing every validation issue', () => {
+    let thrown: unknown
+    try {
+      parseViewConfig({ version: 2, view: { regions: { main: [{ component: '' }] } } })
+    } catch (error) {
+      thrown = error
+    }
+    expect(thrown).toBeInstanceOf(ViewConfigError)
+    expect((thrown as ViewConfigError).errors).toHaveLength(2)
+    expect((thrown as Error).message).toContain('version: version must be 1')
+    expect((thrown as Error).message).toContain('view.regions.main[0].component')
+  })
+
+  it('bounds cyclic and excessively deep input', () => {
+    const node: Record<string, unknown> = { component: 'Card' }
+    node.children = [node]
+    const result = validateView({ view: { regions: { main: [node] } } })
+    expect(result.valid).toBe(false)
+    expect(result.errors.at(-1)?.message).toContain('maximum depth')
   })
 })

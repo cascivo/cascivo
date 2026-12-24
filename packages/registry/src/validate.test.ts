@@ -2,7 +2,13 @@ import { readFile } from 'node:fs/promises'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, it, expect } from 'vitest'
-import { validateItem, validateIndex, parseLegacyRegistry, parseItem } from './validate.ts'
+import {
+  validateItem,
+  validateIndex,
+  parseLegacyRegistry,
+  parseItem,
+  parseIndex,
+} from './validate.ts'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = join(HERE, '..', '..', '..')
@@ -258,6 +264,16 @@ describe('validateItem meta.agent', () => {
   it('parseItem throws on an untrusted malformed agent payload', () => {
     expect(() => parseItem(withAgent({ actions: [{ name: '__proto__' }] }), 'evil')).toThrow(
       /meta\.agent/,
+    )
+  })
+})
+
+describe('parseIndex', () => {
+  it('returns a validated index and reports its source on failure', () => {
+    const index = { schemaVersion: 2, name: 'test', items: [VALID_ITEM] }
+    expect(parseIndex(index, 'https://e/r.json')).toBe(index)
+    expect(() => parseIndex({ ...index, items: [{}] }, 'https://e/r.json')).toThrow(
+      /Invalid registry index from https:\/\/e\/r\.json[\s\S]*items\[0\]/,
     )
   })
 })

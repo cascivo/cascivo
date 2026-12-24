@@ -105,7 +105,7 @@ Install with `npx cascivo init` (copy components into your repo) or `npm install
 
 ## Colors
 
-Colours are OKLCH. The values above are the light theme. Twelve first-party themes remap the same semantic names (light, dark, warm, midnight, pastel, brutalist, corporate, terminal, cyberpunk, arcade, flat, minimal) — design against the names, not the values. Use `accent` for the one interactive highlight, `destructive` only for irreversible actions, and pair every fill with its `on-*` colour.
+Colours are OKLCH. The values above are the light theme. 15 first-party themes remap the same semantic names (light, dark, warm, flat, minimal, midnight, night, graphite, graphite-dark, pastel, brutalist, corporate, terminal, cyberpunk, arcade) — design against the names, not the values. Use `accent` for the one interactive highlight, `destructive` only for irreversible actions, and pair every fill with its `on-*` colour.
 
 ## Typography
 

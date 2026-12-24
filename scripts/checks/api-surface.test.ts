@@ -107,6 +107,9 @@ describe('public API surface', () => {
    */
   it('the published surface introduces no new `any`', () => {
     const UPSTREAM = ['declare class Signal$2<T = any>', 'interface SignalOptions<T = any>']
+    const anyType = /(?<![A-Za-z0-9_$'"`])any(?![A-Za-z0-9_$'"`])/
+    assert.equal(anyType.test("'any'"), false)
+    assert.equal(anyType.test('T = any'), true)
     const found: string[] = []
     for (const dir of COVERED_PACKAGES) {
       const distDir = join(REPO_ROOT, 'packages', dir, 'dist')
@@ -116,7 +119,7 @@ describe('public API surface', () => {
         // Strip comments first: the word "any" is everywhere in the TSDoc, and the shipped
         // `.d.ts` is cascivo's primary prop reference, so there is a lot of it.
         for (const [i, line] of stripComments(readFileSync(path, 'utf8')).split('\n').entries()) {
-          if (!/(?<![A-Za-z0-9_$])any(?![A-Za-z0-9_$])/.test(line)) continue
+          if (!anyType.test(line)) continue
           const text = line.trim()
           if (UPSTREAM.some((u) => text.includes(u))) continue
           found.push(`  packages/${dir}/dist/${file}:${i + 1}  ${text.slice(0, 110)}`)

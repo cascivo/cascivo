@@ -1,7 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { z } from 'zod'
 import { CASCIVO_HOST } from './host.js'
+import { parsePayload, parseResponsePayload } from './payload.js'
 
 export interface IconCatalogEntry {
   /** kebab-case id, e.g. "git-branch". */
@@ -24,6 +26,26 @@ export interface IconCatalog {
   icons: IconCatalogEntry[]
 }
 
+const iconCatalogSchema = z.looseObject({
+  generatedFrom: z.string(),
+  count: z.number().finite(),
+  icons: z.array(
+    z.looseObject({
+      name: z.string(),
+      pascalName: z.string(),
+      category: z.string(),
+      tags: z.array(z.string()),
+      keywords: z.array(z.string()),
+      aliases: z.array(z.string()).optional(),
+      svg: z.string(),
+    }),
+  ),
+})
+
+export function parseIconCatalog(raw: unknown): IconCatalog {
+  return parsePayload<IconCatalog>(iconCatalogSchema, raw, 'icon catalog')
+}
+
 type FetchFn = (url: string, init?: RequestInit) => Promise<Response>
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -34,13 +56,15 @@ export async function loadIconCatalog(fetchFn?: FetchFn): Promise<IconCatalog> {
     join(HERE, 'icons.catalog.json'),
   ]
   for (const p of localPaths) {
-    if (existsSync(p)) return JSON.parse(readFileSync(p, 'utf8')) as IconCatalog
+    if (existsSync(p)) {
+      return parseIconCatalog(JSON.parse(readFileSync(p, 'utf8')) as unknown)
+    }
   }
   const url = `${CASCIVO_HOST}/icons.catalog.json`
   const fn = fetchFn ?? fetch
   const res = await fn(url)
   if (!res.ok) throw new Error(`Failed to fetch icon catalog: ${res.status}`)
-  return res.json() as Promise<IconCatalog>
+  return parseResponsePayload<IconCatalog>(iconCatalogSchema, res, 'icon catalog')
 }
 
 /**

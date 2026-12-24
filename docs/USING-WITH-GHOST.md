@@ -1,6 +1,6 @@
 # Using cascivo with Ghost
 
-**Status: tokens and themes only.** cascivo's design tokens and the twelve themes are plain
+**Status: tokens and themes only.** cascivo's design tokens and the fifteen themes are plain
 CSS and work in a Ghost theme. The **components do not** — and cannot, without changing what
 a Ghost theme is. Read the next section before planning around them.
 
@@ -20,12 +20,12 @@ runtime mismatch, not a gap in effort.
 | | Works in a Ghost theme |
 | --- | --- |
 | `@cascivo/tokens` — the three-level custom-property system | ✅ plain CSS |
-| `@cascivo/themes` — twelve themes, `data-theme` switching, dark mode | ✅ plain CSS |
+| `@cascivo/themes` — fifteen themes, `data-theme` switching, dark mode | ✅ plain CSS |
 | `@cascivo/react` — every component | ❌ React only |
 | Signals, `@cascivo/core` primitives, the FSM layer | ❌ React only |
 
 What you get is the **design system minus the component library**: one coherent color
-system in `oklch`, a type and space scale, elevation, radii, motion tokens, and twelve
+system in `oklch`, a type and space scale, elevation, radii, motion tokens, and fifteen
 themes you switch with an attribute. You write the markup and the component CSS yourself,
 against `var(--cascivo-*)` values instead of hard-coded ones.
 
@@ -51,7 +51,7 @@ npx esbuild cascivo.css --bundle --outfile=cascivo.flat.css
 
 `light-dark.css` produces **~27 KB** unminified — tokens, the base layer, and the light and
 dark themes, with every `@import` resolved and the cascade layer order intact. Add
-`--minify` if you like. For all twelve themes use `@cascivo/themes/all.css` instead; for one
+`--minify` if you like. For all fifteen themes use `@cascivo/themes/all.css` instead; for one
 theme, import that theme's file (each self-imports the tokens it needs).
 
 One cosmetic detail: concatenation leaves the leading `@layer a, b, c;` statement re-listing

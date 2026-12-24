@@ -15,6 +15,7 @@ export default defineConfig({
         'view-text': './src/view-text.ts',
         validate: './src/validate.ts',
         'a2ui-v0_9': './src/a2ui-v0_9.ts',
+        'a2ui-v1_0': './src/a2ui-v1_0.ts',
       },
       formats: ['es'],
       fileName: (_format, entryName) => `${entryName}.js`,
