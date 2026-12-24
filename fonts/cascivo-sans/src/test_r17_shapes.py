@@ -15,6 +15,7 @@ from test_r13_marks import face, freetype, hb
 from test_r14_characters import WEIGHTS, built
 
 GAP = 30  # units of white between ß's stem and its foot
+BAR = 36  # units ŧ's bar stands out left of its stem, at least
 PINHOLE = (30, 2500)  # units²: a white closed in that small is a hole at a join, not a counter
 
 
@@ -104,6 +105,15 @@ class Shapes(unittest.TestCase):
         for sub, path, c, wght, opsz in self.each('ąų', 'ogonek_join'):
             with self.subTest(**sub):
                 self.assertEqual(pinholes(path, c, wght, opsz), [])
+
+    def test_tbar_keeps_the_left_of_its_bar(self):
+        for sub, path, c, wght, opsz in self.each('ŧ', 'tbar'):
+            with self.subTest(**sub):
+                m, top, _ = raster(path, c, wght, opsz)
+                slant = math.tan(math.radians(-instance(path, wght, opsz)['post'].italicAngle))
+                start = lambda y: runs(m[top - y])[0][0] - y * slant
+                # the stem's side shows between the two bars, the only rows there that no bar pushes further left
+                self.assertGreaterEqual(max(map(start, range(230, 400))) - min(map(start, range(150, 300))), BAR)
 
 
 if __name__ == '__main__':

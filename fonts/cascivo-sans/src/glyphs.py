@@ -3566,7 +3566,9 @@ _strokebar('barcomp.D', lambda p: (-p.V / 2 - BAR_D_OUT, p.V / 2 + (p.Hw * 1.06 
 _strokebar('barcomp.H', lambda p: (-50, p.Hw + 50), lambda p: p.cap * 0.76)
 _strokebar('barcomp.d', lambda p: (p.nw * 1.08 - p.V * 2.2 - 40, p.nw * 1.08 + 50), lambda p: p.asc * 0.83)
 _strokebar('barcomp.T', lambda p: (-p.Hw * 0.24, p.Hw * 0.24), lambda p: p.cap * 0.46)
-_strokebar('barcomp.t', lambda p: (-p.nw * 0.24, p.nw * 0.24), lambda p: p.xh * 0.42)
+# ŧ: heavier, the stem took the bar's left half (2 units stood out at Black). With 'tbar' it runs at least 56 past V's half, and on by
+# up to 24 at Black, where the t's stem (Serif's, Condensed's) sits left of the bar's middle: 40 clear of the stem in every family
+_strokebar('barcomp.t', lambda p: (min(-p.nw * 0.24, -p.V / 2 - 56) - 24 * p.heavy if takes('tbar') else -p.nw * 0.24, p.nw * 0.24), lambda p: p.xh * 0.42)
 _strokebar('barcomp.h', lambda p: (-50, p.V + 110), lambda p: p.asc * 0.83)
 
 
