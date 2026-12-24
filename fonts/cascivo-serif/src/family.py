@@ -309,6 +309,42 @@ _heavy_sign('uni2318')
 _heavy_sign('uni26A0')
 
 
+# Round 17: © ®'s ring (Sans's) stood at 0.9 of H's stem around serifed letters at 0.55, and ° at 0.72; Source Serif's are lighter
+RING_K = [(24, 0.9), (84, 0.66), (194, 0.7)]
+DEGREE_K = [(24, 0.9), (84, 0.74), (194, 0.85)]
+DASH_H = 1.18  # the dashes' and hyphen's height over Sans's: 55 units at Regular against Source Serif's 73
+
+
+def _scaled(name, attr, k):
+    """Draw Sans's glyph with one of its master numbers scaled."""
+    draw = _G.GLYPHS[name][1]
+
+    @_hook.override(name)
+    def scaled(g, p):
+        q = copy.copy(p)
+        setattr(q, attr, getattr(p, attr) * k(p))
+        real, g.p = g.p, q
+        try:
+            draw(g, q)
+        finally:
+            g.p = real
+
+
+_scaled('ring.circle', 'V', lambda p: _pw(p.V, RING_K))
+_scaled('ring.circle.small', 'V', lambda p: _pw(p.V, RING_K) * 0.96)  # ®'s never the heavier: at Thin italic it rounded a unit over ©'s
+for _name in ('hyphen', 'endash', 'emdash'):
+    _scaled(_name, 'H', lambda p: DASH_H)
+
+
+@_hook.override('degree')
+def _degree(g, p):  # Sans's ring at its size, thinner: scaling V as above would shrink the circle too
+    d = 225 + p.V * 0.75
+    t = min(p.V * 0.72, d * 0.24) * _pw(p.V, DEGREE_K)
+    g.oval(0, p.cap - d, d, p.cap, V=t, H=t)
+    g.sb = (0.6, 0.6)
+    g.ht = 'c'
+
+
 def _split(seg, t):
     """The part of a cubic from t to its end."""
     a, b, c, d = seg[1:]
@@ -825,15 +861,12 @@ BEAK_FOOT = {'S', 's'}
 BALL = {'a', 'r', 'f', 'uni0430'}
 BALL_TAIL = {'dotlessj', 'y', 'uni0443', 'f'}  # descender tails, balled as Source Serif's j and y (round 8: and the italic f's)
 # Round 8: the figures' curved ends (2's head, 3's two ends, 5's tail, 6's and 9's hooks) were the Sans's flat cuts, the last sans
-# tell in a line of figures (round 6 and 7 critiques). They take the letters' ball, a little smaller: a figure's stroke runs
-# shorter than r's or a's, and a full ball crowded 3's ends into its bowls.
+# tell in a line of figures (round 6 and 7 critiques). They take the letters' ball (0.72 of it until round 17, see below).
 FIG_BALL = {'two', 'three', 'five', 'six', 'nine'}
-FIG_BALL_K = [(24, 0.72), (84, 0.72), (194, 0.72)]  # 0.85 carried 3 and 5 to 1.1-1.4 z over Source Serif's ink (colour row)
-# Black: a ball hung off the face's outer corner stood beside a stroke that ends wider than it, a knob with a notch behind it.
-# There the ball moves onto the face's middle and takes the face's width (FIG_BALL_MID, the share of the way): a swelling.
-FIG_BALL_MID = [(24, 0.0), (84, 0.0), (140, 0.6), (194, 1.0)]
-FIG_BALL_SWELL = 1.12  # Black's ball over half the face; it sits FIG_BALL_SINK of its radius back from the face, so it covers both corners
-FIG_BALL_SINK = 0.25
+# Round 17: at 0.72 of the letters' the ball was narrower than the stroke's end, whose inner corner stood out beside it: it looked
+# stuck on. It is now the letters' ball, and never narrower than the end face (FIG_BALL_SWELL over half of it: Black's stroke ends
+# wider than the letters' ball). Tangent at the face's outer corner, it swells inward only.
+FIG_BALL_SWELL = 1.12
 # and 7's bar hangs a spur from its free left end as E's arms do (sx: the side the free end is on). 5's flag was tried: its ink
 # already ran over Source Serif's (colour row), and Source Serif's 5 has none.
 FIG_ARM = {'seven': -1}
@@ -909,13 +942,10 @@ def _terminal(g, p, kind, s, end, reach, wide=1.0):
     turn = t1[0] * t0[1] - t1[1] * t0[0]
     nx, ny = (-ty, tx) if turn > 0 else (ty, -tx)
     out, inn = (f1, f2) if (f1[0] - x) * nx + (f1[1] - y) * ny < (f2[0] - x) * nx + (f2[1] - y) * ny else (f2, f1)
-    r = p.V * _pw(p.V, BALL_R) * (_pw(p.V, FIG_BALL_K) if g.tab else 1.0)
+    r = p.V * _pw(p.V, BALL_R)
+    if g.tab:
+        r = max(r, ((f1[0] - f2[0]) ** 2 + (f1[1] - f2[1]) ** 2) ** 0.5 / 2 * FIG_BALL_SWELL)
     cx, cy = out[0] + nx * r - tx * r * BALL_BACK, out[1] + ny * r - ty * r * BALL_BACK
-    m = _pw(p.V, FIG_BALL_MID) if g.tab else 0.0
-    if m:
-        rm = ((f1[0] - f2[0]) ** 2 + (f1[1] - f2[1]) ** 2) ** 0.5 / 2 * FIG_BALL_SWELL
-        mx, my = (f1[0] + f2[0]) / 2 - tx * rm * FIG_BALL_SINK, (f1[1] + f2[1]) / 2 - ty * rm * FIG_BALL_SINK
-        cx, cy, r = cx + (mx - cx) * m, cy + (my - cy) * m, r + (rm - r) * m
     return orient(arc(cx, cy, r * wide, r, 90, 450), outer=True)
 
 
@@ -1020,7 +1050,9 @@ def _serif(cx, hw, Y, d, rl, rr, t, bf, wedge=0.0):
     P = lambda x, y: (x, Y + d * y)  # noqa: E731
     xl, xr = cx - hw - rl, cx + hw + rr
     B = max(rl, rr) * bf  # one bracket height for both sides: the contour's points stay the same in every master
-    c = [L(P(xl, wedge), P(xr, 0))]  # wedge: the left tip drops below the stem top (a lowercase head serif)
+    # wedge: the left tip drops below the stem top (a lowercase head serif). The slope ends at the stem's near edge: run on to the far
+    # one, it left the stem's own square end standing over it, a notch
+    c = [L(P(xl, wedge), P(cx - hw, 0)), L(P(cx - hw, 0), P(xr, 0))] if wedge else [L(P(xl, 0), P(xr, 0))]
     if rr:
         xs = cx + hw + rr * 0.6
         c += [L(P(xr, 0), P(xr, t)), L(P(xr, t), P(xs, t)), C(P(xs, t), P(cx + hw + rr * 0.2, t), P(cx + hw, t + B * 0.35), P(cx + hw, t + B))]
@@ -1055,6 +1087,29 @@ def _thin_slashes(g, p):
         (x0, y0), (x1, y1) = s.segs[0][1], s.segs[0][2]
         if abs(x1 - x0) > 0.5 and abs(y1 - y0) > 40 and (x1 - x0) * (y1 - y0) > 0:
             s.w = w
+
+
+COMMA_BELOW_HEAD = [(24, 1.0), (84, 0.85), (151, 0.7), (194, 0.65)]  # the comma below's head over the full stop's
+COMMA_BELOW_H = 1.75  # the shortest mark, in heads
+COMMA_BELOW_FLOOR = -282  # its tail's end goes no lower: Black 8's ran to -309, past the 300 Windows clips at
+
+
+def _comma_below(g, p):
+    """Round 17: with the full stop's disc for a head the tail hid inside it from SemiBold up, and ș ț ķ ļ ņ ģ took a dot. The
+    mark takes a smaller head, its stroke narrowed with it, and a tail that reaches COMMA_BELOW_H heads down."""
+    s = next(s for s in g.strokes if s.w is not None and len(s.segs) == 2)
+    k = _pw(p.V, COMMA_BELOW_HEAD)
+    (x0, top), (_, neck) = s.segs[0][1], s.segs[0][2]
+    pts = s.segs[1][2:]  # after the neck: both handles and the end
+    r = p.dot / 2 * ROUND_DOT * k
+    w = 2 * r * 0.82  # the comma's own stem over head at Regular; the mark's thinned to 0.7 by Black
+    cx, cy = p.dot * k * 0.12, top - r  # off the anchor by the tail's share, so head and tail together centre on it
+    x = cx - r / ROUND_DOT + w / 2
+    end = min(pts[-1][1], max(top - 2 * r * COMMA_BELOW_H, COMMA_BELOW_FLOOR))
+    f = (cy - end) / (neck - pts[-1][1])
+    s.w = w
+    s.segs = [('L', (x, cy), (x, cy - 1)), C((x, cy - 1), *((x + (q[0] - x0) * k, cy - 1 - (neck - q[1]) * f) for q in pts))]
+    g.raw.append(orient(arc(cx, cy, r, r, 90, 450), outer=True))
 
 
 def _comma_heads(g, p):
@@ -1230,7 +1285,10 @@ def glyph(g, p, name):
     dots = [s for i, s in enumerate(g.strokes) if i in _DOTS[key]]
     g.strokes = [s for i, s in enumerate(g.strokes) if i not in _DOTS[key]]
     g.raw += [_round_dot(s) for s in dots]
-    _comma_heads(g, p)
+    if name == 'commaaccentcomb':
+        _comma_below(g, p)
+    else:
+        _comma_heads(g, p)
     # Round 6: tabular figures (g.tab) take serifs too: skipped, 0-9 read as the Sans's beside serifed text (critique). Their
     # advance is fixed, so the serifs sit inside it.
     if g.mark or (g.tab and not name.split('.')[0] in FIGS) or g.adv_fixed is not None or not g.strokes or not _serifed(name):
