@@ -17,6 +17,7 @@ from composites import is_cap
 from geom import C, L, _open_sides, arc, norm, orient, pen_thickness, seg_point
 import glyphs as _G
 from glyphs import term_taper
+import symbols as _S
 
 # The ! keeps white over its dot (glyphs.EXCLAM_GAP, as the ?): at 800-900 its dot met the stem and the ! read as one bar
 _G.EXCLAM_GAP = 0.07
@@ -253,6 +254,57 @@ def _ampersand(g, p):
     _ampersand_sans(g, q)
     for s in g.strokes[n:]:
         s.pen = s.pen or (q.V, q.H)
+    _amp_tuck(g, p, g.strokes[n], g.strokes[n + 2])
+
+
+# Round 15: ⌘ and ⚠ are penned with the hairline, which the contrast thins: beside ★ ↗ ↵ ₸ they stayed Light at Black. From
+# Regular up they get the hairline back, to Sans's weight at Black.
+SIGN_H = [(400, 1.0), (900, 1 / HAIR_K[-1][1])]
+
+
+def _heavy_sign(name):
+    draw = _G.GLYPHS[name][1]
+
+    @_hook.override(name)
+    def sign(g, p):
+        real = _S.P
+
+        def heavier(*a):
+            q = real(*a)
+            q.H *= _pw(p.wght, SIGN_H)
+            return q
+
+        _S.P = heavier  # these draw at opsz 14 from a P of their own (symbols._one_size)
+        try:
+            draw(g, p)
+        finally:
+            _S.P = real
+
+
+_heavy_sign('uni2318')
+_heavy_sign('uni26A0')
+
+
+def _split(seg, t):
+    """The part of a cubic from t to its end."""
+    a, b, c, d = seg[1:]
+    mix = lambda u, v: (u[0] + (v[0] - u[0]) * t, u[1] + (v[1] - u[1]) * t)  # noqa: E731
+    ab, bc, cd = mix(a, b), mix(b, c), mix(c, d)
+    abc, bcd = mix(ab, bc), mix(bc, cd)
+    return ('C', mix(abc, bcd), bcd, cd, d)
+
+
+def _amp_tuck(g, p, loop, bowl):
+    """Round 15: the lower bowl's end stood out right of the top loop at 100-400. It now starts no further right than the loop's centre line."""
+    keep = min(1.0, max(0.0, (500 - p.wght) / 100))
+    if not keep:
+        return
+    right = max(q[0] for sg in loop.segs for q in sg[1:])
+    seg = bowl.segs[0]
+    for n in range(100):
+        if seg_point(seg, n / 100)[0] <= right:
+            bowl.segs = [_split(seg, n / 100 * keep)] + bowl.segs[1:]
+            return
 
 
 # Round 6: C G c top terminals. The Sans C ran on to where its stroke falls near vertical and was cut flat ('h'); the serif pass hung a
@@ -375,7 +427,10 @@ def _g2(g, p):
     g.stroke([C((lk + V * 0.4, by0 * p.xh + H * (0.5 + 0.3 * sweep)), (lk - V * 0.1, by0 * p.xh - H), (xe + run, ye + slope * run + H * 0.4), (xe, ye))],
              w=H * 1.5, taper=(1, 1 / 1.5), caps=('b', 'b'))
     ex0, ex1 = G2['ear']
-    g.hbar(ex0 * w, ex1 * w, p.xh - H * 1.25, h=H * 1.25)
+    # the bar's top left corner stays inside the bowl: at ex0 it stood out above the bowl's shoulder, a nub
+    rise = (p.xh - (by0 * p.xh + p.xh + p.ov) / 2) / ((p.xh + p.ov - by0 * p.xh) / 2)
+    ex0 = min(ex0 * w, (bx0 + bx1) / 2 * w + (bx1 - bx0) / 2 * w * max(0.0, 1 - rise * rise) ** 0.5 - 6)
+    g.hbar(ex0, ex1 * w, p.xh - H * 1.25, h=H * 1.25)
     # the ear's side keeps the room the arm serif it once carried took (glyph, SPUR_SB): a flag needs it, and the advance stays
     outer = _sizes(p)[0]
     g.sb = (0.62, 0.45 + SPUR_SB * (p.V * SPUR_TIP + outer * SPUR_BASE) / p.S)
@@ -457,9 +512,16 @@ def _vbeak(g, p, s, end, tip_y, wt, run, rise=None):
     seg = s.segs[0] if end == 0 else s.segs[-1]
     _, (ux, uy) = _tangent(seg, end)
     m = ((f1[0] + f2[0]) / 2 - ux * p.H * 0.6, (f1[1] + f2[1]) / 2 - uy * p.H * 0.6)  # closes through the stroke, not along its face
+    # Round 15: and closes back along the stroke's middle. The straight chord to m passed outside a thin curved stroke: a slit at 100
+    h, hb = pts[k // 2], pts[max(k // 2 - 1, 0)]
+    hl = ((hb[0] - h[0]) ** 2 + (hb[1] - h[1]) ** 2) ** 0.5 or 1.0
+    ux_, uy_ = (hb[1] - h[1]) / hl, -(hb[0] - h[0]) / hl
+    if (i[0] - o[0]) * ux_ + (i[1] - o[1]) * uy_ > 0:
+        ux_, uy_ = -ux_, -uy_
+    core = (h[0] + ux_ * p.H * 0.75, h[1] + uy_ * p.H * 0.75)
     c = [L((xo, yo), (xo, tip_y)), L((xo, tip_y), (tx, tip_y)),
          C((tx, tip_y), (tx, tip_y - dy * 0.5 * abs(j[1] - tip_y)), c2, j),
-         L(j, m), L(m, (xo, yo))]
+         L(j, core), L(core, m), L(m, (xo, yo))]
     return orient(c, outer=True)
 
 
@@ -989,6 +1051,26 @@ SPACE = [(100, -37), (400, -13), (900, 42)]  # units on the Sans word space: its
 # Regular / Black (Source Serif 0.39 / 0.37 / 0.32): Thin's words drifted apart, Black's headline words ran together
 
 
+def _level_bars(g, p):
+    """Round 15: the italic's stress axis leans, so a bar penned by angle drew thicker than its H and stood 5 units past the serifs
+    on its line (Cyrillic Г П Т at Black). Bars on a metric line take H itself, as the Latin ones do."""
+    for s in g.strokes:
+        if s.w is None and s.pen is None and len(s.segs) == 1 and s.segs[0][0] == 'L':
+            (x0, y0), (x1, y1) = s.segs[0][1:]
+            if abs(y0 - y1) < 0.5 and abs(x1 - x0) >= p.V and (_metric(p, y0 + p.H / 2) or _metric(p, y0 - p.H / 2)):
+                s.w = p.H
+
+
+def _bar_meets_leg(g, p):
+    """Д д: the top bar starts inside the left leg. At the leg's top corner it stood out under the bar, a jog from Regular up."""
+    top = p.cap if max(q[1] for s in g.strokes for sg in s.segs for q in sg[1:]) > p.xh + p.ov else p.xh
+    leg = next(s for s in g.strokes if _straight(s) and s.caps == ('h', 'h') and abs(s.segs[0][1][1] - top) < 1)
+    bar = next(s for s in g.strokes if len(s.segs) == 1 and abs(s.segs[0][1][1] - s.segs[0][2][1]) < 0.5 and s.segs[0][1][1] > top / 2)
+    (ax, ay), (bx, by) = leg.segs[0][1:]
+    (_, y), end = bar.segs[0][1:]
+    bar.segs = [L((ax + (bx - ax) * (ay - y) / (ay - by), y), end)]
+
+
 def glyph(g, p, name):
     if name in ('space', 'nbspace') and g.adv_fixed is not None:
         g.adv_fixed = round(g.adv_fixed + _pw(p.wght, SPACE))
@@ -1024,6 +1106,8 @@ def glyph(g, p, name):
     # advance is fixed, so the serifs sit inside it.
     if g.mark or (g.tab and not name.split('.')[0] in FIGS) or g.adv_fixed is not None or not g.strokes or not _serifed(name):
         return
+    if p.italic:
+        _level_bars(g, p)
     if name.split('.')[0] not in ('Z', 'z') and unicodedata.category(toUnicode(name.split('.')[0]))[0] == 'L':
         _thin_slashes(g, p)
     if key not in _PLAN:
@@ -1050,6 +1134,8 @@ def glyph(g, p, name):
     if key not in _VPLAN:
         _VPLAN[key] = _vertex_pairs(g, p)
     _fit_vertices(g, _VPLAN[key])
+    if name in ('uni0414', 'uni0434'):
+        _bar_meets_leg(g, p)
     if name in JOIN_Y:
         arm = 0, _join_Y(g, p)
     elif name in JOIN_y:
@@ -1087,6 +1173,8 @@ def glyph(g, p, name):
     for i, end, d, sx, h in _DPLAN[key][1]:
         s = g.strokes[i]
         xe, ye = s.segs[0][1 + end]
+        # h is the first master's (Regular's): a lighter bar is thinner, and the spur stood past it, a tick on Thin Г Б
+        h = min(h, s.w if s.w is not None else (s.pen[1] if s.pen else p.H))
         Ym = ye - d * h / 2
         g.raw.append(_spur(xe, sx, Ym, d, ye + d * h / 2, outer * k * SPUR_LEN, max(14.0, p.V * SPUR_TIP), max(14.0, p.V * SPUR_TIP) + outer * SPUR_BASE))
         # the spur fills the white beside the arm (EH set 0.66 of Source Serif's 0.85 gap at Bold): that side stands off further

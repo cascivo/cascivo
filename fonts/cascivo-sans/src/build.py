@@ -307,6 +307,8 @@ STACK_IN = 0.45  # Black's acute, grave and hook stand this share of their strok
 STACK_IN_CASE = 0.2  # and over a capital's, which has no ascender to clear and rises only STACK_UP_CASE units
 STACK_UP_CASE = 20
 STACK_CLEAR = 20  # and their foot this far over the ascender
+# round 15: heavier or at Display sizes the foot still dipped under the ascender (ồh ếh met: Bold and Black at opsz 48, Bold Italic).
+STACK_LIFT = (60, 55)  # units higher on the Display master, and at Black
 
 
 def stack_beside(o, circumflex):
@@ -317,7 +319,11 @@ def stack_beside(o, circumflex):
     _, y0, _, y1 = o.bounds[circumflex]
     low = (y1 - y0) * 0.45
     high = low + STACK_UP_CASE if case else p.asc + STACK_CLEAR - p.xh - 68
-    return p.mt * (0.35 + ((STACK_IN_CASE if case else STACK_IN) - 0.35) * b), low + (high - low) * b
+    lift = 0
+    if not case and family.NAME not in ('mono', 'condensed'):  # theirs clear already
+        high += STACK_LIFT[1]
+        lift = STACK_LIFT[0] if p.opsz == 48 else 0  # Display's lower x-height took the foot down with it
+    return p.mt * (0.35 + ((STACK_IN_CASE if case else STACK_IN) - 0.35) * b), low + (high - low) * b + lift
 
 
 def fraction_places(o):
