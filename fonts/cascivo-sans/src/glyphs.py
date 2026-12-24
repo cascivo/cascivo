@@ -3350,8 +3350,11 @@ def _germandbls(g, p):
     yt = cy - ry
     ryl = (yt - H / 2) / 2
     rxl = min(ryl * 1.05, (w - V / 2 - w * 0.36) * 0.8)
+    foot = max(w * 0.3, V + 45)  # past the stem by more than a heavy pen's width: the white between them stays open
+    if family.ACTIVE:  # a narrow heavy letter: the lower corner tightens, or the foot's last segment would run backwards and fold
+        rxl = min(rxl, w - V / 2 - foot - 4)
     cxl = w - V / 2 - rxl
-    g.stroke([L((w * 0.36, yt), (cxl, yt))] + g.arc(cxl, (yt + H / 2) / 2, rxl, ryl, 90, -90) + [L((cxl, H / 2), (w * 0.3, H / 2))])
+    g.stroke([L((w * 0.36, yt), (cxl, yt))] + g.arc(cxl, (yt + H / 2) / 2, rxl, ryl, 90, -90) + [L((cxl, H / 2), (foot, H / 2))])
     g.ht = 'a'
     g.sb = (0.1 + give_tail if p.italic else 1, 0.6)
 
@@ -3381,9 +3384,14 @@ def _eth(g, p):
     w = p.nw * 1.06
     V, H = p.V, p.H
     g.oval(0, -p.ov, w, p.xh * 0.92)
-    cx, cy, rx, ry = g.box(0, -p.ov, w, p.asc)
-    g.stroke([L((cx + rx, p.xh * 0.4), (cx + rx, cy))] + g.arc(cx, cy, rx, ry, 0, 118), caps=('b', 'b'))
-    g.diag(w * 0.28, p.asc * 0.76, w * 0.8, p.asc * 0.98, 'c', 'c', ws=0.8, caps=('b', 'b'))
+    # one curve from the bowl's side to the upper left, the bar across it (an arc over the top left a stub beside the bar).
+    # The siblings' pen is no heavier than their oval's (Glyphs.oval clips it), or its foot stood into the counter as a ledge
+    Va = min(V, w * 0.33) if family.ACTIVE else V
+    cx, cy, rx, ry = g.box(0, -p.ov, w, p.asc, V=Va)
+    y0 = p.xh * 0.45
+    g.stroke([('C', (cx + rx, y0), (cx + rx, p.xh * 0.94), (w * 0.62, p.asc * 0.88), (w * 0.24, p.asc - H * 0.4))], caps=('b', 'b'), pen=(Va, H))
+    out = p.heavy if family.ACTIVE else 0.0  # the siblings' heavy bar runs further left: its end drowned in the ascender's
+    g.diag(w * (0.26 - 0.06 * out), p.asc * (0.77 - 0.02 * out), w * 0.86, p.asc * 0.97, 'c', 'c', ws=0.8, caps=('b', 'b'))
     del V, H
     g.ht = 'a'
     g.sb = (0.62, 0.62)
