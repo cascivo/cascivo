@@ -12,7 +12,7 @@ export const A2UI_CATALOG_ID = 'https://cascivo.com/a2ui/v0_9/catalog.json'
 /** Names ComponentCommon already owns; a component prop with one of these cannot be expressed. */
 export const A2UI_RESERVED = new Set(['id', 'component', 'accessibility'])
 
-const BASIC_FUNCTIONS = [
+export const BASIC_FUNCTIONS = [
   'required',
   'regex',
   'length',

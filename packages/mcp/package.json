@@ -50,6 +50,7 @@
   "dependencies": {
     "@cascivo/docs": "workspace:^",
     "@modelcontextprotocol/sdk": "catalog:",
+    "ajv": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

@@ -13,6 +13,7 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { THEMES } from '../../packages/cli/src/utils/config.ts'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
@@ -124,7 +125,7 @@ async function main(): Promise<void> {
     '',
     '## Colors',
     '',
-    'Colours are OKLCH. The values above are the light theme. Twelve first-party themes remap the same semantic names (light, dark, warm, midnight, pastel, brutalist, corporate, terminal, cyberpunk, arcade, flat, minimal) — design against the names, not the values. Use `accent` for the one interactive highlight, `destructive` only for irreversible actions, and pair every fill with its `on-*` colour.',
+    `Colours are OKLCH. The values above are the light theme. ${THEMES.length} first-party themes remap the same semantic names (${THEMES.join(', ')}) — design against the names, not the values. Use \`accent\` for the one interactive highlight, \`destructive\` only for irreversible actions, and pair every fill with its \`on-*\` colour.`,
     '',
     '## Typography',
     '',

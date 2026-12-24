@@ -1,7 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { z } from 'zod'
 import { CASCIVO_HOST } from './host.js'
+import { parsePayload, parseResponsePayload } from './payload.js'
 import { isSlug } from './slug.js'
 
 export interface ContextRelated {
@@ -12,7 +14,7 @@ export interface ContextRelated {
 
 export interface ContextAntiPattern {
   bad: string
-  good: string
+  good?: string
   why: string
 }
 
@@ -49,6 +51,40 @@ export interface ContextBundle {
   components: ContextComponent[]
 }
 
+const contextBundleSchema = z.looseObject({
+  generatedAt: z.string(),
+  tagline: z.string(),
+  authoringRules: z.array(z.string()),
+  tokenCatalogUrl: z.string(),
+  components: z.array(
+    z.looseObject({
+      name: z.string(),
+      category: z.string(),
+      description: z.string(),
+      intent: z.looseObject({
+        whenToUse: z.array(z.string()),
+        whenNotToUse: z.array(z.string()),
+        antiPatterns: z.array(
+          z.looseObject({ bad: z.string(), good: z.string().optional(), why: z.string() }),
+        ),
+        related: z.array(
+          z.looseObject({ name: z.string(), relationship: z.string(), reason: z.string() }),
+        ),
+        a11yRationale: z.string().optional(),
+        flexibility: z
+          .array(z.looseObject({ area: z.string(), level: z.string(), note: z.string() }))
+          .optional(),
+      }),
+      contextUrl: z.string(),
+      aiPrompt: z.string().optional(),
+    }),
+  ),
+})
+
+export function parseContextBundle(raw: unknown): ContextBundle {
+  return parsePayload<ContextBundle>(contextBundleSchema, raw, 'context bundle')
+}
+
 type FetchFn = (url: string, init?: RequestInit) => Promise<Response>
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -60,13 +96,15 @@ export async function loadContext(fetchFn?: FetchFn): Promise<ContextBundle> {
     join(HERE, 'context.json'),
   ]
   for (const p of localPaths) {
-    if (existsSync(p)) return JSON.parse(readFileSync(p, 'utf8')) as ContextBundle
+    if (existsSync(p)) {
+      return parseContextBundle(JSON.parse(readFileSync(p, 'utf8')) as unknown)
+    }
   }
   const url = `${CONTEXT_BASE_URL}/context.json`
   const fn = fetchFn ?? fetch
   const res = await fn(url)
   if (!res.ok) throw new Error(`Failed to fetch context bundle: ${res.status}`)
-  return res.json() as Promise<ContextBundle>
+  return parseResponsePayload<ContextBundle>(contextBundleSchema, res, 'context bundle')
 }
 
 export async function loadComponentMarkdown(

@@ -3,7 +3,7 @@ import { componentNames } from '../component-names'
 import { checkPropValue, checkUrls, closestName } from '../prop-check'
 import type { ValidationError } from '../prop-check'
 import { propSchemas } from '../prop-schemas'
-import { A2UI_CATALOG_ID, isRecord } from './messages'
+import { A2UI_CATALOG_ID, A2UI_LITERAL, isRecord } from './messages'
 import type { A2uiComponent } from './messages'
 
 /** One problem with a component; `prop` is '' when it concerns the component as a whole. */
@@ -12,10 +12,50 @@ export interface A2uiIssue {
   readonly message: string
 }
 
+export interface A2uiFunctionSpec {
+  readonly allowedCallers?: 'rendererOnly' | 'agentOnly' | 'rendererOrAgent'
+  readonly requiresUserActivation?: boolean
+  readonly returnType?:
+    | 'string'
+    | 'number'
+    | 'boolean'
+    | 'array'
+    | 'object'
+    | 'validationResult'
+    | 'any'
+    | 'void'
+  readonly argTypes?: Readonly<
+    Record<string, 'string' | 'number' | 'boolean' | 'booleanList' | 'stringList'>
+  >
+  validateArgs?(args: Readonly<Record<string, unknown>>): string | undefined
+  handler?(args: Readonly<Record<string, unknown>>): unknown
+}
+
+export interface A2uiCompositionConstraint {
+  readonly allowedParents?: readonly string[]
+  readonly allowedChildren?: readonly string[]
+}
+
 export interface A2uiCatalogSpec {
   readonly id: string
+  readonly protocolVersion?: '1.0'
+  readonly composition?: Readonly<Record<string, A2uiCompositionConstraint>>
+  readonly functions?: Readonly<Record<string, A2uiFunctionSpec>>
+  readonly localFunctions?: readonly string[]
+  readonly childProps?: Readonly<Record<string, Readonly<Record<string, 'one' | 'many'>>>>
+  readonly actionProps?: Readonly<Record<string, readonly string[]>>
   has(component: string): boolean
   validate(c: A2uiComponent): readonly A2uiIssue[]
+}
+
+export interface A2uiRemoteRequest {
+  readonly surfaceId: string
+  readonly scope: string
+  readonly catalogId: string
+  readonly call: string
+  readonly args: Readonly<Record<string, unknown>>
+  readonly caller: 'renderer' | 'agent'
+  readonly userActivation: boolean
 }
 
 // ---- Value shapes shared by both catalogs -------------------------------------------------
@@ -32,16 +72,23 @@ const RETURN_TYPES: readonly string[] = [
 ]
 
 export function isBinding(value: unknown): boolean {
-  if (!isRecord(value)) return false
+  if (!isRecord(value) || Reflect.get(value, A2UI_LITERAL) === true) return false
   const keys = Object.keys(value)
   return keys.length === 1 && keys[0] === 'path' && typeof value['path'] === 'string'
 }
 
 export function isFunctionCall(value: unknown): boolean {
-  if (!isRecord(value) || typeof value['call'] !== 'string') return false
+  if (
+    !isRecord(value) ||
+    Reflect.get(value, A2UI_LITERAL) === true ||
+    typeof value['call'] !== 'string'
+  ) {
+    return false
+  }
   for (const [key, v] of Object.entries(value)) {
     if (key === 'call') continue
     if (key === 'args' && isRecord(v)) continue
+    if (key === 'catalogId' && typeof v === 'string' && v !== '') continue
     if (key === 'returnType' && typeof v === 'string' && RETURN_TYPES.includes(v)) continue
     return false
   }

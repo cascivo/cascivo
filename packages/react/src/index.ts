@@ -11,7 +11,7 @@
  * ```tsx
  * // @cascivo/themes is installed with @cascivo/react. Once, in your entry file:
  * import '@cascivo/themes/light-dark.css'  // tokens + base + light & dark — REQUIRED for color
- * // all.css is all TWELVE themes (~2x); use it only if you ship a theme picker
+ * // all.css is all FIFTEEN themes (~2x); use it only if you ship a theme picker
  * // No-bundler / single-file alternative (themes already bundled in):
  * //   import '@cascivo/react/styles.css'
  * import { Button, Card } from '@cascivo/react'
@@ -29,7 +29,7 @@
  *   (+ its own styles.css).
  * - `@cascivo/icons` — ~440 tree-shakeable SVG icon components for SideNav items,
  *   IconButton, and Button icons.
- * - `@cascivo/themes` — 12 themes; scope any with `data-theme="…"` on any element.
+ * - `@cascivo/themes` — 15 themes; scope any with `data-theme="…"` on any element.
  *
  * Reactivity: components are signal-driven. In an app without the signals Babel
  * transform, any component reading `signal.value` in render must call `useSignals()`

@@ -76,10 +76,82 @@ function opt<K extends string, V>(key: K, value: V | undefined): { [P in K]?: V 
 
 const HEADING_LEVELS: Readonly<Record<string, HeadingLevel>> = { h1: 1, h2: 2, h3: 3, h4: 4, h5: 5 }
 
+function inlineMarkdown(value: string): ReactNode[] {
+  const out: ReactNode[] = []
+  const pattern = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g
+  let at = 0
+  for (const match of value.matchAll(pattern)) {
+    const index = match.index
+    if (index > at) out.push(value.slice(at, index))
+    const token = match[0]
+    const key = `${index}:${token.length}`
+    if (token.startsWith('**')) out.push(<strong key={key}>{token.slice(2, -2)}</strong>)
+    else if (token.startsWith('*')) out.push(<em key={key}>{token.slice(1, -1)}</em>)
+    else out.push(<code key={key}>{token.slice(1, -1)}</code>)
+    at = index + token.length
+  }
+  if (at < value.length) out.push(value.slice(at))
+  return out
+}
+
+function markdown(value: string, caption: boolean): ReactNode {
+  const lines = value.split(/\r?\n/)
+  const out: ReactNode[] = []
+  const body = (children: ReactNode, key: string) =>
+    caption ? (
+      <Text key={key} size="sm" muted>
+        {children}
+      </Text>
+    ) : (
+      <Text key={key}>{children}</Text>
+    )
+  for (let i = 0; i < lines.length;) {
+    const line = lines[i]!
+    if (line.trim() === '') {
+      i++
+      continue
+    }
+    const heading = /^(#{1,5})\s+(.+)$/.exec(line)
+    if (heading !== null) {
+      const level = lookup(HEADING_LEVELS, `h${heading[1]!.length}`) ?? 1
+      out.push(
+        <Heading key={i} level={level}>
+          {inlineMarkdown(heading[2]!)}
+        </Heading>,
+      )
+      i++
+      continue
+    }
+    if (/^-\s+/.test(line)) {
+      const items: string[] = []
+      while (i < lines.length && /^-\s+/.test(lines[i]!)) {
+        items.push(lines[i]!.replace(/^-\s+/, ''))
+        i++
+      }
+      out.push(
+        <ul key={i}>
+          {items.map((item, index) => (
+            <li key={index}>{inlineMarkdown(item)}</li>
+          ))}
+        </ul>,
+      )
+      continue
+    }
+    const paragraph: string[] = []
+    while (i < lines.length && lines[i]!.trim() !== '' && !/^(#{1,5})\s+|-\s+/.test(lines[i]!)) {
+      paragraph.push(lines[i]!)
+      i++
+    }
+    out.push(body(inlineMarkdown(paragraph.join(' ')), String(i)))
+  }
+  return <>{out}</>
+}
+
 const text: A2uiAdapter = (input) => {
-  // Verbatim: no Markdown in T2, so an agent's `**` or `#` reaches the screen as typed.
   const value = str(input.prop('text')) ?? ''
   const variant = input.prop('variant')
+  if (input.protocolVersion === '1.0') return markdown(value, variant === 'caption')
+  // Verbatim: no Markdown in T2, so an agent's `**` or `#` reaches the screen as typed.
   const level = lookup(HEADING_LEVELS, variant)
   if (level !== undefined) return <Heading level={level}>{value}</Heading>
   if (variant === 'caption') {
@@ -94,7 +166,7 @@ const text: A2uiAdapter = (input) => {
 
 /** The resolved `accessibility.label`, when it is text. */
 function a11yLabel(input: AdapterInput): string | undefined {
-  const a11y = input.prop('accessibility')
+  const a11y = input.accessibility()
   return isRecord(a11y) ? str(a11y['label']) : undefined
 }
 
@@ -123,6 +195,22 @@ const media: A2uiAdapter = (input) => {
     <Link href={url} external>
       {str(input.prop('description')) ?? t(builtin.a2ui.openMedia)}
     </Link>
+  )
+}
+
+const video: A2uiAdapter = (input) => {
+  if (input.protocolVersion !== '1.0') return media(input)
+  const url = urlOf(input)
+  if (url === undefined) return null
+  const posterValue = input.prop('posterUrl')
+  const poster = typeof posterValue === 'string' && isSafeUrl(posterValue) ? posterValue : undefined
+  const label = a11yLabel(input) ?? str(input.prop('description'))
+  return (
+    <video controls src={url} {...opt('poster', poster)} {...opt('aria-label', label)}>
+      <Link href={url} external>
+        {t(builtin.a2ui.openMedia)}
+      </Link>
+    </video>
   )
 }
 
@@ -297,7 +385,11 @@ const textField: A2uiAdapter = (input) => {
   const value = str(input.prop('value')) ?? ''
   const write = input.writer('value')
   const variant = input.prop('variant')
-  const common = { ...opt('label', label), ...opt('error', fieldError(input, value)) }
+  const common = {
+    ...opt('label', label),
+    ...opt('error', fieldError(input, value)),
+    ...opt('placeholder', str(input.prop('placeholder'))),
+  }
 
   if (variant === 'number') {
     const parsed = value.trim() === '' ? null : Number(value)
@@ -419,10 +511,19 @@ const slider: A2uiAdapter = (input) => {
   const value = input.prop('value')
   const min = input.prop('min')
   const max = input.prop('max')
+  const steps = input.prop('steps')
+  const step =
+    typeof steps === 'number' && typeof max === 'number'
+      ? (max - (typeof min === 'number' ? min : 0)) / steps
+      : undefined
+  if (step !== undefined && (!Number.isFinite(step) || step <= 0)) {
+    input.report('RENDER_ERROR', 'Slider steps require max to be greater than min.')
+  }
   const common = {
     ...opt('label', str(input.prop('label'))),
     ...opt('min', typeof min === 'number' ? min : undefined),
     ...opt('max', typeof max === 'number' ? max : undefined),
+    ...opt('step', step !== undefined && Number.isFinite(step) && step > 0 ? step : undefined),
   }
   // A range input clamps to its min, so an unset value starts there.
   const n = typeof value === 'number' ? value : typeof min === 'number' ? min : 0
@@ -511,11 +612,11 @@ const dateTimeInput: A2uiAdapter = (input) => {
 
 // ---- The catalog ------------------------------------------------------------------------------
 
-const ADAPTERS: Readonly<Record<string, A2uiAdapter>> = {
+export const basicAdapters: Readonly<Record<string, A2uiAdapter>> = {
   Text: text,
   Image: image,
   Icon: icon,
-  Video: media,
+  Video: video,
   AudioPlayer: media,
   Row: row,
   Column: column,
@@ -535,5 +636,5 @@ const ADAPTERS: Readonly<Record<string, A2uiAdapter>> = {
 /** The A2UI v0.9 basic catalog, every component drawn with its cascivo counterpart. */
 export const basicCatalog: A2uiRenderCatalog = {
   id: BASIC_CATALOG_ID,
-  adapter: (component) => lookup(ADAPTERS, component),
+  adapter: (component) => lookup(basicAdapters, component),
 }

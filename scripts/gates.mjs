@@ -153,6 +153,14 @@ export const GATES = [
     ciJob: 'guards',
   },
   {
+    id: 'skills:check',
+    cmd: 'pnpm skills:check',
+    ...readOnly('pre'),
+    ready: true,
+    inCi: true,
+    ciJob: 'guards',
+  },
+  {
     id: 'recurrence:check',
     cmd: 'pnpm recurrence:check',
     ...readOnly('pre'),

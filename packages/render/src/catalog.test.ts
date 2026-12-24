@@ -212,24 +212,85 @@ describe('A2UI v0.9 catalog', () => {
   })
 })
 
+describe('A2UI v1.0 catalog', () => {
+  const A2UI_PATH = join(HERE, '..', 'schema', 'a2ui', 'v1_0', 'catalog.json')
+  const SITE_PATH = join(
+    HERE,
+    '..',
+    '..',
+    '..',
+    'apps',
+    'site',
+    'public',
+    'a2ui',
+    'v1_0',
+    'catalog.json',
+  )
+  const FIXTURES = join(HERE, '__fixtures__', 'a2ui', 'v1_0')
+  const ID = 'https://cascivo.com/a2ui/v1_0/catalog.json'
+  const a2ui = JSON.parse(readFileSync(A2UI_PATH, 'utf-8')) as Record<string, unknown>
+  const common = JSON.parse(readFileSync(join(FIXTURES, 'common_types.json'), 'utf-8')) as Record<
+    string,
+    unknown
+  >
+  const definition = JSON.parse(
+    readFileSync(join(FIXTURES, 'catalog_definition.json'), 'utf-8'),
+  ) as object
+  const ajv = new Ajv2020({ strict: false })
+  ajv.addSchema(common as object)
+  ajv.addSchema({ ...common, $id: 'https://cascivo.com/a2ui/v1_0/common_types.json' } as object)
+  ajv.addSchema({
+    $id: 'https://a2ui.org/specification/v1_0/catalog.json',
+    $defs: { anyFunction: { type: 'object' } },
+  })
+  ajv.addSchema(a2ui as object)
+
+  it('packaged and site copies are byte-identical and valid against the official definition', () => {
+    expect(readFileSync(SITE_PATH, 'utf-8')).toBe(readFileSync(A2UI_PATH, 'utf-8'))
+    expect(a2ui['protocolVersion']).toBe('1.0')
+    expect(a2ui['catalogId']).toBe(ID)
+    const validate = ajv.compile(definition)
+    expect(validate(a2ui)).toBe(true)
+    expect(validate.errors).toBeNull()
+  })
+
+  it('validates v1 envelope keys, identifiers and dynamic bindings', () => {
+    const button = ajv.compile({ $ref: `${ID}#/components/Button` })
+    const ok = {
+      id: 'user_card',
+      component: 'Button',
+      children: ['label'],
+      onClick: { event: { name: 'save', userMessage: 'Save the user' } },
+      '@accessibility': { label: 'Save user', live: 'polite', hidden: false },
+    }
+    expect(button(ok)).toBe(true)
+    expect(button({ ...ok, id: 'user-card' })).toBe(false)
+    expect(button({ ...ok, extra: true })).toBe(false)
+    const input = ajv.compile({ $ref: `${ID}#/components/Input` })
+    expect(input({ id: 'name', component: 'Input', label: { '@path': '/form/label' } })).toBe(true)
+    expect(input({ id: 'name', component: 'Input', label: { path: '/form/label' } })).toBe(false)
+  })
+})
+
 describe('package exports', () => {
   const pkg = JSON.parse(readFileSync(join(HERE, '..', 'package.json'), 'utf-8')) as {
     exports: Record<string, string>
   }
-  it.each(['./schema/catalog.v1.json', './schema/a2ui/v0_9/catalog.json'])(
-    'exports %s and the file exists',
-    (key) => {
-      const target = pkg.exports[key]
-      expect(target).toBe(key)
-      expect(() => readFileSync(join(HERE, '..', target ?? ''), 'utf-8')).not.toThrow()
-    },
-  )
-  it('exports ./a2ui/v0_9 from the built entry', () => {
-    const entry = pkg.exports['./a2ui/v0_9'] as unknown as Record<string, string>
+  it.each([
+    './schema/catalog.v1.json',
+    './schema/a2ui/v0_9/catalog.json',
+    './schema/a2ui/v1_0/catalog.json',
+  ])('exports %s and the file exists', (key) => {
+    const target = pkg.exports[key]
+    expect(target).toBe(key)
+    expect(() => readFileSync(join(HERE, '..', target ?? ''), 'utf-8')).not.toThrow()
+  })
+  it.each(['v0_9', 'v1_0'])('exports ./a2ui/%s from the built entry', (version) => {
+    const entry = pkg.exports[`./a2ui/${version}`] as unknown as Record<string, string>
     expect(entry).toEqual({
-      types: './dist/a2ui-v0_9.d.ts',
-      import: './dist/a2ui-v0_9.js',
-      default: './dist/a2ui-v0_9.js',
+      types: `./dist/a2ui-${version}.d.ts`,
+      import: `./dist/a2ui-${version}.js`,
+      default: `./dist/a2ui-${version}.js`,
     })
   })
 })

@@ -60,6 +60,7 @@ import { deployPreview } from './deploy-preview.js'
 import { designCheck, designPlan } from './design.js'
 import { lintEmail } from './email-lint.js'
 import { checkCwd, cliPackage, runCli, type SpawnFn } from './run-cli.js'
+import { getA2uiCatalog, validateA2ui } from './a2ui.js'
 
 type FetchFn = (url: string, init?: RequestInit) => Promise<Response>
 
@@ -782,6 +783,93 @@ export function createServer(options: ServerOptions = {}): McpServer {
       return text(
         `[Deprecated] Use scaffold_view for config-first output. JSX scaffold:\n\n${scaffoldPage(components ? { description, components } : { description })}\n\n--- scaffold_view output ---\n${JSON.stringify(config, null, 2)}`,
       )
+    },
+  )
+
+  server.registerTool(
+    'get_a2ui_catalog',
+    {
+      title: 'Get A2UI catalog',
+      annotations: READ,
+      description:
+        'Get the bundled A2UI catalog schema. Version defaults to 1.0; catalog defaults to cascivo.',
+      inputSchema: {
+        version: z.enum(['1.0', '0.9']).optional().describe('Protocol version (default: 1.0)'),
+        catalog: z
+          .enum(['cascivo', 'basic'])
+          .optional()
+          .describe('Catalog family (default: cascivo)'),
+      },
+    },
+    ({ version, catalog }) => json(getA2uiCatalog(version ?? '1.0', catalog ?? 'cascivo')),
+  )
+
+  server.registerTool(
+    'validate_a2ui',
+    {
+      title: 'Validate A2UI messages',
+      annotations: READ,
+      description:
+        'Validate one A2UI message or an ordered message array against official wire and catalog schemas. Version defaults to 1.0; include createSurface before updates. Does not execute functions.',
+      inputSchema: {
+        message: z
+          .union([z.record(z.string(), z.unknown()), z.array(z.unknown()).max(100)])
+          .describe('A2UI envelope or ordered envelopes'),
+        version: z.enum(['1.0', '0.9']).optional().describe('Protocol version (default: 1.0)'),
+      },
+    },
+    ({ message, version }) => json(validateA2ui(message, version ?? '1.0')),
+  )
+
+  for (const version of ['1.0', '0.9'] as const) {
+    for (const catalog of ['cascivo', 'basic'] as const) {
+      const selected = getA2uiCatalog(version, catalog)
+      const directory = version === '1.0' ? 'v1_0' : 'v0_9'
+      const uri = `a2ui://catalog/${directory}/${catalog}.json`
+      server.registerResource(
+        `a2ui_${directory}_${catalog}`,
+        uri,
+        {
+          title: `A2UI ${version} ${catalog} catalog`,
+          description: `Offline A2UI ${version} ${catalog} catalog schema`,
+          mimeType: selected.mimeType,
+        },
+        async (url) => ({
+          contents: [
+            {
+              uri: url.href,
+              mimeType: selected.mimeType,
+              text: JSON.stringify(selected.catalog, null, 2),
+            },
+          ],
+        }),
+      )
+    }
+  }
+
+  server.registerPrompt(
+    'generate_a2ui',
+    {
+      title: 'Generate A2UI',
+      description: 'Generate protocol-valid UI messages from a bundled A2UI catalog.',
+      argsSchema: {
+        version: z.enum(['1.0', '0.9']).optional(),
+        catalog: z.enum(['cascivo', 'basic']).optional(),
+      },
+    },
+    ({ version, catalog }) => {
+      const selected = getA2uiCatalog(version ?? '1.0', catalog ?? 'cascivo')
+      return {
+        messages: [
+          {
+            role: 'user',
+            content: {
+              type: 'text',
+              text: `Generate only declarative A2UI ${selected.version} messages for this catalog. Do not emit executable code. Validate with validate_a2ui before returning.\n\n${JSON.stringify(selected.catalog)}`,
+            },
+          },
+        ],
+      }
     },
   )
 

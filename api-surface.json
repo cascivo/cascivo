@@ -6814,7 +6814,13 @@
     },
     "@cascivo/render": {
       ".": {
-        "values": ["CascadeView", "CascivoView", "validateView"],
+        "values": [
+          "CascadeView",
+          "CascivoView",
+          "ViewConfigError",
+          "parseViewConfig",
+          "validateView"
+        ],
         "types": [
           "ActionRef",
           "CascadeViewProps",
@@ -6847,6 +6853,7 @@
             "children?": "ComponentNode[] | string | TranslationRef"
           },
           "DataRef": "type = `$data.${string}`",
+          "parseViewConfig": "declare function parseViewConfig(config: unknown, options?: ValidateViewOptions): ViewConfig",
           "PropValue": "type = string | number | boolean | null | TranslationRef | PropValue[] | { [key: string]: PropValue }",
           "TranslationRef": {
             "$t": "string",
@@ -6865,6 +6872,11 @@
             "version?": "1",
             "state?": "Record<string, StateValue>",
             "view": "{ regions: Record<string, ComponentNode[]> }"
+          },
+          "ViewConfigError": {
+            "readonly errors": "ValidationError[]",
+            "constructor": "(errors: ValidationError[])",
+            "(kind)": "class"
           }
         }
       },
@@ -6881,9 +6893,10 @@
         }
       },
       "./validate": {
-        "values": ["validateView"],
+        "values": ["ViewConfigError", "parseViewConfig", "validateView"],
         "types": ["ValidateViewOptions", "ValidationError"],
         "declarations": {
+          "parseViewConfig": "declare function parseViewConfig(config: unknown, options?: ValidateViewOptions): ViewConfig",
           "validateView": "declare function validateView(config: unknown, options?: ValidateViewOptions): { valid: boolean; errors: ValidationError[] }",
           "ValidateViewOptions": {
             "components?": "Iterable<string>"
@@ -6891,6 +6904,11 @@
           "ValidationError": {
             "path": "string",
             "message": "string"
+          },
+          "ViewConfigError": {
+            "readonly errors": "ValidationError[]",
+            "constructor": "(errors: ValidationError[])",
+            "(kind)": "class"
           }
         }
       },
@@ -6933,18 +6951,28 @@
           "A2UI_VERSION": "declare const A2UI_VERSION = \"v0.9\"",
           "A2uiActionMessage": {
             "version": "'v0.9'",
-            "action": "{ name: string; surfaceId: string; sourceComponentId: string; timestamp: string; context: Record<string, unknown> }"
+            "action": "{ name: string; surfaceId: string; sourceComponentId: string; timestamp: string; context: Record<string, unknown>; userMessage?: string; catalogId?: string; metadata?: Readonly<Record<string, unknown>> }"
           },
           "A2uiAdapter": "type = (input: AdapterInput) => ReactNode",
           "A2uiCatalogSpec": {
             "readonly id": "string",
+            "readonly protocolVersion?": "'1.0'",
+            "readonly composition?": "Readonly<Record<string, A2uiCompositionConstraint>>",
+            "readonly functions?": "Readonly<Record<string, A2uiFunctionSpec>>",
+            "readonly localFunctions?": "readonly string[]",
+            "readonly childProps?": "Readonly<Record<string, Readonly<Record<string, 'one' | 'many'>>>>",
+            "readonly actionProps?": "Readonly<Record<string, readonly string[]>>",
             "has": "(component: string): boolean",
             "validate": "(c: A2uiComponent): readonly A2uiIssue[]"
           },
           "A2uiComponent": {
             "readonly id": "string",
             "readonly component": "string",
-            "readonly props": "Readonly<Record<string, unknown>>"
+            "readonly props": "Readonly<Record<string, unknown>>",
+            "readonly catalogId?": "string",
+            "readonly metadata?": "Readonly<Record<string, unknown>>",
+            "readonly accessibility?": "Readonly<Record<string, unknown>>",
+            "readonly checks?": "readonly unknown[]"
           },
           "A2uiErrorMessage": {
             "version": "'v0.9'",
@@ -6960,6 +6988,8 @@
           },
           "A2uiRenderCatalog": {
             "readonly id": "string",
+            "readonly protocolVersion?": "'1.0'",
+            "readonly kind?": "'basic'",
             "adapter": "(component: string): A2uiAdapter | undefined"
           },
           "A2uiStore": {
@@ -6968,7 +6998,14 @@
             "surface": "(id: string): A2uiSurfaceState | undefined",
             "capabilities": "(): { 'v0.9': { supportedCatalogIds: string[] } }",
             "clientDataModel": "(surfaceId?: string): { version: 'v0.9'; surfaces: Record<string, unknown> } | undefined",
-            "readonly limits": "A2uiLimits"
+            "readonly limits": "A2uiLimits",
+            "readonly revision?": "ReadonlySignal<number>",
+            "invalidate?": "(): void",
+            "functionSpec?": "(catalogId: string, name: string): A2uiFunctionSpec | undefined",
+            "isLocalFunction?": "(catalogId: string, name: string): boolean",
+            "remoteCall?": "(request: A2uiRemoteRequest): unknown",
+            "normalizeDataValue?": "(value: unknown, catalogId: string | undefined): unknown",
+            "literalDataValue?": "(value: unknown): unknown"
           },
           "A2uiSurface": "declare function A2uiSurface({ store, surfaceId, catalogs, onAction, onError, openUrl, locale, fallback }: A2uiSurfaceProps): ReactNode",
           "A2uiSurfaceProps": {
@@ -6988,11 +7025,14 @@
             "readonly theme": "Readonly<Record<string, unknown>> | undefined",
             "readonly data": "DataModel",
             "component": "(id: string): ReadonlySignal<A2uiComponent | undefined>",
+            "components": "(): readonly A2uiComponent[]",
             "readonly hasRoot": "ReadonlySignal<boolean>"
           },
           "AdapterInput": {
             "readonly component": "A2uiComponent",
+            "readonly protocolVersion?": "'1.0'",
             "prop": "(name: string): unknown",
+            "accessibility": "(): unknown",
             "children": "(ids: readonly string[]): ReactNode[]",
             "slot": "(name: string): ReactNode",
             "resolve": "(value: unknown): unknown",
@@ -7008,7 +7048,7 @@
           "basicCatalogSpec": "declare const basicCatalogSpec: A2uiCatalogSpec",
           "cascivoCatalog": "declare const cascivoCatalog: A2uiRenderCatalog",
           "cascivoCatalogSpec": "declare const cascivoCatalogSpec: A2uiCatalogSpec",
-          "createA2uiStore": "declare function createA2uiStore(options: { catalogs: readonly A2uiCatalogSpec[]; limits?: Partial<A2uiLimits> }): A2uiStore",
+          "createA2uiStore": "declare function createA2uiStore(options: { catalogs: readonly A2uiCatalogSpec[]; limits?: Partial<A2uiLimits>; remoteCall?: (request: A2uiRemoteRequest) => unknown; normalizeDataValue?: (value: unknown, catalogId: string | undefined) => unknown; literalDataValue?: (value: unknown) => unknown }): A2uiStore",
           "DEFAULT_A2UI_LIMITS": "declare const DEFAULT_A2UI_LIMITS: Readonly<A2uiLimits>",
           "defaultCatalogs": "declare const defaultCatalogs: readonly [A2uiRenderCatalog, A2uiRenderCatalog]",
           "defaultCatalogSpecs": "declare const defaultCatalogSpecs: readonly [A2uiCatalogSpec, A2uiCatalogSpec]",
@@ -7025,6 +7065,168 @@
             "allow": "(request: ViewGate) => boolean | Promise<boolean>",
             "onAction?": "(message: A2uiActionMessage, metadata: { a2uiClientDataModel?: ReturnType<A2uiStore['clientDataModel']> }) => void"
           }
+        }
+      },
+      "./a2ui/v1_0": {
+        "values": [
+          "A2UI_V1_BASIC_CATALOG_ID",
+          "A2UI_V1_CATALOG_ID",
+          "A2UI_V1_MIME_TYPE",
+          "A2UI_V1_VERSION",
+          "A2uiV1Surface",
+          "DEFAULT_A2UI_V1_LIMITS",
+          "applyA2uiV1Stream",
+          "basicV1Catalog",
+          "basicV1CatalogSpec",
+          "basicV1Functions",
+          "cascivoV1Catalog",
+          "cascivoV1CatalogSpec",
+          "createA2uiV1Store",
+          "defaultCatalogSpecs",
+          "defaultCatalogs"
+        ],
+        "types": [
+          "A2uiAdapter",
+          "A2uiCatalogSpec",
+          "A2uiFunctionSpec",
+          "A2uiRemoteRequest",
+          "A2uiRenderCatalog",
+          "A2uiV1ActionMessage",
+          "A2uiV1CallAgentFunctionMessage",
+          "A2uiV1Capabilities",
+          "A2uiV1ErrorMessage",
+          "A2uiV1Limits",
+          "A2uiV1RendererDataModel",
+          "A2uiV1RendererFunctionResponseMessage",
+          "A2uiV1RendererMessage",
+          "A2uiV1Store",
+          "A2uiV1StreamResult",
+          "A2uiV1SurfaceProps",
+          "AdapterInput"
+        ],
+        "declarations": {
+          "A2UI_V1_BASIC_CATALOG_ID": "declare const A2UI_V1_BASIC_CATALOG_ID = \"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\"",
+          "A2UI_V1_CATALOG_ID": "declare const A2UI_V1_CATALOG_ID = \"https://cascivo.com/a2ui/v1_0/catalog.json\"",
+          "A2UI_V1_MIME_TYPE": "declare const A2UI_V1_MIME_TYPE = \"application/a2ui+json\"",
+          "A2UI_V1_VERSION": "declare const A2UI_V1_VERSION = \"1.0\"",
+          "A2uiAdapter": "type = (input: AdapterInput) => ReactNode",
+          "A2uiCatalogSpec": {
+            "readonly id": "string",
+            "readonly protocolVersion?": "'1.0'",
+            "readonly composition?": "Readonly<Record<string, A2uiCompositionConstraint>>",
+            "readonly functions?": "Readonly<Record<string, A2uiFunctionSpec>>",
+            "readonly localFunctions?": "readonly string[]",
+            "readonly childProps?": "Readonly<Record<string, Readonly<Record<string, 'one' | 'many'>>>>",
+            "readonly actionProps?": "Readonly<Record<string, readonly string[]>>",
+            "has": "(component: string): boolean",
+            "validate": "(c: A2uiComponent): readonly A2uiIssue[]"
+          },
+          "A2uiFunctionSpec": {
+            "readonly allowedCallers?": "'rendererOnly' | 'agentOnly' | 'rendererOrAgent'",
+            "readonly requiresUserActivation?": "boolean",
+            "readonly returnType?": "'string' | 'number' | 'boolean' | 'array' | 'object' | 'validationResult' | 'any' | 'void'",
+            "readonly argTypes?": "Readonly<Record<string, 'string' | 'number' | 'boolean' | 'booleanList' | 'stringList'>>",
+            "validateArgs?": "(args: Readonly<Record<string, unknown>>): string | undefined",
+            "handler?": "(args: Readonly<Record<string, unknown>>): unknown"
+          },
+          "A2uiRemoteRequest": {
+            "readonly surfaceId": "string",
+            "readonly scope": "string",
+            "readonly catalogId": "string",
+            "readonly call": "string",
+            "readonly args": "Readonly<Record<string, unknown>>",
+            "readonly caller": "'renderer' | 'agent'",
+            "readonly userActivation": "boolean"
+          },
+          "A2uiRenderCatalog": {
+            "readonly id": "string",
+            "readonly protocolVersion?": "'1.0'",
+            "readonly kind?": "'basic'",
+            "adapter": "(component: string): A2uiAdapter | undefined"
+          },
+          "A2uiV1ActionMessage": {
+            "version": "'1.0'",
+            "action": "{ name: string; surfaceId: string; sourceComponentId: string; timestamp: string; context: Record<string, unknown>; userMessage?: string; catalogId?: string; metadata?: Readonly<Record<string, unknown>> }"
+          },
+          "A2uiV1CallAgentFunctionMessage": {
+            "version": "'1.0'",
+            "callAgentFunction": "{ surfaceId: string; functionCallId: string; callFunction: { '@call': string; catalogId: string; args?: Record<string, unknown> } }"
+          },
+          "A2uiV1Capabilities": {
+            "'1.0'": "{ supportedCatalogIds: string[] }"
+          },
+          "A2uiV1ErrorMessage": {
+            "version": "'1.0'",
+            "error": "{ code: string; message: string; surfaceId?: string; functionCallId?: string; path?: string }"
+          },
+          "A2uiV1Limits": {
+            "(extends)": "extends A2uiLimits",
+            "readonly maxTraversalDepth": "number",
+            "readonly maxExpressionDepth": "number",
+            "readonly maxPendingFunctions": "number",
+            "readonly maxFunctionCache": "number",
+            "readonly remoteTimeoutMs": "number"
+          },
+          "A2uiV1RendererDataModel": {
+            "version": "'1.0'",
+            "surfaces": "Record<string, unknown>"
+          },
+          "A2uiV1RendererFunctionResponseMessage": {
+            "version": "'1.0'",
+            "rendererFunctionResponse": "{ functionCallId: string; value?: unknown; error?: { code: string; message: string } }"
+          },
+          "A2uiV1RendererMessage": "type = A2uiV1ActionMessage | A2uiV1CallAgentFunctionMessage | A2uiV1RendererFunctionResponseMessage | A2uiV1ErrorMessage",
+          "A2uiV1Store": {
+            "apply": "(raw: unknown): A2uiV1ErrorMessage[]",
+            "readonly surfaceIds": "ReadonlySignal<readonly string[]>",
+            "capabilities": "(): A2uiV1Capabilities",
+            "rendererDataModel": "(surfaceId?: string): A2uiV1RendererDataModel | undefined",
+            "dataModel": "(surfaceId: string): unknown",
+            "defaultCatalogId": "(surfaceId: string): string | undefined",
+            "readonly limits": "A2uiV1Limits",
+            "drainMessages": "(): A2uiV1RendererMessage[]"
+          },
+          "A2uiV1StreamResult": {
+            "readonly message": "unknown",
+            "readonly errors": "readonly A2uiV1ErrorMessage[]",
+            "readonly outgoing": "readonly A2uiV1RendererMessage[]"
+          },
+          "A2uiV1Surface": "declare function A2uiV1Surface({ store, surfaceId, catalogs, onAction, onError, openUrl, locale, fallback }: A2uiV1SurfaceProps): ReactNode",
+          "A2uiV1SurfaceProps": {
+            "readonly store": "A2uiV1Store",
+            "readonly surfaceId": "string",
+            "readonly catalogs": "readonly A2uiRenderCatalog[]",
+            "readonly onAction?": "(message: A2uiV1ActionMessage, metadata: { a2uiRendererDataModel?: A2uiV1RendererDataModel }) => void",
+            "readonly onError?": "(message: A2uiV1ErrorMessage) => void",
+            "readonly openUrl?": "(url: string) => void",
+            "readonly locale?": "string",
+            "readonly fallback?": "ReactNode"
+          },
+          "AdapterInput": {
+            "readonly component": "A2uiComponent",
+            "readonly protocolVersion?": "'1.0'",
+            "prop": "(name: string): unknown",
+            "accessibility": "(): unknown",
+            "children": "(ids: readonly string[]): ReactNode[]",
+            "slot": "(name: string): ReactNode",
+            "resolve": "(value: unknown): unknown",
+            "typeOf": "(id: string): string | undefined",
+            "componentOf": "(id: string): A2uiComponent | undefined",
+            "writer": "(prop: string): ((value: unknown) => void) | undefined",
+            "action": "(prop: string): ((event?: unknown) => void) | undefined",
+            "failingChecks": "(): readonly string[]",
+            "report": "(code: string, message: string): void"
+          },
+          "applyA2uiV1Stream": "declare function applyA2uiV1Stream(store: A2uiV1Store, messages: AsyncIterable<unknown>): AsyncGenerator<A2uiV1StreamResult, void, undefined>",
+          "basicV1Catalog": "declare const basicV1Catalog: A2uiRenderCatalog",
+          "basicV1CatalogSpec": "declare const basicV1CatalogSpec: A2uiCatalogSpec",
+          "basicV1Functions": "declare const basicV1Functions: Readonly<Record<string, A2uiFunctionSpec>>",
+          "cascivoV1Catalog": "declare const cascivoV1Catalog: A2uiRenderCatalog",
+          "cascivoV1CatalogSpec": "declare const cascivoV1CatalogSpec: A2uiCatalogSpec",
+          "createA2uiV1Store": "declare function createA2uiV1Store(options: { catalogs: readonly A2uiCatalogSpec[]; limits?: Partial<A2uiV1Limits> }): A2uiV1Store",
+          "DEFAULT_A2UI_V1_LIMITS": "declare const DEFAULT_A2UI_V1_LIMITS: Readonly<A2uiV1Limits>",
+          "defaultCatalogs": "declare const defaultV1Catalogs: readonly [A2uiRenderCatalog, A2uiRenderCatalog]",
+          "defaultCatalogSpecs": "declare const defaultV1CatalogSpecs: readonly [A2uiCatalogSpec, A2uiCatalogSpec]"
         }
       }
     },

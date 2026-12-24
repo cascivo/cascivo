@@ -276,7 +276,7 @@ npx cascivo add button card dialog
 one step: the runtime packages `@cascivo/core`, `@cascivo/tokens`,
 `@cascivo/themes`, and the `@preact/signals-react` peer, plus `cascivo` as a dev
 dependency (the generated config imports its `CascadeConfig` type). Flags:
-`--theme <name>` (one of the twelve first-party themes); `--package-manager <pm>`
+`--theme <name>` (one of the fifteen first-party themes); `--package-manager <pm>`
 (alias `--pm`) to force `pnpm`/`yarn`/`npm`/`bun` — otherwise it auto-detects
 from your lock file, `packageManager` field, or the PM that launched it, so it
 works inside a pnpm/yarn workspace where the lock file lives at the repo root;
@@ -541,12 +541,12 @@ contains the themes you actually set:
 | Import                           | Contains                                 | Use when                                             |
 | -------------------------------- | ---------------------------------------- | ---------------------------------------------------- |
 | `@cascivo/themes/light-dark.css` | light + dark                             | the common case — a light/dark toggle                |
-| `@cascivo/themes/all.css`        | **all twelve**                           | you offer a theme picker                             |
+| `@cascivo/themes/all.css`        | **all fifteen**                          | you offer a theme picker                             |
 | `@cascivo/themes/<name>.css`     | that one theme                           | you ship a single fixed theme (pair with `base.css`) |
 | `@cascivo/react/styles.css`      | light + dark, plus every component's CSS | no bundler / one-file setup                          |
 
 > **Changed in 0.14.0.** `all.css` used to contain light and dark only, despite the name —
-> a trap that cost adopters real time. It now contains all twelve. If you imported it for a
+> a trap that cost adopters real time. It now contains all fifteen. If you imported it for a
 > light/dark app, switch to `light-dark.css` to keep the smaller sheet. See
 > [UPGRADING.md](/docs/upgrading.md).
 

@@ -47,6 +47,7 @@
     "unlayered:check": "node --experimental-strip-types --test scripts/checks/unlayered.test.ts",
     "primitives:check": "node --experimental-strip-types --test scripts/checks/primitive-adoption.test.ts scripts/checks/render-phase-mirror.test.ts",
     "claims:check": "node --experimental-strip-types --test scripts/checks/claims.test.ts scripts/checks/version-pins.test.ts scripts/checks/bench-stats.test.ts scripts/checks/md-tables.test.ts",
+    "skills:check": "node --experimental-strip-types --test scripts/checks/skills.test.ts",
     "release:check": "node --experimental-strip-types --test scripts/rust-release/lib.test.ts scripts/checks/release-filter.test.ts scripts/checks/changeset-publish-idempotence.test.ts scripts/checks/changeset-coverage.test.ts scripts/checks/changeset-format.test.ts",
     "regen:check": "node --experimental-strip-types --test scripts/checks/regen-determinism.test.ts",
     "schema:check": "node --experimental-strip-types --test scripts/schema/*.test.ts",

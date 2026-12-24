@@ -19,6 +19,7 @@ const ENTRIES = [
   { name: 'view-text', src: 'src/view-text.ts' },
   { name: 'validate', src: 'src/validate.ts' },
   { name: 'a2ui-v0_9', src: 'src/a2ui-v0_9.ts' },
+  { name: 'a2ui-v1_0', src: 'src/a2ui-v1_0.ts' },
 ]
 
 try {

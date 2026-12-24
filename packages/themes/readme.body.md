@@ -4,7 +4,7 @@ First-party themes for cascivo — {{count.themes}} of them, applied with a sing
 
 ## The themes
 
-`light` · `dark` · `warm` · `flat` · `minimal` · `midnight` · `pastel` · `brutalist` · `corporate` · `terminal` · `cyberpunk` · `arcade`
+{{themes.list}}
 
 ## Import options
 

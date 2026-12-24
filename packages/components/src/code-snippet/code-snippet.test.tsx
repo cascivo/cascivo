@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CodeSnippet } from './code-snippet'
 
 afterEach(cleanup)
+afterEach(() => vi.restoreAllMocks())
 
 describe('CodeSnippet', () => {
   it('copy button is a 44px target on a coarse pointer', () => {
@@ -98,6 +99,14 @@ describe('CodeSnippet', () => {
       expect(screen.getByText('from-prop')).toBeInTheDocument()
       expect(screen.queryByText('from-children')).not.toBeInTheDocument()
     })
+  })
+
+  it('uses the shared development warning when content is missing', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    render(<CodeSnippet />)
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('CodeSnippet: pass the code'))
+    expect(error).not.toHaveBeenCalled()
   })
 
   describe('terminal', () => {

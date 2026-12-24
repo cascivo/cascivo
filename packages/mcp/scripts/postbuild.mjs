@@ -18,10 +18,13 @@ const DIST = join(PKG_ROOT, 'dist')
 
 // Keep the CLI shebang.
 const entry = join(DIST, 'index.mjs')
-const content = readFileSync(entry, 'utf8')
-if (!content.startsWith('#!/')) {
-  writeFileSync(entry, `#!/usr/bin/env node\n${content}`)
-}
+let content = readFileSync(entry, 'utf8')
+content = content
+  .replaceAll('from"ajv/dist/2020"', 'from"ajv/dist/2020.js"')
+  .replaceAll("from 'ajv/dist/2020'", "from 'ajv/dist/2020.js'")
+  .replaceAll('from "ajv/dist/2020"', 'from "ajv/dist/2020.js"')
+if (!content.startsWith('#!/')) content = `#!/usr/bin/env node\n${content}`
+writeFileSync(entry, content)
 chmodSync(entry, 0o755)
 
 const DATA_FILES = [
@@ -41,6 +44,18 @@ for (const [name, src] of DATA_FILES) {
     process.exit(1)
   }
   copyFileSync(src, join(DIST, name))
+}
+
+for (const version of ['v0_9', 'v1_0']) {
+  const fixtures = join(REPO_ROOT, 'packages', 'render', 'src', '__fixtures__', 'a2ui', version)
+  const catalog = join(REPO_ROOT, 'packages', 'render', 'schema', 'a2ui', version, 'catalog.json')
+  if (!existsSync(fixtures) || !existsSync(catalog)) {
+    console.error(`postbuild: missing A2UI ${version} schemas — run \`pnpm schema:generate\` first`)
+    process.exit(1)
+  }
+  const output = join(DIST, 'a2ui', version)
+  cpSync(fixtures, output, { recursive: true })
+  copyFileSync(catalog, join(output, 'cascivo_catalog.json'))
 }
 
 const contextDir = join(REPO_ROOT, 'apps', 'site', 'public', 'context')

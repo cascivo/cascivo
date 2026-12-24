@@ -24,6 +24,13 @@ export {
   type ViewGrammar,
 } from './grammar.js'
 export { buildGenerationPrompt, type GenerationPromptOptions } from './prompt.js'
+export { getA2uiCatalog, validateA2ui } from './a2ui.js'
+export type {
+  A2uiVersion,
+  A2uiCatalogKind,
+  A2uiValidationIssue,
+  A2uiValidationResult,
+} from './a2ui.js'
 export {
   getComponent,
   listComponents,

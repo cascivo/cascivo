@@ -15,7 +15,7 @@
    ThemeProvider warns about exactly that in dev.
 
    This file exists because 'all.css' used to contain only light and dark, and a
-   name that says "all" while shipping two of twelve cost adopters real time
+   name that says "all" while shipping only two cost adopters real time
    (2026-07-28 report C4). 'all.css' now means all; this is the two-theme bundle
    under a name that says so.
 

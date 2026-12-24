@@ -7,6 +7,7 @@ import { Skeleton } from '@cascivo/react'
 import React from 'react'
 import type { ComponentType, ReactNode } from 'react'
 import { a2uiComponents } from '../a2ui-catalog-data'
+import { basicTable } from './basic-spec'
 import { componentMap } from '../component-map'
 import { checkPropValue, checkUrls, isSafeUrl, URL_KEYS } from '../prop-check'
 import type { ValidationError } from '../prop-check'
@@ -14,7 +15,7 @@ import { propSchemas } from '../prop-schemas'
 import { hasTranslationRef, isBinding, isDynamicRef, isFunctionCall } from './catalog-spec'
 import { A2uiDataError } from './data-model'
 import { isTrustedGesture } from './gesture'
-import { callFunction, resolveDynamic } from './functions'
+import { callFunction, coerceBoolean, coerceDynamic, resolveDynamic } from './functions'
 import type { ResolveContext } from './functions'
 import { A2UI_CATALOG_ID, actionMessage, errorMessage, isRecord } from './messages'
 import type { A2uiActionMessage, A2uiComponent, A2uiErrorMessage } from './messages'
@@ -24,8 +25,10 @@ import { TWO_WAY, twoWayEmpty, twoWayValue } from './two-way'
 
 export interface AdapterInput {
   readonly component: A2uiComponent
+  readonly protocolVersion?: '1.0'
   /** The resolved value; a URL key that fails `isSafeUrl` is `undefined`. */
   prop(name: string): unknown
+  accessibility(): unknown
   /**
    * Renders other nodes, a Skeleton for each id that has not arrived. Call it at most once, while
    * the adapter runs, with every id the adapter needs; place each returned node once. A second or
@@ -72,6 +75,8 @@ export type A2uiAdapter = (input: AdapterInput) => ReactNode
 
 export interface A2uiRenderCatalog {
   readonly id: string
+  readonly protocolVersion?: '1.0'
+  readonly kind?: 'basic'
   adapter(component: string): A2uiAdapter | undefined
 }
 
@@ -92,7 +97,7 @@ export interface A2uiSurfaceProps {
 interface Env {
   readonly store: A2uiStore
   readonly surface: A2uiSurfaceState
-  readonly catalog: A2uiRenderCatalog
+  readonly catalogs: readonly A2uiRenderCatalog[]
   readonly locale: string
   readonly onAction: A2uiSurfaceProps['onAction']
   readonly openUrl: (url: string) => void
@@ -166,11 +171,25 @@ function makeInput(
   path: readonly Ancestor[],
   env: Env,
   budget: number,
+  catalog: A2uiRenderCatalog,
 ): { readonly input: AdapterInput; seal(): void } {
   const { data, id: surfaceId } = env.surface
   // Render-time resolution reports once per error; dispatch-time (a click) reports each time.
   const reportOnce = (e: A2uiErrorMessage): void => env.reportOnce(errorKey(e, component.id), e)
-  const base = { data, scope, locale: env.locale, openUrl: env.openUrl, surfaceId }
+  const base = {
+    data,
+    scope,
+    locale: env.locale,
+    openUrl: env.openUrl,
+    surfaceId,
+    catalogId: component.catalogId ?? catalog.id,
+    caller: 'renderer' as const,
+    strictFunctions: catalog.protocolVersion === '1.0',
+    functionSpec: env.store.functionSpec,
+    isLocalFunction: env.store.isLocalFunction,
+    remoteCall: env.store.remoteCall,
+    normalizeDataValue: env.store.normalizeDataValue,
+  }
   // openUrl needs a user gesture: while rendering it only reports (validation refuses it
   // outside an action, but a bound formatString template can still name it).
   const renderCtx: ResolveContext = {
@@ -178,6 +197,7 @@ function makeInput(
     openUrl: () =>
       reportOnce(errorMessage('FUNCTION_ERROR', surfaceId, 'openUrl only runs from an action.')),
     report: reportOnce,
+    userActivation: false,
   }
   // openUrl at dispatch: only an action's top-level `functionCall` gets the opener, and only
   // when its handler got a trusted gesture on the control. Anything else resolved at dispatch
@@ -197,6 +217,7 @@ function makeInput(
         ),
       ),
     report: env.report,
+    userActivation: false,
   }
   // Activation is an extra gate where the API exists; without it (older browsers, jsdom) the
   // trusted event is the gate.
@@ -212,11 +233,11 @@ function makeInput(
       reportOnce(errorMessage('FUNCTION_ERROR', surfaceId, refusal))
     },
     report: env.report,
+    userActivation: isTrustedGesture(event) && hasUserActivation(),
   })
   const raw = (name: string): unknown =>
     hasOwn(component.props, name) ? component.props[name] : undefined
   const resolve = (value: unknown): unknown => resolveDynamic(value, renderCtx)
-  const resolveNow = (value: unknown): unknown => resolveDynamic(value, dispatchCtx)
   const pathError = (e: unknown, at: string, report: (e: A2uiErrorMessage) => void): void => {
     if (e instanceof A2uiDataError) return report(errorMessage(e.code, surfaceId, e.message))
     if (!(e instanceof A2uiPathError)) throw e
@@ -229,7 +250,7 @@ function makeInput(
   // The prop schemas that validated this surface's literals type its bound values too; only a
   // surface of the cascivo catalog has them (a basic `Text` is not a cascivo `Text`).
   const schemas =
-    env.surface.catalogId === A2UI_CATALOG_ID && hasOwn(propSchemas, component.component)
+    catalog.id === A2UI_CATALOG_ID && hasOwn(propSchemas, component.component)
       ? (propSchemas[component.component] ?? [])
       : []
   /** Why a resolved bound value does not fit data prop `name`, or undefined when it does. */
@@ -337,13 +358,51 @@ function makeInput(
 
   const input: AdapterInput = {
     component,
+    ...(catalog.protocolVersion === '1.0' ? { protocolVersion: catalog.protocolVersion } : {}),
+    accessibility() {
+      const value =
+        component.accessibility ??
+        (catalog.protocolVersion === '1.0' ? undefined : raw('accessibility'))
+      if (!isRecord(value)) return value
+      // fromEntries defines own properties, so an agent's `__proto__` key stays a plain key.
+      return Object.fromEntries(
+        Object.entries(value).map(([k, v]) => {
+          const resolved = resolve(v)
+          if (catalog.protocolVersion !== '1.0') return [k, resolved]
+          if (k === 'hidden') return [k, coerceBoolean(resolved)]
+          if (k === 'label' || k === 'description') {
+            return [k, coerceDynamic('string', resolved)]
+          }
+          return [k, resolved]
+        }),
+      )
+    },
     prop(name) {
       const value = raw(name)
-      if (name === 'accessibility' && isRecord(value)) {
-        // fromEntries defines own properties, so an agent's `__proto__` key stays a plain key.
-        return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, resolve(v)]))
+      let resolved = resolve(value)
+      const kind =
+        catalog.protocolVersion === '1.0' &&
+        catalog.kind === 'basic' &&
+        hasOwn(basicTable, component.component)
+          ? basicTable[component.component]?.props[name]
+          : undefined
+      if (
+        kind === 'dynString' ||
+        kind === 'dynNumber' ||
+        kind === 'dynBool' ||
+        kind === 'dynStringList'
+      ) {
+        resolved = coerceDynamic(
+          kind === 'dynString'
+            ? 'string'
+            : kind === 'dynNumber'
+              ? 'number'
+              : kind === 'dynBool'
+                ? 'boolean'
+                : 'stringList',
+          resolved,
+        )
       }
-      const resolved = resolve(value)
       if (URL_KEYS.has(name)) {
         return typeof resolved === 'string' && isSafeUrl(resolved) ? resolved : undefined
       }
@@ -405,7 +464,11 @@ function makeInput(
       if (typeof at !== 'string') return undefined
       return (next) => {
         try {
-          data.write(resolvePath(at, scope), next)
+          const written =
+            catalog.protocolVersion === '1.0' && env.store.literalDataValue !== undefined
+              ? env.store.literalDataValue(next)
+              : next
+          data.write(resolvePath(at, scope), written)
         } catch (e) {
           pathError(e, at, env.report)
         }
@@ -418,16 +481,23 @@ function makeInput(
       if (isRecord(event) && typeof event['name'] === 'string') {
         const name = event['name']
         const context = isRecord(event['context']) ? event['context'] : {}
-        return () => {
+        return (trigger) => {
           // Resolved at dispatch, so the context carries what the user sees now.
+          const ctx = { ...openerCtx(trigger), openUrl: dispatchCtx.openUrl }
           const resolved = Object.fromEntries(
-            Object.entries(context).map(([k, v]) => [k, resolveNow(v)]),
+            Object.entries(context).map(([k, v]) => [k, resolveDynamic(v, ctx)]),
           )
+          const userMessage = resolveDynamic(event['userMessage'], ctx)
           const message = actionMessage({
             name,
             surfaceId,
             sourceComponentId: component.id,
             context: resolved,
+            ...(typeof userMessage === 'string' || typeof userMessage === 'number'
+              ? { userMessage: String(userMessage) }
+              : {}),
+            ...(component.catalogId === undefined ? {} : { catalogId: component.catalogId }),
+            ...(isRecord(value['metadata']) ? { metadata: value['metadata'] } : {}),
           })
           // Only this surface's model: the spec sends a model only to the server that made it.
           const model = env.surface.sendDataModel ? env.store.clientDataModel(surfaceId) : undefined
@@ -440,21 +510,44 @@ function makeInput(
         const args = isRecord(call['args']) ? call['args'] : {}
         return (event) => {
           // Its args resolve without the opener, so a call nested in them cannot open.
-          const url = resolveNow(args['url'])
-          callFunction('openUrl', { url }, openerCtx(event))
+          const catalogId =
+            typeof call['catalogId'] === 'string' ? call['catalogId'] : base.catalogId
+          const url = resolveDynamic(args['url'], { ...dispatchCtx, catalogId })
+          callFunction('openUrl', { url }, { ...openerCtx(event), catalogId })
         }
       }
       // resolveDynamic resolves the call's args and runs it through callFunction.
-      return () => void resolveNow(call)
+      return (event) =>
+        void resolveDynamic(call, { ...openerCtx(event), openUrl: dispatchCtx.openUrl })
     },
     failingChecks() {
-      const checks = raw('checks')
+      const checks =
+        component.checks ?? (catalog.protocolVersion === '1.0' ? undefined : raw('checks'))
       if (!Array.isArray(checks)) return []
-      return checks.flatMap((rule: unknown) =>
-        isRecord(rule) && typeof rule['message'] === 'string' && resolve(rule['condition']) !== true
-          ? [rule['message']]
-          : [],
-      )
+      if (catalog.protocolVersion !== '1.0') {
+        return checks.flatMap((rule: unknown) =>
+          isRecord(rule) &&
+          typeof rule['message'] === 'string' &&
+          resolve(rule['condition']) !== true
+            ? [rule['message']]
+            : [],
+        )
+      }
+      return checks.flatMap((rule: unknown) => {
+        if (!isRecord(rule)) return []
+        const condition = rule['condition']
+        const resolved = resolve(condition)
+        if (coerceBoolean(resolved)) return []
+        const resultMessage =
+          isRecord(resolved) && typeof resolved['message'] === 'string'
+            ? resolved['message']
+            : undefined
+        const fallback = typeof rule['message'] === 'string' ? rule['message'] : undefined
+        const message = isFunctionCall(condition)
+          ? (fallback ?? resultMessage)
+          : (resultMessage ?? fallback)
+        return [message ?? 'Validation failed.']
+      })
     },
     report(code, message) {
       // Keyed by code and message only, as documented: an adapter that wants one report per
@@ -534,7 +627,11 @@ function A2uiNode({ id, scope, ancestors, env, budget }: NodeProps): ReactNode {
   // Keyed by component type: when an agent swaps the type behind an id the body remounts, so
   // an adapter that calls hooks never sees another adapter's hook order.
   return (
-    <A2uiBoundary key={`${id}:${component.component}`} component={component} env={env}>
+    <A2uiBoundary
+      key={`${id}:${component.catalogId ?? env.surface.catalogId}:${component.component}`}
+      component={component}
+      env={env}
+    >
       <A2uiBody
         component={component}
         scope={scope}
@@ -637,22 +734,53 @@ interface BodyProps {
   readonly budget: number
 }
 
+function withAccessibility(out: ReactNode, input: AdapterInput): ReactNode {
+  const value = input.accessibility()
+  if (!isRecord(value)) return out
+  const hidden = value['hidden'] === true ? true : undefined
+  const live =
+    value['live'] === 'polite' || value['live'] === 'assertive' ? value['live'] : undefined
+  const description = typeof value['description'] === 'string' ? value['description'] : undefined
+  if (hidden === undefined && live === undefined && description === undefined) return out
+  const props = {
+    'aria-hidden': hidden,
+    'aria-live': live,
+    'aria-description': description,
+  }
+  if (React.isValidElement<Record<string, unknown>>(out) && out.type !== React.Fragment) {
+    return React.cloneElement(out, props)
+  }
+  return (
+    <span
+      style={{ display: 'contents' }}
+      aria-hidden={hidden}
+      aria-live={live}
+      aria-description={description}
+    >
+      {out}
+    </span>
+  )
+}
+
 /** Runs the adapter; its own component so the signals the adapter reads re-render only it. */
 function A2uiBody({ component, scope, path, env, budget }: BodyProps): ReactNode {
   useSignals()
-  const adapter = env.catalog.adapter(component.component)
-  if (adapter === undefined) {
+  void env.store.revision?.value
+  const catalogId = component.catalogId ?? env.surface.catalogId
+  const catalog = env.catalogs.find((candidate) => candidate.id === catalogId)
+  const adapter = catalog?.adapter(component.component)
+  if (catalog === undefined || adapter === undefined) {
     env.renderError(
       component.id,
-      `Catalog "${env.catalog.id}" cannot render "${component.component}" (component "${component.id}").`,
+      `Catalog "${catalogId}" cannot render "${component.component}" (component "${component.id}").`,
     )
     return null
   }
-  const { input, seal } = makeInput(component, scope, path, env, budget)
+  const { input, seal } = makeInput(component, scope, path, env, budget, catalog)
   const out = adapter(input)
   // Children render after this returns, so every share is fixed by the calls made above.
   seal()
-  return out
+  return withAccessibility(out, input)
 }
 
 /** Renders the surface `surfaceId` of `store`, drawing components through `catalogs`. */
@@ -691,17 +819,10 @@ export function A2uiSurface({
   const renderError = (id: string, message: string): void =>
     reportOnce(`RENDER_ERROR|${id}`, errorMessage('RENDER_ERROR', surface.id, message))
 
-  const catalog = catalogs.find((c) => c.id === surface.catalogId)
-  if (catalog === undefined) {
-    // '' is never a component id, so it marks the surface-level error.
-    renderError('', `No render catalog for "${surface.catalogId}".`)
-    return fallback ?? null
-  }
-
   const env: Env = {
     store,
     surface,
-    catalog,
+    catalogs,
     locale,
     onAction,
     openUrl: openUrl ?? defaultOpenUrl,
@@ -751,7 +872,9 @@ function renderGeneric(
 
   const props: Record<string, unknown> = {}
   for (const key of Object.keys(input.component.props)) {
-    if (key === 'checks' || key === 'accessibility') continue
+    if (input.protocolVersion !== '1.0' && (key === 'checks' || key === 'accessibility')) {
+      continue
+    }
     // Slots and events win over a same-named data prop, as in the catalog spec.
     if (hasOwn(slots, key)) props[key] = input.slot(key)
     else if (events.includes(key)) {
@@ -778,7 +901,7 @@ function renderGeneric(
     }
   }
 
-  const a11y = input.prop('accessibility')
+  const a11y = input.accessibility()
   if (
     isRecord(a11y) &&
     typeof a11y['label'] === 'string' &&

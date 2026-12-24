@@ -1,7 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { z } from 'zod'
 import { CASCIVO_HOST } from './host.js'
+import { parsePayload, parseResponsePayload } from './payload.js'
 
 export interface VariantToken {
   name: string
@@ -19,6 +21,26 @@ export interface VariantMatrix {
   tokens: VariantToken[]
 }
 
+const variantMatrixSchema = z.looseObject({
+  generatedAt: z.string(),
+  themes: z.array(z.string()),
+  families: z.record(z.string(), z.record(z.string(), z.string())),
+  tokens: z.array(
+    z.looseObject({
+      name: z.string(),
+      layer: z.enum(['primitive', 'semantic', 'component']),
+      group: z.string(),
+      role: z.string().optional(),
+      slot: z.string().optional(),
+      byTheme: z.record(z.string(), z.string().nullable()),
+    }),
+  ),
+})
+
+export function parseVariantMatrix(raw: unknown): VariantMatrix {
+  return parsePayload<VariantMatrix>(variantMatrixSchema, raw, 'variant matrix')
+}
+
 type FetchFn = (url: string, init?: RequestInit) => Promise<Response>
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -30,11 +52,13 @@ export async function loadVariantMatrix(fetchFn?: FetchFn): Promise<VariantMatri
     join(HERE, 'tokens.variants.json'),
   ]
   for (const p of localPaths) {
-    if (existsSync(p)) return JSON.parse(readFileSync(p, 'utf8')) as VariantMatrix
+    if (existsSync(p)) {
+      return parseVariantMatrix(JSON.parse(readFileSync(p, 'utf8')) as unknown)
+    }
   }
   const url = `${BASE_URL}/tokens.variants.json`
   const fn = fetchFn ?? fetch
   const res = await fn(url)
   if (!res.ok) throw new Error(`Failed to fetch variant matrix: ${res.status}`)
-  return res.json() as Promise<VariantMatrix>
+  return parseResponsePayload<VariantMatrix>(variantMatrixSchema, res, 'variant matrix')
 }

@@ -1,7 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { z } from 'zod'
 import { CASCIVO_HOST } from './host.js'
+import { parsePayload, parseResponsePayload } from './payload.js'
 
 /** A template record as stored in the static marketplace catalog. */
 export interface MarketplaceTemplate {
@@ -26,6 +28,40 @@ export interface MarketplaceCatalog {
   generatedAt: string
   templates: MarketplaceTemplate[]
   facets: { categories: string[]; frameworks: string[]; tags: string[] }
+}
+
+const marketplaceCatalogSchema = z.looseObject({
+  generatedAt: z.string(),
+  templates: z.array(
+    z.looseObject({
+      name: z.string(),
+      namespace: z.string(),
+      description: z.string(),
+      category: z.string(),
+      framework: z.string(),
+      tags: z.array(z.string()),
+      components: z.array(z.string()),
+      screenshots: z.array(
+        z.looseObject({ light: z.string(), dark: z.string().optional(), alt: z.string() }),
+      ),
+      demoUrl: z.string().optional(),
+      version: z.string(),
+      license: z.string(),
+      verified: z.boolean(),
+      homepage: z.string().optional(),
+      installSpec: z.string(),
+      stars: z.number().finite().optional(),
+    }),
+  ),
+  facets: z.looseObject({
+    categories: z.array(z.string()),
+    frameworks: z.array(z.string()),
+    tags: z.array(z.string()),
+  }),
+})
+
+export function parseMarketplaceCatalog(raw: unknown): MarketplaceCatalog {
+  return parsePayload<MarketplaceCatalog>(marketplaceCatalogSchema, raw, 'marketplace catalog')
 }
 
 type FetchFn = (url: string, init?: RequestInit) => Promise<Response>
@@ -63,7 +99,7 @@ export async function loadCatalog(
   const path = resolveCatalogPath(explicit)
   if (path) {
     try {
-      return JSON.parse(readFileSync(path, 'utf8')) as MarketplaceCatalog
+      return parseMarketplaceCatalog(JSON.parse(readFileSync(path, 'utf8')) as unknown)
     } catch {
       // Unreadable local copy — fall through to the network.
     }
@@ -83,7 +119,11 @@ export async function loadCatalog(
       `Marketplace catalog unavailable: no local copy and ${url} returned ${res.status}`,
     )
   }
-  return res.json() as Promise<MarketplaceCatalog>
+  return parseResponsePayload<MarketplaceCatalog>(
+    marketplaceCatalogSchema,
+    res,
+    'marketplace catalog',
+  )
 }
 
 export interface TemplateFilter {

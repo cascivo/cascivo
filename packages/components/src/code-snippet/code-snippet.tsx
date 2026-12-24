@@ -1,5 +1,5 @@
 'use client'
-import { cn, isDev, useClipboard, useSignals } from '@cascivo/core'
+import { cn, devWarn, useClipboard, useSignals } from '@cascivo/core'
 import { builtin, t } from '@cascivo/i18n'
 import { tokenize } from './highlight'
 import type { CodeLang } from './highlight'
@@ -91,11 +91,8 @@ export function CodeSnippet({
 }: CodeSnippetProps) {
   useSignals()
   const source = code ?? children ?? ''
-  if (isDev() && code === undefined && children === undefined) {
-    // Neither form given. Both props are optional so either spelling compiles, so this is
-    // the only place the contract can be stated — silently rendering an empty <pre> would
-    // look like a data bug rather than a usage one.
-    console.error(
+  if (code === undefined && children === undefined) {
+    devWarn(
       'CodeSnippet: pass the code either as the `code` prop or as a plain-string child. ' +
         'Rendering nothing.',
     )

@@ -14,7 +14,7 @@
 ---
 
 Browse the cascivo components a project copied: every example in each component's manifest,
-in all twelve themes and at every breakpoint, with its props and the tokens it reads. No stories
+in all 15 themes and at every breakpoint, with its props and the tokens it reads. No stories
 to write.
 
 ```sh

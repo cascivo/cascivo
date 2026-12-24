@@ -2,7 +2,7 @@
   "$schema": "https://www.designtokens.org/schemas/2025.10/resolver.json",
   "version": "2025.10",
   "name": "cascivo",
-  "description": "Base tokens, then one of the twelve first-party themes.",
+  "description": "Base tokens, then one of the 15 first-party themes.",
   "sets": {
     "base": {
       "sources": [
