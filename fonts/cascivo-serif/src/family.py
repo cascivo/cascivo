@@ -170,6 +170,19 @@ def _N(g, p):
     g.ht = 'c'
 
 
+@_hook.override('Eng')
+def _Eng(g, p):  # round 16: N, its right stem run on into the hook. Sans's full pen filled it in from 500 up
+    _N(g, p)
+    ws = 1 - N_STEM * _black(p)
+    x = p.Hw - p.V * ws / 2
+    r = 70 + p.V * 0.3
+    y = p.desc * 0.7 + p.H / 2  # the hook's foot
+    ry = min(r * 1.1, -y)  # it turns below the line: from above it Black's stem left the diagonal's corner standing out
+    hook = g.arc(x - r, y + ry, r, ry, 0, -90) + [L((x - r, y), (x - r - 20, y))]
+    g.strokes.pop(1)
+    g.stroke([L((x, p.cap), (x, y + ry))] + hook, pen=(p.V * ws, p.H))
+
+
 @_hook.override('M')
 def _M(g, p):
     w = p.Hw * (1.24 + _G.M_BLACK * p.heavy)
@@ -242,6 +255,10 @@ def _K(g, p):
 # Round 12: & at Black. Its pen is Sans's, capped by the loop's size, with the serif's thinned hairlines: its ink was 0.49 of its box beside
 # E's 0.58 and R's 0.63, and it read a weight lighter. AMP_PEN more stem and AMP_HAIR more hairline at Black, on a wider letter.
 AMP_PEN, AMP_HAIR = 0.08, 0.35
+# Round 16: the bowl's foot rose past the leg so late at Black that 16-20 units of the leg's left edge showed over the line (54 at Regular), a nick.
+# The leg's foot moves AMP_FOOT units out and gives up AMP_FOOT_PEN of its width: 30 or more show. Round 15's trial left spikes at 500-650.
+AMP_FOOT, AMP_FOOT_PEN = 38, 0.05
+AMP_CUT = 0.1  # share of the bowl's first quarter its short first piece takes
 _G.AMP_LOOP, _G.AMP_LOOP_PEN, _G.AMP_WIDE, _G.AMP_LOW = 0.1, -0.01, 0.1, 0.08
 _ampersand_sans = _G.GLYPHS['ampersand'][1]
 
@@ -254,7 +271,12 @@ def _ampersand(g, p):
     _ampersand_sans(g, q)
     for s in g.strokes[n:]:
         s.pen = s.pen or (q.V, q.H)
-    _amp_tuck(g, p, g.strokes[n], g.strokes[n + 2])
+    leg, bowl = g.strokes[n + 1], g.strokes[n + 2]
+    start, (x, y) = leg.segs[0][1:]
+    leg.segs = [L(start, (x + AMP_FOOT * _black(p), y))]
+    keep = 1 - AMP_FOOT_PEN * _black(p)
+    leg.ws, leg.taper = leg.ws * keep, (min(1.0, leg.taper[0] / keep), 1)  # its start stays as wide as the loop's stroke
+    _amp_tuck(leg, bowl)
 
 
 # Round 15: ⌘ and ⚠ are penned with the hairline, which the contrast thins: beside ★ ↗ ↵ ₸ they stayed Light at Black. From
@@ -294,17 +316,19 @@ def _split(seg, t):
     return ('C', mix(abc, bcd), bcd, cd, d)
 
 
-def _amp_tuck(g, p, loop, bowl):
-    """Round 15: the lower bowl's end stood out right of the top loop at 100-400. It now starts no further right than the loop's centre line."""
-    keep = min(1.0, max(0.0, (500 - p.wght) / 100))
-    if not keep:
+def _amp_tuck(leg, bowl):
+    """The lower bowl's end made a ledge under the top loop at 100-650. Its lower corner sits on the leg's middle line now, buried at every
+    weight. That lies past the bowl's top, so the first piece goes and the second is cut in two: the masters keep their points."""
+    (x0, y0), (x1, y1) = leg.segs[0][1:]
+    h = bowl.pen[1] * bowl.taper[0] / 2
+    past = lambda q: q[0] <= x0 + (x1 - x0) * (q[1] - h - y0) / (y1 - y0)  # noqa: E731
+    if past(bowl.segs[0][1]):
         return
-    right = max(q[0] for sg in loop.segs for q in sg[1:])
-    seg = bowl.segs[0]
-    for n in range(100):
-        if seg_point(seg, n / 100)[0] <= right:
-            bowl.segs = [_split(seg, n / 100 * keep)] + bowl.segs[1:]
-            return
+    seg = bowl.segs[1]
+    t = next(n / 100 for n in range(100) if past(seg_point(seg, n / 100)))
+    rest = _split(seg, t)
+    back = _split(('C', *reversed(rest[1:])), 1 - AMP_CUT)
+    bowl.segs[:2] = [('C', *reversed(back[1:])), _split(rest, AMP_CUT)]
 
 
 # Round 6: C G c top terminals. The Sans C ran on to where its stroke falls near vertical and was cut flat ('h'); the serif pass hung a
@@ -381,7 +405,7 @@ G2 = dict(bowl=(0.04, 0.74, 0.34), loop=(0.0, 0.94, 0.1), ear=(0.6, 1.0), link=0
 # Round 7: skeleton width factors (stroke weights kept) for the letters that set furthest past Source Serif 4 at 400 (advance
 # ratio before: B 1.15 P 1.17 U 1.16 N 1.15 S 1.13 D 1.09 E F 1.07 H 1.08 M 1.09 J 1.79). Sans's wide, even capitals
 # under serifs read as a slab face; a book serif's P B S are narrow. Kept a few percent wide of Source Serif: Cascivo's own build.
-NARROW = {'B': 0.86, 'P': 0.84, 'U': 0.9, 'N': 0.9, 'S': 0.88, 'D': 0.93, 'E': 0.92, 'F': 0.92, 'H': 0.95, 'M': 0.95, 'R': 0.95,
+NARROW = {'B': 0.86, 'P': 0.84, 'U': 0.9, 'N': 0.9, 'Eng': 0.91, 'S': 0.88, 'D': 0.93, 'E': 0.92, 'F': 0.92, 'H': 0.95, 'M': 0.95, 'R': 0.95,
           'C': 0.95, 'K': 0.96, 'J': 0.8}
 # Weight-dependent factors (keyed by the stem, so each master gets its own and the outlines stay compatible): Sans's t is a
 # step wider at Regular than at its neighbours (349 / 411 / 407 at 300 / 400 / 500, score's wstep row).
@@ -849,7 +873,7 @@ NO_LEFT_FOOT = {'a', 'uni0430'}
 NO_FOOT = {('b', True)}
 # Round 12: η's right leg runs through the baseline to the descender. Its arch ends there, and took a slab, and the leg's own end a second one
 # with a bracket: a double hook. Source Serif's leg ends plain; only the left stem keeps its foot.
-PLAIN_LEG = {'uni03B7'}
+PLAIN_LEG = {'uni03B7', 'Eng'}  # Eng: round 16, a slab crossed the stem on its way to the hook
 
 
 def _plan(g, p, name):
@@ -1118,6 +1142,8 @@ def glyph(g, p, name):
         _DPLAN[key] = (_diag_ends(g, p), [] if base == 'g' else _arm_ends(g, p)) if letter else ([], [a for a in _arm_ends(g, p) if a[3] == FIG_ARM.get(base)])
         if base in ('uni0414', 'uni0434'):  # their left leg runs into the top bar: a head serif there was a hook under it
             _COVERED.update((key, i, end) for i, end, kind, _ in _DPLAN[key][0] if kind not in ('base', 'desc'))
+        if base in PLAIN_LEG:
+            _DPLAN[key] = ([v for v in _DPLAN[key][0] if v[2] not in ('base', 'desc') or v[3] < 0], _DPLAN[key][1])
         _TPLAN[key] = _terminals(g, name) if letter or base in FIG_BALL else []
     nk = NARROW.get(name, 1.0) * _pw(p.V, NARROW_W.get(name, [(0, 1.0)]))
     if nk != 1.0:

@@ -207,6 +207,15 @@ Known gaps (v2):
 - g's ear and Д's left leg have no nubs at their bars. The &'s bowl ends inside its loop at 100-400.
 - f clears V W X Y at small sizes; the italic's yu vu wu are apart at Bold and Black.
 - Gates: `test_r15.py`, `test_r15_spacing.py`.
-- Left: a notch at the foot of the & at Black, and flush inner serifs on x v at 700-900 (`FOOT_GAP`).
+- Left: flush inner serifs on x v at 700-900 (`FOOT_GAP`).
+
+## Round 16
+
+- Ŋ takes N's thinned stems and diagonal and its narrower width; it filled in from 500 up (white 7 and 17 units at 900). No foot serif
+  crosses the stem that runs on into the hook (`PLAIN_LEG`). Its advance moves at most 8 units, none in upright Regular.
+- & at Black stands on a clear foot: the leg's end moves out and is slimmer (`AMP_FOOT`, `AMP_FOOT_PEN`). Round 15's trial fix left spikes
+  between the masters, at 500-650. Its advance grows by 7 (italic 10) units at 900. The bowl's end lies under the leg at every weight (`_amp_tuck`); it made a ledge under the loop.
+- Gates: `test_r16_serif.py`, every 50 weights.
+- Left: x v inner serifs at 700-900 are flush (`FOOT_GAP`): the white between their walls has no room for a ledge.
 
 Licence: SIL OFL 1.1, see [OFL.txt](./OFL.txt).
