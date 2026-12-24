@@ -2,10 +2,10 @@
 export const FAMILY_SIZES: Record<string, number> = {
   'mono/CascivoMono-Latin[opsz,wght].woff2': 30732,
   'mono/CascivoMono[opsz,wght].ttf': 225480,
-  'serif/CascivoSerif-Latin[opsz,wght].woff2': 40368,
-  'serif/CascivoSerif-Italic-Latin[opsz,wght].woff2': 43716,
-  'serif/CascivoSerif[opsz,wght].ttf': 311332,
-  'serif/CascivoSerif-Italic[opsz,wght].ttf': 332548,
-  'condensed/CascivoCondensed-Latin[opsz,wght].woff2': 33436,
-  'condensed/CascivoCondensed[opsz,wght].ttf': 277476,
+  'serif/CascivoSerif-Latin[opsz,wght].woff2': 40532,
+  'serif/CascivoSerif-Italic-Latin[opsz,wght].woff2': 43748,
+  'serif/CascivoSerif[opsz,wght].ttf': 311884,
+  'serif/CascivoSerif-Italic[opsz,wght].ttf': 332208,
+  'condensed/CascivoCondensed-Latin[opsz,wght].woff2': 33492,
+  'condensed/CascivoCondensed[opsz,wght].ttf': 277636,
 }

@@ -1,5 +1,9 @@
 # Cascivo Condensed changelog
 
+## Round 15 (spacing)
+
+- `f` no longer runs into `V W X Y` at small sizes. Gates: `src/test_r15.py`.
+
 ## Round 14 (characters)
 
 - 19 characters from the engine: spaces, U+2010, U+2015, `ʻ ʼ ↗ ↔ ↵ ▾ ★ ⌘ ⚠ ₸`.

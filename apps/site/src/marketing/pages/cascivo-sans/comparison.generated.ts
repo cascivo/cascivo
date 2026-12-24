@@ -15,12 +15,12 @@ export const COMPARISON = {
       ],
       "hinted": true,
       "latin_wght_upright_bytes": 31640,
-      "latin_wght_italic_bytes": 34468,
+      "latin_wght_italic_bytes": 34560,
       "codepoints_upright": 211,
       "latin_wght_unhinted_upright_bytes": 25876,
-      "latin_wght_unhinted_italic_bytes": 28544,
+      "latin_wght_unhinted_italic_bytes": 28476,
       "latin_opsz_wght_upright_bytes": 38848,
-      "latin_opsz_wght_italic_bytes": 42312
+      "latin_opsz_wght_italic_bytes": 42372
     },
     {
       "name": "Inter",

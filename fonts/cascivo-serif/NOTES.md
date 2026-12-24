@@ -199,4 +199,14 @@ Known gaps (v2):
 - Gates: `test_r14.py`.
 - Left: lowercase x's inner serifs are still flush with its walls at 700-900 (no room: `FOOT_GAP`).
 
+## Round 15
+
+- ⌘ ⚠ carry the weight from Regular up to Black (`SIGN_H`); their pen was the thin hairline.
+- Thin's arm serifs no longer stand past their bars (Г Б E F), the italic's Cyrillic bars sit on the line at heavy weights, and the
+  beaks of C G c have no slit at Thin.
+- g's ear and Д's left leg have no nubs at their bars. The &'s bowl ends inside its loop at 100-400.
+- f clears V W X Y at small sizes; the italic's yu vu wu are apart at Bold and Black.
+- Gates: `test_r15.py`, `test_r15_spacing.py`.
+- Left: a notch at the foot of the & at Black, and flush inner serifs on x v at 700-900 (`FOOT_GAP`).
+
 Licence: SIL OFL 1.1, see [OFL.txt](./OFL.txt).
