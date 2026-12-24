@@ -7,6 +7,8 @@ this family are composites.
 
 import unicodedata
 
+import family
+
 # combining mark -> mark glyph
 MARK_OF = {
     0x300: 'gravecomb', 0x301: 'acutecomb', 0x302: 'circumflexcomb', 0x303: 'tildecomb',
@@ -20,6 +22,19 @@ BOTTOM = {'commaaccentcomb': 'bottom', 'cedillacomb': 'bottom', 'ogonekcomb': 'o
 COMMA_BELOW = set('ĢģĶķĻļŅņŖŗ')
 # Czech/Slovak: caron on an ascender becomes a vertical comma to the right
 CARON_ALT = set('ďĽľť')
+
+# Round 16: what the Sans files take of the marks package's larger parts. They go over the full files' limits, so each waits here until
+# the owner raises those: 'typed' (build.typed_marks_fea) and 'dialytika' (the narrower ΐ; its dots then need kern.SANS_ROUND_16's 'iota').
+# The siblings always take both.
+SANS_ROUND_16 = ()
+
+
+def takes(part):
+    return family.ACTIVE or part in SANS_ROUND_16
+
+
+# With a mark above, only those that a typed ogonek or dot below meets first: ǫ́ (Navajo) arrives as ó and an ogonek, ṣ́ (Yoruba) as ś and a dot
+SANS_TYPED_ABOVE = set('ÓóŚś')
 
 SPECIAL = {
     'Ð': 'Eth', 'Đ': 'Dcroat', 'đ': 'dcroat', 'Ħ': 'Hbar', 'ħ': 'hbar', 'Ł': 'Lslash', 'ł': 'lslash',

@@ -47,7 +47,7 @@ if ARMENIAN:
 HEBREW = os.environ.get('CASCIVO_HEBREW') == '1'  # a draft, not yet shipped (RESEARCH.md section 34)
 if HEBREW:
     import hebrew  # noqa: E402,F401  (registers the Hebrew drawings)
-from composites import ALIAS, BOTTOM, CYR_EXT, CYR_LOCL, GREEK_ACCENTED, GREEK_POLY, ITALIC_ONLY, POLY_MARK, SPECIAL, accented_chars, glyph_name, is_cap  # noqa: E402
+from composites import ALIAS, BOTTOM, CYR_EXT, CYR_LOCL, GREEK_ACCENTED, GREEK_POLY, ITALIC_ONLY, MARK_OF, POLY_MARK, SANS_TYPED_ABOVE, SPECIAL, accented_chars, glyph_name, is_cap, takes  # noqa: E402
 from geom import contour_bounds, expand, flatten, transform_contour  # noqa: E402
 import kern  # noqa: E402
 from kern import kern_fea  # noqa: E402
@@ -201,11 +201,31 @@ def draw_master(p):
     return o
 
 
-def _dialytika_tonos(p):
+DIALYTIKA_DOT = 'dialytikadot' if family.NAME == 'condensed' else 'dotaccentcomb'
+
+
+def _dialytika_tonos(o):
     """How far ΐ's and ΰ's dots sit left and right of the tonos's centre: each clears the leaning
     tonos (greek.m_tonos: from (-28, 0) to (28, 160)) by 22 units at the dot's own height."""
-    d, hw = p.dot * 0.95, p.mt * 0.55
+    p, (x0, _, x1, _) = o.p, o.bounds[DIALYTIKA_DOT]
+    d, hw = x1 - x0 if family.NAME == 'condensed' else p.dot * 0.95, p.mt * 0.55
     return 28 + hw + 22 + d / 2, -28 + 56 * d / 160 + hw + 22 + d / 2
+
+
+DIALYTIKA_KEEP = ((4, 12), (8, 32))  # units kept over that, left and right, at Regular and Black: the outer dot met a λ (ΐλ)
+
+
+def _dots_room(o, base, left, right):
+    """What the advance of ΐ or ΰ grows by on each side, its dots reaching `left` and `right` of the top anchor: only as far as
+    they pass the plain dialytika's. Round 16: the whole overhang went in, and left a hole on both sides of the letter (Μαΐου)."""
+    xmin, _, xmax, _ = o.bounds[base]
+    x, (d0, _, d1, _) = o.anchors[base]['top'][0], o.bounds['dieresiscomb']
+    whole = max(0.0, xmin - (x - left)), max(0.0, x + right - xmax)
+    if not takes('dialytika'):
+        return whole
+    past = min(xmin, x + d0) - (x - left), x + right - max(xmax, x + d1)
+    keep = [reg + (black - reg) * GL.black_share(o.p) for reg, black in DIALYTIKA_KEEP]
+    return tuple(min(w, max(0.0, n + k)) for w, n, k in zip(whole, past, keep))  # ΰ's dots barely pass ϋ's: never more than before
 
 
 def _poly_group(o, p, marks):
@@ -219,10 +239,11 @@ def _poly_group(o, p, marks):
     else:
         first, second = marks
         if first == 'dieresiscomb' and second in ('tonoscomb', 'gravecomb'):
-            dl, dr = _dialytika_tonos(p)
-            if second == 'gravecomb':
-                dl, dr = dr, dl
-            parts = [('dotaccentcomb', -dl, 0), ('dotaccentcomb', dr, 0), (second, cen(second), 10)]
+            dl, dr = _dialytika_tonos(o)
+            if second == 'gravecomb':  # it leans further than the tonos: heavy, it ran into both dots (Regular's stand clear)
+                wide, b = (bd(second)[2] - bd(second)[0]) / 2 + 22 + p.dot * 0.95 / 2, GL.black_share(p)
+                dl = dr = dl + (wide - dl) * b
+            parts = [(DIALYTIKA_DOT, -dl, 0), (DIALYTIKA_DOT, dr, 0), (second, cen(second), 10)]
         elif second == 'perispomenicomb':
             parts = [(first, cen(first), 0), (second, cen(second), bd(first)[3] + p.mt * 0.4 - bd(second)[1])]
         else:  # breathing + acute or grave, side by side
@@ -287,7 +308,7 @@ def add_polytonic(o, comp, at, tw):
             parts += [(g, bx + x, by + y, 1) for g, x, y in grp]
         if isub:
             parts.append(at(base, 'ypogegrammenicomb', 'bottom'))
-        comp(name, parts, o.adv[base], cp)
+        comp(name, parts, o.adv[base], cp)  # ῒ and ῢ too: a grave stands on a word's last syllable, so their dots meet no tall letter
         o.anchors[name] = o.anchors[base]
 
 
@@ -307,6 +328,8 @@ STACK_IN = 0.45  # Black's acute, grave and hook stand this share of their strok
 STACK_IN_CASE = 0.2  # and over a capital's, which has no ascender to clear and rises only STACK_UP_CASE units
 STACK_UP_CASE = 20
 STACK_CLEAR = 20  # and their foot this far over the ascender
+STACK_DOT_CLEAR = 15  # Condensed: their foot this far over an i's dot
+STACK_DOT_CAPTION = 37  # and higher on the Caption master: Black's own rise, added to Caption's, stops short of Black Caption's dot by this
 # round 15: heavier or at Display sizes the foot still dipped under the ascender (ồh ếh met: Bold and Black at opsz 48, Bold Italic).
 STACK_LIFT = (60, 55)  # units higher on the Display master, and at Black
 
@@ -323,7 +346,13 @@ def stack_beside(o, circumflex):
     if not case and family.NAME not in ('mono', 'condensed'):  # theirs clear already
         high += STACK_LIFT[1]
         lift = STACK_LIFT[0] if p.opsz == 48 else 0  # Display's lower x-height took the foot down with it
+    if not case and family.NAME == 'condensed':  # and over the next i's dot, which Black and Caption raise past the ascender (rồi, tuổi)
+        dot, _, dy, _ = o.comps['i'][-1]
+        lift = max(0.0, dy + o.bounds[dot][3] + STACK_DOT_CLEAR - p.xh - 68 - (low + (high - low) * b)) + STACK_DOT_CAPTION * GL.caption(p)
     return p.mt * (0.35 + ((STACK_IN_CASE if case else STACK_IN) - 0.35) * b), low + (high - low) * b + lift
+
+
+SUP_OPEN = 40  # units a superior or inferior figure's advance grows by at Black
 
 
 def fraction_places(o):
@@ -514,7 +543,8 @@ def add_composites(o):
         l = p.Sfig * tight
         pl = GL.pnum_left(p, f)
         comp(f + '.pnum', [(f, l + pl - b[0], 0, 1)], l + pl + (b[2] - b[0]) + p.Sfig * tight)
-        sw = o.adv[f] * k * 0.92
+        # heavy, ²³ and ⁴⁵ touched (round 16). Mono's stand in its cell
+        sw = o.adv[f] * k * 0.92 + (SUP_OPEN * GL.black_share(p) if family.NAME != 'mono' else 0)
         lx = (sw - o.adv[f] * k) / 2
         comp(f + '.sups', [(f, lx, sup_y, k)], sw)
         comp(f + '.sinf', [(f, lx, -p.cap * 0.14, k)], sw)
@@ -632,14 +662,12 @@ def add_composites(o):
         parts = [(base, 0, 0, 1)]
         if dial and tonos:
             # ΐ ΰ: the tonos stands between two dots set wide enough to hold it, and the letter
-            # widens by however far the dots overhang its ink (ι is narrower than its accents)
+            # widens by however far they reach past ϊ's (ι is narrower than its accents)
             m, bx, by, a_ = at(base, 'tonoscomb', 'top')
-            dl, dr = _dialytika_tonos(p)
-            half = p.dot / 2
-            xmin, _, xmax, _ = o.bounds[base]
-            sl = max(0.0, xmin - (bx - dl - half))
-            sr = max(0.0, (bx + dr + half) - xmax)
-            parts = [(base, sl, 0, 1), ('dotaccentcomb', bx - dl + sl, by, 1), ('dotaccentcomb', bx + dr + sl, by, 1), (m, bx + sl, by + 10, a_)]
+            dl, dr = _dialytika_tonos(o)
+            half = p.dot / 2 if family.NAME != 'condensed' else o.bounds[DIALYTIKA_DOT][2]
+            sl, sr = _dots_room(o, base, dl + half, dr + half)
+            parts = [(base, sl, 0, 1), (DIALYTIKA_DOT, bx - dl + sl, by, 1), (DIALYTIKA_DOT, bx + dr + sl, by, 1), (m, bx + sl, by + 10, a_)]
             comp('uni%04X' % cp, parts, o.adv[base] + sl + sr, cp)
             o.anchors['uni%04X' % cp] = {k: (v[0] + sl, v[1]) for k, v in o.anchors[base].items()}
             continue
@@ -944,6 +972,28 @@ def build_glyf(outs, order):
     return per_master
 
 
+def typed_marks_fea(o):
+    """ccmp: a letter with a mark (ọ), before another typed one (ọ̀, ṓ), comes apart into the plain letter and its marks, which `mark` and
+    `mkmk` place; only plain letters carry anchors. Round 16: the second mark lay on the baseline. Sans takes the letters with a mark
+    below (Yoruba, Igbo, Lithuanian, Navajo) and those in SANS_TYPED_ABOVE, for its size; the siblings take all."""
+    if not takes('typed'):
+        return ''
+    low, high = {}, {}
+    for ch, base, marks in accented_chars():
+        if len(base) > 1 or glyph_name(ch) not in o.adv or any(m not in MARK_OF.values() for m in marks):  # Cyrillic; ď ľ ť, ģ
+            continue
+        above = any(m not in BOTTOM for m in marks)
+        if family.NAME == 'sans' and not (all(m in BOTTOM for m in marks) or ch in SANS_TYPED_ABOVE):
+            continue
+        b = {'i': 'dotlessi', 'j': 'dotlessj'}.get(base, base)
+        (high if above else low)[glyph_name(ch)] = ' '.join([b, *marks])
+    subs = ''.join(f'  sub {g} by {parts};\n' for g, parts in sorted({**low, **high}.items()))
+    return (f'lookup APART {{\n{subs}}} APART;\nlookup APART_TYPED {{\n'
+            f"  sub [{' '.join(sorted(low))}]' lookup APART @topmarks;\n"
+            f"  sub [{' '.join(sorted(high))}]' lookup APART [@topmarks {' '.join(BOTTOM)}];\n}} APART_TYPED;\n"
+            'feature ccmp { lookup APART_TYPED; } ccmp;\n')
+
+
 def mark_fea(o):
     """GPOS mark attachment for decomposed text (base + combining mark)."""
     mo = getattr(o, 'mark_origin', (0, 0))
@@ -1120,6 +1170,7 @@ def build_master_font(o, glyf, order):
     fea += '\nfeature ss01 {\n  featureNames { name "Dotted zero"; };\n  sub zero by zero.dot.tf;\n  sub zero.pnum by zero.dot;\n} ss01;\n'
     fea += '\nfeature ss02 {\n  featureNames { name "Plain I and l (as in Helvetica)"; };\n'
     fea += ''.join(f'  sub {n} by {n}.ss02;\n' for n in ss02) + '} ss02;\n'
+    fea = fea.replace('feature locl {', typed_marks_fea(o) + '\nfeature locl {', 1)  # after ccmp's dotless rule, before the rest
     fea += '\n' + cyrl_locl(o) + '\n' + kern_fea(o) + '\n' + mark_fea(o)
     if GEORGIAN:
         fea += '\n' + georgian.kern_fea(o)
@@ -1447,8 +1498,33 @@ ARMENIAN_RANGE = 'U+0530-058F,U+FB13-FB17'
 HEBREW_RANGE = 'U+0590-05FF,U+20AA,U+FB1D-FB4F'
 
 
+def _drop_typed_marks(font):
+    """Take typed_marks_fea's rules out of ccmp: the slices carry no combining marks, yet the subsetter kept 450-600 bytes of them."""
+    gsub = font['GSUB'].table
+    kinds = [{st.ExtSubTable.LookupType if st.LookupType == 7 else st.LookupType for st in lk.SubTable} for lk in gsub.LookupList.Lookup]
+
+    def takes_apart(i):
+        subtables = [getattr(st, 'ExtSubTable', st) for st in gsub.LookupList.Lookup[i].SubTable]
+        return any(2 in kinds[r.LookupListIndex] for st in subtables for r in _chained(st))
+
+    for rec in gsub.FeatureList.FeatureRecord:
+        if rec.FeatureTag == 'ccmp':
+            f = rec.Feature
+            f.LookupListIndex = [i for i in f.LookupListIndex if not takes_apart(i)]
+            f.LookupCount = len(f.LookupListIndex)
+
+
+def _chained(st):
+    """The substitution records of a chaining context subtable, whatever its format."""
+    if getattr(st, 'Format', 0) == 3 and hasattr(st, 'SubstLookupRecord'):
+        return st.SubstLookupRecord
+    sets = getattr(st, 'ChainSubRuleSet', None) or getattr(st, 'ChainSubClassSet', None) or []
+    return [r for s in sets if s for rule in (getattr(s, 'ChainSubRule', None) or getattr(s, 'ChainSubClassRule', None)) for r in rule.SubstLookupRecord]
+
+
 def _subset_latin(font, unicodes=LATIN):
     font = _roundtrip(font)
+    _drop_typed_marks(font)
     opts = subset.Options()
     opts.layout_features = ['*']
     opts.name_IDs = ['*']
