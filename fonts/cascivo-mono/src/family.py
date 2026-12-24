@@ -12,6 +12,7 @@ import math
 import os
 import re
 import sys
+import unicodedata
 
 import family as _hooks  # fonts/cascivo-sans/src/family.py: the override decorator
 import glyphs as _GL
@@ -545,6 +546,7 @@ def _math_ops():
             a, b = (w, 0) if sign < 0 else (0, w)
             g.line((a, cy + h), (b, cy), w=t, caps=('b', 'b'))
             g.line((b, cy), (a, cy - h), w=t, caps=('b', 'b'))
+            GL._tip(g, p, (b, cy), ((a, cy + h), (a, cy - h)), (sign, 0), t)  # flat, as < > are
             g.hbar(0, w, cy - h - t * 1.9, h=t)
             g.tab = True
         return draw
@@ -1013,6 +1015,145 @@ def _tonos_cap(p, name):
     return _fit(_r13_pen(p, regular, black, 1.05 if letter == 'O' else 1), attr, make, _r13_ink(p) - (12 * p.heavy if letter == 'A' else 0))
 
 
+# Round 16: polytonic capitals. _flatten squeezed breathing, accent and letter as one drawing (Ἢ's stem 0.6 of Η's at 400, 0.52 at 900).
+# The marks give way first, then the counters, and the stems least. One letter for a whole series (Ἂ Ἃ Ἄ Ἅ), placed against its widest
+# marks, so a series lines up and its outlines repeat.
+BREATH = (0.8, 0.74, 0.76)  # breathing alone: its width at Regular and at Black, its height, of the mark's own
+BREATH_2 = (0.62, 0.48, 0.72)  # beside an accent; Thin's is a tick a stem wide and keeps its width
+ACCENT_2 = (0.62, 0.3, 18, 13)  # accent beside a breathing: pen of the stem at Regular and Black, half its lean at Regular and Black
+MARKS_GAP = 22  # between breathing and accent
+PERISPOMENI = (0.66, 0.56, 34)  # width at Regular and Black, and its height over the breathing; it reaches in over the letter
+OMEGA_UPRIGHT = 14  # degrees less of Ω's turn in at Black beside two marks: its feet met
+# letter -> (glyph drawn, the counter that narrows, pens at Regular and Black beside one mark, beside two)
+POLY_CAPS = {'\u0391': ('A', 'cHd', 0.97, 0.9, 0.92, 0.84), '\u0395': ('E', 'cH', 0.97, 0.95, 0.94, 0.86),
+             '\u0397': ('H', 'cH', 0.96, 0.84, 0.88, 0.82), '\u0399': ('I.ss02', 'cH', 1, 1, 1, 1),
+             '\u039f': ('O', 'cHd', 0.95, 0.88, 0.9, 0.79), '\u03a1': ('P', 'cH', 0.97, 0.9, 0.9, 0.84),
+             '\u03a5': ('Y', 'cHd', 1, 0.82, 0.92, 0.82), '\u03a9': ('uni03A9', 'cH', 0.97, 0.86, 0.88, 0.83)}
+
+
+def _poly_names():
+    """Glyph -> (letter, marks) of the capitals with breathing or varia, and the ones that are another capital with something added:
+    glyph -> (that capital, 'iota') or (letter, 'macron' or 'breve')."""
+    drawn, refs = {}, {}
+    for cp in range(0x1F08, 0x1FFD):
+        d = unicodedata.normalize('NFD', chr(cp))
+        name = f'uni{cp:04X}'
+        if d[0] not in POLY_CAPS or name in OXIA or len(d) == 1:
+            continue
+        marks = d[1:]
+        if '\u0345' in marks:
+            if len(marks) > 1:  # ᾼ ῌ ῼ fit as they are
+                refs[name] = (f"uni{ord(unicodedata.normalize('NFC', d[:-1])):04X}", 'iota')
+        elif marks in '\u0304\u0306':
+            refs[name] = (POLY_CAPS[d[0]][0], 'macron' if marks == '\u0304' else 'breve')
+        else:
+            drawn[name] = (d[0], marks)
+    return drawn, refs
+
+
+POLY, POLY_REFS = _poly_names()
+
+
+def _poly_marks(o):
+    """Outlines of each set of marks, the ink starting at x = 0."""
+    p, B = o.p, sys.modules['__main__']
+    at = lambda v: v[0] + (v[1] - v[0]) * p.heavy  # noqa: E731
+    thin = _thinness(p)
+
+    def scaled(m, kx, ky, top=None, foot=None):
+        kx += (1 - kx) * thin
+        x0, y0, _, y1 = _bounds(B, o.contours[m])
+        dy = top - y1 * ky if top is not None else foot - y0 * ky
+        return [B.transform_contour(c, lambda q: ((q[0] - x0) * kx, q[1] * ky + dy)) for c in o.contours[m]]
+
+    def accent(lean, w):
+        cs = _r13_draw(p, lambda g, p: g.diag(-lean, p.cap - 150, lean, p.cap + 10, 'c', 'c', w=w, caps=('h', 'h')))
+        return _moved(cs, -_bounds(B, cs)[0])
+
+    top, out = p.cap + 10, {}
+    k2 = at(ACCENT_2[:2])
+    lean, pen = at(ACCENT_2[2:]), p.V * (k2 + (1 - k2) * thin)
+    for ch, m in (('\u0313', 'psilicomb'), ('\u0314', 'dasiacomb')):
+        one, two = scaled(m, at(BREATH), BREATH[2], top), scaled(m, at(BREATH_2), BREATH_2[2], top)
+        out[ch] = one
+        out[ch + '\u0342'] = one + scaled('perispomenicomb', at(PERISPOMENI), 1, foot=top + PERISPOMENI[2])
+        x = _bounds(B, two)[2] + MARKS_GAP
+        for a, s in (('\u0301', 1), ('\u0300', -1)):
+            out[ch + a] = two + _moved(accent(lean * s, pen), x)
+    out['\u0300'] = accent(-TONOS_LEAN, p.V * (TONOS_PEN - TONOS_PEN_BLACK * p.heavy))
+    return out
+
+
+def _poly_kind(marks):
+    """What the letter stands beside: varia (0), a breathing (1; a perispomeni is over it) or breathing and accent (2)."""
+    return 0 if marks == '\u0300' else 2 if marks[1:] in ('\u0301', '\u0300') else 1
+
+
+def _poly_caps(o):
+    """Every capital of POLY: name -> outlines, and the middle of its letter."""
+    import greek
+
+    p, B = o.p, sys.modules['__main__']
+    marks, ink = _poly_marks(o), _r13_ink(p)
+    gap = TONOS_GAP - TONOS_GAP_BLACK * p.heavy
+
+    def beside(ch, kind):
+        glyph, attr, *pens = POLY_CAPS[ch]
+        q = _r13_pen(p, *pens[2 if kind == 2 else 0:][:2], 1.0)
+        fence = [c for m, cs in marks.items() if _poly_kind(m) == kind and '\u0342' not in m for c in cs]
+        mr = _bounds(B, fence)[2]
+        x = mr + gap
+        # Α as Ά: Black at opsz 8 adds Regular's whole growth
+        room = ink - (12 * p.heavy if glyph == 'A' and kind != 2 else 0)
+        draw = _GL.GLYPHS[glyph][1]
+        if glyph == 'O' and kind == 2:  # G.oval thins a ring this narrow
+            draw = lambda g, q: _ring_stroke(g, 0, q.Hd * 1.17, -q.ov, q.cap + q.ov, (q.V, q.H), q.k + R13_SQUARE * q.heavy)  # noqa: E731
+        for _ in range(5):  # how far the letter tucks under the marks hangs on its width: a few rounds settle it
+            cs = _fit(copy.copy(q), attr, lambda q: _r13_draw(q, draw), room - max(x, 0.0))  # Α's foot reaches out under its mark
+            cs = _moved(cs, -_bounds(B, cs)[0])
+            near, x = mr - 200, mr + gap + 5
+            for _ in range(9):
+                mid = (near + x) / 2
+                near, x = (near, mid) if _clearance(fence, _moved(cs, mid)) > gap else (mid, x)
+        return _moved(cs, x)
+
+    letters, turn = {}, greek.OMEGA_TURN
+    for ch, kind in sorted({(ch, _poly_kind(ms)) for ch, ms in POLY.values()}):
+        greek.OMEGA_TURN = turn - (OMEGA_UPRIGHT * p.heavy if kind == 2 else 0)
+        letters[ch, kind] = beside(ch, kind)
+    greek.OMEGA_TURN = turn
+    out = {}
+    for name, (ch, ms) in POLY.items():
+        letter = letters[ch, _poly_kind(ms)]
+        b = _bounds(B, letter)
+        out[name] = (letter + marks[ms], (b[0] + b[2]) / 2)
+    return out
+
+
+def _poly_refs(outs):
+    """ᾈ is Ἀ and an iota below, Ᾱ is Α with the macron over it as Ā (it stood before the letter, which gave up a quarter of its width):
+    references, no outlines of their own."""
+    B = sys.modules['__main__']
+    for o in outs:
+        for n, (base, kind) in POLY_REFS.items():
+            b = o.bounds[base]
+            if kind == 'iota':
+                m, dy = 'ypogegrammenicomb', 0.0
+                x = o.poly_middle[base]
+            else:
+                m, _, dy, _ = o.comps['uni0102' if kind == 'breve' else 'uni0100'][1]
+                x = (b[0] + b[2]) / 2
+            mb = o.bounds[m]
+            o.comps[n] = [(base, 0.0, 0.0, 1), (m, x - (mb[0] + mb[2]) / 2, dy, 1)]
+    # Bold's outlines are Regular's and Black's interpolated, so its offsets are too
+    for o in outs:
+        lo, hi = (next((e for e in outs if e.p.wght == w and e.p.opsz == o.p.opsz), None) for w in (400, 900))
+        if 400 < o.p.wght < 900 and lo and hi:
+            t = (o.p.wght - 400) / 500
+            for n in POLY_REFS:
+                o.comps[n] = [(g, x + (u - x) * t, y + (v - y) * t, a) for (g, x, y, a), (_, u, v, _) in zip(lo.comps[n], hi.comps[n])]
+
+
 def _lje(p, top, pen, foot, soft=0):
     """Љ љ: the engine's strokes on set widths: `foot` of the free white left of the leg, the rest shared by the two counters.
     `soft`: what the bowl takes of the left counter's share at Black (љ's closed to 0.21 of b's at opsz 8)."""
@@ -1149,15 +1290,19 @@ R13 = {'uni0409': lambda o: _lje(o.p, o.p.cap, CAP_PEN, (0.18, 0.26)), 'uni040A'
 def _redraw(outs):
     B = sys.modules['__main__']
     for o in outs:
-        for n, draw in R13.items():
-            cs = draw(o)
+        o.poly_middle = {}
+        for n, (cs, middle) in {**{n: (draw(o), None) for n, draw in R13.items()}, **_poly_caps(o)}.items():
             b = _bounds(B, cs)
-            o.contours[n] = _moved(cs, W / 2 - (b[0] + b[2]) / 2)
+            dx = W / 2 - (b[0] + b[2]) / 2
+            if middle is not None:
+                o.poly_middle[n] = middle + dx
+            o.contours[n] = _moved(cs, dx)
             o.bounds[n] = _bounds(B, o.contours[n])
             o.comps.pop(n, None)
             o.shift.pop(n, None)  # Bold: the line between two centred masters is centred
         for n, tonos in OXIA.items():  # the same character twice in Unicode: one outline
             o.comps[n] = [(tonos, 0.0, 0.0, 1)]
+    _poly_refs(outs)
 
 
 def _flatten(outs):
@@ -1173,7 +1318,7 @@ def _flatten(outs):
             cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
             o.contours['grave'] = [B.transform_contour(c, lambda q: (cx + (q[0] - cx) * k, cy + (q[1] - cy) * k)) for c in cs]
             o.bounds['grave'] = _bounds(B, o.contours['grave'])
-    names = sorted(n for n in _OVER - set(OXIA) if all(n in o.comps for o in outs))
+    names = sorted(n for n in _OVER - set(OXIA) - set(POLY_REFS) if all(n in o.comps for o in outs))
     for o in outs:
         cs = {n: _outlines(o, n, B) for n in names}
         for n in names:

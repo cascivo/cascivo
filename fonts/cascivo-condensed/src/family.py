@@ -154,6 +154,45 @@ def master(o):
     o.bounds['periodcentered'] = (cx + (x0 - cx) * MIDDOT, cy + (y0 - cy) * MIDDOT, cx + (x1 - cx) * MIDDOT, cy + (y1 - cy) * MIDDOT)
 
 
+# Round 16: the dieresis kept Sans's width on narrower letters (i with dieresis inked 478 units at Black on a 231 advance, into both
+# neighbours). Dot side and the white between, (Thin, Regular, Black), as shares of Sans's drawing. Regular's dot stays near the i's;
+# Thin's is at the floor already (params.DOT_FLOOR). R_: Black over Regular, for by_weight.
+UML_DOT = (1.0, 0.92, 0.8)
+UML_GAP = (0.95, 0.85, 0.8)
+R_DOT, R_GAP = 1.58, 1.37
+
+
+def _dieresis(g, p):
+    d = p.dot * 0.94 * by_weight(p, UML_DOT, R_DOT)
+    gap = (54 + p.V * 0.35) * by_weight(p, UML_GAP, R_GAP)
+    for x in (-(gap + d) / 2, (gap + d) / 2):
+        g.dot(x, _GL.lift_dots(p), d)
+    g.mark = True
+
+
+for _n in ('dieresiscomb', 'dieresiscomb.case'):
+    _hooks.override(_n)(_dieresis)
+
+
+# And the tilde, which also kept Sans's width: at Black wider than the n under it was narrow (ĩ 406 units on a 231 advance, ñ's from
+# stem to stem). Its wave narrows about the centre, the pen kept; less than the dieresis, or Black's closes into a slanted bar.
+TILDE_W = (0.95, 0.9, 0.86)
+R_TILDE = 1.5  # its width, Black over Regular
+
+
+def _narrow_tilde(draw):
+    def _tilde(g, p):
+        n, f = len(g.strokes), by_weight(p, TILDE_W, R_TILDE)
+        draw(g, p)
+        g.strokes[n:] = [s.transformed(lambda q: (q[0] * f, q[1])) for s in g.strokes[n:]]
+
+    return _tilde
+
+
+for _n in ('tildecomb', 'tildecomb.case'):
+    _hooks.override(_n)(_narrow_tilde(_GL.GLYPHS[_n][1]))
+
+
 # Round 8 bytes, the same outlines: WOFF2 may also transform hmtx (its left sidebearings dropped where they equal the glyph's
 # xMin, as here for every glyph; the decoder rebuilds them), and the compressor is tried the ways Sans's is (build.BROTLI_TRIES).
 BROTLI_TRIES = True
