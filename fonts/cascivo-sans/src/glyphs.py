@@ -12,6 +12,7 @@ import math
 
 from params import ITALIC_ANGLE, MID_WGHT
 import family
+from composites import takes
 from geom import L, lerp, Stroke, _smooth, arc, contour_bounds, expand, norm, orient, pen_thickness, reverse_seg, seg_point, split_cubic
 
 # Round 7 (G_DROP, Q_LIGHT, A_BOWL_UP, S_CAP8, SIX_CAP8, FIVE_LEAN) is Sans only: R7 is False for the sibling families (family.ACTIVE),
@@ -3758,6 +3759,20 @@ def m_ogonek(g, p, s):
     t = p.mt * 0.85
     r = 80 + p.V * 0.2
     g.stroke([L((0, 10), (0, -40))] + g.arc(r, -40, r, r * 1.05, 180, 270) + [L((r, -40 - r * 1.05), (r * 1.5, -40 - r * 1.05))], w=t)
+
+
+if takes('ogonek_join'):
+    @glyph('ogonekcomb.join')
+    def _ogonek_join(g, p):
+        """The ogonek of ą and ų, its neck reaching up into the letter where the two left a pinhole: under the stem as far as the
+        hole went, and less on the other side, where it would stand into the counter. Thin had no hole and gets no reach."""
+        m_ogonek(g, p, None)
+        f = min(1.0, (p.wght - 100) / 300)
+        a, right = p.mt * 0.85 / 2, 10 + 90 * f
+        left = 10 + 30 * f + 60 * max(0.0, (p.wght - 400) / 500)  # a heavy bowl hides it
+        pts = [(-a, 0), (a, 0), (a, right), (-a, left)]
+        g.raw.append(orient([L(q, pts[(i + 1) % 4]) for i, q in enumerate(pts)], outer=True))
+        g.mark = True
 
 
 # COMMA_BELOW_LN: the shortest comma below (units, head and tail). Its length followed the dot, and Thin's dot is a floor (params.DOT_FLOOR),

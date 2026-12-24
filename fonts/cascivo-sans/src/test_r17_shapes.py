@@ -6,6 +6,7 @@ import math
 import unittest
 
 import numpy as np
+import pathops
 from fontTools.ttLib import TTFont
 
 from composites import SANS_ROUND_17
@@ -14,6 +15,7 @@ from test_r13_marks import face, freetype, hb
 from test_r14_characters import WEIGHTS, built
 
 GAP = 30  # units of white between ß's stem and its foot
+PINHOLE = (30, 2500)  # units²: a white closed in that small is a hole at a join, not a counter
 
 
 def fonts(part=None):
@@ -34,6 +36,15 @@ def raster(path, char, wght, opsz=14):
     ft.load_glyph(font.get_nominal_glyph(ord(char)), freetype.FT_LOAD_NO_HINTING | freetype.FT_LOAD_RENDER)
     g, b = ft.glyph, ft.glyph.bitmap
     return np.array(b.buffer, dtype=np.uint8).reshape(b.rows, b.pitch)[:, :b.width] >= 128, g.bitmap_top, g.bitmap_left
+
+
+def pinholes(path, char, wght, opsz):
+    """The areas of the glyph's tiny inner contours, its overlapping strokes joined."""
+    font, _, order = face(path, wght, opsz)
+    shape = pathops.Path()
+    instance(path, wght, opsz).getGlyphSet()[order[font.get_nominal_glyph(ord(char))]].draw(shape.getPen(glyphSet=instance(path, wght, opsz).getGlyphSet()))
+    shape.simplify()
+    return [round(abs(c.area)) for c in shape.contours if PINHOLE[0] < abs(c.area) < PINHOLE[1]]
 
 
 @unittest.skipIf(hb is None or not built(), 'fonts not built, or pip install uharfbuzz freetype-py')
@@ -88,6 +99,11 @@ class Shapes(unittest.TestCase):
                         # Ø's slash tip stands a little above the O, beside the accent
                         self.assertGreater(p.y_offset + mark.y_bearing + mark.height, letter.y_bearing - 20, 'on or under the letter')
                         self.assertTrue(letter.x_bearing < x < letter.x_bearing + letter.width, 'beside the letter')
+
+    def test_ogonek_joins_without_a_pinhole(self):
+        for sub, path, c, wght, opsz in self.each('ąų', 'ogonek_join'):
+            with self.subTest(**sub):
+                self.assertEqual(pinholes(path, c, wght, opsz), [])
 
 
 if __name__ == '__main__':

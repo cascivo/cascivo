@@ -421,6 +421,8 @@ def add_composites(o):
                 bx, by = o.anchors[b]['horn']
                 parts.append((m, bx, by, 1))
                 adv = max(adv, bx + o.bounds[m][2] - p.S * HORN_OUT * (1 - GL.black_share(p)))
+            elif m == 'ogonekcomb' and base in 'au' and takes('ogonek_join'):  # their bowls and the neck closed a pinhole in
+                parts.append(at(b, m + '.join', BOTTOM[m]))
             elif m in BOTTOM:
                 parts.append(at(b, m, BOTTOM[m]))
             elif m == 'commaturnedabovecomb':
