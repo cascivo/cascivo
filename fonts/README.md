@@ -7,7 +7,7 @@ One parametric engine (`cascivo-sans/src`), four families. Siblings load through
 | Family            | Dir                  | Styles             | Site page            | History and scores                                                             |
 | ----------------- | -------------------- | ------------------ | -------------------- | ------------------------------------------------------------------------------ |
 | Cascivo Sans      | `cascivo-sans/`      | upright and italic | `/cascivo-sans`      | [CHANGELOG](./cascivo-sans/CHANGELOG.md), [JUDGING](./cascivo-sans/JUDGING.md) |
-| Cascivo Mono      | `cascivo-mono/`      | upright            | `/cascivo-mono`      | [NOTES](./cascivo-mono/NOTES.md)                                               |
+| Cascivo Mono      | `cascivo-mono/`      | upright and italic | `/cascivo-mono`      | [NOTES](./cascivo-mono/NOTES.md)                                               |
 | Cascivo Serif     | `cascivo-serif/`     | upright and italic | `/cascivo-serif`     | [NOTES](./cascivo-serif/NOTES.md)                                              |
 | Cascivo Condensed | `cascivo-condensed/` | upright            | `/cascivo-condensed` | [NOTES](./cascivo-condensed/NOTES.md)                                          |
 

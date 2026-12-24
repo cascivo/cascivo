@@ -1,5 +1,10 @@
 # Cascivo Condensed changelog
 
+## Round 19 (signs, Vietnamese)
+
+- `✕ ▲ ▼ ↕` are new; the Latin web file also carries `↔ ↕ ↗ ↵ ⌘ ▾ ⚠`.
+- `đi` no longer touches.
+
 ## Round 18 (Greek δ, ampersand)
 
 - `&`: no tooth in the upper loop at 300-400.

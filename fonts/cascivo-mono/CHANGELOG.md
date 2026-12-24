@@ -1,5 +1,10 @@
 # Cascivo Mono changelog
 
+## Font round 19 (signs on the web)
+
+- `✕` is new; the Latin web files also carry `✕ ▲ ▼ ↔ ↕ ↗ ↵ ⌘ ▾ ⚠`.
+- README: the `@font-face` order no longer loads the full file for every curly quote.
+
 ## Font round 18 (Greek δ)
 
 - From the engine: `δ` has its own shape, `∂ ∆ ∏ ∕ ∙` are new, and the dot below stays off its letter in the desktop Bold
