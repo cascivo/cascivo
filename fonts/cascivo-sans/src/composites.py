@@ -27,10 +27,14 @@ CARON_ALT = set('ďĽľť')
 # the owner raises those: 'typed' (build.typed_marks_fea) and 'dialytika' (the narrower ΐ; its dots then need kern.SANS_ROUND_16's 'iota').
 # The siblings always take both.
 SANS_ROUND_16 = ()
+# Round 17, the same way: Sans has no bytes left for these, so each is off until a build shows it fits. Each works alone:
+# 'anchors' (build.mark_fea: accents typed on ø æ ə ŋ and their capitals), 'ogonek_join' (ą ų without a pinhole, a mark glyph more),
+# 'tbar' (glyphs barcomp.t: heavy ŧ keeps the left of its bar), 'ossetian' (Ӕ ӕ, the Latin Æ æ). The siblings always take all four.
+SANS_ROUND_17 = ()
 
 
 def takes(part):
-    return family.ACTIVE or part in SANS_ROUND_16
+    return family.ACTIVE or part in SANS_ROUND_16 + SANS_ROUND_17
 
 
 # With a mark above, only those that a typed ogonek or dot below meets first: ǫ́ (Navajo) arrives as ó and an ogonek, ṣ́ (Yoruba) as ś and a dot

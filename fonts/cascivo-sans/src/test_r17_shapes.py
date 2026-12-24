@@ -1,4 +1,5 @@
-"""Round 17 (shapes): ß's stem and foot stay apart, and ð's ascender runs to its end without a knot. Every family that is built."""
+"""Round 17 (shapes): ß's stem and foot stay apart, ð's ascender runs to its end without a knot, and accents typed on ø æ ə ŋ, the
+ogonek's join, ŧ's bar and Ossetian Ӕ ӕ. Every family that is built; Sans takes the last four only with composites.SANS_ROUND_17."""
 
 import functools
 import math
@@ -7,11 +8,17 @@ import unittest
 import numpy as np
 from fontTools.ttLib import TTFont
 
+from composites import SANS_ROUND_17
 from test_r11_shapes import SIZES, runs
 from test_r13_marks import face, freetype, hb
 from test_r14_characters import WEIGHTS, built
 
 GAP = 30  # units of white between ß's stem and its foot
+
+
+def fonts(part=None):
+    """The built families that have `part` of round 17 (no part: all of them)."""
+    return {k: p for k, p in built().items() if part is None or not k.startswith('Sans') or part in SANS_ROUND_17}
 
 
 @functools.lru_cache(maxsize=None)
@@ -31,8 +38,8 @@ def raster(path, char, wght, opsz=14):
 
 @unittest.skipIf(hb is None or not built(), 'fonts not built, or pip install uharfbuzz freetype-py')
 class Shapes(unittest.TestCase):
-    def each(self, chars, sizes=SIZES, wghts=WEIGHTS):
-        for kind, path in built().items():
+    def each(self, chars, part=None, sizes=SIZES, wghts=WEIGHTS):
+        for kind, path in fonts(part).items():
             for c in chars:
                 for wght in wghts:
                     for opsz in sizes:
@@ -60,6 +67,27 @@ class Shapes(unittest.TestCase):
                 lo, w = bowl.min(), bowl.max() - bowl.min()
                 end, middle = (y[(x >= lo + k * w) & (x < lo + (k + 0.02) * w)].max() for k in (0.27, 0.44))
                 self.assertGreater(end, middle + 10)
+
+    def test_typed_accent_sits_above_the_letter(self):
+        for kind, path in fonts('anchors').items():
+            for base in 'øØæÆəƏŋŊ':
+                for wght in (400, 900):
+                    with self.subTest(font=kind, base=base, wght=wght):
+                        font, _, _ = face(path, wght)
+                        if not font.get_nominal_glyph(ord(base)):
+                            continue
+                        buf = hb.Buffer()
+                        buf.add_str(base + '\u0301')
+                        buf.guess_segment_properties()
+                        hb.shape(font, buf)
+                        if len(buf.glyph_infos) == 1:  # a letter with that accent of its own
+                            continue
+                        (a, b), (_, p) = buf.glyph_infos, buf.glyph_positions
+                        letter, mark = font.get_glyph_extents(a.codepoint), font.get_glyph_extents(b.codepoint)
+                        x = buf.glyph_positions[0].x_advance + p.x_offset + mark.x_bearing + mark.width / 2
+                        # Ø's slash tip stands a little above the O, beside the accent
+                        self.assertGreater(p.y_offset + mark.y_bearing + mark.height, letter.y_bearing - 20, 'on or under the letter')
+                        self.assertTrue(letter.x_bearing < x < letter.x_bearing + letter.width, 'beside the letter')
 
 
 if __name__ == '__main__':
