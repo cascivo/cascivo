@@ -1093,12 +1093,16 @@ PAIR_CLEAR = 18
 YI_PAIRS = [('ї', 'йб?)”'), ('Дґ“(', 'ї'), ('Ї', 'Ї')]  # "їй", "її?", "ЇЇ": Condensed's Black had -71, -103 and -137
 YI_SIBLING = [('ї', 'ћ]!’“'), ('ѓЦЩй', 'ї'), ('ï', '?)]!”’“'), ('“(', 'ï'), ('Ï', 'Ï')]
 OGONEK_PAIRS = [('ĄąĘęĮįŲų', ')]'), ('Ą', ',;j')]
-OGONEK_SIBLING = [('ąęįųĘĮŲ', 'j')]  # Lithuanian "įjungti"
+OGONEK_SIBLING = [('ąęįųĘĮŲ', 'j'), ('ąęįų', 'pg')]  # Lithuanian "įjungti"; Polish "ęp", "ąg": Serif's ogonek ran into p and g (round 17)
 OGONEK_ITALIC = [('ĄąĘęĮįŲų', 'f')]  # the italic f's hook goes under the letter before it
 IOTA_PAIRS = [('ΐ', 'θβλ')]  # ΐ's dots hang out of its advance as ϊ's do: ΐλ -29 in Sans's Black, -64 in Serif's
 IOTA_SIBLING = [('ϊ', 'θβλ'), ('ϊΐ', ')]?!”’'), ('ΤΓΥΎ(“', 'ϊΐ')]
 GREEK_SIBLING = [('ΤΓ', 'ᾶ'), ('ΥΎ', 'ϋ')]  # wide marks under a bar or an arm, met in Condensed's Black
 CONDENSED_PAIRS = [('fTYFP', 'äöü')]  # "fähig", "Tür", "Yüksek": the dots are as wide as in Sans on narrower letters
+# Round 17, the same narrowness: Czech "Tř", "při", "říj", French "l’île"; at opsz 8 f met i and the closing brackets
+CONDENSED_PAIRS += [('T', 'ř'), ('ř', 'i'), ('í', 'j'), ('’\'', 'î'), ('f', 'i)]')]
+# Black's extra for one pair: the Bold/Black branch of pair_fixes reckons the optical master opens more than it does, and Condensed's Tř kept 3 units at 900/48
+PAIR_BLACK_MORE = {('T', 'ř'): 8}
 
 
 def _own_pairs(o):
@@ -1150,6 +1154,8 @@ def pair_fixes(o, have):
                 for corner in corners:
                     shift = corner - black
                     value = max(value, need(gap + shift, classes) - max(0, need(gap4 + shift, classes4) - value4))
+        if family.NAME == 'condensed' and wght == 900 and opsz == 14:
+            value += {(o.cmap[ord(x)], o.cmap[ord(y)]): more for (x, y), more in PAIR_BLACK_MORE.items()}.get((a, b), 0)
         out.append((a, b, value))
     return out
 
