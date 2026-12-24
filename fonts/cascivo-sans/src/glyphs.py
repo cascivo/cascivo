@@ -12,7 +12,7 @@ import math
 
 from params import ITALIC_ANGLE, MID_WGHT
 import family
-from geom import L, lerp, Stroke, _smooth, arc, contour_bounds, expand, norm, orient, pen_thickness, reverse_seg
+from geom import L, lerp, Stroke, _smooth, arc, contour_bounds, expand, norm, orient, pen_thickness, reverse_seg, seg_point, split_cubic
 
 # Round 7 (G_DROP, Q_LIGHT, A_BOWL_UP, S_CAP8, SIX_CAP8, FIVE_LEAN) is Sans only: R7 is False for the sibling families (family.ACTIVE),
 # whose outlines stay as they were.
@@ -2620,15 +2620,21 @@ def angle_width(p, w):
     return w - ANGLE_IT * black_share(p) if p.italic else w
 
 
+def angle_inset(p, t):
+    """Round 16: Black's > < met as an X. Its < > come in as far as ≤ ≥ do (symbols._relation). Mono's cell already keeps them apart."""
+    return t * 0.3 * p.heavy if R16 and family.NAME != 'mono' else 0.0
+
+
 @glyph('less', 0x3C)
 def _less(g, p):
     w, cy, t = _mathy(p)
     h = w * 0.42
     w = angle_width(p, w)
     g.tab_dx = ANGLE_DX[0] if p.italic else 0.0
-    g.line((w, cy + h), (0, cy), w=t, caps=('b', 'b'))
-    g.line((0, cy), (w, cy - h), w=t, caps=('b', 'b'))
-    _tip(g, p, (0, cy), ((w, cy + h), (w, cy - h)), (-1, 0), t)
+    i = angle_inset(p, t)
+    g.line((w - i, cy + h), (i, cy), w=t, caps=('b', 'b'))
+    g.line((i, cy), (w - i, cy - h), w=t, caps=('b', 'b'))
+    _tip(g, p, (i, cy), ((w - i, cy + h), (w - i, cy - h)), (-1, 0), t)
     g.tab = True
 
 
@@ -2638,9 +2644,10 @@ def _greater(g, p):
     h = w * 0.42
     w = angle_width(p, w)
     g.tab_dx = ANGLE_DX[1] if p.italic else 0.0
-    g.line((0, cy + h), (w, cy), w=t, caps=('b', 'b'))
-    g.line((w, cy), (0, cy - h), w=t, caps=('b', 'b'))
-    _tip(g, p, (w, cy), ((0, cy + h), (0, cy - h)), (1, 0), t)
+    i = angle_inset(p, t)
+    g.line((i, cy + h), (w - i, cy), w=t, caps=('b', 'b'))
+    g.line((w - i, cy), (i, cy - h), w=t, caps=('b', 'b'))
+    _tip(g, p, (w - i, cy), ((i, cy + h), (i, cy - h)), (1, 0), t)
     g.tab = True
 
 
@@ -2680,9 +2687,14 @@ def _slash(g, p):
     g.sb = (0.15, 0.15)
 
 
+BACKSLASH_IT = 80
+
+
 @glyph('backslash', 0x5C)
 def _backslash(g, p):
     w = p.cap * 0.42
+    if R16 and p.italic:  # the slant undid its lean: Black Italic's stood upright, a second |
+        w += BACKSLASH_IT * p.heavy
     g.diag(0, p.cap, w, p.desc * 0.6, 'l', 'r', ws=0.8)
     g.sb = (0.15, 0.15)
 
@@ -2918,6 +2930,12 @@ def _ampersand(g, p):
     Vb, Hb = V * (1 - AMP_BOWL * hv), p.H * (1 - AMP_BOWL * hv)
     bcx, bcy, brx, bry = g.box(bx0, -p.ov, bx1, p.cap * (0.64 - AMP_LOW * hv), V=Vb, H=Hb)
     bowl = g.arc(bcx, bcy, brx, bry, 62 + AMP_START * hv, 340)  # Black's starts further round, under the loop: at 62 its square end stood out past the loop
+    if R16 and family.NAME != 'serif' and p.wght <= 400:
+        # 100-400's end stood out too (Serif tucks its own): it now starts where it crosses the leg, which buries it. What is left of the
+        # second quarter is cut in two as Black's start is, a short piece and a long one, so that the weights between stay smooth.
+        in_leg = lambda q: q[0] <= start[0] + (foot[0] - start[0]) * (q[1] - start[1]) / (foot[1] - start[1])
+        k = next(n / 100 for n in range(100) if in_leg(seg_point(bowl[1], n / 100)))
+        bowl[:2] = split_cubic(split_cubic(bowl[1], k)[1], 0.1)
     e = bowl[-1][-1]
     # the arm rises steeply and ends on a flat cut, as in Geist and Inter: run out at a shallow
     # angle, it ended in a long flag at heavy weights

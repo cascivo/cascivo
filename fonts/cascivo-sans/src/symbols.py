@@ -111,6 +111,8 @@ def _relation(sign):
         a, b = (w - i, i) if sign < 0 else (i, w - i)
         g.line((a, cy + h), (b, cy), w=t, caps=('b', 'b'))
         g.line((b, cy), (a, cy - h), w=t, caps=('b', 'b'))
+        if GL.R16:  # the two square ends left a notch at the tip, where < > are flat
+            GL._tip(g, p, (b, cy), ((a, cy + h), (a, cy - h)), (-1 if sign < 0 else 1, 0), t)
         g.hbar(0, w, cy - h - t * 1.9, h=t)
         g.tab = True
     return draw
@@ -123,10 +125,18 @@ def _notequal(g, p):
     g.line((w / 2 - r * 0.42, cy - r), (w / 2 + r * 0.42, cy + r), w=t, caps=('b', 'b'))
 
 
+CHECK_OPEN, CHECK_THIN = 0.06, 0.14
+
+
 def _check(g, p):
-    w = p.cap * 0.72
+    w, top = p.cap * 0.72, p.cap * 0.44
     xv = w * 0.36  # the vertex: a short left arm, a long right one
-    g.diag(0, p.cap * 0.44, xv, 0, 'l', 'c', ws=0.9)
+    ws, step = 0.9, 0.0
+    if GL.R16:  # Black's arms filled the V: it opens a little and the short arm loses weight
+        xv, ws = xv + w * CHECK_OPEN * p.heavy, 0.9 - CHECK_THIN * p.heavy
+        # thinner, it no longer covered the long arm's lower left corner: its foot steps left to meet that corner
+        step = p.heavy * (g.hw(xv - w, -p.cap * 0.94, 0.9, exact=True) - g.hw(xv, -top, ws, exact=True))
+    g.diag(0, top, xv - step, 0, 'l', 'c', ws=ws)
     g.diag(w, p.cap * 0.94, xv, 0, 'r', 'c', ws=0.9)
     g.ht = 'c'
     g.sb = (0.4, 0.4)
