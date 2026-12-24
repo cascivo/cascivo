@@ -61,8 +61,6 @@ class Round17(unittest.TestCase):
             self.assertEqual(h.shape('a || b', loc)[0], plain, f'{w}/{z}')
             x0, _, x1, _ = bounds('|', w, z)
             self.assertGreaterEqual(600 + x0 - x1, 130, f'{w}/{z}')
-            for seq in ('|>', '<|'):
-                self.assertNotEqual(h.shape(seq, loc)[0], [CMAP[ord(c)] for c in seq], seq)
 
     def test_coverage_and_woff2(self):
         full = os.path.join(FONTS, 'CascivoMono[opsz,wght].woff2')

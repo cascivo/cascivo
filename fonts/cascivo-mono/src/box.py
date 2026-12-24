@@ -226,6 +226,83 @@ def braille():
     return {0x2800 + b: [(at[i][0] * W // 2, -at[i][1] * H // 4) for i in range(8) if b >> i & 1] for b in range(2, 256)}
 
 
+def frame(pts, t):
+    """The polygon `pts` (clockwise) as an outline t thick, inside its edge."""
+    n, inner = len(pts), []
+    for i in range(n):
+        (ax, ay), (bx, by), (cx, cy) = pts[i - 1], pts[i], pts[(i + 1) % n]
+        u, v = ((bx - ax, by - ay), (cx - bx, cy - by))
+        nu, nv = ((d[1] / math.hypot(*d), -d[0] / math.hypot(*d)) for d in (u, v))  # to the right: inside
+        k = t / (1 + nu[0] * nv[0] + nu[1] * nv[1])
+        inner.append((bx + (nu[0] + nv[0]) * k, by + (nu[1] + nv[1]) * k))
+    return [poly(pts), orient([L(a, b) for a, b in zip(inner, inner[1:] + inner[:1])], outer=False)]
+
+
+def path(pts, t):
+    """An open line through `pts`, t thick, corners mitred, ends cut square."""
+    left, right = [], []
+    for i, (x, y) in enumerate(pts):
+        d = [(b[0] - a[0], b[1] - a[1]) for a, b in zip(pts[max(i - 1, 0):], pts[max(i - 1, 0) + 1:i + 2])]
+        ns = [(-v / math.hypot(u, v), u / math.hypot(u, v)) for u, v in d]
+        nx, ny = sum(q[0] for q in ns), sum(q[1] for q in ns)
+        k = t / 2 / (1 + ns[0][0] * ns[1][0] + ns[0][1] * ns[1][1] if len(ns) == 2 else 1)
+        left.append((x + nx * k, y + ny * k))
+        right.append((x - nx * k, y - ny * k))
+    return poly(left + right[::-1])
+
+
+def branch():
+    """Powerline's Git branch: a trunk between two commits, and a third that grows out of it."""
+    x, xr, r, t = 180, 430, 88, LIGHT
+    y0, y1, yr, turn = -40, 760, 620, 180
+    out, inn = turn + t / 2, turn - t / 2
+    cx, cy = xr - turn, 440
+    quarter = [L((xr - t / 2, yr), (xr + t / 2, yr)), L((xr + t / 2, yr), (xr + t / 2, cy)), *arc(cx, cy, out, out, 0, -90, 0.5523),
+               L((cx, cy - out), (x, cy - out)), L((x, cy - out), (x, cy - inn)), L((x, cy - inn), (cx, cy - inn)),
+               *arc(cx, cy, inn, inn, -90, 0, 0.5523), L((xr - t / 2, cy), (xr - t / 2, yr))]
+    return [rect(x - t / 2, y0, x + t / 2, y1), disc(r, x, y0), disc(r, x, y1), disc(r, xr, yr), orient(quarter, outer=True)]
+
+
+def padlock():
+    x0, x1, y0, y1, r, t = 110, 490, 40, 420, 135, LIGHT
+    a, b = r + t / 2, r - t / 2
+    ys = 560
+    shackle = [L((CX + b, y1 - 20), (CX + a, y1 - 20)), L((CX + a, y1 - 20), (CX + a, ys)), *arc(CX, ys, a, a, 0, 180, 0.5523),
+               L((CX - a, ys), (CX - a, y1 - 20)), L((CX - a, y1 - 20), (CX - b, y1 - 20)), L((CX - b, y1 - 20), (CX - b, ys)),
+               *arc(CX, ys, b, b, 180, 0, 0.5523), L((CX + b, ys), (CX + b, y1 - 20))]
+    return [rect(x0, y0, x1, y1), orient(shackle, outer=True)]
+
+
+def tools():
+    """Mono major: the signs prompts, status lines, key hints and test runners print that a fallback font still drew."""
+    t, k = 76, 215
+    up = [(35, AXIS - 240), (CX, AXIS + 240), (565, AXIS - 240)]
+    down = [(35, AXIS + 240), (565, AXIS + 240), (CX, AXIS - 240)]
+    box = [(CX - 245, AXIS - 245), (CX - 245, AXIS + 245), (CX + 245, AXIS + 245), (CX + 245, AXIS - 245)]
+    cross = lambda x, y, h, t=t: [path([(x - h, y - h), (x + h, y + h)], t), path([(x - h, y + h), (x + h, y - h)], t)]  # noqa: E731
+    star = [(round(CX + r * math.sin(math.radians(36 * i))), round(AXIS + 10 + r * math.cos(math.radians(36 * i)))) for i, r in zip(range(10), (285, 125) * 5)]
+    return {
+        0x25B2: [poly(up)], 0x25BC: [poly(down)], 0x25B3: frame(up, RING), 0x25BD: frame(down, RING),
+        0x2610: frame(box, RING), 0x2611: [*frame(box, RING), path([(CX - 130, AXIS + 10), (CX - 40, AXIS - 95), (CX + 135, AXIS + 120)], t)],
+        0x2612: [*frame(box, RING), *cross(CX, AXIS, 105)], 0x2606: frame(star, 44),
+        0x23F8: [rect(CX - 185, AXIS - k, CX - 55, AXIS + k), rect(CX + 55, AXIS - k, CX + 185, AXIS + k)],
+        # the prompt's arrow: a shaft and a solid head
+        0x279C: [rect(45, AXIS - 52, 330, AXIS + 52), poly([(290, AXIS + 235), (565, AXIS), (290, AXIS - 235)])],
+        # keys, as a menu or a hint line names them
+        0x21E7: frame([(CX, 640), (555, 350), (415, 350), (415, 60), (185, 60), (185, 350), (45, 350)], 66),
+        0x2303: [path([(90, 370), (CX, 610), (510, 370)], t)],
+        0x2325: [path([(40, 560), (190, 560), (395, 90), (560, 90)], t), rect(360, 560 - t / 2, 560, 560 + t / 2)],
+        0x232B: [*frame([(30, AXIS), (200, AXIS + 230), (570, AXIS + 230), (570, AXIS - 230), (200, AXIS - 230)], 62), *cross(365, AXIS, 85, 66)],
+        # Powerline: the branch, the line number (L over N) and the padlock
+        0xE0A0: branch(), 0xE0A2: padlock(),
+        0xE0A1: [path([(110, 830), (110, 430), (330, 430)], t), path([(270, -130), (270, 270)], t), path([(490, -130), (490, 270)], t),
+                 poly([(270 - t / 2, 270), (270 + t / 2, 270), (490 + t / 2, -130), (490 - t / 2, -130)])],
+    }
+
+
+SAME = {0x23F5: 0x25B6, 0x23F4: 0x25C0, 0x23F9: 0x25A0, 0x25FC: 0x25A0, 0x25FB: 0x25A1}  # one drawing, two characters
+
+
 def signs():
     square = lambda h: [(CX - h, AXIS - h), (CX - h, AXIS + h), (CX + h, AXIS + h), (CX + h, AXIS - h)]  # noqa: E731
     diamond = lambda h: [(CX - h, AXIS), (CX, AXIS + h), (CX + h, AXIS), (CX, AXIS - h)]  # noqa: E731
@@ -264,4 +341,5 @@ def glyphs():
     g.update(blocks())
     g.update(powerline())
     g.update(signs())
+    g.update(tools())
     return g

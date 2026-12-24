@@ -111,8 +111,8 @@ jobs:
       # Separately: run together, the family checks compare the variable font with the statics
       - name: Font Bakery
         run: |
-          fontbakery check-universal "fonts/CascivoMono[opsz,wght].ttf"
-          fontbakery check-universal fonts/CascivoMono-*.ttf
+          fontbakery check-universal "fonts/CascivoMono[opsz,wght].ttf" "fonts/CascivoMono-Italic[opsz,wght].ttf"
+          fontbakery check-universal $(ls fonts/CascivoMono-*.ttf | grep -v opsz)
 
   # Serif and Condensed are built by the Sans engine too, so an engine change re-gates them
   cascivo-serif:

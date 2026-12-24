@@ -1,13 +1,15 @@
 # Cascivo Mono
 
 Monospaced sibling of [Cascivo Sans](../cascivo-sans/README.md): variable `wght` 100-900 and `opsz` 8-48,
-upright only, licensed under the [SIL OFL 1.1](./OFL.txt). Not on npm; the files are in `fonts/`.
+upright and italic, licensed under the [SIL OFL 1.1](./OFL.txt). Not on npm; the files are in `fonts/`.
 
 | File                                 | Use                                                  |
 | ------------------------------------ | ---------------------------------------------------- |
 | `CascivoMono[opsz,wght].ttf`         | install on a system, editors, terminals              |
 | `CascivoMono[opsz,wght].woff2`       | web, full coverage                                   |
 | `CascivoMono-Latin[opsz,wght].woff2` | web, Latin + box drawing, blocks, Powerline, `≤ ≥ ≠` |
+
+The italic has the same files under `CascivoMono-Italic…`, with `font-style: italic` in its `@font-face`.
 
 A release zip (`ttf/`, `woff2/`, `OFL.txt`) comes from `python3 -I scripts/fonts/release-zip.py`.
 
@@ -50,8 +52,14 @@ code {
 ```
 
 The first range is the slice's cmap (read with fontTools); regenerate it if the slice changes.
-Optional features: `font-feature-settings: 'zero' 1` for the slashed zero (default is dotted).
-There are no ligatures: `liga`, `calt` and `dlig` are absent, so no setting is needed to turn them off.
+Optional features, set with `font-feature-settings`:
+
+- `zero` (or `cv01`): slashed zero; the default is dotted.
+- `cv02` single-storey a, `cv03` tailed f, `cv04` tailed l without a serif, `cv05` slabbed l.
+- `ss03`: joined operators, `-> <- <-> => <=> == === != !== <= >=`. Every character keeps its own cell.
+
+There are no ligatures. `calt` is on by default and only moves the two halves of `== => -> <= >= && //` closer
+together inside their cells; turn it off with `font-feature-settings: 'calt' 0`.
 
 ## Editors and terminals
 

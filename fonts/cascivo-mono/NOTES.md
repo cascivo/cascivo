@@ -1,7 +1,7 @@
 # Cascivo Mono (v1, round 17)
 
 Monospaced sibling of Cascivo Sans, built from the Sans engine through the `family.py` hooks (fonts/PLAN-families.md).
-Upright only, axes opsz 8-48 and wght 100-900.
+Upright and italic, axes opsz 8-48 and wght 100-900.
 
 What v1 does (`src/family.py`):
 
@@ -238,5 +238,19 @@ Round 17, terminals (`src/{family,box}.py`; engine untouched).
 - ✗ wider with a lighter pen at Black: its arms had filled all but two nicks. ✖ is square and off the baseline, so it is no bold X.
 - None of the new signs are in the Latin slice. Tests: `test_r17_mono.py`.
 - Bytes: VF WOFF2 80 224 -> 82 048 (budget 120 000), Latin slice 30 896 -> 30 888; static files +22 to +23 KB each.
+
+Major round (`src/{family,box,italic,joined}.py`; engine untouched). Measured against JetBrains Mono, Geist Mono, Fira Code, Cascadia Code.
+
+- Look-alikes: the l has a tail under its top slab and the 1 stands on a foot. Rasterized at 12 px, l and I differed in 13 % of their ink,
+  l and i in 13 %; now 28 % and 29 % (the references' l and I: 17-39 %). The slabbed l is `cv05`. This reverses round 8's "no foot on 1":
+  its reason was the slabbed l.
+- `-` 0.80 -> 0.93x the references' ink at 400, `|` 0.81 -> 0.88x, W 0.86 -> 0.91x.
+- `calt` no longer moves `::` `|>` `<|` `!=` `!==`: at 12-13 px they were blots, and `!==` left a hole before it.
+- `ss03`, off by default: `-> <- <-> => <=> == === != !== <= >=` as joined signs (`joined.py`), each character still 600 wide.
+- New signs (`box.tools`, the same at every weight, and `family._pointers`, on the arrows' pen): ▲ ▼ △ ▽ ◂ ▴ ☐ ☑ ☒ ☆ ✘ ➜ ↳ ↕ ⇥ ⇤ ⏎ ⇧ ⌃ ⌥ ⌫
+  ⏵ ⏴ ⏸ ⏹ ◼ ◻ ⌈ ⌉ ⌊ ⌋ and Powerline U+E0A0-E0A2. Not in the Latin slices.
+- Italic (`italic.py`): the engine's italic path (leaning pen, single-storey a, descending f) plus i and l with tails. Every cell step runs in
+  upright space, so letters are centred as they stand and lean out by at most 75 units (the references: up to 87). Box lines, braille,
+  arrows, shapes and operators do not lean. `cv02` and `cv03` are not in the italic: its a and f are those. `coverage.json` counts the upright.
 
 Licence: SIL OFL 1.1, see [OFL.txt](./OFL.txt).

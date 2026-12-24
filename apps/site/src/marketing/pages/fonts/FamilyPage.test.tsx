@@ -49,9 +49,9 @@ describe('FamilyPage', () => {
       const el = mount(<FamilyPage family={family} />)
       expect(el.querySelector('h1')?.textContent).toBe(family.name)
       expect(el.querySelector('[data-testid=tester]')?.getAttribute('data-italic')).toBe(
-        String(family.id === 'serif'),
+        String(family.id !== 'condensed'),
       )
-      expect(el.querySelector('.cs-italic') !== null).toBe(family.id === 'serif')
+      expect(el.querySelector('.cs-italic') !== null).toBe(family.id !== 'condensed')
       expect(el.querySelector('[data-testid=waterfall]')?.getAttribute('data-compare')).toBe(
         'false',
       )
