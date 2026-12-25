@@ -16,7 +16,7 @@ from fontTools.agl import toUnicode
 
 import family as _hook
 from composites import is_cap
-from geom import C, L, _open_sides, arc, norm, orient, pen_thickness, seg_point, transform_contour
+from geom import C, L, _open_sides, arc, contour_bounds, expand, norm, orient, pen_thickness, seg_point, transform_contour
 import glyphs as _G
 from glyphs import term_taper
 import symbols as _S
@@ -309,9 +309,6 @@ _heavy_sign('uni2318')
 _heavy_sign('uni26A0')
 
 
-# Round 17: © ®'s ring (Sans's) stood at 0.9 of H's stem around serifed letters at 0.55, and ° at 0.72; Source Serif's are lighter
-RING_K = [(24, 0.9), (84, 0.66), (194, 0.7)]
-DEGREE_K = [(24, 0.9), (84, 0.74), (194, 0.85)]
 DASH_H = 1.18  # the dashes' and hyphen's height over Sans's: 55 units at Regular against Source Serif's 73
 
 
@@ -330,19 +327,144 @@ def _scaled(name, attr, k):
             g.p = real
 
 
-_scaled('ring.circle', 'V', lambda p: _pw(p.V, RING_K))
-_scaled('ring.circle.small', 'V', lambda p: _pw(p.V, RING_K) * 0.96)  # ®'s never the heavier: at Thin italic it rounded a unit over ©'s
 for _name in ('hyphen', 'endash', 'emdash'):
     _scaled(_name, 'H', lambda p: DASH_H)
 
 
+# Round 20: the rings' strokes in units over the stem. As shares of Sans's (round 17) they grew with the weight almost as the letters do:
+# at Black © ® ° carried 1.33 / 1.68 / 1.50 of Source Serif's ink. A ring gains little: its 66 / 52 / 61 at 900 are 1.2-1.4 of its 400's.
+RING_C, RING_R, RING_DEG = [(24, 23), (92, 55), (190, 76)], [(24, 20), (92, 43), (190, 56)], [(24, 16), (92, 46), (190, 60)]
+RING_R_SIZE = 0.56  # ®'s ring over ©'s (Sans 0.68; Source Serif 0.58)
+
+
+def _ring(name, size, pen):
+    @_hook.override(name)
+    def ring(g, p):
+        d, t = (p.cap + 90) * size, _pw(p.V, pen)
+        y = (p.cap + 41 if size == 1 else p.cap + 8) - d
+        g.oval(0, y, d, y + d, V=t, H=t)
+        g.sb = (0.6, 0.6)
+        g.ht = 'c'
+
+
+_ring('ring.circle', 1, RING_C)
+_ring('ring.circle.small', RING_R_SIZE, RING_R)
+
+
 @_hook.override('degree')
-def _degree(g, p):  # Sans's ring at its size, thinner: scaling V as above would shrink the circle too
-    d = 225 + p.V * 0.75
-    t = min(p.V * 0.72, d * 0.24) * _pw(p.V, DEGREE_K)
+def _degree(g, p):
+    d = _pw(p.V, [(24, 243), (92, 294), (190, 318)])
+    t = _pw(p.V, RING_DEG)
     g.oval(0, p.cap - d, d, p.cap, V=t, H=t)
     g.sb = (0.6, 0.6)
     g.ht = 'c'
+
+
+# Round 20: ( ) are two curves of their own, thick in the middle and thin at the ends, as a serif's are. Sans's one-width stroke made slabs
+# of them from 600 up (1.21 of Source Serif's ink at 900). Tapering that stroke bulged its inner edge into the white.
+PAREN_MID = [(24, 0.95), (92, 1.04), (190, 0.9)]  # the middle over the stem
+PAREN_END = [(24, 16), (92, 36), (190, 70)]  # the flat ends, units
+PAREN_BEND, PAREN_PULL = 0.54, 0.64  # where the ends' tangents meet the upright at the middle (share of half the height); the handles' length
+
+
+def _paren(name):
+    draw = _G.GLYPHS[name][1]
+
+    @_hook.override(name)
+    def paren(g, p):
+        draw(g, p)
+        (left, _, right, _), (y0, y1) = contour_bounds(expand(g.strokes.pop(), p.V, p.H)[0]), _G._bracket_y(p)  # Sans's box: the advance stays
+        w = right - left
+        cy, h, mid, end = (y0 + y1) / 2, (y1 - y0) / 2, p.V * _pw(p.V, PAREN_MID), _pw(p.V, PAREN_END)
+
+        def side(x0, x):
+            """From the end at x0 to the middle at x and on to the other end."""
+            bend = lambda d: (x, cy + d * PAREN_BEND * h)  # noqa: E731
+            to = lambda a, b: (a[0] + (b[0] - a[0]) * PAREN_PULL, a[1] + (b[1] - a[1]) * PAREN_PULL)  # noqa: E731
+            top, foot, m = (x0, y1), (x0, y0), (x, cy)
+            return [C(top, to(top, bend(1)), to(m, bend(1)), m), C(m, to(m, bend(-1)), to(foot, bend(-1)), foot)]
+
+        inner = [(sg[0],) + tuple(reversed(sg[1:])) for sg in reversed(side(w, mid))]
+        c = [*side(w - end, 0), L((w - end, y0), (w, y0)), *inner, L((w, y1), (w - end, y1))]
+        g.raw.append(orient(transform_contour(c, lambda q: (right - q[0] if name == 'parenright' else left + q[0], q[1])), outer=True))
+
+
+_paren('parenleft')
+_paren('parenright')
+
+
+# Round 20: € is this family's own C with two hairline bars. Sans's evenly penned one was a line drawing beside bold figures (0.72 of Source
+# Serif's ink at 900).
+EURO_PEN = [(24, 1.0), (92, 1.02), (190, 0.97)]  # its stem over the letters'
+EURO_BAR = [(24, 1.0), (92, 0.9), (190, 0.75)]  # its bars over the hairline
+EURO_OPEN = 44  # degrees off the horizontal where its C ends
+EURO_BEAK, EURO_FOOT = 0.7, 0.24  # how low the top beak hangs and how high the foot's stands, shares of the cap height
+
+
+@_hook.override('Euro')
+def _euro(g, p):
+    w, V, H = _G.fw(p), p.V * _pw(p.V, EURO_PEN), p.H
+    cx, cy, rx, ry = g.box(w * 0.04, -p.ov, w * 1.12, p.cap + p.ov, V, H)
+    g.stroke(g.arc(cx, cy, rx, ry, EURO_OPEN, 360 - EURO_OPEN), caps=('b', 'b'), cut='v', pen=(V, H))
+    c, turn = g.strokes[-1], lambda q: (q[0], p.cap - q[1])  # noqa: E731
+    tip, run = V * 0.45, V * 0.45 + _sizes(p)[0] * 0.8
+    g.raw.append(_vbeak(g, p, c, 0, EURO_BEAK * p.cap, tip, run))
+    low, q = SimpleNamespace(strokes=[c.transformed(turn)]), copy.copy(p)
+    q.slant = -(p.slant or 0.0)  # turned over, the letter leans the other way
+    g.raw.append(orient(transform_contour(_vbeak(low, q, low.strokes[0], 1, (1 - EURO_FOOT) * p.cap, tip, run), turn), outer=True))
+    h = p.H * _pw(p.V, EURO_BAR)
+    for y, x in ((0.57, 0.72), (0.41, 0.68)):
+        g.hbar(-w * 0.1, w * x, p.cap * y - h / 2, h=h)
+    g.tab = True
+    g.ht = 'c'
+
+
+# Round 20: Œ's E. The E's left serifs and brackets crossed the O's side and shut four slivers of white between them. This one has none on
+# the left; a wedge at the top and foot carries its bars into the O instead. At Thin the O stands well clear: the corners stay open.
+OE_FILL = [(100, 0.0), (400, 1.0)]
+OE_STEPS = 6  # straight pieces along the O's curve
+
+
+# ҹ: its bar ran down to the baseline and, from 600 up, stood on the right stem's foot serif. (Thin, Regular, Black)
+CHE_BAR_X, CHE_BAR_Y = [(24, -4), (92, -26), (190, -72)], ([(24, 0.12), (92, 0.13), (190, 0.02)], [(24, 0.5), (92, 0.5), (190, 0.46)])
+
+
+@_hook.override('cyrvbar.che')
+def _cyrvbar_che(g, p):
+    x, (lo, hi) = _pw(p.V, CHE_BAR_X), (_pw(p.V, t) for t in CHE_BAR_Y)
+    g.line((x, p.xh * lo), (x, p.xh * hi), w=p.H * 1.1)
+    g.mark = True
+
+
+@_G.glyph('E.oe')
+def _E_oe(g, p):
+    _G.GLYPHS['E'][1](g, p)
+
+
+def _oe_wedges(g, p):
+    """The two wedges: flat along the metric line from where the O leaves it, back along the middle of the O's stroke, into the stem. Up to
+    Regular they grow out of the O's stroke, so no weight on the way shuts a pocket behind them."""
+    o = _G.G(p)
+    _G.GLYPHS['O'][1](o, p)
+    ring, slant = o.strokes[0], p.slant or 0.0
+    drawn = ring.transformed(lambda q: (q[0] + q[1] * slant, q[1]), slant=slant)  # see _drawn_sides
+    outer = [(x - y * slant, y) for x, y in (seg_point(sg, n / 48) for sg in expand(drawn, p.V, p.H)[0] for n in range(48))]
+    middle = [seg_point(sg, n / 48) for sg in ring.segs for n in range(48)]
+    stem = g.anchors['stem_x']
+    move = stem + p.V * (0.45 if p.italic else 0.5) - max(x for sg in expand(ring, p.V, p.H)[0] for x, _ in (seg_point(sg, n / 48) for n in range(48)))  # as build.py sets the two
+    edge, k = stem - p.V / 2 - move, _pw(p.wght, OE_FILL)
+    out = []
+    for d, line in ((1, p.cap), (-1, 0)):
+        tip = min(edge, max(x for x, y in outer if d * (y - line) >= 0))
+        half = sorted(q for q in middle if d * (q[1] - p.cap / 2) > 0 and q[0] > 0)
+        near = lambda x, half=half: min(range(len(half)), key=lambda i: abs(half[i][0] - x))  # noqa: E731
+        i, j = near(edge), near(tip)
+        low = [half[round(i + (j - i) * n / OE_STEPS)] for n in range(OE_STEPS + 1)]
+        low.insert(0, (edge + p.V / 2, low[0][1]))
+        # its outer side starts inside the O's stroke at Thin
+        pts = [(x, y + d * p.H / 4 + (line - y - d * p.H / 4) * k) for x, y in low] + low[::-1]
+        out.append(_polygon([(x + move, y) for x, y in pts]))
+    return out
 
 
 def _split(seg, t):
@@ -526,7 +648,7 @@ G2 = dict(bowl=(0.04, 0.74, 0.34), loop=(0.0, 0.94, 0.1), ear=(0.6, 1.0), link=0
 # Round 7: skeleton width factors (stroke weights kept) for the letters that set furthest past Source Serif 4 at 400 (advance
 # ratio before: B 1.15 P 1.17 U 1.16 N 1.15 S 1.13 D 1.09 E F 1.07 H 1.08 M 1.09 J 1.79). Sans's wide, even capitals
 # under serifs read as a slab face; a book serif's P B S are narrow. Kept a few percent wide of Source Serif: Cascivo's own build.
-NARROW = {'B': 0.86, 'P': 0.84, 'U': 0.9, 'N': 0.9, 'Eng': 0.91, 'S': 0.88, 'D': 0.93, 'E': 0.92, 'F': 0.92, 'H': 0.95, 'M': 0.95, 'R': 0.95,
+NARROW = {'E.oe': 0.92, 'B': 0.86, 'P': 0.84, 'U': 0.9, 'N': 0.9, 'Eng': 0.91, 'S': 0.88, 'D': 0.93, 'E': 0.92, 'F': 0.92, 'H': 0.95, 'M': 0.95, 'R': 0.95,
           'C': 0.95, 'K': 0.96, 'J': 0.8}
 # Weight-dependent factors (keyed by the stem, so each master gets its own and the outlines stay compatible): Sans's t is a
 # step wider at Regular than at its neighbours (349 / 411 / 407 at 300 / 400 / 500, score's wstep row).
@@ -1032,6 +1154,7 @@ _COVERED = set()
 # b's flick. Source Serif 4's a has a tail to the right only, its italic b no foot.
 NO_LEFT_FOOT = {'a', 'uni0430'}
 NO_FOOT = {('b', True)}
+BARE_LEFT = {'E.oe'}  # round 20: the O stands there
 # Round 12: η's right leg runs through the baseline to the descender. Its arch ends there, and took a slab, and the leg's own end a second one
 # with a bracket: a double hook. Source Serif's leg ends plain; only the left stem keeps its foot.
 PLAIN_LEG = {'uni03B7', 'Eng'}  # Eng: round 16, a slab crossed the stem on its way to the hook
@@ -1058,6 +1181,8 @@ def _plan(g, p, name):
         sides = []
         for side in (-1, 1):
             if d > 0 and side < 0 and name.split('.')[0] in NO_LEFT_FOOT:
+                continue
+            if side < 0 and name in BARE_LEFT:
                 continue
             if not cap and d < 0 and side > 0:
                 continue  # lowercase head serifs point left only
@@ -1434,6 +1559,8 @@ def glyph(g, p, name):
         slabs.append(dict(Y=b[1], d=d, l=b[0] - hw, r=b[0] + hw, rl=r.get(-1, 0), rr=r.get(1, 0), at=len(g.raw),
                           draw=lambda rl, rr, x=b[0], y=b[1], hw=hw, d=d, wedge=wedge: _serif(x, hw, y, d, rl, rr, t, bf, wedge)))
         g.raw.append(None)
+    if name == 'E.oe':
+        g.raw += _oe_wedges(g, p)
     if name in PLAIN_LEG:  # the left foot keeps its distance from the bare leg as from another foot
         x, hv = max(s.segs[-1][-1][0] for s in g.strokes), p.V / 2
         slabs.append(dict(Y=0, d=1, l=x - hv, r=x + hv, rl=0, rr=0))
@@ -1503,6 +1630,8 @@ _patched = False
 
 def master(o):
     global _patched
+    (ring, x, y, k), (_, ex, ey, ek) = o.comps['OE']
+    o.comps['OE'] = [(ring, x, y, k), ('E.oe', ex + o.anchors['E']['stem'][0] - o.anchors['E.oe']['stem'][0], ey, ek)]
     if _patched:
         return
     _patched = True
