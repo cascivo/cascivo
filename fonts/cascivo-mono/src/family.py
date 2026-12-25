@@ -517,10 +517,35 @@ def _load_box():
 BOX = {f'uni{cp:04X}': cs for cp, cs in _load_box().glyphs().items()}
 
 
+def _load_icons():
+    spec = importlib.util.spec_from_file_location('cascivo_mono_icons', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'icons.py'))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+ICONS = {f'uni{cp:04X}': cs for cp, cs in _load_icons().glyphs().items()}
+CELL_FIXED = {**BOX, **ICONS}  # glyphs drawn on their own cell coordinates, not centred by mono()
+
+
+def _load_ligatures():
+    spec = importlib.util.spec_from_file_location('cascivo_mono_ligatures', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ligatures.py'))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+LIG = _load_ligatures()
+LIG.register()  # registers the .lig* variant glyphs with the engine
+LIG_VARIANTS = set(LIG.VARIANTS)  # names of all drawn ligature variants
+LIG_SEQUENCES = dict(LIG.SEQUENCES)  # sequence -> [variant name per position]
+LIG_REPOSITION_ONLY = set(LIG.REPOSITION_ONLY)
+
+
 def _register_box():
     import glyphs as GL
 
-    for name, cs in BOX.items():
+    for name, cs in CELL_FIXED.items():
         cp = int(name[3:], 16)
 
         def draw(g, p, cs=cs):
@@ -681,7 +706,12 @@ def mono(o, scale=True, keep=()):
 _patched = False
 
 
-LATIN_TERMINAL = ',U+2260,U+2713,U+2717,U+2264-2265,U+2500-259F,U+E0B0-E0B3'
+LATIN_TERMINAL = (',U+2260,U+2713,U+2717,U+2264-2265,U+2500-259F,U+E0B0-E0B3'
+                  ',U+E0A0-E0A3,U+E0B4-E0B7,U+E0C0-E0C1'
+                  ',U+E603-E606,U+E608-E60C,U+E60E,U+E613-E615,U+E617,U+E619-E620,U+E61F'
+                  ',U+F002,U+F00C-F00D,U+F011,U+F013,U+F015-F016,U+F017,U+F023-F024'
+                  ',U+F060-F063,U+F07B-F07C,U+F0C2,U+F0E7,U+F120-F121,U+F135,U+F15B'
+                  ',U+F1C0,U+F1EB,U+F233,U+F401,U+F407,U+F417-F419')
 
 
 def _patch():
@@ -724,7 +754,7 @@ def _patch():
             m.comps[n] = [(g, lerp(ox, bx), lerp(oy, by), lerp(a, ba_)) for (g, ox, oy, a), (_, bx, by, ba_) in zip(parts, black.comps[n])]
         m.squeeze = {}
         before = {n: [c for c in cs] for n, cs in m.contours.items()}
-        mono(m, scale=False, keep=own | set(BOX) | _NUDGED)  # the calt nudges are lerped already; centring would undo them
+        mono(m, scale=False, keep=own | set(CELL_FIXED) | _NUDGED | LIG_VARIANTS)  # the calt nudges are lerped already; centring would undo them
         # build_glyf ignores Bold's own contours (outside BOLD_OWN): carry the centring as o.shift
         sh = {}
         for n, cs in m.contours.items():
@@ -853,16 +883,50 @@ def _lslash_bar(o):
     o.comps['lslash'] = [base, (g, x + stem - (x0 + o.p.V), y, a)]  # lslash.comp's middle is V / 2 right of its origin
 
 
+def _redraw_ligatures(o):
+    """Re-draw the ligature variants at their designed coordinates.
+
+    draw_master() shifts every g.tab glyph by dx = (fig_adv - ink_width)/2 - xmin to centre it in
+    fig_adv (577, not 600). mono() then skips these glyphs (they are in keep), so the shift stands:
+    a bar drawn 0..600 landed at -11..589. Re-drawing here puts the ink back on its designed
+    coordinates; mono() has already run, so nothing moves it again."""
+    import glyphs as GL
+    from geom import expand
+
+    B = sys.modules['__main__']
+    p = o.p
+    for name in LIG_VARIANTS:
+        if name not in GL.GLYPHS:
+            continue
+        _, fn = GL.GLYPHS[name]
+        g = GL.G(p)
+        fn(g, p)
+        cs = []
+        for s in g.strokes:
+            cs += expand(s, p.V, p.H)
+        cs += g.raw
+        if not cs:
+            continue
+        o.contours[name] = cs
+        o.bounds[name] = _bounds(B, cs)
+        o.adv[name] = W
+        o.kind[name] = 'tab'
+
+
 def master(o):
     _patch()
     _turned_quotes(o)
     _lslash_bar(o)
     _delims(o)
-    mono(o, keep=BOX)
+    mono(o, keep=set(CELL_FIXED) | LIG_VARIANTS)
     cell(o)
+    _redraw_ligatures(o)
     _cv_comps(o)
     _OVER.update(n for n in o.comps if _overflows(o, n))
     _nudge(o)
+    for n in LIG_VARIANTS:  # drawn variants keep the one advance like every spacing glyph
+        if n in o.contours or n in o.comps:
+            o.adv[n] = W
 
 
 # Composites whose ink leaves the cell (Ð Ø ¼ Œ ” ǆ, Vietnamese stacked accents, Greek capitals with breathings): mono() can only move
@@ -922,9 +986,9 @@ def _flatten(outs):
 
 
 def cell(o):
-    """After centring: the box glyphs back on their own coordinates, the rules stretched to the cell's edges."""
+    """After centring: the box and icon glyphs back on their own coordinates, the rules stretched to the cell's edges."""
     B = sys.modules['__main__']
-    for n, cs in BOX.items():
+    for n, cs in CELL_FIXED.items():
         o.contours[n] = list(cs)
         o.bounds[n] = _bounds(B, cs)
         o.adv[n] = W
@@ -1025,16 +1089,33 @@ def _nudge(o):
 
 
 def _calt_fea():
+    """Round 15: sequences with drawn variants (LIG_SEQUENCES) substitute to the .lig* glyphs;
+    the rest (LIG_REPOSITION_ONLY, currently just &&) keep round 13's .nr/.nl repositioning.
+    Every output keeps the 600 advance; runs inside longer operator runs are left alone."""
     base = list(CALT_GLYPHS.values())
     seq = lambda s: [CALT_GLYPHS[c] for c in s]  # noqa: E731
-    out = ['\n@calt_run = [' + ' '.join(sorted(set(base) | _NUDGED)) + '];\n',
+    # one lookup per variant glyph, so a sequence rule can name the exact substitution per position
+    lookups = []
+    for name in sorted(LIG_VARIANTS):
+        base_name = LIG.VARIANTS[name][0]
+        lookups.append(f'lookup {name.replace(".", "_")} {{\n  sub {base_name} by {name};\n}} {name.replace(".", "_")};\n')
+    out = ['\n@calt_run = [' + ' '.join(sorted(set(base) | _NUDGED | LIG_VARIANTS)) + '];\n',
            'lookup CALT_NR {\n' + ''.join(f'  sub {n} by {n}.nr;\n' for n in base) + '} CALT_NR;\n',
-           'lookup CALT_NL {\n' + ''.join(f'  sub {n} by {n}.nl;\n' for n in base) + '} CALT_NL;\n',
-           'feature calt {\n  lookup CALT_SEQ {\n']
+           'lookup CALT_NL {\n' + ''.join(f'  sub {n} by {n}.nl;\n' for n in base) + '} CALT_NL;\n']
+    out += lookups
+    out.append('feature calt {\n  lookup CALT_SEQ {\n')
     for s in sorted(CALT_SEQS, key=len, reverse=True):  # longest first: the first rule that matches at a position wins
         g = seq(s)
         marked = ' '.join(f"{n}'" for n in g)
         out.append(f'    ignore sub @calt_run {marked}, {marked} @calt_run;\n')
-        out.append(f"    sub {g[0]}' lookup CALT_NR " + ''.join(f"{n}' " for n in g[1:-1]) + f"{g[-1]}' lookup CALT_NL;\n")
+        if s in LIG_SEQUENCES:
+            variants = LIG_SEQUENCES[s]
+            rules = []
+            for i, (bn, vn) in enumerate(zip(g, variants)):
+                lookup = vn.replace('.', '_')
+                rules.append(f"{bn}' lookup {lookup}")
+            out.append(f"    sub {' '.join(rules)};\n")
+        else:
+            out.append(f"    sub {g[0]}' lookup CALT_NR " + ''.join(f"{n}' " for n in g[1:-1]) + f"{g[-1]}' lookup CALT_NL;\n")
     out.append('  } CALT_SEQ;\n} calt;\n')
     return ''.join(out)

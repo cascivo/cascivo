@@ -1,5 +1,34 @@
 # Cascivo Mono changelog
 
+## Round 15 (drawn ligatures)
+
+- Drawn cell-preserving ligature variants replace round 13's reposition-only calt for 15 of 16 sequences:
+  `-> => <- <-> <=> <= >= != !== == === // :: || |> <|` now substitute to purpose-drawn `.lig*` glyphs
+  (arrow shafts reach the cell edge, arrowheads meet them from the next cell, paired operators move
+  closer). Every output keeps the 600 advance; `&&` keeps the reposition-only behaviour.
+- New module `src/ligatures.py`: 22 parametric variant draw functions sharing the base operators' pen
+  weights, so ligatures vary with weight like the plain glyphs. Variants are re-drawn after `mono()`
+  (`_redraw_ligatures`) to undo `draw_master()`'s fig_adv centring shift.
+- Diagonal stroke tips intentionally overflow the cell edge by up to ~50 units at Black (as Fira Code's
+  and JetBrains Mono's do) so adjacent cells join seamlessly; terminals render the overflow.
+- WOFF2 82 712 -> 83 856 B, TTF 235 592 -> 239 064 B. Gates: `test_calt_*` in `src/test_family.py`.
+
+## Round 14 (Nerd Fonts developer icons)
+
+- 56 developer icons on the Nerd Fonts codepoints (verified against JetBrainsMono Nerd Font v3.3.0), so
+  existing shell/editor configs (starship, oh-my-zsh, lsd, exa, vim-devicons) work without remapping:
+  - Powerline `U+E0A0-E0A3` (branch, line-number, lock, globe), `U+E0B4-E0B7` (half-circle dividers),
+    `U+E0C0-E0C1` (flame dividers) — the dividers tile across cells like the existing `U+E0B0-E0B3`.
+  - Seti-UI file icons `U+E603-E620` (folder, home, HTML/CSS/JS/Python/Ruby/PHP/Markdown/Config/XML
+    badges, ...).
+  - Font Awesome `U+F002-F1EB` (search, gear, home, lock, folder, folder-open, file, arrows, check,
+    times, power, clock, flag, bolt, cloud, terminal, code, rocket, wifi, server, database).
+  - Octicons `U+F401-F419` (repo, git-commit, git-branch, git-merge, git-pull-request).
+- New module `src/icons.py`: original simplified geometric drawings on the 600x1300 cell (no upstream
+  icon outlines copied). Standalone icons stay inside the cell; powerline dividers reach the edges.
+- Coverage 1,164 -> 1,220 characters, 1,353 -> 1,409 glyphs. WOFF2 80 184 -> 82 712 B.
+- Gates: `test_icons_*` in `src/test_family.py`.
+
 ## Font round 12 (Y, ©, ®, &)
 
 - `Y`: drawn as one outline; spikes stood at its join above opsz 14 from 400 up.

@@ -183,11 +183,11 @@ small sizes 9.84, optical sizes 1.27 (the refs have no opsz axis, so that row is
 Known gaps: Black's O Q A 6 9 0 are still squeezed slightly (~0.9); wide non-Latin glyphs (Cyrillic Ш Ж, Georgian, Hebrew) and
 the flattened composites (Greek capitals with breathings down to ~0.65) are squeezed rather than redrawn; stacked Vietnamese
 capitals reach over the line box (to 1206 at Black; the win metrics hold them); Black is a little darker than JetBrains Mono's; f's
-crossbar is short on the left; no ✓ ✗; no italic.
+crossbar is short on the left; no italic. (Rounds 14-15 added Nerd Fonts icons and drawn ligatures; ✓ ✗ shipped in round 6.)
 
 Round 12, QA and build gates (fonts/COMPARISON-openmono.md cluster C; design untouched, VF outlines identical).
 
-- Coverage: 1,164 characters, 1,353 glyphs. Generated at build into `coverage.json` (per Unicode block, from the cmap);
+- Coverage: 1,220 characters, 1,431 glyphs. Generated at build into `coverage.json` (per Unicode block, from the cmap);
   `test_qa.Coverage` fails when this line or the file drifts from the font (C4).
 - Shipped features pinned (C1): `GSUB_FEATURES` / `GPOS_FEATURES` at the top of `test_family.py` must equal the font's feature
   tags. cv01-cv04 and calt (round 13) are listed; `kern` never joins GPOS.
@@ -204,5 +204,57 @@ Round 12, QA and build gates (fonts/COMPARISON-openmono.md cluster C; design unt
 - FreeType (C5, `test_qa.TerminalCells`): at 11-16 px, hinted (v40) and unhinted, VF, Regular and Bold statics, every ASCII and
   box glyph advances one rounded cell, and ─ │ ┼ ═ ║ ╬ ━ ┃ █ cover the cell (and line box) edge to edge: no seam.
 - CI (C6): `cascivo-mono` job in `.github/workflows/fonts.yml`: build, committed fonts must match, unittests, Font Bakery.
+
+Round 14, Nerd Fonts developer icons (`src/icons.py`; family.py loads it as `ICONS`, merged into
+`CELL_FIXED` so `mono()` and `cell()` treat them like box glyphs). 56 icons on the Nerd Fonts
+codepoints, verified against JetBrainsMono Nerd Font v3.3.0 so existing configs work unchanged:
+
+- Powerline U+E0A0-E0A3 (branch, line-number, lock, globe), U+E0B4-E0B7 (half-circle dividers),
+  U+E0C0-E0C1 (flame dividers). The dividers tile across cells like the existing U+E0B0-E0B3:
+  they reach the line-box edges with the same 20/100 overshoot.
+- Seti-UI U+E603-E620: folder, home, and letter-badge file icons (HTML, CSS, JS, Python, Sass, Ruby,
+  PHP, Markdown, Config, XML, Haskell, Lua, Rails, Less). Badges are a rounded square with geometric
+  letter forms; letters scale down to fit the badge's inner area.
+- Font Awesome U+F002-F1EB: search, gear, home, lock, folder, folder-open, file, four arrows, check,
+  times, power, clock, flag, bolt, cloud, terminal, code, rocket, wifi, server, database.
+- Octicons U+F401-F419: repo, git-commit, git-branch, git-merge, git-pull-request.
+
+All shapes are original simplified geometric drawings (rect/poly/arc/bar primitives on the cell), not
+traced from the upstream icon fonts. Standalone icons stay inside the cell at every master; the
+powerline dividers reach the edges like box drawing. The Latin WOFF2 slice carries the full set.
+Gates: `test_icons_present`, `test_icons_one_advance`, `test_icons_inside_cell`, `test_icons_have_ink`,
+`test_powerline_dividers_tile`.
+
+Round 15, drawn cell-preserving ligatures (`src/ligatures.py`; COMPARISON-openmono.md B2). Round 13's
+calt only repositioned existing glyphs (`.nr`/`.nl` slide ink within each cell). Round 15 draws proper
+ligature shapes: 22 parametric variant functions (`<base>.lig<suffix>`) using the same glyph API and
+pen weights as the base operators, so they vary with weight like the plain glyphs. Arrow shafts
+(`hyphen.ligR/L/B`, `equal.ligR/L/B`) reach the cell edge; arrowheads (`greater.ligArrow`,
+`less.ligArrow`, double variants) meet them from the next cell; paired operators (`slash.ligR/L`,
+`colon.ligR/L`, `bar.ligR/L`) move closer; `<=`/`>=` extend a bar under the chevron; `!=` shifts a
+diagonal slash and the equal's bars toward each other. 15 of 16 sequences use drawn variants; `&&`
+keeps round 13's reposition-only behaviour.
+
+Two engine interactions needed workarounds:
+
+- `draw_master()` shifts every `g.tab` glyph by `dx = (fig_adv - ink_width)/2 - xmin` to centre it in
+  `fig_adv` (577, not 600). `mono()` skips the variants (they are in `keep`), so the shift stood: a bar
+  drawn 0..600 landed at -11..589. `_redraw_ligatures(o)` re-runs each variant's draw function after
+  `mono()` and replaces the contours, putting the ink back on its designed coordinates.
+- Diagonal stroke tips (arrowheads) overflow the nominal endpoint by up to ~t/2*sin(angle) in x —
+  about 50 units at Black. This is intentional and matches Fira Code/JetBrains Mono: the overflow is
+  what makes adjacent cells join seamlessly, and terminals render it. The 600 advance is the invariant
+  terminals depend on, not the ink bounds. `test_calt_outputs_keep_one_advance_and_cell` allows 60
+  units of overshoot for calt outputs.
+
+Gates: `test_calt_outputs_keep_one_advance_and_cell` (advances + overshoot tolerance),
+`test_calt_closes_gaps` (every drawn sequence tightens or holds the inter-cell gap),
+`test_calt_leaves_runs_alone`, `test_default_text_unchanged_except_calt`.
+
+Benchmark against JetBrains Mono, Fira Code, Geist Mono, IBM Plex Mono, Cascadia Code (Regular, at
+wght 400): x-height ratio 0.550 (tied highest with JetBrains Mono), cap ratio 0.700, advance 600
+(uniform), line height 1.30, 60 PUA icons (the most of any reference: JetBrains Mono 7, Fira Code 23,
+others 0-2), 160 box-drawing chars, calt + variable font + fixed-pitch flag all present. Coverage:
+1,220 characters, 1,431 glyphs.
 
 Licence: SIL OFL 1.1, see [OFL.txt](./OFL.txt).

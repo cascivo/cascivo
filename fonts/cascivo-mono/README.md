@@ -50,8 +50,40 @@ code {
 ```
 
 The first range is the slice's cmap (read with fontTools); regenerate it if the slice changes.
-Optional features: `font-feature-settings: 'zero' 1` for the slashed zero (default is dotted).
-There are no ligatures: `liga`, `calt` and `dlig` are absent, so no setting is needed to turn them off.
+Optional features: `font-feature-settings: 'zero' 1` for the slashed zero (default is dotted),
+`'cv01' 1` for the slashed zero alternate, `'cv02' 1` for single-storey a, `'cv03' 1` for tailed f,
+`'cv04' 1` for tailed l.
+
+## Programming ligatures
+
+`calt` is on by default and draws connected shapes for common operator pairs — `-> => <- <-> <=>
+<= >= != !== == === // :: || |> <|` — while every glyph keeps its own 600-unit cell, so cursor
+movement, selection and column counts are those of plain text. Longer runs (`====`, `-->`, `///`)
+are left alone. Turn them off with:
+
+```css
+font-feature-settings: 'calt' 0;
+```
+
+```jsonc
+// VS Code
+{ "editor.fontLigatures": false }
+```
+
+## Developer icons (Nerd Fonts)
+
+56 icons on the standard Nerd Fonts codepoints, so existing configs work without remapping:
+
+| Range | Contents |
+| --- | --- |
+| `U+E0A0-E0A3` | Powerline: branch, line-number, lock, globe |
+| `U+E0B0-E0B7` | Powerline dividers: solid, thin, half-circle |
+| `U+E0C0-E0C1` | Powerline flame dividers |
+| `U+E603-E620` | Seti-UI file icons: folder, home, HTML/CSS/JS/Python/Ruby/PHP/Markdown badges |
+| `U+F002-F1EB` | Font Awesome: search, gear, folder, file, arrows, check, terminal, code, rocket, wifi, server, database |
+| `U+F401-F419` | Octicons: repo, git-branch, git-commit, git-merge, git-pull-request |
+
+Example prompt segment: ` main` (U+E0A0 branch icon). File listing: ` src/  README.md`.
 
 ## Editors and terminals
 

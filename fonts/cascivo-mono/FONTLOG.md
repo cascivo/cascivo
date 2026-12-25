@@ -12,6 +12,21 @@ one 600-unit advance for every spacing glyph, upright only. Design notes: [NOTES
 
 (Newest first; the same rounds as `CHANGELOG.md`.)
 
+## Round 15 (drawn ligatures)
+
+- Drawn cell-preserving `.lig*` variants for `-> => <- <-> <=> <= >= != !== == === // :: || |> <|`:
+  arrow shafts reach the cell edge, arrowheads meet them from the next cell, paired operators move
+  closer. Every output keeps the 600 advance. `&&` keeps round 13's reposition-only behaviour.
+- New `src/ligatures.py` (22 parametric variants). Diagonal tips overflow the cell edge slightly (as
+  Fira Code's do) so adjacent cells join; the 600 advance is the terminal invariant.
+
+## Round 14 (Nerd Fonts developer icons)
+
+- 56 developer icons on Nerd Fonts codepoints: Powerline branch/lock/globe/line-number and curved/flame
+  dividers (U+E0A0-E0C1), Seti-UI file badges (U+E603-E620), Font Awesome essentials (U+F002-F1EB),
+  Octicons git icons (U+F401-F419). Original geometric drawings in `src/icons.py`; existing shell and
+  editor configs work without remapping. Coverage 1,164 -> 1,220 characters.
+
 ## Round 11 (display)
 
 - Y: a seam between arms and stem at 400-900 (steep arms whose end cut sat over the stem's top); the stem now runs up into the arms.
