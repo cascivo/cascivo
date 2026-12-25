@@ -37,6 +37,11 @@ ORDER = []
 SANS_ROUND_20 = True
 R20 = bool(family.ACTIVE) or SANS_ROUND_20
 
+# Round 21, the signs: ₩ ₺ open when heavy, ¤'s arms grown into its ring, larger arrows. The siblings always take them; Sans has no measured
+# room for them, so this switch leaves its files as they were.
+SANS_ROUND_21 = False
+R21 = bool(family.ACTIVE) or SANS_ROUND_21
+
 
 def glyph(name, *cps):
     def deco(fn):
@@ -3106,8 +3111,10 @@ def _currency(g, p):
     r = w * 0.32
     c = w / 2
     g.oval(c - r, cy - r, c + r, cy + r, V=t, H=t)
+    # Round 21: the arms start on the ring's line. Square ends set against its round outside left slivers of white between them
+    a = (r - min(t, r * 0.66) / 2) * math.sqrt(0.5) if R21 else r * 0.7
     for dx, dy in ((-1, 1), (1, 1), (-1, -1), (1, -1)):
-        g.line((c + dx * r * 0.7, cy + dy * r * 0.7), (c + dx * r * 1.45, cy + dy * r * 1.45), w=t, caps=('b', 'b'))
+        g.line((c + dx * a, cy + dy * a), (c + dx * r * 1.45, cy + dy * r * 1.45), w=t, caps=('b', 'b'))
     g.tab = True
 
 
@@ -3293,6 +3300,9 @@ def _guillemotright(g, p):
 
 
 ARROW_SB = 0.25  # the arrows' sidebearing, in the figures' (the plus has 0.7)
+# Round 21: they had 0.51-0.72 of the references' ink. The advance holds the width, so Regular's pen and head (its length at Regular and Black,
+# of the shaft's) grow. Black's stay: any larger, and the two heads of ↔ run into each other.
+ARROW_PEN, ARROW_HEAD = (1.15, (0.39, 0.4)) if R21 else (1.0, (0.36, 0.4))
 ARROW_STEM = 0.18  # and the most their stroke takes of that advance: at the plus's weight Sans's Black head closed on the shaft
 
 
@@ -3301,9 +3311,9 @@ def _arrow_size(p):
     # Round 13: the arrows keep the figures' advance and stay inside it. At 1.25x the plus they stood 25 units out of it on either side at
     # Regular and 70 at Black, through the letter beside them.
     _, cy, t = _mathy(p)
-    t = min(t, p.fig_adv * ARROW_STEM)
+    t = min(t * ARROW_PEN, p.fig_adv * ARROW_STEM)
     w = p.fig_adv - 2 * p.Sfig * ARROW_SB - t * 0.71  # the flat tip stands out past the arms' middle
-    return cy, t, w, w * (0.36 + 0.04 * black_share(p))
+    return cy, t, w, w * (ARROW_HEAD[0] + (ARROW_HEAD[1] - ARROW_HEAD[0]) * black_share(p))
 
 
 def _arrow(g, p, rot):
