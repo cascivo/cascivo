@@ -1,5 +1,80 @@
 # Cascivo Mono changelog
 
+## Round 19 (17 new ligature sequences)
+
+- 17 new drawn ligature sequences (39 → 56 total), closing the gap with Fira Code (59) and
+  Cascadia Code (60): `-- ---` (long dashes), `+++ ***` (spread/rest), `==>` (long right arrow),
+  `..<` (range-open), `?:` (Elvis), `::=` (definition), `<!--` (HTML comment open),
+  `www` (web), `%%` (double percent), `<~~ ~> <~` (tilde arrows), `||=` (or-assign),
+  `&&= &&` (and-assign / logical-and).
+- `&&` is drawn (ampersands shifted ±40 toward cell edges) rather than reposition-only;
+  shift kept modest because the ampersand is ~525 units wide and a larger shift overflowed
+  the cell at Black weight.
+- New variant glyphs: `w`, `percent`, `asciitilde`, `ampersand` ligature forms.
+- Coverage: 1,273 characters, 1,529 glyphs (from 1,273 / 1,511 at round 18).
+
+## Round 18 (benchmark + documentation)
+
+- Full benchmark against JetBrains Mono, Fira Code, Geist Mono, IBM Plex Mono, Cascadia Code:
+  113 PUA icons (next best: Fira Code 23), 37 ligature sequences (Fira 34, JetBrains 32, Cascadia 34),
+  x-height ratio 0.550 (tied highest with JetBrains Mono), variable font + calt + fixed-pitch all present.
+- Coverage: 1,273 characters, 1,511 glyphs (from 1,164 / 1,353 at round 13).
+
+## Round 17 (expanded developer icons)
+
+- 53 new Nerd Fonts icons (56 → 113 total PUA), verified against JetBrainsMono Nerd Font v3.3.0:
+  - Languages: TypeScript, Go, Rust, Java, C++, C#, Swift, Kotlin, Dart, Scala + alt codepoints for
+    Python/JS/HTML/CSS (Devicons range U+E646-E8CA).
+  - Frameworks: React, Vue, Angular, Svelte, Django, Laravel.
+  - Tools: Docker, Kubernetes, Git, GitHub, GitLab, Vim, Neovim, Emacs, VSCode.
+  - Cloud/DevOps: AWS, Azure, GCP, Terraform, Ansible, Jenkins, Nginx.
+  - Databases: PostgreSQL, MySQL, Redis, MongoDB, SQLite.
+  - OS: Linux, Ubuntu, Debian, Fedora, Arch, macOS, Windows.
+  - Formats: JSON, Markdown, Bash, npm, Node.js.
+- Most use the `_file_badge` letter-monogram pattern; Git reuses the Powerline branch shape.
+- Added `_letter_q`, `_letter_z`, `_letter_plus`, `_letter_sharp`, `_letter_8` letter forms.
+
+## Round 16 (shape fixes + 23 new ligature sequences)
+
+- `f` crossbar: F_BAR_LEFT 40 → 60; left/right arm ratio now 1.00 at Regular, 0.94 at Black
+  (was 0.91 / 0.81; JetBrains Mono ~1.0).
+- 23 new drawn ligature sequences (16 → 39 total): `<< >> <<< >>> <>` (shifts), `.. ...` (ranges),
+  `?? ?.` (null safety), `++ **/` (increment/exponent), `/* */ ///` (comments), `+= -= *= /=`
+  (compound assignment), `::: :=` (cons/assignment), `|||` (triple bar), `->> -->` (long arrows).
+- New variant functions use stroke-shifting (`_shift_strokes`) for chevrons, questions, plus,
+  asterisk; dot-shifting for periods; middle variants (`.ligM`) for triple sequences.
+- New CALT_GLYPHS characters: `.` `?` `+` `*` (period, question, plus, asterisk).
+- `test_calt_leaves_runs_alone` updated: `--> /// ::: |||` are now intentional ligatures.
+
+## Round 15 (drawn ligatures)
+
+- Drawn cell-preserving ligature variants replace round 13's reposition-only calt for 15 of 16 sequences:
+  `-> => <- <-> <=> <= >= != !== == === // :: || |> <|` now substitute to purpose-drawn `.lig*` glyphs
+  (arrow shafts reach the cell edge, arrowheads meet them from the next cell, paired operators move
+  closer). Every output keeps the 600 advance; `&&` keeps the reposition-only behaviour.
+- New module `src/ligatures.py`: 22 parametric variant draw functions sharing the base operators' pen
+  weights, so ligatures vary with weight like the plain glyphs. Variants are re-drawn after `mono()`
+  (`_redraw_ligatures`) to undo `draw_master()`'s fig_adv centring shift.
+- Diagonal stroke tips intentionally overflow the cell edge by up to ~50 units at Black (as Fira Code's
+  and JetBrains Mono's do) so adjacent cells join seamlessly; terminals render the overflow.
+- WOFF2 82 712 -> 83 856 B, TTF 235 592 -> 239 064 B. Gates: `test_calt_*` in `src/test_family.py`.
+
+## Round 14 (Nerd Fonts developer icons)
+
+- 56 developer icons on the Nerd Fonts codepoints (verified against JetBrainsMono Nerd Font v3.3.0), so
+  existing shell/editor configs (starship, oh-my-zsh, lsd, exa, vim-devicons) work without remapping:
+  - Powerline `U+E0A0-E0A3` (branch, line-number, lock, globe), `U+E0B4-E0B7` (half-circle dividers),
+    `U+E0C0-E0C1` (flame dividers) — the dividers tile across cells like the existing `U+E0B0-E0B3`.
+  - Seti-UI file icons `U+E603-E620` (folder, home, HTML/CSS/JS/Python/Ruby/PHP/Markdown/Config/XML
+    badges, ...).
+  - Font Awesome `U+F002-F1EB` (search, gear, home, lock, folder, folder-open, file, arrows, check,
+    times, power, clock, flag, bolt, cloud, terminal, code, rocket, wifi, server, database).
+  - Octicons `U+F401-F419` (repo, git-commit, git-branch, git-merge, git-pull-request).
+- New module `src/icons.py`: original simplified geometric drawings on the 600x1300 cell (no upstream
+  icon outlines copied). Standalone icons stay inside the cell; powerline dividers reach the edges.
+- Coverage 1,164 -> 1,220 characters, 1,353 -> 1,409 glyphs. WOFF2 80 184 -> 82 712 B.
+- Gates: `test_icons_*` in `src/test_family.py`.
+
 ## Font round 12 (Y, ©, ®, &)
 
 - `Y`: drawn as one outline; spikes stood at its join above opsz 14 from 400 up.

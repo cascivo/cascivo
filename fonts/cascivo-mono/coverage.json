@@ -1,6 +1,6 @@
 {
-  "characters": 1164,
-  "glyphs": 1353,
+  "characters": 1273,
+  "glyphs": 1529,
   "blocks": {
     "Basic Latin": 95,
     "Latin-1 Supplement": 95,
@@ -23,7 +23,7 @@
     "Box Drawing": 128,
     "Block Elements": 32,
     "Dingbats": 2,
-    "Private Use Area": 4,
+    "Private Use Area": 113,
     "Alphabetic Presentation Forms": 2
   }
 }
