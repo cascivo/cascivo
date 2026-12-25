@@ -359,3 +359,37 @@ def _ampersand(g, p):
     dx, dy = foot[0] - start[0], foot[1] - start[1]
     side = lambda q: (dx * (q[1] - foot[1]) - dy * (q[0] - foot[0]))  # noqa: E731
     leg.segs = [(kind, min(pts, key=side), foot)]
+    # Round 21: from Thin to Medium its left corner stood out of the loop as a nick. It starts narrower, inside the loop's own stroke
+    k0, k1 = leg.taper
+    thin, full = AMP_LEG_START
+    leg.taper = (k0 * (full + (thin - full) * max(0.0, (400 - p.wght) / 300)), k1)
+
+
+AMP_LEG_START = (0.82, 0.97)  # at Thin (whose hairline needs a whole unit less to survive the rounding), and from Regular up
+
+
+# Round 21: ẞ. Narrowed, Bold's and Black's foot ran into the stem and the diagonal's end touched it: two closed counters, a B. The foot and
+# the bowl's bar stand off the stem by a share of the pen, the diagonal's end holds the bar's (which stood beside it as a step), and the
+# pen is lighter where three strokes stack.
+ESZETT_PEN, ESZETT_ARM, ESZETT_FOOT = 0.12, 0.12, (0.04, 0.4)  # at Black: the pen's loss, and shares of the width (the foot: of the pen too) to the right
+
+
+@_hooks.override('uni1E9E')
+def _eszett_capital(g, p):
+    b = _GL.black_share(p)
+    w = p.Hw * (1.0 + 0.08 * p.heavy + 0.04 * b)
+    V, H = p.V * (1 - ESZETT_PEN * b), p.H * (1 - ESZETT_PEN * b)
+    pen = (V, H)
+    a, yt = V / 2, p.cap - H / 2
+    rc = w * 0.3
+    xr = w * 0.88
+    g.stroke([_GL.L((a, 0), (a, yt - rc))] + g.arc(a + rc, yt - rc, rc, rc, 180, 90) + [_GL.L((a + rc, yt), (xr, yt))], caps=('b', 'b'), pen=pen)
+    ym = p.cap * (0.56 - 0.04 * p.heavy)
+    x = w * (0.42 + ESZETT_ARM * b)
+    g.diag(xr, yt, x, ym - H / 2, 'r', 'c', ws=0.95 * (1 - ESZETT_PEN * b), caps=('h', 'h'))
+    ry = (ym - H / 2) / 2
+    rx = min(ry * 1.1, (w - V / 2 - w * 0.38) * 0.85)
+    cx = w - V / 2 - rx
+    g.stroke([_GL.L((x, ym), (cx, ym))] + g.arc(cx, (ym + H / 2) / 2, rx, ry, 90, -90) + [_GL.L((cx, H / 2), (w * 0.26 + (w * ESZETT_FOOT[0] + V * ESZETT_FOOT[1]) * b, H / 2))], caps=('b', 'b'), pen=pen)
+    g.ht = 'c'
+    g.sb = (1, 0.6)

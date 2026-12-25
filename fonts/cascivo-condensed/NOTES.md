@@ -7,6 +7,14 @@ Test: `python3 -I -m unittest discover -s fonts/cascivo-condensed/src` (loads, L
 of Sans at 100, 400 and 900, o e a B d g b p q & 6 8 9 0 counters open at 900 / opsz 14 and 48, OTS, woff2 budget).
 Specimen (Regular and Black, plus Black at 12/14/16 px): `python3 -I fonts/cascivo-condensed/src/specimen.py` -> `specimen.png`.
 
+## Round 21 (signs)
+
+- ẞ: its own drawing (`_eszett_capital`). Bold's foot ran into the stem and Black's diagonal touched it, so it read as a B. The foot and the
+  bowl's bar now stand off the stem, the pen is up to 12% lighter, and the diagonal's end no longer shows as a step beside the bar.
+- &: the leg starts a little narrower (`AMP_LEG_START`): its corner stood up to a unit out of the loop's left side from Thin to 800.
+- From the engine (`glyphs.R21`): ₩ and ₦ on a lighter pen when heavy, ₺'s lower bar clear of its bowl, ¤ without slivers, → ← ↑ ↓ a little larger and heavier at Regular.
+  Gates: `src/test_r21_condensed.py` and `cascivo-sans/src/test_r21_signs.py`.
+
 ## Round 18 (ampersand)
 
 - &: the leg starts on the upper loop as drawn (`_ampersand`, gate in `src/test_r18_condensed.py`). The engine places it on an ellipse, and

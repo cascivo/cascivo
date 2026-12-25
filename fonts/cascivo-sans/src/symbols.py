@@ -172,11 +172,18 @@ def _money(g):
     g.ht = 'c'
 
 
+# Round 21: the W's three whites closed from Bold up, and nearly at Regular in Condensed. What its strokes lose by Regular and by Black
+WON_LIGHT = (0.1, 0.45 if family.NAME == 'condensed' else 0.38)
+
+
 @glyph('uni20A9', 0x20A9)
 def _won(g, p):
     # one bar: at a figure's width two fill the W's upper counters from Bold on
     w = GL.fw(p) * 1.06
     ws = 0.84 - 0.28 * p.heavy
+    if GL.R21:
+        b = GL.black_share(p)
+        ws = 0.84 - WON_LIGHT[0] * min(1.0, (p.wght - 100) / 300) * (1 - b) - WON_LIGHT[1] * b
     apex = p.cap * 0.9
     for x0, x1, a in ((0, 0.26, 'l'), (0.5, 0.26, 'c'), (0.5, 0.74, 'c'), (1, 0.74, 'r')):
         g.diag(w * x0, p.cap if x0 in (0, 1) else apex, w * x1, 0, a, 'c', ws=ws)
@@ -232,13 +239,14 @@ def _lira(g, p):
     V, H = p.V * k, p.H * k
     x = w * 0.26 + V * 0.1
     rx = w - V / 2 - x
-    ry = p.cap * 0.4
+    up = GL.black_share(p) if GL.R21 else 0.0  # round 21: Black's lower bar met the bowl's tip
+    ry = p.cap * (0.4 - 0.04 * up)
     g.vstem(x - V / 2, 0, p.cap, w=V)
     # the bowl leaves the stem's foot along the baseline and climbs to the right, as the sign's anchor half does
     g.stroke([L((x, H / 2), (x + rx * 0.2, H / 2)), ('C', (x + rx * 0.2, H / 2), (x + rx * 0.7, H / 2), (x + rx, H / 2 + ry * 0.4), (x + rx, H / 2 + ry))], pen=(V, H), caps=('b', 'b'))
     hb = p.H * (0.85 - 0.33 * p.heavy)
     for y in (0.36, 0.54 + 0.02 * p.heavy):
-        g.line((0, p.cap * y), (w * 0.7, p.cap * (y + 0.17)), w=hb, caps=('v', 'v'))
+        g.line((0, p.cap * (y + 0.03 * up)), (w * 0.7, p.cap * (y + 0.17 + 0.03 * up)), w=hb, caps=('v', 'v'))
     _money(g)
 
 
@@ -562,7 +570,7 @@ def _peso(g, p):
 @_sign('uni20A6', 0x20A6)
 def _naira(g, p):
     w = GL.fw(p) * 1.04
-    k = 0.92 - 0.35 * p.heavy  # near the ₩'s: heavier, the bars' white closes against the diagonal
+    k = 0.92 - (0.42 * GL.black_share(p) if family.NAME == 'condensed' else 0.35 * p.heavy)  # near the ₩'s: heavier, the bars' white closes against the diagonal
     V, e = p.V * k, w * 0.07
     for x in (e + V / 2, w - e - V / 2):
         g.line((x, 0), (x, p.cap), w=V)
