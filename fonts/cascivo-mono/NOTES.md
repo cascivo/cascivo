@@ -253,4 +253,15 @@ Major round (`src/{family,box,italic,joined}.py`; engine untouched). Measured ag
   upright space, so letters are centred as they stand and lean out by at most 75 units (the references: up to 87). Box lines, braille,
   arrows, shapes and operators do not lean. `cv02` and `cv03` are not in the italic: its a and f are those. `coverage.json` counts the upright.
 
+Round 20, ď ť and the signs of bold code (`src/family.py`; engine untouched). Ink is a sign's beside the 5's, over JetBrains Mono's.
+
+- ď ť: the caron lay on the stem at every weight and size, one shape with the letter. They are drawn for the cell (`_beside_caron`): the d
+  narrower at its left, a caron 34 units clear of the stem at the right; ť's stands CARON_UP higher and is as short as the crossbar needs.
+- { } 0.86 / 0.80 -> 0.97 / 0.95 at 700 / 900 (`BRACE_PEN` 0.7 -> 0.85). The jump to 1.4 that made round 8 go so low was `_delims`: from a pen of
+  about 0.75 on, the stem's own edges reached the outer 0.3 of the box and were moved with the hooks. `BRACE_STEM` keeps them out.
+- € 0.85 / 0.78 -> 0.96 / 0.92, $ 0.90 / 0.89 -> 0.94 / 0.95. Mono sets its own `EURO_*`, `DOLLAR_LIGHT` and `SEC_PEN`: at the -0.08 planned for the
+  other families' $ Black's counters closed in the cell (1,100 square units at opsz 8, now 3,300).
+- % drawn for the cell, not squeezed: 0.82 / 0.80 -> 0.90 / 0.89. Heavier rings meet the slash. § wider: 0.64 -> 0.79 at 400; Black keeps its pen.
+- Bytes: VF WOFF2 85 960 -> 86 272, Latin slice 33 468 -> 33 524. Tests: `test_r20_mono.py`.
+
 Licence: SIL OFL 1.1, see [OFL.txt](./OFL.txt).
