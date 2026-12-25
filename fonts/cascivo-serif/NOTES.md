@@ -27,6 +27,26 @@ Round 12 (heavy joins). Gates in `src/test_r12.py`, all failing on the fonts bef
 - Italic S s, Є є: the beaks run on from the stroke's own corners; they stood out as spikes at every weight. 6 9: the hook takes the bowl's pen.
 - Left: the engine's & shows its bowl's end right of the loop at 100-500; И and other Cyrillic capitals named uniXXXX take the lowercase's one-sided head serifs.
 
+Round 18 (terminals). Gates in `src/test_r18_serif.py`:
+
+- Italic S s: the beak's inner edge is one curve from the stroke's tangent to upright. It ran out and back, a dent of up to 15 units. The end
+  thins toward it (`BEAK_THIN`, S over the whole quarter: `BEAK_REACH`), so the tip is about as wide as before; at Black the beak is shorter
+  (`BEAK_SHORT`): s's foot beak stands 19 units off the spine at 900 / opsz 48 (5 before).
+- a: from 500 up the arm thins into its ball (`A_FACE`); its square end was up to 1.45 of the ball and showed as a facet. Black's arm is a little
+  shorter (`A_SHORT`), which keeps the ball off the bowl: 21 units at 900 / opsz 48 (33 before), 42 at opsz 14 (54).
+
+Round 20 (signs). Gates in `src/test_r20_serif.py`. "Ink" is a sign's over the figure 5's, against Source Serif 4's, at 400 / 700 / 900 upright:
+
+- € is this family's C, beaks at both ends, with two thin bars (`EURO_*`): ink 1.02 / 0.93 / 0.92 (0.93 / 0.75 / 0.72).
+- ₴ ₹ ₩ follow the heavier €: the engine's `HRYVNIA_*`, `RUPEE_*` and `WON_BAR` (`symbols.py`) have Serif values. Gate: `test_r12_latin.py`.
+- ( ) are two curves, thick in the middle and thin at the ends (`PAREN_*`): 0.90 / 0.88 / 0.87 (1.02 / 1.18 / 1.21). Tapering Sans's stroke bulged its inner edge.
+- © ® ° have ring strokes in units that grow little with weight (`RING_C`, `RING_R`, `RING_DEG`): © 1.07 / 1.06 / 1.09 (1.12 / 1.29 / 1.33), ® 1.07 / 0.98 / 0.96
+  (1.68 at all), ° 1.13 / 1.08 / 1.08 (1.21 / 1.42 / 1.50). ® is 0.56 of © (`RING_R_SIZE`, was 0.68), so it sets narrower: 527 units at Regular (621). No other advance moved.
+- Œ has an E of its own (`E.oe`, placed in `master`) without left serifs. Wedges carry its bars into the O; they shut the slivers of white at 400.
+  They grow from nothing at Thin, whose O stands clear of the stem.
+- ҹ: its bar hangs left of the right stem's foot serif, 55 units or more off it (14-20 from 550 up before).
+- Left: x v inner serifs are still nearly flush at 700-900.
+
 What `src/family.py` does:
 
 - `tune(p)`: hairlines (`H`) at 0.84 (Thin) / 0.62 (Regular) / 0.48 (Black) of Sans's, crossbars (`bar`) at that factor ^0.6 (thin bars opened P R e counters past Source Serif's); sidebearings +4%. o's H/V contrast at 400 / 900 is 0.54 / 0.36 (Source Serif 0.54 / 0.32; v1 0.61 / 0.45).
@@ -87,8 +107,7 @@ in grey under each line):
   (name, italic). Gate: `test_italic_plans_its_own_strokes` (fails on the round 7 fonts).
 - Italic f: the tail takes a ball (`BALL_TAIL`), as Source Serif 4 Italic's; the top kept its ball. Italic a and e judged close
   enough once the stray serifs left (a's foot is the exit flick).
-- Figures (`FIG_BALL`, `FIG_ARM`): 2 3 5 6 9 end in a ball (0.72 of the letters' ball; at Black it moves onto the face's middle
-  and takes the face's width, `FIG_BALL_MID`, or it read as a knob with a notch behind it); 7's bar hangs a spur from its free
+- Figures (`FIG_BALL`, `FIG_ARM`): 2 3 5 6 9 end in a ball (its size: see Round 17); 7's bar hangs a spur from its free
   end. A flag on 5's bar was tried and dropped (5 already ran over Source Serif's ink). Gates: `test_figure_terminals_balled`,
   `test_seven_bar_spur`.
 - Rhythm: Bold's lowercase set loose (nn 1.18 gap over counter at 700, Source Serif 1.01): `TUCK` gains a Bold point; u looser
@@ -177,5 +196,62 @@ Known gaps (v2):
 - Sans skeleton kept (Sans a, single-storey g, round shapes, e): serif a / g / e overrides not done in round 2.
 - Heavy capitals' P R B counters run open against Source Serif (shape row); rounds (oo, OO) set tighter than Source Serif's.
 - Weight axis and opsz rows score low (engine-wide, inherited from Sans).
+
+## Round 13
+
+- g (both styles): the ear is a plain flag (no arm serif; the sidebearing it paid for stays, so the advance does), and the link ends
+  on the loop's centre line instead of in a prong. From Bold the link drops straight in.
+- Capitals named uniXXXX (Cyrillic, some Greek) take capital serifs and spacing (`composites.is_cap`, by codepoint). Their advances
+  widen (П 806 -> 857 at 400).
+- Д д: no head serif where the leg runs into the top bar.
+- Upright r has a ball. The arm gives up what the ball would add (all of it to Regular, half at Black).
+- з: from 500 a lighter pen (20% off the sides and bars at Black) on a slightly wider letter; lower counter 82 -> 127 units at 900.
+- Gates: `test_r13.py`.
+- Left: Thin Г Б carry a small tick over the arm's end, and the heavy italic's top bars stand 5 units over the serifs (both older).
+
+## Round 14
+
+- 4 (both styles): the crossbar shows past the stem and past the foot slab. The bar runs to where the slab ended, the stem comes in, and
+  the diagonal (and Black's stem) is thinner to keep the counter. Advances stay (italic 900: -1 unit).
+- Capitals' diagonals (X Y, and Cyrillic and Greek alike): the inner serif is measured at the slab's lower edge, at least half the outer
+  reach past the wall (`DIAG_LEDGE`). At Black X's and Y's showed 7-18 units, now over 40, as V's.
+- Gates: `test_r14.py`.
+- Left: lowercase x's inner serifs are still flush with its walls at 700-900 (no room: `FOOT_GAP`).
+
+## Round 15
+
+- ⌘ ⚠ carry the weight from Regular up to Black (`SIGN_H`); their pen was the thin hairline.
+- Thin's arm serifs no longer stand past their bars (Г Б E F), the italic's Cyrillic bars sit on the line at heavy weights, and the
+  beaks of C G c have no slit at Thin.
+- g's ear and Д's left leg have no nubs at their bars. The &'s bowl ends inside its loop at 100-400.
+- f clears V W X Y at small sizes; the italic's yu vu wu are apart at Bold and Black.
+- Gates: `test_r15.py`, `test_r15_spacing.py`.
+- Left: flush inner serifs on x v at 700-900 (`FOOT_GAP`).
+
+## Round 16
+
+- Ŋ takes N's thinned stems and diagonal and its narrower width; it filled in from 500 up (white 7 and 17 units at 900). No foot serif
+  crosses the stem that runs on into the hook (`PLAIN_LEG`). Its advance moves at most 8 units, none in upright Regular.
+- & at Black stands on a clear foot: the leg's end moves out and is slimmer (`AMP_FOOT`, `AMP_FOOT_PEN`). Round 15's trial fix left spikes
+  between the masters, at 500-650. Its advance grows by 7 (italic 10) units at 900. The bowl's end lies under the leg at every weight (`_amp_tuck`); it made a ledge under the loop.
+- Gates: `test_r16_serif.py`, every 50 weights.
+- Left: x v inner serifs at 700-900 are flush (`FOOT_GAP`): the white between their walls has no room for a ledge.
+
+## Round 17
+
+- Upright S s (and Ѕ ѕ) had no serifs: their ends taper by a hair, which `_terminals` took for a join. They take C's vertical beaks, top and
+  foot (`S_BEAK`, `_s_beak`), at unchanged advances. The italic's beaks are as before.
+- j (and ĵ ȷ ĳ ј ǈ ǉ ǋ ǌ, both styles) takes i's head serif and a tail with a ball. `dotlessj` has a private-use code in the AGL, so it was no
+  letter to `_serifed` (`_char`). Its advance grows, 260 to 282 at Regular and 294 to 320 at Black (`J_SEAT`): Source Serif's is 303 / 334.
+  `KERN_OVERRIDES` keeps the ball off ( { q and another j.
+- y у ў take the ball at the tail that these notes had claimed since round 8.
+- The comma below (ș ț ķ ļ ņ, and ģ's above) has a head smaller than the full stop and a drawn tail (`_comma_below`): with the full stop's disc
+  it was a dot from SemiBold up.
+- Head serifs slope to the stem's near edge; they left a step of 20-40 units.
+- 2 3 5 6 9: the letters' ball, never narrower than the stroke's end (`FIG_BALL_SWELL`). Regular's ink: 3 +3.4%, the others +1.5-1.8%. Black's
+  advances shrink by up to 10.
+- © ® ° have a lighter ring (`RING_K`, `DEGREE_K`), hyphen and dashes are a little heavier (`DASH_H`).
+- Gates: `test_r17_serif.py`, `test_r17_details.py`.
+- Left: j's ball touches an underscore before it (_j); $ and § keep bare cuts; the inner edge of the italic's S s beaks is wavy at Black.
 
 Licence: SIL OFL 1.1, see [OFL.txt](./OFL.txt).

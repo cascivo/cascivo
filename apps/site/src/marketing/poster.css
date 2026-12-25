@@ -239,6 +239,18 @@
   -webkit-box-decoration-break: clone;
 }
 
+/* Every font's content area is taller than its caps, and the poster's leading is tighter than
+   either, so the acid mark's fill reached over the foot of the line above and cut it off. Drop the
+   mark beneath the heading's other text: the earlier line overprints the fill, as on a poster. */
+:where(.pg-display, .proof-hero h1):has(.pg-mark, .proof-hero-accent) {
+  isolation: isolate;
+}
+
+:where(.pg-display, .proof-hero h1) :is(.pg-mark, .proof-hero-accent) {
+  position: relative;
+  z-index: -1;
+}
+
 /* ── Bands ─────────────────────────────────────────────────────────────── */
 
 .pg-invert {
@@ -1400,25 +1412,29 @@
 @layer cascivo.theme {
   :root[data-font='cascivo-sans'] {
     --cascivo-font-sans:
-      'Cascivo Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
-      sans-serif;
+      'Cascivo Sans', 'Cascivo Sans Fallback', ui-sans-serif, system-ui, -apple-system,
+      BlinkMacSystemFont, 'Segoe UI', sans-serif;
     --cascivo-font-display: var(--cascivo-font-sans);
   }
 
   :root[data-font='cascivo-mono'] {
     --cascivo-font-mono:
-      'Cascivo Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+      'Cascivo Mono', 'Cascivo Mono Fallback', ui-monospace, SFMono-Regular, Menlo, Consolas,
+      'Liberation Mono', monospace;
     --cascivo-font-sans: var(--cascivo-font-mono);
   }
 
   :root[data-font='cascivo-serif'] {
-    --cascivo-font-sans: 'Cascivo Serif', ui-serif, Georgia, Cambria, 'Times New Roman', serif;
+    --cascivo-font-sans:
+      'Cascivo Serif', 'Cascivo Serif Fallback', ui-serif, Georgia, Cambria, 'Times New Roman',
+      serif;
     --cascivo-font-display: var(--cascivo-font-sans);
   }
 
   :root[data-font='cascivo-condensed'] {
     --cascivo-font-sans:
-      'Cascivo Condensed', 'Arial Narrow', ui-sans-serif, system-ui, -apple-system, sans-serif;
+      'Cascivo Condensed', 'Cascivo Condensed Fallback', 'Cascivo Condensed Fallback Arial',
+      'Arial Narrow', ui-sans-serif, system-ui, -apple-system, sans-serif;
     --cascivo-font-display: var(--cascivo-font-sans);
   }
 
@@ -1433,13 +1449,17 @@
      hero gets the tight display cut and the 11px labels the open text cut. */
   :root[data-font='cascivo'] {
     --cascivo-font-display:
-      'Cascivo Condensed', 'Arial Narrow', ui-sans-serif, system-ui, sans-serif;
+      'Cascivo Condensed', 'Cascivo Condensed Fallback', 'Cascivo Condensed Fallback Arial',
+      'Arial Narrow', ui-sans-serif, system-ui, sans-serif;
     --cascivo-font-sans:
-      'Cascivo Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
-      sans-serif;
+      'Cascivo Sans', 'Cascivo Sans Fallback', ui-sans-serif, system-ui, -apple-system,
+      BlinkMacSystemFont, 'Segoe UI', sans-serif;
     --cascivo-font-mono:
-      'Cascivo Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
-    --cascivo-font-serif: 'Cascivo Serif', ui-serif, Georgia, Cambria, 'Times New Roman', serif;
+      'Cascivo Mono', 'Cascivo Mono Fallback', ui-monospace, SFMono-Regular, Menlo, Consolas,
+      'Liberation Mono', monospace;
+    --cascivo-font-serif:
+      'Cascivo Serif', 'Cascivo Serif Fallback', ui-serif, Georgia, Cambria, 'Times New Roman',
+      serif;
     /* Mono, not Condensed: eyebrows and the stat captions beside them are the
        same kind of line and must not be set in two faces. */
     --cascivo-font-eyebrow: var(--cascivo-font-mono);
@@ -1488,16 +1508,37 @@ html:root[data-font='cascivo'] :where(.pg-display--hero, .pg-display--cta) {
   line-height: 0.9;
 }
 
-/* Condensed's content area is taller than its caps, so the acid mark's fill
-   reached over the foot of the line above and hid it. Drop the mark beneath the
-   heading's other text: the earlier line overprints the fill, as on a poster. */
-html:root[data-font='cascivo'] :where(.pg-display:has(.pg-mark)) {
-  isolation: isolate;
+/* One family site-wide: the poster's -0.05em is Arial Black's, whose sidebearings are loose. Cascivo's
+   caps are spaced for display already, so there it ran letters into each other. Same plain I and
+   cap-height punctuation as above; Mono keeps the default display face. */
+html:root:is(
+    [data-font='cascivo-sans'],
+    [data-font='cascivo-serif'],
+    [data-font='cascivo-condensed']
+  )
+  :where(
+    .pg-display,
+    .pg-stat-value,
+    .cta-band h2,
+    .section h2,
+    .guides-section h2,
+    .guides-section h3,
+    .proof-hero h1,
+    .blog-post-header h1,
+    .blog-post h2,
+    .doc-head h1,
+    .pg-stat > :last-child,
+    .pg-figure-value,
+    .pg-theme-card-title,
+    .pg-step-num
+  ) {
+  letter-spacing: -0.015em;
+  font-feature-settings: 'case', 'ss02';
 }
 
-html:root[data-font='cascivo'] :where(.pg-display .pg-mark) {
-  position: relative;
-  z-index: -1;
+/* "Measurement," at that tracking is wider than a 320px phone. */
+html:root:is([data-font='cascivo-sans'], [data-font='cascivo-serif']) :where(.proof-hero h1) {
+  font-size: clamp(min(2.25rem, 10vw), 5.4vw, 4rem);
 }
 
 /* The hero is narrower in Condensed, so it can grow; the floor keeps

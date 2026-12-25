@@ -12,6 +12,7 @@ import math
 import os
 import re
 import sys
+import unicodedata
 
 import family as _hooks  # fonts/cascivo-sans/src/family.py: the override decorator
 import glyphs as _GL
@@ -19,9 +20,10 @@ import glyphs as _GL
 NAME = 'Cascivo Mono'
 PS = 'CascivoMono'
 MAX_ERR = 1.0  # cu2qu tolerance (build.MAX_ERR, Sans 2.5): at 2.5 units the Black rounds showed flats and kinks in 136 px headlines
-ITALIC = False
+ITALIC = True
 # static TTFs beside the variable font, for apps that ignore variable fonts (COMPARISON-openmono.md C3; test_qa.STATICS)
-STATICS = (('Thin', 100), ('Light', 300), ('Regular', 400), ('Medium', 500), ('Bold', 700), ('Black', 900))
+STATICS = (('Thin', 100), ('Light', 300), ('Regular', 400), ('Medium', 500), ('Bold', 700), ('Black', 900), ('Thin Italic', 100),
+           ('Light Italic', 300), ('Italic', 400), ('Medium Italic', 500), ('Bold Italic', 700), ('Black Italic', 900))
 
 
 def vf(font):
@@ -68,7 +70,29 @@ def _freeze(p):
     return h
 
 
+_style = {'italic': False, 'left_out': []}
+
+
+def _for_style(italic):
+    """build.py draws the upright's masters and then the italic's: start the second without what was collected for the first."""
+    if italic == _style['italic']:
+        return
+    _style['italic'] = italic
+    _OVER.clear()
+    _CV_PAIRS.clear()
+    if italic:
+        _style['left_out'] = [(_GL.ORDER.index(n), n, _GL.GLYPHS[n]) for n in _italic.NOT_IN_ITALIC]
+        for _, n, _ in _style['left_out']:
+            _GL.ORDER.remove(n)
+            del _GL.GLYPHS[n]
+    else:
+        for i, n, drawing in _style['left_out']:
+            _GL.ORDER.insert(i, n)
+            _GL.GLYPHS[n] = drawing
+
+
 def tune(p):
+    _for_style(p.italic)
     h = _freeze(p)
     f = 1 - BLACK_LIGHT * h
     thin = 1 + THIN_UP * max(0.0, (400 - p.wght) / 300)
@@ -85,19 +109,41 @@ def tune(p):
     p.dot = max(p.dot, p.V * DOT_K + DOT_MIN)
 
 
+# Mono major: l and I were the closest pair of all look-alikes at 12-13 px (13 % of their ink differed; JetBrains Mono, Fira Code and
+# Cascadia Code 34-42 %), both a stem on a full foot. The l now turns into a tail and the 1 stands on the foot instead. The slabbed l is cv05.
+L_SLAB, L_REACH = 165, 200  # the l's top slab left of the stem, and its tail right of it
+
+
+def _tail(g, p, top):
+    """A stem that turns into a tail along the baseline: the l's, and the italic i's."""
+    from geom import L
+
+    a, y = p.V / 2, p.H / 2 - p.ov * 0.4
+    rx = 96 + p.V * 0.36
+    ry = rx * 1.06
+    g.stroke([L((a, top), (a, y + ry))] + g.arc(a + rx, y + ry, rx, ry, 180, 270) + [L((a + rx, y), (p.V + L_REACH - 0.1 * p.V * p.heavy, y))], caps=('b', 'v'))
+
+
 def _slabs(g, p, name):
     h = p.H * (1 - 0.26 * p.heavy)
     V = getattr(g, 'stem_v', p.V)  # the r draws its own lighter stem (_lighter)
     e = max(70.0, (420 - V) / 2)  # serif reach a side of the stem: the foot is ~420 units at every weight
-    if name == 'dotlessi':
+    if name == 'dotlessi' and p.italic:  # the l's tail: i and l are the italic's own shapes, not the slabs leaning
+        g.strokes = []
+        _tail(g, p, p.xh)
+        g.hbar(-L_SLAB, V / 2, p.xh - h, h)
+    elif name == 'dotlessi':
         g.hbar(-e, V + e, 0, h)
         g.hbar(-e * 0.85, V / 2, p.xh - h, h)
     elif name == 'l':
         g.strokes = []
+        _tail(g, p, p.asc)
+        g.hbar(-L_SLAB, V / 2, p.asc - h, h)
+        g.anchors.pop('top_x', None)
+    elif name == 'l.cv05':
         g.vstem(0, 0, p.asc)
         g.hbar(-e, V + e, 0, h)
         g.hbar(-e * 0.85, V / 2, p.asc - h, h)
-        g.anchors.pop('top_x', None)
     elif name == 'dotlessj':
         x = g.anchors.get('top_x', V * 0.5 + 70)
         g.hbar(x - V / 2 - e * 0.85, x, p.xh - h, h)
@@ -145,9 +191,11 @@ def _wider(name, attr, k):
         _drawn_with(g, q, lambda: orig(g, q))
 
 
+SEC_WIDE = 1.2  # round 20: § was 0.64x JetBrains Mono's ink at 400, a narrow sign in the cell
 F_WIDE, T_WIDE = 2.2, 1.6  # t's foot curve folds (a kink) past 1.6
 _wider('f', 'cn', F_WIDE)
 _wider('t', 'cn', T_WIDE)
+_wider('section', 'cn', SEC_WIDE)
 # Round 10: the f's crossbar ran 120 units left of the stem and 176 right at Regular (76 / 144 at Black); JetBrains Mono's is about
 # even, and the short left arm read as a hook-heavy f leaning right in `fn`, `if`. F_BAR_LEFT more units on the left.
 F_BAR_LEFT = 40
@@ -201,6 +249,11 @@ _GL.Y_DRAWN_JOIN = True
 # Round 12: & at Black, on the engine's knobs (all of them nothing at Regular). Its loop's sides stood 0.52 of H's stem, its leg and bowl
 # 0.86, and the wide drawing was squeezed into the cell on top. Drawn to the cell's width with a heavier pen.
 _GL.AMP_LOOP, _GL.AMP_LOOP_PEN, _GL.AMP_LEG, _GL.AMP_BOWL, _GL.AMP_WIDE, _GL.AMP_LOW = 0.09, -0.03, 0.08, 0.02, -0.02, 0.08
+# Round 20: € $ % § went pale beside bold figures (€ 0.85 / 0.78 of JetBrains Mono's ink at 700 / 900, $ 0.90 / 0.89, % 0.82 / 0.80, § 0.64
+# at 400). The € takes a heavier C and keeps its bars. Mono sets its own values, whatever the engine's are for the other families.
+_GL.EURO_LIGHT, _GL.EURO_BAR, _GL.EURO_SPREAD = -0.07, 0.4, 0.04
+_GL.DOLLAR_LIGHT = 0.05  # no heavier: at -0.08 Black's counters closed in the cell
+_GL.SEC_PEN = 0.95
 AMP_LEG_IN = 0.3  # stems the leg starts further down its own line at Black: a corner of its square start stood in the loop's counter
 _amp = _GL.GLYPHS['ampersand'][1]
 
@@ -281,7 +334,8 @@ for _n in ('five', 'six', 'nine'):
 _lighter('r', 0.94, wider=R_WIDE + 0.15, base=R_WIDE)
 # Round 8: Sans's Black brace runs a heavier pen than its stem (BRACE_BLACK), and round 7 widened it: at 700-900 `{}` was the
 # darkest pair on a line of code (ink 1.4-1.55x JetBrains Mono's, ( ) [ ] about 1.0x). BRACE_PEN of the pen at Black.
-BRACE_PEN = 0.7
+# Round 20: 0.7 overshot, { } were the thinnest signs of bold code (0.86 / 0.80 of theirs at 700 / 900, beside [ ] at 1.09).
+BRACE_PEN = 0.85
 for _n in ('braceleft', 'braceright'):
     _lighter(_n, BRACE_PEN)
 
@@ -308,7 +362,7 @@ def _w(g, p):
 
 @_hooks.override('W')
 def _W(g, p):
-    _vee(g, _pen(p, 0.99 - 0.04 * p.heavy), INK_CAP, p.cap, p.cap * (0.66 - 0.04 * p.heavy), 0.9)
+    _vee(g, _pen(p, 1.05 - 0.1 * p.heavy), INK_CAP, p.cap, p.cap * (0.66 - 0.04 * p.heavy), 0.9)
     g.ht = 'c'
 
 
@@ -348,14 +402,50 @@ def _heavier(name, k):
         _drawn_with(g, q, lambda: orig(g, q))
 
 
+_heavier('section', lambda p: 1 - 0.14 * p.heavy)  # round 20: Black keeps about the pen it had, a heavier one folds in the hooks
 _heavier('asciitilde', lambda p: TILDE_PEN - TILDE_BLACK * p.heavy)
 for _n in ('quotesingle', 'quotedbl'):
     _heavier(_n, lambda p: 1 + (QUOTE_PEN - 1) * (1 - p.heavy))
+
+# Round 20: % drawn for the cell. Sans's, squeezed into it, kept narrow rings, and G.oval holds their pen under a third of their width.
+PCT_RING, PCT_PEN, PCT_SLASH = (0.385, 0.05), (0.78, 0.25), (0.8, 0.26)  # ring width (of the ink), its pen and the slash's (stems): at Regular, and Black's change
+
+
+@_hooks.override('percent')
+def _percent(g, p):
+    h, thin = p.heavy, max(0.0, (400 - p.wght) / 300)
+    w, y = INK_CAP, p.cap * 0.5
+    r, gap = w * (PCT_RING[0] + PCT_RING[1] * h), p.cap * 0.085 * thin  # Thin's rings are shorter, as Sans's (glyphs.PCT_THIN)
+    pen = (p.V * (PCT_PEN[0] - PCT_PEN[1] * h), p.H * (PCT_PEN[0] - (PCT_PEN[1] - 0.04) * h))
+    _ring_stroke(g, 0, r, y + gap, p.cap + p.ov * 0.6, pen, p.k)
+    _ring_stroke(g, w - r, w, -p.ov * 0.6, y - gap, pen, p.k)
+    g.diag(w * 0.89, p.cap, w * 0.11, 0, 'c', 'c', ws=PCT_SLASH[0] - PCT_SLASH[1] * h)
+    g.sb = (0.5, 0.5)
+    g.ht = 'c'
+
 
 I_INK = 380  # I's slabs: the serifs both sides make it the I beside l (one-sided top slab) at 12 px, and it no longer floats in the cell
 ONE_FLAG = 1.35  # the 1's flag stretched this much leftward of its stem: a stub flag read as l's slab at 12 px
 J_TAIL = 1.6  # the j's hook radius x Sans's: its tail reaches under the left half of the cell, as i's slab does
 HASH_LIGHT = 0.18  # # at Black: four strokes at the full pen filled it into a block
+
+
+ONE_FOOT = 400  # with the l tailed, the 1 can stand on a foot as in every reference: its flag slopes, the l's slab is level
+
+
+def _footed_one():
+    plain = _GL.GLYPHS['one'][1]
+
+    def draw(g, p):
+        plain(g, p)
+        x, w = _GL.fw(p) * 0.55, ONE_FOOT + 30 * p.heavy  # x: where Sans's 1 has its stem
+        g.hbar(x - w / 2, x + w / 2, 0, p.H * (1 - 0.26 * p.heavy))
+
+    _hooks.override('one')(draw)
+    _hooks.override('one.osf')(_GL._osf(draw))
+
+
+_footed_one()
 
 
 @_hooks.override('I')
@@ -461,13 +551,13 @@ def _dash(w):
     return draw
 
 
-# hyphen 0.49 of the cell (JetBrains Mono's 0.53, Plex's 0.48), en dash 0.70, em dash the whole cell (FULL_X): three distinct lengths
-_hooks.override('hyphen')(_dash(lambda p: 270 + p.V * 0.3))
+# hyphen 0.56 of the cell (JetBrains Mono's 0.53, Plex's 0.48), en dash 0.70, em dash the whole cell (FULL_X): three distinct lengths
+_hooks.override('hyphen')(_dash(lambda p: 328 + p.V * 0.15))  # was 270: 0.80x the references' ink
 _hooks.override('endash')(_dash(lambda p: 420))
 _hooks.override('emdash')(_dash(lambda p: 520))
 
 
-BAR_K = 0.74  # round 6: at 0.9 of the stem, over the whole line box, | outweighed every letter beside it (`|n|`, `il1I|`)
+BAR_K = 0.79  # round 6: at 0.9 of the stem, over the whole line box, | outweighed every letter beside it (`|n|`, `il1I|`)
 # Round 9: | spanned the whole line box (-300..1000) so stacked bars joined; in code it read as the text cursor (`x |= y`, `a || b`)
 # and stood 190 units over the capitals. Now the delimiters' span (( ) [ ] { } reach -173..807), JetBrains Mono's -110..830 a
 # little further. Joined rules are U+2502 │'s job, which keeps the line box.
@@ -507,14 +597,16 @@ def _asterisk(g, p):
 FULL_X = ('underscore', 'emdash')  # stretched to the cell's edges after centring: ___ and —— join
 
 
-def _load_box():
-    spec = importlib.util.spec_from_file_location('cascivo_mono_box', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'box.py'))
+def _load(name):
+    spec = importlib.util.spec_from_file_location(f'cascivo_mono_{name}', os.path.join(os.path.dirname(os.path.abspath(__file__)), f'{name}.py'))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
 
 
-BOX = {f'uni{cp:04X}': cs for cp, cs in _load_box().glyphs().items()}
+_box, _italic, _joined = _load('box'), _load('italic'), _load('joined')
+BOX = {f'uni{cp:04X}': cs for cp, cs in _box.glyphs().items()}
+BRAILLE = {f'uni{cp:04X}': [('uni2801', float(x), float(y), 1) for x, y in at] for cp, at in _box.braille().items()}  # one dot, 254 composites
 
 
 def _register_box():
@@ -529,8 +621,21 @@ def _register_box():
 
         GL.glyph(name, cp)(draw)
 
+    @GL.glyph('uni2800', 0x2800)
+    def blank(g, p):
+        g.adv_fixed = W
+
+    for name in _joined.NAMES:
+
+        def joined(g, p, name=name):
+            g.raw += _joined.pieces(p, GL._mathy(p))[name]
+            g.tab = True
+
+        GL.glyph(name)(joined)
+
 
 _register_box()
+CELL_SIGNS = set(BOX) | set(_joined.NAMES)  # drawn on the cell's own coordinates: never centred, squeezed or slanted
 
 
 def _math_ops():
@@ -545,6 +650,7 @@ def _math_ops():
             a, b = (w, 0) if sign < 0 else (0, w)
             g.line((a, cy + h), (b, cy), w=t, caps=('b', 'b'))
             g.line((b, cy), (a, cy - h), w=t, caps=('b', 'b'))
+            GL._tip(g, p, (b, cy), ((a, cy + h), (a, cy - h)), (sign, 0), t)  # flat, as < > are
             g.hbar(0, w, cy - h - t * 1.9, h=t)
             g.tab = True
         return draw
@@ -582,21 +688,147 @@ def _marks():
     def ballot(g, p):
         # tilted and smaller than the capital, between the x-height and the cap height (JetBrains Mono's sits there too): a
         # cap-height cross read as X in `// fail ✗`
-        w, top = CHECK_W * 0.8, BALLOT_H
-        g.diag(w * 0.06, top * 0.96, w, 0, 'l', 'r', ws=0.9)
-        g.diag(w, top * 1.04, 0, top * 0.04, 'r', 'l', ws=0.9)
+        # round 17: wider with a lighter pen at Black, whose arms filled all but two nicks
+        w, top, ws = CHECK_W * (0.8 + 0.22 * p.heavy), BALLOT_H, 0.9 - 0.2 * p.heavy
+        g.diag(w * 0.06, top * 0.96, w, 0, 'l', 'r', ws=ws)
+        g.diag(w, top * 1.04, 0, top * 0.04, 'r', 'l', ws=ws)
+        g.ht = 'c'
+
+    # round 17: ✔ ✖, the heavy pair test runners print
+    def heavy_check(g, p):
+        top, w, ws = p.cap * 1.02, CHECK_W + 20, 1.55 - 0.45 * p.heavy
+        g.diag(0, p.cap * 0.5, w * 0.37, 0, 'l', 'c', ws=ws)
+        g.diag(w, top, w * 0.37, 0, 'r', 'c', ws=ws)
+        g.ht = 'c'
+
+    def heavy_ballot(g, p):
+        w, y, ws = CHECK_W + 20, 30, 1.5 - 0.65 * p.heavy  # square and off the baseline: taller, it read as a bold X
+        g.diag(0, y + w, w, y, 'l', 'r', ws=ws)
+        g.diag(w, y + w, 0, y, 'r', 'l', ws=ws)
         g.ht = 'c'
 
     GL.glyph('uni2713', 0x2713)(check)
     GL.glyph('uni2717', 0x2717)(ballot)
+    GL.glyph('uni2714', 0x2714)(heavy_check)
+    GL.glyph('uni2716', 0x2716)(heavy_ballot)
 
 
 _marks()
 
+ANGLE_RUN, ANGLE_H = 200, 290  # ❯ ❮: how far an arm runs in, and its height each side of the axis
+
+
+def _pointers():
+    """Round 17: ❯ ❮ (prompts, menus), ⇒ ⇐ and ▸, on the operators' axis."""
+    import glyphs as GL
+    from geom import L, orient
+
+    def poly(g, pts):
+        g.raw.append(orient([L(a, b) for a, b in zip(pts, pts[1:] + pts[:1])], outer=True))
+        g.tab = True
+
+    def angle(sign):
+        def draw(g, p):
+            k = (p.V * 1.05 + 14) * math.hypot(ANGLE_RUN, ANGLE_H) / ANGLE_H  # the pen, measured level
+            cy, h, r = _axis(p), ANGLE_H, ANGLE_RUN
+            poly(g, [(sign * x, y) for x, y in ((0, cy + h), (k, cy + h), (r + k, cy), (k, cy - h), (0, cy - h), (r, cy))])
+        return draw
+
+    def double(sign):
+        def draw(g, p):
+            cy, t, w, h = GL._arrow_size(p)
+            h *= 1.3
+            ts = t * (0.9 - 0.25 * p.heavy)  # two shafts keep their white at Black
+            d = ts / 2 + 44 - 12 * p.heavy
+            for y in (cy + d, cy - d):  # each ends on the middle line of the head's arm
+                g.line((0, y), (sign * (w - d), y), w=ts)
+            tip, ends = (sign * w, cy), [(sign * (w - h), cy + h), (sign * (w - h), cy - h)]
+            g.line(ends[0], tip, w=t).line(tip, ends[1], w=t)
+            GL._tip(g, p, tip, ends, (sign, 0), t)
+            g.tab = True
+        return draw
+
+    def small_right(g, p):
+        w = GL.fw(p) * (0.7 + 0.06 * p.heavy)  # ▾ turned (symbols._triangle_down): trees swap one for the other
+        h, cy = w * 0.68, _axis(p)
+        poly(g, [(0, cy + w / 2), (h, cy), (0, cy - w / 2)])
+
+    # Mono major: ◂ ▴ beside ▸ ▾, ↳ ↕ ⇥ ⇤ on the arrows' pen, the leaning ✘, ⌈ ⌉ ⌊ ⌋ cut from [ ]
+    def small(left):
+        def draw(g, p):
+            w = GL.fw(p) * (0.7 + 0.06 * p.heavy)
+            h, cy = w * 0.68, _axis(p)
+            poly(g, [(h, cy + w / 2), (h, cy - w / 2), (0, cy)] if left else [(0, cy - h / 2), (w / 2, cy + h / 2), (w, cy - h / 2)])
+        return draw
+
+    def head(g, p, tip, d, h, t):
+        x, y = tip
+        ends = [(x - d[0] * h + d[1] * h * s, y - d[1] * h + d[0] * h * s) for s in (1, -1)]
+        g.line(ends[0], tip, w=t).line(tip, ends[1], w=t)
+        GL._tip(g, p, tip, ends, d, t)
+
+    def updown(g, p):
+        cy, t, w, h = GL._arrow_size(p)
+        h, r = h * 0.8, w * 0.62
+        g.line((0, cy - r), (0, cy + r), w=t)
+        head(g, p, (0, cy + r), (0, 1), h, t)
+        head(g, p, (0, cy - r), (0, -1), h, t)
+        g.tab = True
+
+    def downright(g, p):
+        cy, t, w, h = GL._arrow_size(p)
+        y = cy - w * 0.12
+        g.vstem(0, y - t / 2, y + w * 0.75, w=t)
+        g.line((t / 2, y), (w, y), w=t)
+        head(g, p, (w, y), (1, 0), h * 0.85, t)
+        g.tab = True
+
+    def tabbed(sign):
+        def draw(g, p):
+            cy, t, w, h = GL._arrow_size(p)
+            reach = w - t * 1.5
+            g.line((0, cy), (sign * reach, cy), w=t)
+            head(g, p, (sign * reach, cy), (sign, 0), h, t)
+            g.line((sign * w, cy - h * 1.15), (sign * w, cy + h * 1.15), w=t)
+            g.tab = True
+        return draw
+
+    def tilted_ballot(g, p):
+        w, top, ws = CHECK_W * (0.86 + 0.16 * p.heavy), BALLOT_H, 1.5 - 0.62 * p.heavy
+        g.diag(w * 0.08, top * 0.95, w * 0.97, 0, 'l', 'r', ws=ws)
+        g.diag(w, top * 1.05, 0, top * 0.05, 'r', 'l', ws=ws)
+        g.ht = 'c'
+
+    def corner(bracket, high):
+        def draw(g, p):
+            GL.GLYPHS[bracket][1](g, p)
+            arms = [st for st in g.strokes if st.segs[0][1][1] == st.segs[-1][-1][1]]
+            assert len(arms) == 2, bracket
+            g.strokes.remove(min(arms, key=lambda st: st.segs[0][1][1] * (1 if high else -1)))
+        return draw
+
+    GL.glyph('uni25C2', 0x25C2)(small(True))
+    GL.glyph('uni25B4', 0x25B4)(small(False))
+    GL.glyph('uni2195', 0x2195)(updown)
+    GL.glyph('uni21B3', 0x21B3)(downright)
+    GL.glyph('uni21E5', 0x21E5)(tabbed(1))
+    GL.glyph('uni21E4', 0x21E4)(tabbed(-1))
+    GL.glyph('uni2718', 0x2718)(tilted_ballot)
+    for i, (bracket, high) in enumerate((b, h) for h in (True, False) for b in ('bracketleft', 'bracketright')):
+        GL.glyph(f'uni{0x2308 + i:04X}', 0x2308 + i)(corner(bracket, high))
+    GL.glyph('uni276F', 0x276F)(angle(1))
+    GL.glyph('uni276E', 0x276E)(angle(-1))
+    GL.glyph('uni21D2', 0x21D2)(double(1))
+    GL.glyph('uni21D0', 0x21D0)(double(-1))
+    GL.glyph('uni25B8', 0x25B8)(small_right)
+
+
+_pointers()
+
 
 def fea(text):
     # kerning is meaningless on one advance; kern_fea is also stubbed out in _patch
-    return re.sub(r'feature kern \{.*?\} kern;', '', text, flags=re.S) + _cv_fea() + _calt_fea()
+    return re.sub(r'feature kern \{.*?\} kern;', '', text, flags=re.S) + _cv_fea() + _ss03_fea() + _calt_fea()
 
 
 # ------------------------------------------------------------------------------------------------
@@ -723,8 +955,10 @@ def _patch():
                 continue
             m.comps[n] = [(g, lerp(ox, bx), lerp(oy, by), lerp(a, ba_)) for (g, ox, oy, a), (_, bx, by, ba_) in zip(parts, black.comps[n])]
         m.squeeze = {}
+        fixed = _fixed(m)
+        _italic.stand(m, fixed)
         before = {n: [c for c in cs] for n, cs in m.contours.items()}
-        mono(m, scale=False, keep=own | set(BOX) | _NUDGED)  # the calt nudges are lerped already; centring would undo them
+        mono(m, scale=False, keep=own | CELL_SIGNS | set(BRAILLE) | _NUDGED)  # the calt nudges are lerped already; centring would undo them
         # build_glyf ignores Bold's own contours (outside BOLD_OWN): carry the centring as o.shift
         sh = {}
         for n, cs in m.contours.items():
@@ -733,6 +967,7 @@ def _patch():
             b0 = _bounds(B, before[n])
             b1 = _bounds(B, cs)
             sh[n] = round(b1[0] - b0[0])
+        _italic.lean(m, fixed)
         m.shift = sh
         return m
 
@@ -753,10 +988,19 @@ def _patch():
     orig_glyf = B.build_glyf
 
     def build_glyf(outs, order):
+        fixed = [_fixed(o) for o in outs]
+        for o, still in zip(outs, fixed):  # _flatten draws and measures upright
+            _italic.stand(o, still)
+            _italic.offsets(o, -1, still)
         _flatten(outs)
+        for o, still in zip(outs, fixed):
+            _italic.lean(o, still)
+            _italic.offsets(o, 1, still)
         return orig_glyf(outs, order)
 
     B.build_glyf = build_glyf
+    orig_slant = B.apply_slant
+    B.apply_slant = lambda o: _italic.apply_slant(o, _fixed(o)) if o.p.slant else orig_slant(o)
 
     def save_woff2(font, fn):
         # round 8, free bytes (same font data): Brotli tried the engine's few ways, smallest kept (Sans does this, the siblings did
@@ -772,6 +1016,17 @@ def _patch():
         finally:
             woff2.brotli.compress = compress
 
+    orig_finish, extent, built = B.finish, B._win_extent, []
+
+    def finish(font, italic=False):
+        orig_finish(font, italic)
+        built.append(font)
+
+    def win_extent(_):
+        # one clipping extent for upright and italic, as Sans's (Windows compares it across the styles of a family); both are built by now
+        return [max(v) for v in zip(*map(extent, built))]
+
+    B.finish, B._win_extent = finish, win_extent
     orig_save = B._save_woff2
     B._save_woff2 = save_woff2
 
@@ -782,6 +1037,7 @@ def _patch():
 # Mono's -120..840: ink here from -161..751 to about -173..807.
 BRACKET_ARM = 55  # units added to [ ] arms
 BRACE_REACH = 62  # units added to { } hooks and cusp, each side
+BRACE_STEM = 0.06  # how much less of the brace's box Black moves on each side: its stem stays out of it
 PAREN_BEND = 40  # units the ( ) middle moves out
 DELIM_TALL = 1.075  # vertical stretch about the baseline
 # side of the ink box whose points move: -1 left, +1 right; 0 = both (brace), 'bend' = paren, sign = which way the middle goes
@@ -792,6 +1048,10 @@ OPS_SCALE = {'asciitilde': (0.9, 1.28), 'asciicircum': (1.1, 1.3)}
 # Round 9: the spacing ` at Bold and Black was 1.26x / 1.36x JetBrains Mono's ink, the darkest mark on a line of template literals
 # (`${x}`): GRAVE_HEAVY smaller at Black (stroke and length together), none at Regular
 GRAVE_HEAVY = 0.1
+
+
+for _i, _n in enumerate(('uni2308', 'uni2309', 'uni230A', 'uni230B')):  # the ceiling and floor marks reach as the brackets do
+    DELIMS[_n] = DELIMS[('bracketleft', 'bracketright')[_i % 2]]
 
 
 def _points(c):
@@ -807,24 +1067,28 @@ def _delims(o):
         x0, y0, x1, y1 = _bounds(B, cs)
         w, ym, hh = x1 - x0, (y0 + y1) / 2, (y1 - y0) / 2
 
-        def f(q, side=side, d=d, x0=x0, w=w, ym=ym, hh=hh):
+        # round 20: a heavier brace's own stem reached the outer 0.3 of its box and was widened with the hooks
+        out = 0.3 - BRACE_STEM * o.p.heavy if side == 0 else 0.3
+
+        def f(q, side=side, d=d, x0=x0, w=w, ym=ym, hh=hh, out=out):
             x, y = q[0], q[1]
             if side == 'bend':
                 x += d * (1 - ((y - ym) / hh) ** 2)
             else:
                 t = (x - x0) / w
-                if t > 0.7 and side >= 0:
+                if t > 1 - out and side >= 0:
                     x += d
-                elif t < 0.3 and side <= 0:
+                elif t < out and side <= 0:
                     x -= d
             return (x, y * DELIM_TALL)  # about the baseline: the reach goes mostly up, where theirs does
         o.contours[n] = [B.transform_contour(c, f) for c in cs]
         o.bounds[n] = _bounds(B, o.contours[n])
     cs = o.contours.get('one')
     if cs:
-        # the stem's left edge is the leftmost point under mid-height; only the flag lies left of it
-        xl = min(q[0] for c in cs for q in _points(c) if q[1] < o.p.cap / 2)
-        o.contours['one'] = [B.transform_contour(c, lambda q, xl=xl: (xl - (xl - q[0]) * ONE_FLAG if q[0] < xl else q[0], q[1])) for c in cs]
+        # the stem is the tall contour, the flag the one that stays off the baseline
+        xl = min(q[0] for c in cs if max(q[1] for q in _points(c)) - min(q[1] for q in _points(c)) > o.p.cap * 0.9 for q in _points(c))
+        o.contours['one'] = [B.transform_contour(c, lambda q, xl=xl: (xl - (xl - q[0]) * ONE_FLAG if q[0] < xl else q[0], q[1]))
+                             if min(q[1] for q in _points(c)) > o.p.cap * 0.2 else c for c in cs]
         o.bounds['one'] = _bounds(B, o.contours['one'])
     for n, (sx, sy) in OPS_SCALE.items():
         cs = o.contours.get(n)
@@ -853,16 +1117,31 @@ def _lslash_bar(o):
     o.comps['lslash'] = [base, (g, x + stem - (x0 + o.p.V), y, a)]  # lslash.comp's middle is V / 2 right of its origin
 
 
+def _fixed(o):
+    """The glyphs that do not lean in the italic."""
+    if not o.p.slant:
+        return set()
+    still = _italic.steady(o, CELL_SIGNS)
+    return still | {f'{n}{s}' for n in still for s in ('.nr', '.nl') if n in _CALT_STILL}
+
+
 def master(o):
     _patch()
+    _italic.stand(o)
     _turned_quotes(o)
     _lslash_bar(o)
     _delims(o)
-    mono(o, keep=BOX)
+    mono(o, keep=CELL_SIGNS)
     cell(o)
+    for n, parts in BRAILLE.items():
+        o.comps[n], o.adv[n], o.cmap[int(n[3:], 16)] = list(parts), W, n
+    for cp, same in _box.SAME.items():
+        o.cmap[cp] = f'uni{same:04X}'
+    o.cmap[0x23CE] = 'uni21B5'
     _cv_comps(o)
     _OVER.update(n for n in o.comps if _overflows(o, n))
     _nudge(o)
+    _italic.lean(o, _fixed(o))
 
 
 # Composites whose ink leaves the cell (Ð Ø ¼ Œ ” ǆ, Vietnamese stacked accents, Greek capitals with breathings): mono() can only move
@@ -897,8 +1176,441 @@ def _outlines(o, n, B):
     return out
 
 
+# ------------------------------------------------------------------------------------------------
+# Round 13: letters that _flatten squeezed whole, stems and all (Ό's side 0.66 of Ο's at 900, № 0.57 of H's stem), drawn for the cell
+# instead: the width comes out of the counters. They replace the composites (and the engine's Љ Њ) just before build_glyf, where the
+# glyph order already holds them, in every master with the same strokes.
+
+R13_INK = 530  # ink width of the redrawn letters
+R13_INK_BLACK = 8  # more of the cell at Black, as m takes
+TONOS_GAP, TONOS_GAP_BLACK = 40, 10  # white between tonos and letter, and what Black gives up of it
+TONOS_PEN, TONOS_PEN_BLACK = 0.86, 0.36  # of the stem, and what Black gives up: at the engine's accent pen it took 0.4 of the cell
+R13_SQUARE = 0.06  # Œ œ: Black's o squarer, less than the engine's 0.1, which kinks in a round this narrow
+TONOS_LEAN = 22  # half its lean; the engine's 28 is for a mark over a letter
+# letter -> (glyph drawn, the counter that narrows, pen at Regular, pen at Black); at Black the plain round and diagonal ones are
+# squeezed a little themselves, so their pens are lighter, and Ή Ύ go lighter still: at 0.9 of the plain stem H's counter was a slit and
+# Y's arms closed to a wedge
+TONOS_CAPS = {'uni0386': ('A', 'cHd', 0.97, 0.93), 'uni0388': ('E', 'cH', 0.97, 0.95), 'uni0389': ('H', 'cH', 0.96, 0.84),
+              'uni038A': ('I.ss02', 'cH', 1, 1), 'uni038C': ('O', 'cHd', 0.95, 0.88), 'uni038E': ('Y', 'cHd', 1, 0.79),
+              'uni038F': ('uni03A9', 'cH', 0.97, 0.86)}
+OXIA = {'uni1FBB': 'uni0386', 'uni1FC9': 'uni0388', 'uni1FCB': 'uni0389', 'uni1FDB': 'uni038A', 'uni1FF9': 'uni038C',
+        'uni1FEB': 'uni038E', 'uni1FFB': 'uni038F'}
+
+
+def _thinness(p):
+    return max(0.0, (400 - p.wght) / 300)
+
+
+def _r13_ink(p):
+    return R13_INK + R13_INK_BLACK * p.heavy
+
+
+def _r13_pen(p, regular, black, thin=None):
+    """p with its stem k of p's, k set at Thin, Regular and Black; the horizontals give up half as much (Ш's give up nothing)."""
+    k = regular + (black - regular) * p.heavy + ((regular if thin is None else thin) - regular) * _thinness(p)
+    q = copy.copy(p)
+    q.V, q.H, q.bar = p.V * k, p.H * (1 + k) / 2, p.bar * (1 + k) / 2
+    return q
+
+
+def _r13_draw(q, fn):
+    """Contours of a drawing made with q's pen."""
+    B = sys.modules['__main__']
+    g = _GL.G(q)
+    fn(g, q)
+    return [c for s in g.strokes for c in B.expand(s, q.V, q.H)] + g.raw
+
+
+def _moved(cs, dx, dy=0.0):
+    B = sys.modules['__main__']
+    return [B.transform_contour(c, lambda t: (t[0] + dx, t[1] + dy)) for c in cs]
+
+
+def _fit(q, attr, make, ink):
+    """make(q) with q.<attr> narrowed until its ink is `ink` wide; as it is if it already fits."""
+    B = sys.modules['__main__']
+
+    def width(v):
+        setattr(q, attr, v)
+        b = _bounds(B, make(q))
+        return b[2] - b[0]
+
+    hi = getattr(q, attr)
+    if width(hi) > ink:
+        lo = hi - 700
+        for _ in range(24):
+            mid = (lo + hi) / 2
+            lo, hi = (lo, mid) if width(mid) > ink else (mid, hi)
+        setattr(q, attr, lo)
+    return make(q)
+
+
+def _clearance(a, b):
+    """Least distance between two outlines, sampled."""
+    from geom import flatten
+
+    def pts(cs):
+        out = []
+        for c in cs:
+            f = flatten(c)
+            for (x0, y0), (x1, y1) in zip(f, f[1:] + f[:1]):
+                n = max(1, int(math.hypot(x1 - x0, y1 - y0) / 6))
+                out += [(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n) for i in range(n)]
+        return out
+    # only the letter's top left can be near
+    top = min(q[1] for q in pts(a)) - 60
+    near = [q for q in pts(b) if q[1] > top]
+    return min(math.hypot(x - u, y - v) for x, y in pts(a) for u, v in near)
+
+
+def _ring_stroke(g, x0, x1, y0, y1, pen, k):
+    """G.oval without its limit on the pen (a third of the ring) and its extra fill: in these narrow rounds the first thinned the
+    sides and the second left a corner in the counter."""
+    cx, cy, rx, ry = g.box(x0, y0, x1, y1, *pen)
+    g.stroke(g.arc(cx, cy, rx, ry, 90, 450, k), closed=True, pen=pen)
+
+
+def _tonos_cap(p, name):
+    """The letter with its tonos TONOS_GAP off its upper left: over the shoulder of Ά Ό Ώ, beside the others."""
+    letter, attr, regular, black = TONOS_CAPS[name]
+    B = sys.modules['__main__']
+    w = p.V * (TONOS_PEN - TONOS_PEN_BLACK * p.heavy)
+    gap = TONOS_GAP - TONOS_GAP_BLACK * p.heavy
+    mark = _r13_draw(p, lambda g, p: g.diag(-TONOS_LEAN, p.cap - 150, TONOS_LEAN, p.cap + 10, 'c', 'c', w=w, caps=('h', 'h')))
+    mr = _bounds(B, mark)[2]
+
+    def make(q):
+        cs = _r13_draw(q, _GL.GLYPHS[letter][1])
+        x0 = _bounds(B, cs)[0]
+        far, close = x0 - mr - gap - 5, x0 - mr + 250  # clear of the letter, and well into it
+        for _ in range(12):
+            mid = (far + close) / 2
+            far, close = (mid, close) if _clearance(_moved(mark, mid), cs) > gap else (far, mid)
+        return cs + _moved(mark, far)
+
+    # Ά: Regular fits as it is and Black does not, so Black at opsz 8 adds Regular's whole growth: Black is set that much narrower
+    return _fit(_r13_pen(p, regular, black, 1.05 if letter == 'O' else 1), attr, make, _r13_ink(p) - (12 * p.heavy if letter == 'A' else 0))
+
+
+# Round 16: polytonic capitals. _flatten squeezed breathing, accent and letter as one drawing (Ἢ's stem 0.6 of Η's at 400, 0.52 at 900).
+# The marks give way first, then the counters, and the stems least. One letter for a whole series (Ἂ Ἃ Ἄ Ἅ), placed against its widest
+# marks, so a series lines up and its outlines repeat.
+BREATH = (0.8, 0.74, 0.76)  # breathing alone: its width at Regular and at Black, its height, of the mark's own
+BREATH_2 = (0.62, 0.48, 0.72)  # beside an accent; Thin's is a tick a stem wide and keeps its width
+ACCENT_2 = (0.62, 0.3, 18, 13)  # accent beside a breathing: pen of the stem at Regular and Black, half its lean at Regular and Black
+MARKS_GAP = 22  # between breathing and accent
+PERISPOMENI = (0.66, 0.56, 34)  # width at Regular and Black, and its height over the breathing; it reaches in over the letter
+OMEGA_UPRIGHT = 14  # degrees less of Ω's turn in at Black beside two marks: its feet met
+# letter -> (glyph drawn, the counter that narrows, pens at Regular and Black beside one mark, beside two)
+POLY_CAPS = {'\u0391': ('A', 'cHd', 0.97, 0.9, 0.92, 0.84), '\u0395': ('E', 'cH', 0.97, 0.95, 0.94, 0.86),
+             '\u0397': ('H', 'cH', 0.96, 0.84, 0.88, 0.82), '\u0399': ('I.ss02', 'cH', 1, 1, 1, 1),
+             '\u039f': ('O', 'cHd', 0.95, 0.88, 0.9, 0.79), '\u03a1': ('P', 'cH', 0.97, 0.9, 0.9, 0.84),
+             '\u03a5': ('Y', 'cHd', 1, 0.82, 0.92, 0.82), '\u03a9': ('uni03A9', 'cH', 0.97, 0.86, 0.88, 0.83)}
+
+
+def _poly_names():
+    """Glyph -> (letter, marks) of the capitals with breathing or varia, and the ones that are another capital with something added:
+    glyph -> (that capital, 'iota') or (letter, 'macron' or 'breve')."""
+    drawn, refs = {}, {}
+    for cp in range(0x1F08, 0x1FFD):
+        d = unicodedata.normalize('NFD', chr(cp))
+        name = f'uni{cp:04X}'
+        if d[0] not in POLY_CAPS or name in OXIA or len(d) == 1:
+            continue
+        marks = d[1:]
+        if '\u0345' in marks:
+            if len(marks) > 1:  # ᾼ ῌ ῼ fit as they are
+                refs[name] = (f"uni{ord(unicodedata.normalize('NFC', d[:-1])):04X}", 'iota')
+        elif marks in '\u0304\u0306':
+            refs[name] = (POLY_CAPS[d[0]][0], 'macron' if marks == '\u0304' else 'breve')
+        else:
+            drawn[name] = (d[0], marks)
+    return drawn, refs
+
+
+POLY, POLY_REFS = _poly_names()
+
+
+def _poly_marks(o):
+    """Outlines of each set of marks, the ink starting at x = 0."""
+    p, B = o.p, sys.modules['__main__']
+    at = lambda v: v[0] + (v[1] - v[0]) * p.heavy  # noqa: E731
+    thin = _thinness(p)
+
+    def scaled(m, kx, ky, top=None, foot=None):
+        kx += (1 - kx) * thin
+        x0, y0, _, y1 = _bounds(B, o.contours[m])
+        dy = top - y1 * ky if top is not None else foot - y0 * ky
+        return [B.transform_contour(c, lambda q: ((q[0] - x0) * kx, q[1] * ky + dy)) for c in o.contours[m]]
+
+    def accent(lean, w):
+        cs = _r13_draw(p, lambda g, p: g.diag(-lean, p.cap - 150, lean, p.cap + 10, 'c', 'c', w=w, caps=('h', 'h')))
+        return _moved(cs, -_bounds(B, cs)[0])
+
+    top, out = p.cap + 10, {}
+    k2 = at(ACCENT_2[:2])
+    lean, pen = at(ACCENT_2[2:]), p.V * (k2 + (1 - k2) * thin)
+    for ch, m in (('\u0313', 'psilicomb'), ('\u0314', 'dasiacomb')):
+        one, two = scaled(m, at(BREATH), BREATH[2], top), scaled(m, at(BREATH_2), BREATH_2[2], top)
+        out[ch] = one
+        out[ch + '\u0342'] = one + scaled('perispomenicomb', at(PERISPOMENI), 1, foot=top + PERISPOMENI[2])
+        x = _bounds(B, two)[2] + MARKS_GAP
+        for a, s in (('\u0301', 1), ('\u0300', -1)):
+            out[ch + a] = two + _moved(accent(lean * s, pen), x)
+    out['\u0300'] = accent(-TONOS_LEAN, p.V * (TONOS_PEN - TONOS_PEN_BLACK * p.heavy))
+    return out
+
+
+def _poly_kind(marks):
+    """What the letter stands beside: varia (0), a breathing (1; a perispomeni is over it) or breathing and accent (2)."""
+    return 0 if marks == '\u0300' else 2 if marks[1:] in ('\u0301', '\u0300') else 1
+
+
+def _poly_caps(o):
+    """Every capital of POLY: name -> outlines, and the middle of its letter."""
+    import greek
+
+    p, B = o.p, sys.modules['__main__']
+    marks, ink = _poly_marks(o), _r13_ink(p)
+    gap = TONOS_GAP - TONOS_GAP_BLACK * p.heavy
+
+    def beside(ch, kind):
+        glyph, attr, *pens = POLY_CAPS[ch]
+        q = _r13_pen(p, *pens[2 if kind == 2 else 0:][:2], 1.0)
+        fence = [c for m, cs in marks.items() if _poly_kind(m) == kind and '\u0342' not in m for c in cs]
+        mr = _bounds(B, fence)[2]
+        x = mr + gap
+        # Α as Ά: Black at opsz 8 adds Regular's whole growth
+        room = ink - (12 * p.heavy if glyph == 'A' and kind != 2 else 0)
+        draw = _GL.GLYPHS[glyph][1]
+        if glyph == 'O' and kind == 2:  # G.oval thins a ring this narrow
+            draw = lambda g, q: _ring_stroke(g, 0, q.Hd * 1.17, -q.ov, q.cap + q.ov, (q.V, q.H), q.k + R13_SQUARE * q.heavy)  # noqa: E731
+        for _ in range(5):  # how far the letter tucks under the marks hangs on its width: a few rounds settle it
+            cs = _fit(copy.copy(q), attr, lambda q: _r13_draw(q, draw), room - max(x, 0.0))  # Α's foot reaches out under its mark
+            cs = _moved(cs, -_bounds(B, cs)[0])
+            near, x = mr - 200, mr + gap + 5
+            for _ in range(9):
+                mid = (near + x) / 2
+                near, x = (near, mid) if _clearance(fence, _moved(cs, mid)) > gap else (mid, x)
+        return _moved(cs, x)
+
+    letters, turn = {}, greek.OMEGA_TURN
+    for ch, kind in sorted({(ch, _poly_kind(ms)) for ch, ms in POLY.values()}):
+        greek.OMEGA_TURN = turn - (OMEGA_UPRIGHT * p.heavy if kind == 2 else 0)
+        letters[ch, kind] = beside(ch, kind)
+    greek.OMEGA_TURN = turn
+    out = {}
+    for name, (ch, ms) in POLY.items():
+        letter = letters[ch, _poly_kind(ms)]
+        b = _bounds(B, letter)
+        out[name] = (letter + marks[ms], (b[0] + b[2]) / 2)
+    return out
+
+
+def _poly_refs(outs):
+    """ᾈ is Ἀ and an iota below, Ᾱ is Α with the macron over it as Ā (it stood before the letter, which gave up a quarter of its width):
+    references, no outlines of their own."""
+    B = sys.modules['__main__']
+    for o in outs:
+        for n, (base, kind) in POLY_REFS.items():
+            b = o.bounds[base]
+            if kind == 'iota':
+                m, dy = 'ypogegrammenicomb', 0.0
+                x = o.poly_middle[base]
+            else:
+                m, _, dy, _ = o.comps['uni0102' if kind == 'breve' else 'uni0100'][1]
+                x = (b[0] + b[2]) / 2
+            mb = o.bounds[m]
+            o.comps[n] = [(base, 0.0, 0.0, 1), (m, x - (mb[0] + mb[2]) / 2, dy, 1)]
+    # Bold's outlines are Regular's and Black's interpolated, so its offsets are too
+    for o in outs:
+        lo, hi = (next((e for e in outs if e.p.wght == w and e.p.opsz == o.p.opsz), None) for w in (400, 900))
+        if 400 < o.p.wght < 900 and lo and hi:
+            t = (o.p.wght - 400) / 500
+            for n in POLY_REFS:
+                o.comps[n] = [(g, x + (u - x) * t, y + (v - y) * t, a) for (g, x, y, a), (_, u, v, _) in zip(lo.comps[n], hi.comps[n])]
+
+
+def _lje(p, top, pen, foot, soft=0):
+    """Љ љ: the engine's strokes on set widths: `foot` of the free white left of the leg, the rest shared by the two counters.
+    `soft`: what the bowl takes of the left counter's share at Black (љ's closed to 0.21 of b's at opsz 8)."""
+    import cyrillic as CY
+    from geom import L
+
+    q = _r13_pen(p, *pen)
+    V, H, ink = q.V, q.H, _r13_ink(p)
+    free = ink - 3 * V
+    xl = free * (foot[0] + (foot[1] - foot[0]) * p.heavy)
+    xs = xl + V + (free - xl) * (0.46 - soft * p.heavy)
+
+    def draw(g, q):
+        g.vstem(xs, 0, top)
+        g.hbar(xl, xs + V / 2, top - H)
+        x = xl + V / 2
+        ry = min(x * 1.15, (top - H) * 0.6)
+        g.stroke([L((x, top), (x, H / 2 + ry))] + g.arc(0, H / 2 + ry, x, ry, 0, -90), caps=('b', 'b'))
+        CY._soft_bowl(g, q, top, xs + V / 2, ink)
+
+    return _r13_draw(q, draw)
+
+
+def _nje(p, top, pen, soft):
+    """Њ њ: two stems and the bowl."""
+    import cyrillic as CY
+
+    q = _r13_pen(p, *pen)
+    V, H, ink = q.V, q.H, _r13_ink(p)
+    xs = V + (ink - 3 * V) * 0.5
+    ym = top * (0.56 - 0.03 * p.heavy + soft * CY.SOFT_BLACK[2] * CY.black_share(p))
+
+    def draw(g, q):
+        g.vstem(0, 0, top).vstem(xs, 0, top)
+        g.hbar(V / 2, xs + V / 2, ym - H / 2)
+        CY._soft_bowl(g, q, top, xs + V / 2, ink)
+
+    return _r13_draw(q, draw)
+
+
+NUMERO_N, NUMERO_O = 0.61, 0.33  # ink of №'s N and o, of the letter's
+
+
+def _numero(o):
+    p = o.p
+    q, r = _r13_pen(p, 0.72, 0.62, 0.84), _r13_pen(p, 0.62, 0.36, 0.84)
+    ink = _r13_ink(p)
+    wn, wo, h = ink * NUMERO_N, ink * NUMERO_O, p.xh * 0.7
+
+    def draw(g, q):
+        g.vstem(0, 0, p.cap).vstem(wn - q.V, 0, p.cap)
+        g.diag(0, p.cap, wn, 0, 'l', 'r', ws=0.95)
+        _ring_stroke(g, ink - wo, ink, p.cap + p.ov - h, p.cap + p.ov, (r.V, min(r.H, h * 0.24)), p.k)
+        t = r.H * 1.1
+        g.hbar(ink - wo, ink, p.cap - h - 62 - t, h=t)
+
+    return _r13_draw(q, draw)
+
+
+def _ij_cap(o):
+    p = o.p
+    q = _r13_pen(p, 0.82, 0.73, 0.94)
+    ink, h = _r13_ink(p), p.H * (1 - 0.26 * p.heavy)
+    wi, V = ink * (0.44 - 0.03 * p.heavy), q.V
+    J = _GL.GLYPHS['J'][1]
+
+    def draw(g, q):
+        g.vstem((wi - V) / 2, 0, p.cap)
+        g.hbar(0, wi, 0, h).hbar(0, wi, p.cap - h, h)
+
+    cs, B = _r13_draw(q, draw), sys.modules['__main__']
+    j = _fit(q, 'cHd', lambda q: _r13_draw(q, J), ink - wi - 40 + 10 * p.heavy)
+    return cs + _moved(j, ink - _bounds(B, j)[2])
+
+
+def _oe_cap(o):
+    p = o.p
+    q = _r13_pen(p, 0.82, 0.73, 0.94)
+    ink = _r13_ink(p)
+    wo, V = ink * 0.64, q.V
+
+    def draw(g, q):
+        _ring_stroke(g, 0, wo, -p.ov, p.cap + p.ov, (V, q.H), p.k + R13_SQUARE * p.heavy)
+        x = wo - V / 2  # the E's stem covers the O's side
+        g.vstem(wo - V, 0, p.cap)
+        g.hbar(x, ink, 0).hbar(x, ink * 0.975, p.cap * 0.5 - q.H / 2 + 6).hbar(x, ink, p.cap - q.H)
+
+    return _r13_draw(q, draw)
+
+
+def _oe(o):
+    p = o.p
+    B = sys.modules['__main__']
+
+    def make(q):
+        wo, e = q.nw * (1.1 - 0.05 * p.heavy), _r13_draw(q, _GL.GLYPHS['e'][1])
+        o = _r13_draw(q, lambda g, q: _ring_stroke(g, 0, wo, -p.ov, p.xh + p.ov, (q.V, q.H), p.k + R13_SQUARE * p.heavy))
+        return o + _moved(e, wo - q.V - _bounds(B, e)[0])  # one stem between them: any more bites into both counters
+
+    return _fit(_r13_pen(p, 0.82, 0.79, 0.9), 'cn', make, _r13_ink(p))
+
+
+def _ij(o):
+    from geom import L
+
+    p = o.p
+    m, _, y0, _ = o.comps['i'][1]
+    dot_y = o.bounds[m][1] + y0  # i's
+    q = _r13_pen(p, 0.82, 0.79, 0.92)
+    V, ink, h, d = q.V, _r13_ink(p), p.H * (1 - 0.26 * p.heavy), p.dot * 0.84
+    a, c = ink * 0.27, ink - max(V, d) / 2  # the two stems' middles
+    e = ink * 0.27
+
+    def draw(g, q):
+        g.vstem(a - V / 2, 0, p.xh)
+        g.hbar(a - e, a + e, 0, h).hbar(a - e, a, p.xh - h, h)
+        rx, ry = ink * 0.27, (70 + p.V * 0.3) * 1.5
+        y = p.desc + q.H / 2
+        g.stroke([L((c, p.xh), (c, y + ry))] + g.arc(c - rx, y + ry, rx, ry, 0, -90) + [L((c - rx, y), (c - rx - 12, y))])
+        g.hbar(c - ink * 0.25, c, p.xh - h, h)
+        for x in (a, c):
+            g.dot(x, dot_y, d)
+
+    return _r13_draw(q, draw)
+
+
+# Round 20: the caron of ď ť lay on the stem at every weight and size, a flag on the d and t. The letter is drawn narrower at the left of the
+# cell and the caron stands clear of it at the right.
+CARON_GAP = 34  # white between the stem and the caron's tail, its nearest point
+CARON_INK = 548  # ink of letter and caron
+CARON_W, CARON_LEN = (0.62, 0.52), 215  # the caron's head, of a dot at Regular and at Black, and its height
+CARON_UP = 44  # the t's stands higher, and as short as its crossbar needs
+
+
+def _beside_caron(letter, pen):
+    def draw(o):
+        p = o.p
+        B = sys.modules['__main__']
+        q = _r13_pen(p, *pen)
+        d = p.dot * (CARON_W[0] + (CARON_W[1] - CARON_W[0]) * _GL.black_share(p))
+        top, foot = (p.asc, 0) if letter == 'd' else (p.asc + CARON_UP, p.xh + CARON_GAP + 4)
+        high = min(CARON_LEN, top - foot)
+        caron = _r13_draw(q, lambda g, q: _GL.comma_shape(g, d, 0, top, high - d))
+        x0, _, x1, _ = _bounds(B, caron)
+        make = lambda q: _r13_draw(q, _GL.GLYPHS[letter][1])  # noqa: E731
+        stem = lambda cs: max(t[0] for c in cs for t in _points(c) if t[1] > p.xh + 60)  # noqa: E731
+        cs = _fit(q, 'cn', make, CARON_INK - CARON_GAP - (x1 - x0))
+        return cs + _moved(caron, stem(cs) + CARON_GAP - x0)
+    return draw
+
+
+CAP_PEN, LC_PEN = (0.81, 0.72, 0.93), (0.81, 0.79, 0.9)  # Љ Њ carry Ш's stem, љ њ about ш's and m's: three stems in the cell
+R13 = {'uni0409': lambda o: _lje(o.p, o.p.cap, CAP_PEN, (0.18, 0.26)), 'uni040A': lambda o: _nje(o.p, o.p.cap, CAP_PEN, 0),
+       'uni0459': lambda o: _lje(o.p, o.p.xh, LC_PEN, (0.18, 0.22), 0.1), 'uni045A': lambda o: _nje(o.p, o.p.xh, LC_PEN, 1),
+       'uni2116': _numero, 'IJ': _ij_cap, 'OE': _oe_cap, 'oe': _oe, 'ij': _ij,
+       'uni010F': _beside_caron('d', (0.95, 0.86, 1)), 'uni0165': _beside_caron('t', (1, 0.9, 1)),
+       **{n: (lambda o, n=n: _tonos_cap(o.p, n)) for n in TONOS_CAPS}}
+
+
+def _redraw(outs):
+    B = sys.modules['__main__']
+    for o in outs:
+        o.poly_middle = {}
+        for n, (cs, middle) in {**{n: (draw(o), None) for n, draw in R13.items()}, **_poly_caps(o)}.items():
+            b = _bounds(B, cs)
+            dx = W / 2 - (b[0] + b[2]) / 2
+            if middle is not None:
+                o.poly_middle[n] = middle + dx
+            o.contours[n] = _moved(cs, dx)
+            o.bounds[n] = _bounds(B, o.contours[n])
+            o.comps.pop(n, None)
+            o.shift.pop(n, None)  # Bold: the line between two centred masters is centred
+        for n, tonos in OXIA.items():  # the same character twice in Unicode: one outline
+            o.comps[n] = [(tonos, 0.0, 0.0, 1)]
+    _poly_refs(outs)
+
+
 def _flatten(outs):
     B = sys.modules['__main__']
+    _redraw(outs)
     for o in outs:
         # the spacing ` is a composite of gravecomb (shared with à è ...): drawn out here, where the glyph order already holds it
         if 'grave' in o.comps:
@@ -909,7 +1621,7 @@ def _flatten(outs):
             cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
             o.contours['grave'] = [B.transform_contour(c, lambda q: (cx + (q[0] - cx) * k, cy + (q[1] - cy) * k)) for c in cs]
             o.bounds['grave'] = _bounds(B, o.contours['grave'])
-    names = sorted(n for n in _OVER if all(n in o.comps for o in outs))
+    names = sorted(n for n in _OVER - set(OXIA) - set(POLY_REFS) if all(n in o.comps for o in outs))
     for o in outs:
         cs = {n: _outlines(o, n, B) for n in names}
         for n in names:
@@ -924,7 +1636,7 @@ def _flatten(outs):
 def cell(o):
     """After centring: the box glyphs back on their own coordinates, the rules stretched to the cell's edges."""
     B = sys.modules['__main__']
-    for n, cs in BOX.items():
+    for n, cs in [*BOX.items(), *_joined.pieces(o.p, _GL._mathy(o.p)).items()]:
         o.contours[n] = list(cs)
         o.bounds[n] = _bounds(B, cs)
         o.adv[n] = W
@@ -942,7 +1654,8 @@ def cell(o):
 # cv03 tailed f (the engine's italic drawings, drawn upright), cv04 tailed l (Sans's own l, without Mono's slabs). Accented
 # composites of a and l follow their base. Nothing new is drawn.
 
-CV = {'cv02': ('a', 'Single-storey a'), 'cv03': ('f', 'Tailed f'), 'cv04': ('l', 'Tailed l (as in Cascivo Sans)')}
+CV = {'cv02': ('a', 'Single-storey a'), 'cv03': ('f', 'Tailed f'), 'cv04': ('l', 'Tailed l without a serif'),
+      'cv05': ('l', 'Slabbed l')}
 CV01 = 'Slashed zero'
 _CV_PAIRS = {}  # tag -> [(glyph, alternate)], filled by the first master (fea() runs after every master is drawn)
 
@@ -960,6 +1673,10 @@ def _register_cv():
     GL.glyph('a.cv02')(italic_drawing(GL.GLYPHS['a'][1]))
     GL.glyph('f.cv03')(italic_drawing(GL.GLYPHS['f'][1]))
     GL.glyph('l.cv04')(GL.GLYPHS['l'][1])  # Mono's slabs are added by name (_slabs), so this l keeps Sans's tail
+
+    @GL.glyph('l.cv05')
+    def slabbed(g, p):
+        g.ht = 'a'  # all of it in _slabs
 
 
 _register_cv()
@@ -995,6 +1712,8 @@ def _cv_fea():
            '  sub [zero zero.dot.tf] by zero.slash;\n  sub [zero.pnum zero.dot] by zero.zero.pnum;\n} cv01;\n']
     for tag, (_, label) in CV.items():
         pairs = _CV_PAIRS.get(tag, [])
+        if not pairs:  # the italic's a and f are cv02's and cv03's already
+            continue
         out.append(f'\nfeature {tag} {{\n  cvParameters {{ FeatUILabelNameID {{ name "{label}"; }}; }};\n'
                    + ''.join(f'  sub {a} by {b};\n' for a, b in pairs) + f'}} {tag};\n')
     return ''.join(out)
@@ -1004,11 +1723,14 @@ def _cv_fea():
 # to CALT_EDGE units from its cell's edge (`.nr`) and the last one's slides left (`.nl`), so `==` `->` `::` read as one sign
 # while every glyph keeps its own 600 cell: cursor, selection and column counts are those of plain text. A middle glyph stays.
 # Each nudge is a composite of the plain glyph (no new outlines). A sequence inside a longer run of these characters
-# (==== --> ///) is left alone. Off with `font-feature-settings: "calt" 0`.
+# (==== --> ///) is left alone. Not `||` (round 17): 50 units apart, under a pixel at 14 px, two bars read as one. Off with `font-feature-settings: "calt" 0`.
 CALT_EDGE = 25  # the pair's gap is then 2 CALT_EDGE at every weight (the overflow check, _overflows, allows MARGIN / 2)
-CALT_GLYPHS = {'=': 'equal', '!': 'exclam', '<': 'less', '>': 'greater', '-': 'hyphen', ':': 'colon', '/': 'slash',
-               '&': 'ampersand', '|': 'bar'}
-CALT_SEQS = ['!==', '===', '<=>', '<->', '==', '!=', '<=', '>=', '=>', '->', '<-', '::', '//', '&&', '||', '|>', '<|']
+CALT_GLYPHS = {'=': 'equal', '<': 'less', '>': 'greater', '-': 'hyphen', '/': 'slash', '&': 'ampersand'}
+CALT_OTHERS = ['exclam', 'colon', 'bar']  # never moved, but a sequence beside one is part of a longer run
+# Mono major: not `::` `|>` `<|` `!=` `!==` either. At 12-13 px the closed pairs were a block of four dots, a D and a !-with-two-bars
+# (the whitest column between them 39-156 of 255), and `!==` left a hole before it.
+CALT_SEQS = ['===', '<=>', '<->', '==', '<=', '>=', '=>', '->', '<-', '//', '&&']
+_CALT_STILL = {'equal', 'less', 'greater', 'hyphen'}  # of them, those the italic keeps upright
 _NUDGED = {n + s for n in CALT_GLYPHS.values() for s in ('.nr', '.nl')}
 
 
@@ -1024,10 +1746,15 @@ def _nudge(o):
         o.adv[n + '.nr'] = o.adv[n + '.nl'] = W
 
 
+def _ss03_fea():
+    glyph_of = {**CALT_GLYPHS, '!': 'exclam'}
+    return '\n' + _joined.feature(glyph_of, '[' + ' '.join(sorted({*CALT_GLYPHS.values(), *CALT_OTHERS})) + ']')
+
+
 def _calt_fea():
     base = list(CALT_GLYPHS.values())
     seq = lambda s: [CALT_GLYPHS[c] for c in s]  # noqa: E731
-    out = ['\n@calt_run = [' + ' '.join(sorted(set(base) | _NUDGED)) + '];\n',
+    out = ['\n@calt_run = [' + ' '.join(sorted(set(base) | set(CALT_OTHERS) | _NUDGED)) + '];\n',
            'lookup CALT_NR {\n' + ''.join(f'  sub {n} by {n}.nr;\n' for n in base) + '} CALT_NR;\n',
            'lookup CALT_NL {\n' + ''.join(f'  sub {n} by {n}.nl;\n' for n in base) + '} CALT_NL;\n',
            'feature calt {\n  lookup CALT_SEQ {\n']

@@ -154,7 +154,7 @@ def _ve(g, p):
 
 # Round 12, EM_BLACK (width, weight): Black's м is this share of its width wider and its four strokes this share lighter. An x-height
 # leaves M's diagonals two thirds of the room to part in: with M's pen the middle was one dark mass, 0.84 ink in its box (M 0.70).
-EM_BLACK = (0.16, 0.15)
+EM_BLACK = (0.16, 0.08 if family.NAME == 'sans' else 0.15)  # round 21: Sans's was 0.89-0.92 of Inter's ink at 700-900
 
 
 @glyph('uni043C', 0x43C)
@@ -284,27 +284,34 @@ def _Zhe(g, p, top, W, cap):
     g.sb = (0.1, 0.1)
 
 
-ZE_BLACK = 0.18
+# Black's з and ε, lowercase only (width, side, flats, square). The bowls' sides take a pen this share lighter: wider than their radius, it
+# folded their inner edges into spikes (round 12). That left both at 0.74-0.77 of Inter's ink beside the figures, so round 21 gives the
+# weight back where a fold can't form: this share of W wider, the flats this share of H heavier, the bowls squarer by this much of k.
+# Mono's cell has more room beside them; Serif takes width alone, its italic's white under the upper bowl has none to give to the flats.
+ZE_BLACK = {'mono': (0.2, 0.08, 0.2, 0.05), 'serif': (0.14, 0.05, 0.0, 0.0)}.get(family.NAME, (0.1, 0.12, 0.15, 0.05))
+
+
+def ze_width(p, W, cap=False):
+    return W * (0.86 + 0.04 * p.heavy + (0 if cap else ZE_BLACK[0] * black_share(p)))
 
 
 @both(0x417, 0x437, 0.96)
 def _Ze(g, p, top, W, cap):
     """З: the 3 at letter height and width."""
-    # Round 12, ZE_BLACK: Black's з and ε take a pen this share lighter in the bowls' sides: wider than their radius, it folded their
-    # inner edges into spikes. Lowercase only: the capital's bowls have the room.
-    V, H = p.V * (1 - (0 if cap else ZE_BLACK * black_share(p))), p.H
-    w = W * (0.86 + 0.04 * p.heavy)
+    _, light, flat, square = (0 if cap else k * black_share(p) for k in ZE_BLACK)
+    V, H, k = p.V * (1 - light), p.H, p.k + square
+    w = ze_width(p, W, cap)
     ym = top * 0.55
     cxu, cyu, rxu, ryu = g.box(w * 0.07, ym - H / 2, w * 0.95, top + p.ov, V)
     cxl, cyl, rxl, ryl = g.box(0, -p.ov, w, ym + H / 2, V)
-    g.stroke(g.arc(cxu, cyu, rxu, ryu, 162 - p.ap, -90), caps=('b', 'b'), cut='h')
+    g.stroke(g.arc(cxu, cyu, rxu, ryu, 162 - p.ap, -90, k), caps=('b', 'b'), cut='h')
     g.hbar(w * 0.36 + (cxu - w * 0.36) * 0.5 * p.heavy, cxu + 2, ym - H / 2)
-    g.stroke(g.arc(cxl, cyl, rxl, ryl, 90, -160 + p.ap), caps=('b', 'b'), cut='h')
+    g.stroke(g.arc(cxl, cyl, rxl, ryl, 90, -160 + p.ap, k), caps=('b', 'b'), cut='h')
     g.sb = (0.45, 0.62)
     if not cap:
         _lighter(g, p)
-        for st in (g.strokes[0], g.strokes[-1]):
-            st.pen = (V, st.pen[1])
+        for st, side in zip(g.strokes, (V, p.V, V)):
+            st.pen = (side, st.pen[1] + H * flat)
 
 
 @both(0x426, 0x446, 1.0)
@@ -755,7 +762,7 @@ def _zhe_bg(g, p):
 def _ze_bg(g, p):
     """з: the З dropped below the line (ʒ)."""
     d = -p.desc * 0.55
-    _Ze(g, p, p.xh + d, p.nw * (0.96 + 0.2 * p.heavy), False)  # taller than з: Black's upper bowl shut
+    _Ze(g, p, p.xh + d, p.nw * (0.96 + 0.1 * p.heavy), False)  # taller than з: Black's upper bowl shut
     g.strokes = [st.transformed(lambda q: (q[0], q[1] - d)) for st in g.strokes]
 
 

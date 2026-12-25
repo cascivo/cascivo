@@ -97,7 +97,9 @@ class SerifFamily(unittest.TestCase):
         cmap = self.f.getBestCmap()
         need = (set(range(0x20, 0x7F)) | set(range(0xA0, 0x100))) - {0xAD}  # soft hyphen: unmapped in Sans too
         self.assertEqual(need - set(cmap), set())
-        self.assertEqual(set(cmap), set(TTFont(SANS).getBestCmap()))
+        signs = set(map(ord, '₱₦√₪∑∂∆∏∕∙↕'))  # rounds 16, 18 and 19: Sans takes these only as far as its size limits allow (symbols.SANS_SIGNS)
+        self.assertLessEqual(signs, set(cmap))
+        self.assertEqual(set(cmap) - signs, set(TTFont(SANS).getBestCmap()) - signs)
 
     def test_serifs_present(self):
         for wght in (100, 400, 900):

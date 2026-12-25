@@ -99,11 +99,35 @@ jobs:
       - name: Tests (round 11 characters, shared with Sans)
         run: (cd ../cascivo-sans && CASCIVO_FAMILY=mono python3 -I -m unittest discover -s src -p test_r11_coverage.py)
 
+      - name: Tests (round 13 marks, kerning and Greek, shared with Sans)
+        run: (cd ../cascivo-sans && CASCIVO_FAMILY=mono python3 -I -m unittest discover -s src -p "test_r13_*.py")
+
+      - name: Tests (round 14 characters, shared with Sans)
+        run: (cd ../cascivo-sans && CASCIVO_FAMILY=mono python3 -I -m unittest discover -s src -p test_r14_characters.py)
+
+      - name: Tests (round 16 marks, kerning and signs, shared with Sans)
+        run: (cd ../cascivo-sans && for t in marks kern symbols signs; do CASCIVO_FAMILY=mono python3 -I -m unittest discover -s src -p "test_r16_$t.py" || exit 1; done)
+
+      - name: Tests (round 17 kerning, shapes and desktop files, shared with Sans)
+        run: (cd ../cascivo-sans && for t in kern shapes static; do CASCIVO_FAMILY=mono python3 -I -m unittest discover -s src -p "test_r17_$t.py" || exit 1; done)
+
+      - name: Tests (round 18 Greek delta and marks, shared with Sans)
+        run: (cd ../cascivo-sans && CASCIVO_FAMILY=mono python3 -I -m unittest discover -s src -p test_r18_engine.py)
+
+      - name: Tests (round 19 signs, shared with Sans)
+        run: (cd ../cascivo-sans && CASCIVO_FAMILY=mono python3 -I -m unittest discover -s src -p test_r19_signs.py)
+
+      - name: Tests (round 20 ogonek and money signs, shared with Sans)
+        run: (cd ../cascivo-sans && CASCIVO_FAMILY=mono python3 -I -m unittest discover -s src -p test_r20_engine.py)
+
+      - name: Tests (round 21 scripts and signs, shared with Sans)
+        run: (cd ../cascivo-sans && CASCIVO_FAMILY=mono python3 -I -m unittest discover -s src -p "test_r21_*.py")
+
       # Separately: run together, the family checks compare the variable font with the statics
       - name: Font Bakery
         run: |
-          fontbakery check-universal "fonts/CascivoMono[opsz,wght].ttf"
-          fontbakery check-universal fonts/CascivoMono-*.ttf
+          fontbakery check-universal "fonts/CascivoMono[opsz,wght].ttf" "fonts/CascivoMono-Italic[opsz,wght].ttf"
+          fontbakery check-universal $(ls fonts/CascivoMono-*.ttf | grep -v opsz)
 
   # Serif and Condensed are built by the Sans engine too, so an engine change re-gates them
   cascivo-serif:
@@ -133,6 +157,30 @@ jobs:
 
       - name: Tests (round 11 characters, shared with Sans)
         run: (cd ../cascivo-sans && CASCIVO_FAMILY=serif python3 -I -m unittest discover -s src -p test_r11_coverage.py)
+
+      - name: Tests (round 13 marks, kerning and Greek, shared with Sans)
+        run: (cd ../cascivo-sans && CASCIVO_FAMILY=serif python3 -I -m unittest discover -s src -p "test_r13_*.py")
+
+      - name: Tests (round 14 characters, shared with Sans)
+        run: (cd ../cascivo-sans && CASCIVO_FAMILY=serif python3 -I -m unittest discover -s src -p test_r14_characters.py)
+
+      - name: Tests (round 16 marks, kerning and signs, shared with Sans)
+        run: (cd ../cascivo-sans && for t in marks kern symbols signs; do CASCIVO_FAMILY=serif python3 -I -m unittest discover -s src -p "test_r16_$t.py" || exit 1; done)
+
+      - name: Tests (round 17 kerning, shapes and desktop files, shared with Sans)
+        run: (cd ../cascivo-sans && for t in kern shapes static; do CASCIVO_FAMILY=serif python3 -I -m unittest discover -s src -p "test_r17_$t.py" || exit 1; done)
+
+      - name: Tests (round 18 Greek delta and marks, shared with Sans)
+        run: (cd ../cascivo-sans && CASCIVO_FAMILY=serif python3 -I -m unittest discover -s src -p test_r18_engine.py)
+
+      - name: Tests (round 19 signs, shared with Sans)
+        run: (cd ../cascivo-sans && CASCIVO_FAMILY=serif python3 -I -m unittest discover -s src -p test_r19_signs.py)
+
+      - name: Tests (round 20 ogonek and money signs, shared with Sans)
+        run: (cd ../cascivo-sans && CASCIVO_FAMILY=serif python3 -I -m unittest discover -s src -p test_r20_engine.py)
+
+      - name: Tests (round 21 scripts and signs, shared with Sans)
+        run: (cd ../cascivo-sans && CASCIVO_FAMILY=serif python3 -I -m unittest discover -s src -p "test_r21_*.py")
 
       # Upright and italic together: the family checks (vertical metrics) compare the two
       - name: Font Bakery
@@ -166,6 +214,30 @@ jobs:
 
       - name: Tests (round 11 characters, shared with Sans)
         run: (cd ../cascivo-sans && CASCIVO_FAMILY=condensed python3 -I -m unittest discover -s src -p test_r11_coverage.py)
+
+      - name: Tests (round 13 marks, kerning and Greek, shared with Sans)
+        run: (cd ../cascivo-sans && CASCIVO_FAMILY=condensed python3 -I -m unittest discover -s src -p "test_r13_*.py")
+
+      - name: Tests (round 14 characters, shared with Sans)
+        run: (cd ../cascivo-sans && CASCIVO_FAMILY=condensed python3 -I -m unittest discover -s src -p test_r14_characters.py)
+
+      - name: Tests (round 16 marks, kerning and signs, shared with Sans)
+        run: (cd ../cascivo-sans && for t in marks kern symbols signs; do CASCIVO_FAMILY=condensed python3 -I -m unittest discover -s src -p "test_r16_$t.py" || exit 1; done)
+
+      - name: Tests (round 17 kerning, shapes and desktop files, shared with Sans)
+        run: (cd ../cascivo-sans && for t in kern shapes static; do CASCIVO_FAMILY=condensed python3 -I -m unittest discover -s src -p "test_r17_$t.py" || exit 1; done)
+
+      - name: Tests (round 18 Greek delta and marks, shared with Sans)
+        run: (cd ../cascivo-sans && CASCIVO_FAMILY=condensed python3 -I -m unittest discover -s src -p test_r18_engine.py)
+
+      - name: Tests (round 19 signs, shared with Sans)
+        run: (cd ../cascivo-sans && CASCIVO_FAMILY=condensed python3 -I -m unittest discover -s src -p test_r19_signs.py)
+
+      - name: Tests (round 20 ogonek and money signs, shared with Sans)
+        run: (cd ../cascivo-sans && CASCIVO_FAMILY=condensed python3 -I -m unittest discover -s src -p test_r20_engine.py)
+
+      - name: Tests (round 21 scripts and signs, shared with Sans)
+        run: (cd ../cascivo-sans && CASCIVO_FAMILY=condensed python3 -I -m unittest discover -s src -p "test_r21_*.py")
 
       - name: Font Bakery
         run: fontbakery check-universal "fonts/CascivoCondensed[opsz,wght].ttf"

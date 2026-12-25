@@ -1,5 +1,59 @@
 # Cascivo Mono changelog
 
+## Font round 21 (Cyrillic, Greek and signs in bold)
+
+- From the engine: bold `з ε ξ` are heavier, `₩ ₺ ¤` stay open in bold, arrows are a little larger at Regular (Cascivo Sans CHANGELOG, round 21).
+
+## Font round 20 (ď ť, signs of bold code)
+
+- `ď` and `ť` keep their caron clear of the letter; it was fused with it at every weight.
+- `{ } € $ %` are as strong as the figures beside them in bold; `§` is stronger at Regular, and in bold as strong as its hooks allow.
+- From the engine: the ogonek of `ą ę į ų` in one curve (Cascivo Sans CHANGELOG, round 20).
+- Guide: `docs/USING-CASCIVO-MONO-IN-THE-TERMINAL.md`.
+- `₹` keeps up with the heavier `€`.
+- Gates: `src/test_r20_mono.py`.
+
+## Font round 19 (signs on the web)
+
+- `✕` is new; the Latin web files also carry `✕ ▲ ▼ ↔ ↕ ↗ ↵ ⌘ ▾ ⚠`.
+- README: the `@font-face` order no longer loads the full file for every curly quote.
+
+## Font round 18 (Greek δ)
+
+- From the engine: `δ` has its own shape, `∂ ∆ ∏ ∕ ∙` are new, and the dot below stays off its letter in the desktop Bold
+  (Cascivo Sans CHANGELOG, round 18).
+
+## Font round 17 (italic, look-alikes, terminals)
+
+- Italic: variable, WOFF2, Latin WOFF2 and six static files.
+- The l has a tail and the 1 a foot, so `1 l I i` differ at 12 px; the slabbed l is `cv05`. Hyphen, `|` and W are a little heavier.
+- `ss03`, off by default: joined `-> <- <-> => <=> == === != !== <= >=`, each character in its own cell.
+- `calt` leaves `:: |> <| != !== ||` alone: they blurred at 11-14 px.
+- The signs command-line tools, prompts and key hints use, all 256 braille patterns, and Powerline U+E0A0-E0A2, on the 600 advance. Not in
+  the Latin web files.
+- `✗` stays open at Black.
+- From the engine: a whole `S` in the desktop Bold, `ß ð` clean at Black, accents typed on `ø æ ə ŋ` (Cascivo Sans CHANGELOG, round 17).
+- Gates: `src/test_r17_mono.py`, `src/test_mono_major.py`.
+
+## Font round 16 (signs, typed accents)
+
+- `₱ ₦ √ ₪ ∑`, all at the 600 advance.
+- An accent typed onto a letter that has one already (`ọ̀ ẹ́`) stands over it; it lay on the baseline.
+- Polytonic Greek capitals keep their stems; `≤ ≥` have flat tips.
+- Gates: `src/test_r16_mono.py`.
+
+## Font round 14 (characters)
+
+- 19 characters from the engine: fixed-width spaces, U+2010, U+2015, `ʻ ʼ ↗ ↔ ↵ ▾ ★ ⌘ ⚠ ₸`, all at the 600 advance.
+
+## Font round 13 (thin letters)
+
+- `Ά Έ Ή Ί Ό Ύ Ώ`: redrawn for the cell with a narrower tonos; stems at least 0.9 of the plain letter's (`Ή Ύ` above 400: 0.81). `Ό`'s
+  side was 0.66 of `Ο`'s at Black.
+- `Љ Њ Ĳ Œ` carry `Ш`'s stem, `№` 0.85 of it, `љ њ œ ĳ` about 0.8 of `n`'s.
+- From the engine: clean joins in `ω Ω Σ ῃ`, arrows inside the cell, `sups` and `ordn` with `zero` and `onum`, 15 glyphs fewer.
+- Gates: `src/test_r13.py`.
+
 ## Font round 12 (Y, ©, ®, &)
 
 - `Y`: drawn as one outline; spikes stood at its join above opsz 14 from 400 up.

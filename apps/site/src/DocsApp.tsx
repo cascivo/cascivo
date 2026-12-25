@@ -209,6 +209,7 @@ const exploreGroups = [
       { label: 'cascivo-web', href: '/docs/guides/using-cascivo-web' },
       { label: 'cascivo-server', href: '/docs/guides/using-cascivo-server' },
       { label: 'cascivo-tui', href: '/docs/guides/using-cascivo-tui' },
+      { label: 'Terminal font', href: '/docs/guides/using-cascivo-mono-in-the-terminal' },
       { label: 'cascivo-blitz', href: '/docs/guides/using-cascivo-blitz' },
     ],
   },

@@ -1,17 +1,82 @@
 /* Site-wide "Aa" choice — imported only once the visitor picks Cascivo Serif. */
+/* The full file first, for letters beyond Latin-1 only: where ranges overlap, the last rule wins
+   (LATIN_RANGE in pages/cascivo-sans/data.ts). */
 @font-face {
   font-family: 'Cascivo Serif';
-  src: url('/fonts/cascivo-serif/CascivoSerif-Latin[opsz,wght].woff2?v=de3db3cf77') format('woff2');
+  src: url('/fonts/cascivo-serif/CascivoSerif[opsz,wght].woff2?v=e69d549df7') format('woff2');
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
+  unicode-range: U+100-1FFF, U+20A0-20BF;
 }
 
 @font-face {
   font-family: 'Cascivo Serif';
-  src: url('/fonts/cascivo-serif/CascivoSerif-Italic-Latin[opsz,wght].woff2?v=249f7a3333')
+  src: url('/fonts/cascivo-serif/CascivoSerif-Italic[opsz,wght].woff2?v=ab36a61bef') format('woff2');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+100-1FFF, U+20A0-20BF;
+}
+
+@font-face {
+  font-family: 'Cascivo Serif';
+  src: url('/fonts/cascivo-serif/CascivoSerif-Latin[opsz,wght].woff2?v=c6dc41c580') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2000-209F, U+20AC, U+2100-2BFF, U+E0B0-E0B3;
+}
+
+@font-face {
+  font-family: 'Cascivo Serif';
+  src: url('/fonts/cascivo-serif/CascivoSerif-Italic-Latin[opsz,wght].woff2?v=e339c44b0d')
     format('woff2');
   font-weight: 100 900;
   font-style: italic;
   font-display: swap;
+  unicode-range:
+    U+0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2000-209F, U+20AC, U+2100-2BFF, U+E0B0-E0B3;
+}
+
+/* Metric-matched stand-ins while the web font loads, so the swap moves no lines. size-adjust is the
+   ratio of letter-frequency-weighted advances (wght 400 / 700, opsz 14); the overrides restore the
+   real line box (hhea / size-adjust). */
+@font-face {
+  font-family: 'Cascivo Serif Fallback';
+  src:
+    local('Times New Roman'), local('TimesNewRomanPSMT'), local('Liberation Serif'),
+    local('LiberationSerif');
+  font-weight: 100 500;
+  font-style: normal;
+  size-adjust: 121.51%;
+  ascent-override: 82.3%;
+  descent-override: 24.69%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Cascivo Serif Fallback';
+  src:
+    local('Times New Roman Bold'), local('TimesNewRomanPS-BoldMT'), local('Liberation Serif Bold'),
+    local('LiberationSerif-Bold');
+  font-weight: 600 900;
+  font-style: normal;
+  size-adjust: 115.92%;
+  ascent-override: 86.27%;
+  descent-override: 25.88%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Cascivo Serif Fallback';
+  src:
+    local('Times New Roman Italic'), local('TimesNewRomanPS-ItalicMT'),
+    local('Liberation Serif Italic'), local('LiberationSerif-Italic');
+  font-style: italic;
+  size-adjust: 108.63%;
+  ascent-override: 92.05%;
+  descent-override: 27.62%;
+  line-gap-override: 0%;
 }

@@ -1,6 +1,7 @@
 fonttools[woff]==4.66.1
 brotli==1.2.0
 ttfautohint-py==0.6.1
+skia-pathops==0.9.2  # merges the Bold desktop files' S before hinting (build.py, _save_static)
 # quality checks (lint.py) and tests; pinned so CI measures with the same numbers as a local run
 opentype-sanitizer==9.2.0
 uharfbuzz==0.56.3

@@ -7,6 +7,31 @@ Test: `python3 -I -m unittest discover -s fonts/cascivo-condensed/src` (loads, L
 of Sans at 100, 400 and 900, o e a B d g b p q & 6 8 9 0 counters open at 900 / opsz 14 and 48, OTS, woff2 budget).
 Specimen (Regular and Black, plus Black at 12/14/16 px): `python3 -I fonts/cascivo-condensed/src/specimen.py` -> `specimen.png`.
 
+## Round 21 (signs)
+
+- ẞ: its own drawing (`_eszett_capital`). Bold's foot ran into the stem and Black's diagonal touched it, so it read as a B. The foot and the
+  bowl's bar now stand off the stem, the pen is up to 12% lighter, and the diagonal's end no longer shows as a step beside the bar.
+- &: the leg starts a little narrower (`AMP_LEG_START`): its corner stood up to a unit out of the loop's left side from Thin to 800.
+- From the engine (`glyphs.R21`): ₩ and ₦ on a lighter pen when heavy, ₺'s lower bar clear of its bowl, ¤ without slivers, → ← ↑ ↓ a little larger and heavier at Regular.
+  Gates: `src/test_r21_condensed.py` and `cascivo-sans/src/test_r21_signs.py`.
+
+## Round 18 (ampersand)
+
+- &: the leg starts on the upper loop as drawn (`_ampersand`, gate in `src/test_r18_condensed.py`). The engine places it on an ellipse, and
+  this family's squarer loop left a corner of it in the counter: a tooth 5.5 units deep at 100, 3.8 at 400, 1.5-2.4 at 700-900.
+- r keeps its extra room before e o s (0.97-1.01 of nn at 400, Sans 0.81-0.86): it holds rn apart from m at 11-12 px, and the gain is too small.
+
+## Round 16 (dieresis and tilde widths)
+
+Both kept Sans's width on letters about 0.8 as wide (`src/family.py`, gates in `src/test_r16_condensed.py`). At opsz 14:
+
+- Dieresis, ink at 400 / 700 / 900: 314 / 410 / 478 -> 284 / 341 / 382. Dot and gap at Black 0.8 of Sans's drawing; at Regular
+  0.92 and 0.85, so the dot stays about the i's. White between the dots at Black 112 -> 90.
+- Tilde (ĩ ñ õ ã): 336 / 377 / 406 -> 310 / 346 / 372, pen unchanged. No narrower, or Black's wave becomes a slanted bar.
+- Breve left: at Black it now matches the dieresis (ĭ 376, ï 382).
+- ΐ ΰ keep the full-size dot accent beside their tonos.
+- Still closed without a kern pair: їй їб ї? ї) Дї ЇЇ at 700-900, and fä at opsz 8 Black.
+
 ## Round 10 (t, slash, guillemets, braces)
 
 Sheets: `specimens/round10/` (`src/specimen_round10.py`): headlines at 48 and 96 px, UI labels at 12 and 16 px (now with

@@ -66,7 +66,10 @@ class CondensedTest(unittest.TestCase):
         self.assertEqual(missing, [])
 
     def test_cmap_matches_sans(self):
-        self.assertEqual(set(self.font.getBestCmap()), set(TTFont(SANS).getBestCmap()))
+        cmap = set(self.font.getBestCmap())
+        signs = set(map(ord, '₱₦√₪∑∂∆∏∕∙↕'))  # rounds 16, 18 and 19: Sans takes these only as far as its size limits allow (symbols.SANS_SIGNS)
+        self.assertLessEqual(signs, cmap)
+        self.assertEqual(cmap - signs, set(TTFont(SANS).getBestCmap()) - signs)
 
     def test_condensed_width(self):
         r = mean_advance(TTF, 400) / mean_advance(SANS, 400)

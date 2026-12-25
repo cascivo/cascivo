@@ -1,9 +1,79 @@
 /* Site-wide "Aa" choice — imported only once the visitor picks Cascivo Condensed. */
+/* The full file first, for letters beyond Latin-1 only: where ranges overlap, the last rule wins
+   (LATIN_RANGE in pages/cascivo-sans/data.ts). */
 @font-face {
   font-family: 'Cascivo Condensed';
-  src: url('/fonts/cascivo-condensed/CascivoCondensed-Latin[opsz,wght].woff2?v=1f08c66f1f')
+  src: url('/fonts/cascivo-condensed/CascivoCondensed[opsz,wght].woff2?v=d9199b62a7')
     format('woff2');
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
+  unicode-range: U+100-1FFF, U+20A0-20BF;
+}
+
+@font-face {
+  font-family: 'Cascivo Condensed';
+  src: url('/fonts/cascivo-condensed/CascivoCondensed-Latin[opsz,wght].woff2?v=56c31ee8f9')
+    format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2000-209F, U+20AC, U+2100-2BFF, U+E0B0-E0B3;
+}
+
+/* Metric-matched stand-ins while the web font loads, so the swap moves no lines. size-adjust is the
+   ratio of letter-frequency-weighted advances (wght 400 / 700, opsz 14); the overrides restore the
+   real line box (hhea / size-adjust). */
+@font-face {
+  font-family: 'Cascivo Condensed Fallback';
+  src:
+    local('Arial Narrow'), local('ArialNarrow'), local('Liberation Sans Narrow'),
+    local('LiberationSansNarrow');
+  font-weight: 100 500;
+  font-style: normal;
+  size-adjust: 103.52%;
+  ascent-override: 96.6%;
+  descent-override: 28.98%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Cascivo Condensed Fallback';
+  src:
+    local('Arial Narrow Bold'), local('ArialNarrow-Bold'), local('Liberation Sans Narrow Bold'),
+    local('LiberationSansNarrow-Bold');
+  font-weight: 600 900;
+  font-style: normal;
+  size-adjust: 97.48%;
+  ascent-override: 102.58%;
+  descent-override: 30.77%;
+  line-gap-override: 0%;
+}
+
+/* Where no narrow Arial is installed (most Linux): regular Arial, scaled down further. */
+@font-face {
+  font-family: 'Cascivo Condensed Fallback Arial';
+  src:
+    local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'),
+    local('Helvetica');
+  font-weight: 100 500;
+  font-style: normal;
+  size-adjust: 84.89%;
+  ascent-override: 117.8%;
+  descent-override: 35.34%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Cascivo Condensed Fallback Arial';
+  src:
+    local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'),
+    local('LiberationSans-Bold'), local('Helvetica Bold'), local('Helvetica-Bold');
+  font-weight: 600 900;
+  font-style: normal;
+  size-adjust: 79.94%;
+  ascent-override: 125.1%;
+  descent-override: 37.53%;
+  line-gap-override: 0%;
 }

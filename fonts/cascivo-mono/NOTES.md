@@ -1,7 +1,7 @@
-# Cascivo Mono (v1, round 12)
+# Cascivo Mono (v1, round 17)
 
 Monospaced sibling of Cascivo Sans, built from the Sans engine through the `family.py` hooks (fonts/PLAN-families.md).
-Upright only, axes opsz 8-48 and wght 100-900.
+Upright and italic, axes opsz 8-48 and wght 100-900.
 
 What v1 does (`src/family.py`):
 
@@ -41,7 +41,7 @@ Round 3, terminal and code (`src/family.py`, new `src/box.py`; engine untouched,
 
 - x-height 528 -> 550 (JetBrains Mono's; `XH_UP`). Cap height stays 700: 714 and 724 cost shape against the refs.
 - The cell is the line box: hhea = typo = 1000 / -300, line gap 0, USE_TYPO_METRICS (line-height 1.3, JetBrains Mono's 1.32).
-  usWinAscent/Descent cover every glyph (1222 / 400: stacked Vietnamese capitals and the box lines' overshoot).
+  usWinAscent/Descent cover every glyph (1222 / 624: stacked Vietnamese capitals and the box lines' overshoot).
 - Box drawing U+2500-257F complete (light, heavy, double and mixed joins parsed from the Unicode names; dashes, arcs, diagonals,
   half lines), block elements U+2580-259F (eighths, quadrants, shades on a tiling 8 x 16 grid) and Powerline U+E0B0-E0B3. Lines
   light 90 / heavy 180 / double 2 x 70, the same at every weight; lines overshoot the cell 20 units across and 100 up and down so a
@@ -181,13 +181,14 @@ v1 score vs JetBrains Mono + Geist Mono: overall 7.78; rhythm 7.25, weight axis 
 small sizes 9.84, optical sizes 1.27 (the refs have no opsz axis, so that row is not meaningful).
 
 Known gaps: Black's O Q A 6 9 0 are still squeezed slightly (~0.9); wide non-Latin glyphs (Cyrillic Ш Ж, Georgian, Hebrew) and
-the flattened composites (Greek capitals with breathings down to ~0.65) are squeezed rather than redrawn; stacked Vietnamese
+the flattened composites (Ǆ Ǉ Ǌ) are squeezed rather than redrawn (round 13 redrew the
+tonos capitals, round 16 the polytonic ones, and round 13 Љ Њ № Ĳ Œ љ њ œ ĳ); Ω's legs keep small notches at the join (Ώ's are clean); stacked Vietnamese
 capitals reach over the line box (to 1206 at Black; the win metrics hold them); Black is a little darker than JetBrains Mono's; f's
-crossbar is short on the left; no ✓ ✗; no italic.
+crossbar is short on the left; no italic.
 
 Round 12, QA and build gates (fonts/COMPARISON-openmono.md cluster C; design untouched, VF outlines identical).
 
-- Coverage: 1,164 characters, 1,353 glyphs. Generated at build into `coverage.json` (per Unicode block, from the cmap);
+- Coverage: 1,508 characters, 1,691 glyphs. Generated at build into `coverage.json` (per Unicode block, from the cmap);
   `test_qa.Coverage` fails when this line or the file drifts from the font (C4).
 - Shipped features pinned (C1): `GSUB_FEATURES` / `GPOS_FEATURES` at the top of `test_family.py` must equal the font's feature
   tags. cv01-cv04 and calt (round 13) are listed; `kern` never joins GPOS.
@@ -204,5 +205,63 @@ Round 12, QA and build gates (fonts/COMPARISON-openmono.md cluster C; design unt
 - FreeType (C5, `test_qa.TerminalCells`): at 11-16 px, hinted (v40) and unhinted, VF, Regular and Bold statics, every ASCII and
   box glyph advances one rounded cell, and ─ │ ┼ ═ ║ ╬ ━ ┃ █ cover the cell (and line box) edge to edge: no seam.
 - CI (C6): `cascivo-mono` job in `.github/workflows/fonts.yml`: build, committed fonts must match, unittests, Font Bakery.
+
+Round 13, thin letters (`src/family.py`, `_redraw`; engine untouched, only these 23 characters' outlines differ).
+
+- Ά Έ Ή Ί Ό Ύ Ώ were squeezed with their tonos (Ό's side 0.66 of Ο's at 900, Ή's stem 0.68 of Η's). Redrawn: a narrower tonos, 40 units
+  off the letter (30 at Black), over the shoulder of Ά Ό Ώ; the missing width comes out of the counters. Stems >= 0.9 of the plain
+  letter's, but Ή and Ύ go down to 0.83 and 0.81 above 400 (were 0.68 and 0.65): at 0.9 Ή's counter was a slit and Ύ a wedge. The oxia duplicates (U+1FBB ...) are now references to them. Ώ is the engine's Ω (one stroke from foot to foot).
+- Љ Њ Ĳ Œ carry Ш's stem (57 59 52 51 -> 68 68 69 69 at 400, 107 103 95 100 -> 117 117 119 119 at 900; Ш 68 / 119); №'s N 50 -> 60 and
+  93 -> 101, 0.85 of Ш's: kept lighter for the white in N (0.95 not tried). Their ink is 530 wide, 538 at Black.
+- љ њ œ ĳ were 0.66-0.79 of n's stem; now 0.78-0.83, as ш and m, which carry three stems in the cell too. At Black љ's bowl takes a tenth of the free white from its left
+  counter: at opsz 8 it was 0.21 of b's, now 0.26 as њ's.
+- Bytes: VF WOFF2 80 184 -> 80 376, Latin slice 30 668 -> 30 828 (round 13 whole, with the engine). Tests: `test_r13.py`.
+
+Round 16, polytonic capitals and ≤ ≥ (`src/family.py`, `_poly_caps`; engine untouched).
+
+- Capitals with breathing or varia (Ἀ to Ὼ, Ῥ) were squeezed whole with their marks: Ἢ's stem 0.61 of Η's at 400 and 0.52 at 900. One rule
+  for all: smaller marks (0.6-0.8 of their width, tops at the tonos's), the letter redrawn beside them out of its counters, TONOS_GAP
+  off. Stems >= 0.8 of the plain letter's at every weight. A series (Ἂ Ἃ Ἄ Ἅ) shares one letter. The perispomeni stands over the
+  breathing and reaches in over the letter, so Ἦ is as wide as Ἠ. Black's Ω beside two marks turns in less: its feet met.
+- With an iota below (ᾈ ...) they are references to the capital without it. Ᾰ Ᾱ Ῐ Ῑ Ῠ Ῡ have breve and macron over the letter, as Ă Ā;
+  Sans and the siblings set them before it.
+- ≤ ≥ have the flat tip of < > (`glyphs._tip`).
+- Bytes: VF WOFF2 81 184 -> 78 668, the Latin slice 30 732 -> 30 840. Tests: `test_r16_mono.py`.
+
+Round 17, terminals (`src/{family,box}.py`; engine untouched).
+
+- `||` is out of `calt`: 50 units apart, two bars were one at 11-14 px. `|>` and `<|` still close up.
+- Signs of command-line tools, missing until now (a fallback font broke the grid): ● ○ ◉ ◯ ⏺ ◆ ◇ ■ □ ▶ ◀ ⎿, the spinner's ✢ ✳ ✶ ✻ ✽ and
+  braille are in `box.py`, the same at every weight as the box lines; ❯ ❮ ⇒ ⇐ ▸ ✔ ✖ follow the weight (`family.py`). Shapes sit on the
+  operators' axis (294), the spinner on `*`'s middle (344), ▸ is ▾ turned.
+- Braille is 254 composites of U+2801's dot on a 300 x 325 lattice that runs on across cells: dot graphs stay even. U+2800 is empty.
+- ✗ wider with a lighter pen at Black: its arms had filled all but two nicks. ✖ is square and off the baseline, so it is no bold X.
+- None of the new signs are in the Latin slice. Tests: `test_r17_mono.py`.
+- Bytes: VF WOFF2 80 224 -> 82 048 (budget 120 000), Latin slice 30 896 -> 30 888; static files +22 to +23 KB each.
+
+Major round (`src/{family,box,italic,joined}.py`; engine untouched). Measured against JetBrains Mono, Geist Mono, Fira Code, Cascadia Code.
+
+- Look-alikes: the l has a tail under its top slab and the 1 stands on a foot. Rasterized at 12 px, l and I differed in 13 % of their ink,
+  l and i in 13 %; now 28 % and 29 % (the references' l and I: 17-39 %). The slabbed l is `cv05`. This reverses round 8's "no foot on 1":
+  its reason was the slabbed l.
+- `-` 0.80 -> 0.93x the references' ink at 400, `|` 0.81 -> 0.88x, W 0.86 -> 0.91x.
+- `calt` no longer moves `::` `|>` `<|` `!=` `!==`: at 12-13 px they were blots, and `!==` left a hole before it.
+- `ss03`, off by default: `-> <- <-> => <=> == === != !== <= >=` as joined signs (`joined.py`), each character still 600 wide.
+- New signs (`box.tools`, the same at every weight, and `family._pointers`, on the arrows' pen): ▲ ▼ △ ▽ ◂ ▴ ☐ ☑ ☒ ☆ ✘ ➜ ↳ ↕ ⇥ ⇤ ⏎ ⇧ ⌃ ⌥ ⌫
+  ⏵ ⏴ ⏸ ⏹ ◼ ◻ ⌈ ⌉ ⌊ ⌋ and Powerline U+E0A0-E0A2. Not in the Latin slices.
+- Italic (`italic.py`): the engine's italic path (leaning pen, single-storey a, descending f) plus i and l with tails. Every cell step runs in
+  upright space, so letters are centred as they stand and lean out by at most 75 units (the references: up to 87). Box lines, braille,
+  arrows, shapes and operators do not lean. `cv02` and `cv03` are not in the italic: its a and f are those. `coverage.json` counts the upright.
+
+Round 20, ď ť and the signs of bold code (`src/family.py`; engine untouched). Ink is a sign's beside the 5's, over JetBrains Mono's.
+
+- ď ť: the caron lay on the stem at every weight and size, one shape with the letter. They are drawn for the cell (`_beside_caron`): the d
+  narrower at its left, a caron 34 units clear of the stem at the right; ť's stands CARON_UP higher and is as short as the crossbar needs.
+- { } 0.86 / 0.80 -> 0.97 / 0.95 at 700 / 900 (`BRACE_PEN` 0.7 -> 0.85). The jump to 1.4 that made round 8 go so low was `_delims`: from a pen of
+  about 0.75 on, the stem's own edges reached the outer 0.3 of the box and were moved with the hooks. `BRACE_STEM` keeps them out.
+- € 0.85 / 0.78 -> 0.96 / 0.92, $ 0.90 / 0.89 -> 0.94 / 0.95. Mono sets its own `EURO_*`, `DOLLAR_LIGHT` and `SEC_PEN`: at the -0.08 planned for the
+  other families' $ Black's counters closed in the cell (1,100 square units at opsz 8, now 3,300).
+- % drawn for the cell, not squeezed: 0.82 / 0.80 -> 0.90 / 0.89. Heavier rings meet the slash. § wider: 0.64 -> 0.79 at 400; Black keeps its pen.
+- Bytes: VF WOFF2 85 960 -> 86 272, Latin slice 33 468 -> 33 524. Tests: `test_r20_mono.py`.
 
 Licence: SIL OFL 1.1, see [OFL.txt](./OFL.txt).

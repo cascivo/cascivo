@@ -1308,6 +1308,7 @@ function generateLlmsTxt(registry: Registry, entries: RegistryEntry[]): string {
   )
   lines.push(
     `- Terminal UIs in Rust (cascivo-tui ratatui toolkit, class strings + themes): ${SITE}/docs/using-cascivo-tui.md`,
+    `- Cascivo Mono as a terminal font (files, per-terminal setup, features, troubleshooting): ${SITE}/docs/using-cascivo-mono-in-the-terminal.md`,
   )
   lines.push(
     `- Native windows from .cv text (cascivo-blitz Rust crate on the Blitz engine, no browser): ${SITE}/docs/using-cascivo-blitz.md`,

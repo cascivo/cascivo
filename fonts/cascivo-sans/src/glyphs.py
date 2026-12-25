@@ -12,7 +12,8 @@ import math
 
 from params import ITALIC_ANGLE, MID_WGHT
 import family
-from geom import L, lerp, Stroke, _smooth, arc, contour_bounds, expand, norm, orient, pen_thickness, reverse_seg
+from composites import takes
+from geom import L, lerp, Stroke, _smooth, arc, contour_bounds, expand, norm, orient, pen_thickness, reverse_seg, seg_point, split_cubic
 
 # Round 7 (G_DROP, Q_LIGHT, A_BOWL_UP, S_CAP8, SIX_CAP8, FIVE_LEAN) is Sans only: R7 is False for the sibling families (family.ACTIVE),
 # whose outlines stay as they were.
@@ -23,9 +24,23 @@ R8 = not family.ACTIVE
 R9 = not family.ACTIVE
 # Round 10 (engine: A_THIN on, BAR_SB, Q_HEAVY_RISE) likewise.
 R10 = not family.ACTIVE
+# Round 16's shapes are in every sibling family. R16_SANS turns them on in Sans, where they cost bytes of its size limits
+R16_SANS = True
+R16 = family.ACTIVE or R16_SANS
 
 GLYPHS = {}  # name -> (codepoints, fn)
 ORDER = []
+
+
+# Round 20, the engine's shapes: the ogonek in one curve (m_ogonek), the white over !'s dot (EXCLAM_GAP), heavier $ € § and a lighter slash
+# on ø. The siblings always take them; this one switch takes them out of the Sans files, whose size limits are tight.
+SANS_ROUND_20 = True
+R20 = bool(family.ACTIVE) or SANS_ROUND_20
+
+# Round 21, the signs: ₩ ₺ open when heavy, ¤'s arms grown into its ring, larger arrows. The siblings always take them; this one switch takes
+# them out of the Sans files, whose size limits are tight.
+SANS_ROUND_21 = True
+R21 = bool(family.ACTIVE) or SANS_ROUND_21
 
 
 def glyph(name, *cps):
@@ -1807,7 +1822,10 @@ def _t(g, p):
     # Black, kerning opens the pair (kern.OWN_SHAPE_PAIRS).
     g.sb = ((0.4 - 0.3 * heavy) if p.italic else (0.55 - 0.25 * heavy), (0.05 + 0.25 * heavy) if p.italic else (0.25 + 0.35 * heavy))  # Black's right 0.2 -> 0.35 with the longer right arm (T_STEM_IN): tu 0.73 -> 0.8 of the nn gap, Inter's 0.80
     g.anchors['topright_x'] = xs + V + p.S * 0.4
-    g.anchors['topright_y'] = p.asc  # ť's comma reaches the ascender, as ď's and ľ's (and Inter's, Geist's)
+    g.anchors['edge_x'] = xs + V
+    # ť's comma reaches the ascender, as ď's and ľ's (and Inter's, Geist's); Black's stands higher, off the crossbar
+    # (round 20: the Caption master's too, whose lower crossbar and longer comma met in Sans and Condensed)
+    g.anchors['topright_y'] = p.asc + 30 * black_share(p) + (30 * caption(p) if R11 and R20 else 0)
 
 
 # Black's k and w thin their strokes into the joints, as Inter's do: the arm toward the stem and the leg toward the arm (K_JOIN of
@@ -2418,7 +2436,8 @@ def _quotedbl(g, p):
 
 # EXCLAM_GAP: white kept between the ! stem and its dot, as a share of the cap height (the ? keeps 0.07); 0 leaves Sans's fixed foot at
 # 0.27 cap. A family that enlarges its dots sets it: Condensed's Black dot (DOT_UP) rose 6 units into the stem and the ! read as a bar.
-EXCLAM_GAP = 0.0
+# Round 20: Sans's own Black kept 2 to 13 units and closed at text sizes.
+EXCLAM_GAP = 0.065 if R20 else 0.0
 
 
 @glyph('exclam', 0x21)
@@ -2615,15 +2634,21 @@ def angle_width(p, w):
     return w - ANGLE_IT * black_share(p) if p.italic else w
 
 
+def angle_inset(p, t):
+    """Round 16: Black's > < met as an X. Its < > come in as far as ≤ ≥ do (symbols._relation). Mono's cell already keeps them apart."""
+    return t * 0.3 * p.heavy if R16 and family.NAME != 'mono' else 0.0
+
+
 @glyph('less', 0x3C)
 def _less(g, p):
     w, cy, t = _mathy(p)
     h = w * 0.42
     w = angle_width(p, w)
     g.tab_dx = ANGLE_DX[0] if p.italic else 0.0
-    g.line((w, cy + h), (0, cy), w=t, caps=('b', 'b'))
-    g.line((0, cy), (w, cy - h), w=t, caps=('b', 'b'))
-    _tip(g, p, (0, cy), ((w, cy + h), (w, cy - h)), (-1, 0), t)
+    i = angle_inset(p, t)
+    g.line((w - i, cy + h), (i, cy), w=t, caps=('b', 'b'))
+    g.line((i, cy), (w - i, cy - h), w=t, caps=('b', 'b'))
+    _tip(g, p, (i, cy), ((w - i, cy + h), (w - i, cy - h)), (-1, 0), t)
     g.tab = True
 
 
@@ -2633,9 +2658,10 @@ def _greater(g, p):
     h = w * 0.42
     w = angle_width(p, w)
     g.tab_dx = ANGLE_DX[1] if p.italic else 0.0
-    g.line((0, cy + h), (w, cy), w=t, caps=('b', 'b'))
-    g.line((w, cy), (0, cy - h), w=t, caps=('b', 'b'))
-    _tip(g, p, (w, cy), ((0, cy + h), (0, cy - h)), (1, 0), t)
+    i = angle_inset(p, t)
+    g.line((i, cy + h), (w - i, cy), w=t, caps=('b', 'b'))
+    g.line((w - i, cy), (i, cy - h), w=t, caps=('b', 'b'))
+    _tip(g, p, (w - i, cy), ((i, cy + h), (i, cy - h)), (1, 0), t)
     g.tab = True
 
 
@@ -2675,9 +2701,14 @@ def _slash(g, p):
     g.sb = (0.15, 0.15)
 
 
+BACKSLASH_IT = 80
+
+
 @glyph('backslash', 0x5C)
 def _backslash(g, p):
     w = p.cap * 0.42
+    if R16 and p.italic:  # the slant undid its lean: Black Italic's stood upright, a second |
+        w += BACKSLASH_IT * p.heavy
     g.diag(0, p.cap, w, p.desc * 0.6, 'l', 'r', ws=0.8)
     g.sb = (0.15, 0.15)
 
@@ -2824,12 +2855,16 @@ def _numbersign(g, p):
 
 # Round 11: the bar takes the thinning, not the S. With both 0.2 lighter the S read 0.80 of H's stem at Black (Inter's 1.0) and prices went
 # pale beside their figures; Inter keeps the S and thins the bar to 0.30 of a stem.
-DOLLAR_LIGHT, DOLLAR_BAR = (0.1, 0.42) if R11 else (0.2, 0.144)
+# Round 20: Sans's S takes nearly the stems' pen, and is DOLLAR_WIDE wider at Black to keep its two counters at 5,000 units (Inter's).
+# Condensed's have 2,400 as it is and no room.
+R20_SANS = R20 and family.NAME == 'sans'
+DOLLAR_WIDE = 0.075 if R20_SANS else 0.0
+DOLLAR_LIGHT, DOLLAR_BAR = (0.04 if R20_SANS else 0.1, 0.42) if R11 else (0.2, 0.144)
 
 
 @glyph('dollar', 0x24)
 def _dollar(g, p):
-    w = fw(p) * 0.98
+    w = fw(p) * (0.98 + DOLLAR_WIDE * p.heavy)
     # a bar through an S on a tabular width: both thin with weight, or the Black $ fills in
     k = 1 - DOLLAR_LIGHT * p.heavy
     _S(g, p, w, p.cap, p.ov, pen=(p.V * k, p.H * k))
@@ -2913,6 +2948,12 @@ def _ampersand(g, p):
     Vb, Hb = V * (1 - AMP_BOWL * hv), p.H * (1 - AMP_BOWL * hv)
     bcx, bcy, brx, bry = g.box(bx0, -p.ov, bx1, p.cap * (0.64 - AMP_LOW * hv), V=Vb, H=Hb)
     bowl = g.arc(bcx, bcy, brx, bry, 62 + AMP_START * hv, 340)  # Black's starts further round, under the loop: at 62 its square end stood out past the loop
+    if R16 and family.NAME != 'serif' and p.wght <= 400:
+        # 100-400's end stood out too (Serif tucks its own): it now starts where it crosses the leg, which buries it. What is left of the
+        # second quarter is cut in two as Black's start is, a short piece and a long one, so that the weights between stay smooth.
+        in_leg = lambda q: q[0] <= start[0] + (foot[0] - start[0]) * (q[1] - start[1]) / (foot[1] - start[1])
+        k = next(n / 100 for n in range(100) if in_leg(seg_point(bowl[1], n / 100)))
+        bowl[:2] = split_cubic(split_cubic(bowl[1], k)[1], 0.1)
     e = bowl[-1][-1]
     # the arm rises steeply and ends on a flat cut, as in Geist and Inter: run out at a shallow
     # angle, it ended in a long flag at heavy weights
@@ -3070,8 +3111,10 @@ def _currency(g, p):
     r = w * 0.32
     c = w / 2
     g.oval(c - r, cy - r, c + r, cy + r, V=t, H=t)
+    # Round 21: the arms start on the ring's line. Square ends set against its round outside left slivers of white between them
+    a = (r - min(t, r * 0.66) / 2) * math.sqrt(0.5) if R21 else r * 0.7
     for dx, dy in ((-1, 1), (1, 1), (-1, -1), (1, -1)):
-        g.line((c + dx * r * 0.7, cy + dy * r * 0.7), (c + dx * r * 1.45, cy + dy * r * 1.45), w=t, caps=('b', 'b'))
+        g.line((c + dx * a, cy + dy * a), (c + dx * r * 1.45, cy + dy * r * 1.45), w=t, caps=('b', 'b'))
     g.tab = True
 
 
@@ -3117,8 +3160,12 @@ def _yen(g, p):
     g.ht = 'c'
 
 
-EURO_BAR, EURO_SPREAD = 0.4, 0.04
-EURO_RUN, EURO_CUT, EURO_LIGHT = 6, 'v', 0.08 if R11 else 0.2  # Black's C runs 6 degrees further round each end on a pen EURO_LIGHT lighter: at the stems' weight its counter was a slit (0.2 until round 11, which left it 0.80 of H's stem)
+# Round 20: Sans's and Condensed's C takes the figures' pen, its bars less thinning. EURO_FOOT: Black's lower bar ends this share of the
+# width sooner, clear of the italic's lower end. Any heavier, and ₴ ₹ look pale beside it (symbols.MONEY_DARK, test_r12_latin). Mono and
+# Serif set their own.
+EURO_BAR, EURO_SPREAD = 0.38 if R11 and R20 else 0.4, 0.04
+EURO_FOOT = 0.03 if R11 and R20 else 0.0
+EURO_RUN, EURO_CUT, EURO_LIGHT = 6, 'v', (0.0 if R20 else 0.08) if R11 else 0.2  # Black's C runs 6 degrees further round each end on a pen EURO_LIGHT lighter: at the stems' weight its counter was a slit (0.2 until round 11, which left it 0.80 of H's stem)
 
 
 @glyph('Euro', 0x20AC)
@@ -3132,7 +3179,7 @@ def _euro(g, p):
     # block across the C's counter (centres 126 apart, each 137 thick)
     hb = p.H * (1 - EURO_BAR * p.heavy)
     g.hbar(-w * 0.12, w * 0.72, p.cap * (0.56 + EURO_SPREAD * p.heavy) - hb / 2, h=hb)
-    g.hbar(-w * 0.12, w * 0.66, p.cap * (0.38 - EURO_SPREAD * p.heavy) - hb / 2, h=hb)
+    g.hbar(-w * 0.12, w * (0.66 - EURO_FOOT * p.heavy), p.cap * (0.38 - EURO_SPREAD * p.heavy) - hb / 2, h=hb)
     g.tab = True
     g.ht = 'c'
 
@@ -3141,8 +3188,9 @@ def _euro(g, p):
 # (share of the sign's), SEC_TILT: how far the middle bowl's sides sit off its centre, SEC_FLAT: the spines' handles (longer is flatter),
 # SEC_TERM: the terminals' angle, SEC_TAIL: where the bowl's side runs into the other half, SEC_FACE: the terminals' tilt from flat,
 # SEC_JOIN: how much the bowl's side thins at Black where it joins. In a pair, the second number is what Black adds.
-SEC_DROP, SEC_PEN, SEC_INSET, SEC_HOOK = 0.16, 0.8, 0.05, 0.365
+SEC_DROP, SEC_PEN, SEC_INSET, SEC_HOOK = 0.16, 0.92 if R20 else 0.8, 0.05, 0.365  # round 20: 0.8 had 0.74 of Inter's ink at Regular
 SEC_TILT, SEC_FLAT, SEC_TERM, SEC_TAIL, SEC_FACE, SEC_JOIN = 0.035, (0.62, 0.08), (32, -20), (-52, -10), 14, 0.35
+SEC_BLACK = 0.07 if family.NAME == 'condensed' else 0.0  # what the narrow § gives back at Black, for its middle bowl
 
 
 @glyph('section', 0xA7)
@@ -3153,7 +3201,8 @@ def _section(g, p):
     # the other half's spine, which covers its square end.
     hv = p.heavy
     w = p.nw * 0.9 - 11.5  # the ink the two S's had: Regular's advance is pinned
-    V, H = p.V * SEC_PEN, p.H * SEC_PEN
+    pen = SEC_PEN - SEC_BLACK * hv
+    V, H = p.V * pen, p.H * pen
     yt, yb = p.cap + p.ov, -p.cap * SEC_DROP - p.ov
     yc = (yt + yb) / 2
     cx, cy, rx, ry = g.box(w * SEC_INSET, yt - (yt - yb) * SEC_HOOK, w * (1 - SEC_INSET), yt, V, H)
@@ -3250,11 +3299,26 @@ def _guillemotright(g, p):
     g.sb = (0.5, 0.5)
 
 
+ARROW_SB = 0.25  # the arrows' sidebearing, in the figures' (the plus has 0.7)
+# Round 21: they had 0.51-0.72 of the references' ink. The advance holds the width, so Regular's pen and head (its length at Regular and Black,
+# of the shaft's) grow. Black's stay: any larger, and the two heads of ↔ run into each other.
+ARROW_PEN, ARROW_HEAD = (1.15, (0.39, 0.4)) if R21 else (1.0, (0.36, 0.4))
+ARROW_STEM = 0.18  # and the most their stroke takes of that advance: at the plus's weight Sans's Black head closed on the shaft
+
+
+def _arrow_size(p):
+    """(centre line y, stroke, shaft length, head length) of the arrows."""
+    # Round 13: the arrows keep the figures' advance and stay inside it. At 1.25x the plus they stood 25 units out of it on either side at
+    # Regular and 70 at Black, through the letter beside them.
+    _, cy, t = _mathy(p)
+    t = min(t * ARROW_PEN, p.fig_adv * ARROW_STEM)
+    w = p.fig_adv - 2 * p.Sfig * ARROW_SB - t * 0.71  # the flat tip stands out past the arms' middle
+    return cy, t, w, w * (ARROW_HEAD[0] + (ARROW_HEAD[1] - ARROW_HEAD[0]) * black_share(p))
+
+
 def _arrow(g, p, rot):
-    w, cy, t = _mathy(p)
-    w = w * 1.25
+    cy, t, w, h = _arrow_size(p)
     c = (w / 2, cy)
-    h = w * 0.36
     ca, sa = math.cos(math.radians(rot)), math.sin(math.radians(rot))
     turn = lambda q: (c[0] + (q[0] - c[0]) * ca - (q[1] - c[1]) * sa, c[1] + (q[0] - c[0]) * sa + (q[1] - c[1]) * ca)  # noqa: E731
     tail, tip, *ends = map(turn, ((0, cy), (w, cy), (w - h, cy + h), (w - h, cy - h)))
@@ -3315,8 +3379,11 @@ def _germandbls(g, p):
     yt = cy - ry
     ryl = (yt - H / 2) / 2
     rxl = min(ryl * 1.05, (w - V / 2 - w * 0.36) * 0.8)
+    foot = max(w * 0.3, V + 45)  # past the stem by more than a heavy pen's width: the white between them stays open
+    if family.ACTIVE:  # a narrow heavy letter: the lower corner tightens, or the foot's last segment would run backwards and fold
+        rxl = min(rxl, w - V / 2 - foot - 4)
     cxl = w - V / 2 - rxl
-    g.stroke([L((w * 0.36, yt), (cxl, yt))] + g.arc(cxl, (yt + H / 2) / 2, rxl, ryl, 90, -90) + [L((cxl, H / 2), (w * 0.3, H / 2))])
+    g.stroke([L((w * 0.36, yt), (cxl, yt))] + g.arc(cxl, (yt + H / 2) / 2, rxl, ryl, 90, -90) + [L((cxl, H / 2), (foot, H / 2))])
     g.ht = 'a'
     g.sb = (0.1 + give_tail if p.italic else 1, 0.6)
 
@@ -3346,9 +3413,14 @@ def _eth(g, p):
     w = p.nw * 1.06
     V, H = p.V, p.H
     g.oval(0, -p.ov, w, p.xh * 0.92)
-    cx, cy, rx, ry = g.box(0, -p.ov, w, p.asc)
-    g.stroke([L((cx + rx, p.xh * 0.4), (cx + rx, cy))] + g.arc(cx, cy, rx, ry, 0, 118), caps=('b', 'b'))
-    g.diag(w * 0.28, p.asc * 0.76, w * 0.8, p.asc * 0.98, 'c', 'c', ws=0.8, caps=('b', 'b'))
+    # one curve from the bowl's side to the upper left, the bar across it (an arc over the top left a stub beside the bar).
+    # The siblings' pen is no heavier than their oval's (Glyphs.oval clips it), or its foot stood into the counter as a ledge
+    Va = min(V, w * 0.33) if family.ACTIVE else V
+    cx, cy, rx, ry = g.box(0, -p.ov, w, p.asc, V=Va)
+    y0 = p.xh * 0.45
+    g.stroke([('C', (cx + rx, y0), (cx + rx, p.xh * 0.94), (w * 0.62, p.asc * 0.88), (w * 0.24, p.asc - H * 0.4))], caps=('b', 'b'), pen=(Va, H))
+    out = p.heavy if family.ACTIVE else 0.0  # the siblings' heavy bar runs further left: its end drowned in the ascender's
+    g.diag(w * (0.26 - 0.06 * out), p.asc * (0.77 - 0.02 * out), w * 0.86, p.asc * 0.97, 'c', 'c', ws=0.82, caps=('b', 'b'))
     del V, H
     g.ht = 'a'
     g.sb = (0.62, 0.62)
@@ -3492,17 +3564,20 @@ def _mu(g, p):
 # ---- strokes used only as components ----
 
 
+SLASH_BLACK = 0.3 if R11 and R20 else 0.0  # round 20: the pen Black's slash loses: at the bars' weight it clumped with the bowl of ø
+
+
 @glyph('slashcomp.cap')
 def _slashcap(g, p):
     w = p.Hw * 1.17
-    g.line((w * 0.06, -p.ov - 30), (w * 0.94, p.cap + p.ov + 30), w=p.H * 0.92, caps=('b', 'b'))
+    g.line((w * 0.06, -p.ov - 30), (w * 0.94, p.cap + p.ov + 30), w=p.H * (0.92 - SLASH_BLACK * p.heavy), caps=('b', 'b'))
     g.mark = True
 
 
 @glyph('slashcomp.lc')
 def _slashlc(g, p):
     w = p.nw * 1.1
-    g.line((w * 0.04, -p.ov - 25), (w * 0.96, p.xh + p.ov + 25), w=p.H * 0.92, caps=('b', 'b'))
+    g.line((w * 0.04, -p.ov - 25), (w * 0.96, p.xh + p.ov + 25), w=p.H * (0.92 - SLASH_BLACK * p.heavy), caps=('b', 'b'))
     g.mark = True
 
 
@@ -3522,13 +3597,20 @@ _strokebar('barcomp.D', lambda p: (-p.V / 2 - BAR_D_OUT, p.V / 2 + (p.Hw * 1.06 
 _strokebar('barcomp.H', lambda p: (-50, p.Hw + 50), lambda p: p.cap * 0.76)
 _strokebar('barcomp.d', lambda p: (p.nw * 1.08 - p.V * 2.2 - 40, p.nw * 1.08 + 50), lambda p: p.asc * 0.83)
 _strokebar('barcomp.T', lambda p: (-p.Hw * 0.24, p.Hw * 0.24), lambda p: p.cap * 0.46)
-_strokebar('barcomp.t', lambda p: (-p.nw * 0.24, p.nw * 0.24), lambda p: p.xh * 0.42)
+# ŧ: heavier, the stem took the bar's left half (2 units stood out at Black). With 'tbar' it runs at least 56 past V's half, and on by
+# up to 24 at Black, where the t's stem (Serif's, Condensed's) sits left of the bar's middle: 40 clear of the stem in every family
+_strokebar('barcomp.t', lambda p: (min(-p.nw * 0.24, -p.V / 2 - 56) - 24 * p.heavy if takes('tbar', p.italic) else -p.nw * 0.24, p.nw * 0.24), lambda p: p.xh * 0.42)
 _strokebar('barcomp.h', lambda p: (-50, p.V + 110), lambda p: p.asc * 0.83)
+
+
+LSLASH_SHORT = 0.22
 
 
 @glyph('lslash.comp')
 def _lslash(g, p):
-    g.line((-60 - p.V * 0.2, p.cap * 0.32), (60 + p.V * 1.2, p.cap * 0.6), w=p.H * 0.9, caps=('b', 'b'))
+    # Round 13: both arms are shorter from Regular up (LSLASH_SHORT of a stem each at Black): the right one ran through the next letter
+    s = p.V * LSLASH_SHORT * black_share(p)
+    g.line((-60 - p.V * 0.2 + s, p.cap * 0.32), (60 + p.V * 1.2 - s, p.cap * 0.6), w=p.H * 0.9, caps=('b', 'b'))
     g.mark = True
 
 
@@ -3706,10 +3788,49 @@ def m_cedilla(g, p, s):
     g.stroke(g.arc(0, -n - r, r * 1.1, r, 90, -90) + [L((0, -n - 2 * r), (-r * 1.1, -n - 2 * r))], w=t)
 
 
+OGONEK_PEN = (0.84, 0.3)  # the ogonek's tail, a share of the stem, and what Black takes off it: at the accents' pen it filled itself in
+
+
 def m_ogonek(g, p, s):
+    if R20:
+        # One outline, as Inter's: it goes on from the stem's right side (x = 0, build.ogonek_anchor), turns left under the foot and
+        # comes back in a short tail. As a pen stroke it began beside the stem, a step, and a heavy pen folded its inner edge into teeth.
+        V, b = p.V, p.heavy
+        t = V * (OGONEK_PEN[0] - OGONEK_PEN[1] * b)
+        up = p.H * 0.3  # into the foot
+        yb, yl = -178 - 26 * b, -96 + 6 * b  # the lowest point; the height of the leftmost
+        xl = -V - 46 + 18 * b
+        xi, yi, xb = xl + t * 1.06, yb + t, xl * 0.42  # the inner edge's leftmost, the tail's top, the turn's middle
+        tip = 26 - 8 * b
+        g.raw.append(orient([
+            L((-up / 2, up), (0, 0)),
+            ('C', (0, 0), (xi * 0.55, yl * 0.35), (xi, yl * 0.65), (xi, yl)),
+            ('C', (xi, yl), (xi, yi - (yl - yi) * 0.15), (xi * 0.2, yi - 6), (tip * 0.55, yi + 14)),
+            L((tip * 0.55, yi + 14), (tip, yb + 20)),
+            ('C', (tip, yb + 20), (tip - 24, yb + 7), (xb + 34, yb), (xb, yb)),
+            ('C', (xb, yb), (xl + (xb - xl) * 0.4, yb), (xl, yb + (yl - yb) * 0.44), (xl, yl)),
+            ('C', (xl, yl), (xl, yl * 0.6), (-V - 24 * (1 - b), yl * 0.25), (-V, 0)),
+            L((-V, 0), (-V, up)),
+            L((-V, up), (-up / 2, up)),  # leaning in, under Ą's leg
+        ], outer=True))
+        return
     t = p.mt * 0.85
     r = 80 + p.V * 0.2
     g.stroke([L((0, 10), (0, -40))] + g.arc(r, -40, r, r * 1.05, 180, 270) + [L((r, -40 - r * 1.05), (r * 1.5, -40 - r * 1.05))], w=t)
+
+
+if takes('ogonek_join') and not R20:  # round 20's has no neck to leave a hole beside
+    @glyph('ogonekcomb.join')
+    def _ogonek_join(g, p):
+        """The ogonek of ą and ų, its neck reaching up into the letter where the two left a pinhole: under the stem as far as the
+        hole went, and less on the other side, where it would stand into the counter. Thin had no hole and gets no reach."""
+        m_ogonek(g, p, None)
+        f = min(1.0, (p.wght - 100) / 300)
+        a, right = p.mt * 0.85 / 2, 10 + 90 * f
+        left = 10 + 30 * f + 60 * max(0.0, (p.wght - 400) / 500)  # a heavy bowl hides it
+        pts = [(-a, 0), (a, 0), (a, right), (-a, left)]
+        g.raw.append(orient([L(q, pts[(i + 1) % 4]) for i, q in enumerate(pts)], outer=True))
+        g.mark = True
 
 
 # COMMA_BELOW_LN: the shortest comma below (units, head and tail). Its length followed the dot, and Thin's dot is a floor (params.DOT_FLOOR),
@@ -3726,9 +3847,15 @@ def m_commabelow(g, p, s):
     comma_shape(g, d, 0, -58, ln - d)  # the same comma as , and the quotes
 
 
+CARON_ALT_BLACK = 0.22  # round 13: Black's caron of ď ľ ť is this share narrower than its comma, so the letter widens less for it
+CARON_ALT_SHORT = 0.1  # and this share shorter, clear of ť's crossbar
+
+
 def m_caronalt(g, p, s):
     d = p.dot * 0.95
     ln = min(d * 2.0, 140 + d * 0.6)
+    d *= 1 - CARON_ALT_BLACK * black_share(p)
+    ln *= 1 - CARON_ALT_SHORT * black_share(p)
     comma_shape(g, d, 0, 0, ln - d)  # the apostrophe-like caron of ď ľ ť is a comma too
 
 

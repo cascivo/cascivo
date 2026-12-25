@@ -11,6 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import numpy as np  # noqa: E402
+import family  # noqa: E402
 import uharfbuzz as hb  # noqa: E402
 from fontTools.ttLib import TTFont  # noqa: E402
 from PIL import Image, ImageDraw, ImageFont  # noqa: E402
@@ -182,11 +183,14 @@ class LatinFile(unittest.TestCase):
     def test_latin_files_carry_the_arrows(self):
         import build
 
-        listed = {cp for part in build.LATIN.split(',') for lo, _, hi in [part[2:].partition('-')] for cp in range(int(lo, 16), int(hi or lo, 16) + 1)}
-        self.assertLessEqual({ord(c) for c in self.ARROWS}, listed)
+        def codepoints(ranges):
+            return {cp for part in ranges.split(',') for lo, _, hi in [part[2:].partition('-')] for cp in range(int(lo, 16), int(hi or lo, 16) + 1)}
+
+        self.assertLessEqual({ord(c) for c in self.ARROWS}, codepoints(build.LATIN_ITALIC))
         files = [fn for fn in os.listdir(DIST) if '-Latin[' in fn]
         self.assertTrue(files)
         for fn in files:
+            listed = codepoints(build.LATIN_ITALIC if family.NAME == 'sans' and '-Italic' in fn else build.LATIN)
             cmap = TTFont(os.path.join(DIST, fn)).getBestCmap()
             self.assertEqual({hex(cp) for cp in listed - set(cmap)} - {'0xad'}, set(), fn)
 

@@ -14,21 +14,21 @@ small-size strings, is at [cascivo.com/cascivo-sans/specimen](https://cascivo.co
 
 ## Files
 
-| File                                              | Axes              | Charset               | Size                       |
-| ------------------------------------------------- | ----------------- | --------------------- | -------------------------- |
-| `fonts/CascivoSans-Latin[wght].woff2`             | wght              | Latin                 | 34.0 KB                    |
-| `fonts/CascivoSans-Latin[opsz,wght].woff2`        | wght, opsz        | Latin                 | 41.8 KB                    |
-| `fonts/CascivoSans[opsz,wght].woff2`              | wght, opsz        | full (997 codepoints) | 90.6 KB                    |
-| `fonts/CascivoSans[opsz,wght].ttf`                | wght, opsz        | full                  | 311.4 KB (desktop install) |
-| `fonts/CascivoSans-Italic-Latin[wght].woff2`      | wght              | Latin                 | 37.0 KB                    |
-| `fonts/CascivoSans-Italic-Latin[opsz,wght].woff2` | wght, opsz        | Latin                 | 45.3 KB                    |
-| `fonts/CascivoSans-Italic[opsz,wght].woff2`       | wght, opsz        | full                  | 98.5 KB                    |
-| `fonts/CascivoSans-Italic[opsz,wght].ttf`         | wght, opsz        | full                  | 325.0 KB (desktop install) |
-| `fonts/CascivoSans-Regular.woff2`                 | static 400        | full                  | 35.1 KB                    |
-| `fonts/CascivoSans-Regular.ttf`                   | static 400        | full                  | 137.9 KB (desktop, hinted) |
-| `fonts/CascivoSans-Bold.ttf`                      | static 700        | full                  | 138.9 KB (desktop, hinted) |
-| `fonts/CascivoSans-Italic.ttf`                    | static 400 italic | full                  | 138.6 KB (desktop, hinted) |
-| `fonts/CascivoSans-BoldItalic.ttf`                | static 700 italic | full                  | 138.9 KB (desktop, hinted) |
+| File                                              | Axes              | Charset                | Size                       |
+| ------------------------------------------------- | ----------------- | ---------------------- | -------------------------- |
+| `fonts/CascivoSans-Latin[wght].woff2`             | wght              | Latin                  | 34.2 KB                    |
+| `fonts/CascivoSans-Latin[opsz,wght].woff2`        | wght, opsz        | Latin                  | 41.9 KB                    |
+| `fonts/CascivoSans[opsz,wght].woff2`              | wght, opsz        | full (1025 codepoints) | 92.7 KB                    |
+| `fonts/CascivoSans[opsz,wght].ttf`                | wght, opsz        | full                   | 315.5 KB (desktop install) |
+| `fonts/CascivoSans-Italic-Latin[wght].woff2`      | wght              | Latin                  | 37.1 KB                    |
+| `fonts/CascivoSans-Italic-Latin[opsz,wght].woff2` | wght, opsz        | Latin                  | 45.6 KB                    |
+| `fonts/CascivoSans-Italic[opsz,wght].woff2`       | wght, opsz        | full                   | 101.1 KB                   |
+| `fonts/CascivoSans-Italic[opsz,wght].ttf`         | wght, opsz        | full                   | 329.6 KB (desktop install) |
+| `fonts/CascivoSans-Regular.woff2`                 | static 400        | full                   | 36.0 KB                    |
+| `fonts/CascivoSans-Regular.ttf`                   | static 400        | full                   | 140.9 KB (desktop, hinted) |
+| `fonts/CascivoSans-Bold.ttf`                      | static 700        | full                   | 141.8 KB (desktop, hinted) |
+| `fonts/CascivoSans-Italic.ttf`                    | static 400 italic | full                   | 141.6 KB (desktop, hinted) |
+| `fonts/CascivoSans-BoldItalic.ttf`                | static 700 italic | full                   | 142.2 KB (desktop, hinted) |
 
 "Latin" means Basic Latin, Latin-1 and common punctuation. The full charset adds Latin
 Extended-A, Romanian comma letters, Vietnamese, Cyrillic, Greek and combining marks (stacked by
@@ -50,17 +50,37 @@ optical sizing:
 ```css
 @font-face {
   font-family: 'Cascivo Sans';
+  src: url('CascivoSans[opsz,wght].woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+100-1FFF, U+20A0-20BF;
+}
+@font-face {
+  font-family: 'Cascivo Sans';
+  src: url('CascivoSans-Italic[opsz,wght].woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+100-1FFF, U+20A0-20BF;
+}
+@font-face {
+  font-family: 'Cascivo Sans';
   src: url('CascivoSans-Latin[opsz,wght].woff2') format('woff2');
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
+  unicode-range:
+    U+0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2000-209F, U+20AC, U+2100-2BFF, U+E0B0-E0B3;
 }
 @font-face {
   font-family: 'Cascivo Sans';
   src: url('CascivoSans-Italic-Latin[opsz,wght].woff2') format('woff2');
   font-weight: 100 900;
-  font-style: italic; /* downloaded only when a page actually uses italic */
+  font-style: italic;
   font-display: swap;
+  unicode-range:
+    U+0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2000-209F, U+20AC, U+2100-2BFF, U+E0B0-E0B3;
 }
 
 body {
@@ -69,8 +89,14 @@ body {
 }
 ```
 
+Keep this order. The browser takes the last rule that fits a character, so the Latin file serves
+everything it can, and the full file is downloaded only when a page has a letter beyond Latin-1 (Polish,
+Turkish, Vietnamese, Greek, Cyrillic). Signs that only the full file has, such as `↗`, come from the system
+font; to use them too, serve the full file alone, without `unicode-range`. Do the same for a site mostly
+in Greek or Cyrillic: letters and punctuation from two files are not kerned with each other.
+
 The italic is drawn, not slanted. It has a single-storey `a`, an `f` that descends, a `y` with a
-curved tail, and stress that follows the 10° angle. Without the second `@font-face` block, the
+curved tail, and stress that follows the 10° angle. Without the italic `@font-face` rules, the
 browser fakes italics by skewing the upright.
 
 ## Weights
@@ -110,7 +136,7 @@ Python 3.11 or later:
 
 ```sh
 pip install -r requirements.txt
-python3 -I src/build.py                    # writes fonts/, takes about 55 s, byte-reproducible
+python3 -I src/build.py                    # writes fonts/, takes about 2 min, byte-reproducible
 python3 -I -m unittest discover -s src     # outline lint, coverage, features, kerning, budgets, OTS
 python3 -I src/lint.py                     # self-intersection check on every stroke, every master, then the Latin quality checks (strict: any failure fails)
 ```

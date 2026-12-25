@@ -17,7 +17,7 @@ BOX = set(range(0x2500, 0x25A0)) | set(range(0xE0B0, 0xE0B4))
 # every master and the corners between them (900 at opsz 8 adds both deltas), plus Bold, a terminal's other workhorse
 # C1: the OpenType features the font ships, exactly. A feature added or dropped fails test_shipped_features until it is
 # listed here on purpose (kern never joins GPOS_FEATURES).
-GSUB_FEATURES = frozenset({'calt', 'case', 'ccmp', 'cv01', 'cv02', 'cv03', 'cv04', 'dnom', 'frac', 'lnum', 'locl', 'numr', 'onum', 'ordn', 'pnum', 'sinf', 'ss01', 'ss02',
+GSUB_FEATURES = frozenset({'calt', 'case', 'ccmp', 'cv01', 'cv02', 'cv03', 'cv04', 'cv05', 'dnom', 'frac', 'lnum', 'locl', 'numr', 'onum', 'ordn', 'pnum', 'sinf', 'ss01', 'ss02', 'ss03',
                            'subs', 'sups', 'tnum', 'zero'})
 GPOS_FEATURES = frozenset({'mark', 'mkmk'})
 LOCATIONS = [{'wght': w, 'opsz': z} for w in (100, 400, 700, 900) for z in (8, 14, 48)]
@@ -462,7 +462,7 @@ if __name__ == '__main__':
 # ------------------------------------------------------------------------------------------------
 # Cluster B (fonts/COMPARISON-openmono.md): B1 character variants, B3 reposition-only calt
 
-CALT = ['==', '===', '!=', '!==', '<=', '>=', '=>', '->', '<-', '<->', '<=>', '::', '//', '&&', '||', '|>', '<|']
+CALT = ['==', '===', '<=', '>=', '=>', '->', '<-', '<->', '<=>', '//', '&&']  # test_mono_major: the ones that no longer move
 CODE = ['if (a == b && c != d) return x->y;', 'let v = a <= b || c >= d; f = (x) => x * 2;', 'std::vector<int> v; // ok',
         'x |> f |> g; a <| b; p <=> q; a === b !== c; l <- r; <-> ===', 'https://example.com --> <!-- ==== ::: /// &&&']
 
@@ -516,7 +516,7 @@ class MonoFeatures(unittest.TestCase):
         self.assertEqual(set(adv), {CELL})
         moved = {text[i] for i, (a, b) in enumerate(zip(on, plain)) if a != b}
         self.assertTrue(moved)
-        self.assertLessEqual(moved, set('=!<>-:/&|'), moved)
+        self.assertLessEqual(moved, set('=<>-/&'), moved)
 
     def test_no_nested_components(self):
         # Font Bakery found-nested-components: the colon nudges once referenced the composite colon
@@ -537,7 +537,7 @@ class MonoFeatures(unittest.TestCase):
             a, b = self.ink(loc, names[0]), self.ink(loc, names[1])
             return CELL + b[0] - a[2]
 
-        for seq in ('==', '->', '::', '!=', '//', '|>'):
+        for seq in ('==', '->', '//'):
             before = gap([self.cmap[ord(c)] for c in seq])
             after = gap(self.shape(seq, loc)[0])
             self.assertLessEqual(after, 0.6 * before, f'{seq} {before} -> {after}')
@@ -554,7 +554,7 @@ class MonoFeatures(unittest.TestCase):
                 fp = r.Feature.FeatureParams
                 self.assertIsNotNone(fp, r.FeatureTag)
                 labels[r.FeatureTag] = names.getDebugName(fp.FeatUILabelNameID)
-        self.assertEqual(sorted(labels), ['cv01', 'cv02', 'cv03', 'cv04'])
+        self.assertEqual(sorted(labels), ['cv01', 'cv02', 'cv03', 'cv04', 'cv05'])
         self.assertTrue(all(labels.values()), labels)
         loc = {'wght': 400, 'opsz': 14}
         gs = self.font.getGlyphSet(location=loc)
@@ -564,7 +564,7 @@ class MonoFeatures(unittest.TestCase):
             gs[n].draw(pen)
             return pen.value
 
-        for tag, ch in (('cv01', '0'), ('cv02', 'a'), ('cv03', 'f'), ('cv04', 'l')):
+        for tag, ch in (('cv01', '0'), ('cv02', 'a'), ('cv03', 'f'), ('cv04', 'l'), ('cv05', 'l')):
             base = self.cmap[ord(ch)]
             self.assertEqual(self.shape(ch)[0], [base], f'{tag} is off by default')
             alt, adv = self.shape(ch, features={tag: True})
@@ -577,7 +577,7 @@ class MonoFeatures(unittest.TestCase):
         # accented letters follow their base
         self.assertNotEqual(self.shape('\u00e1', features={'cv02': True})[0], self.shape('\u00e1')[0])
         self.assertNotEqual(self.shape('\u013a', features={'cv04': True})[0], self.shape('\u013a')[0])
-        # cv03's f has a tail under the baseline; cv04's l has no foot slab (narrower than the slabbed l)
+        # cv03's f has a tail under the baseline; cv04's l has no serif (narrower than the default)
         self.assertLess(self.ink(loc, self.shape('f', features={'cv03': True})[0][0])[1], -100)
         tailed, slabbed = self.ink(loc, self.shape('l', features={'cv04': True})[0][0]), self.ink(loc, self.cmap[ord('l')])
         self.assertLess(tailed[2] - tailed[0], slabbed[2] - slabbed[0])
