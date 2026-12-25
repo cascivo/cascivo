@@ -1,8 +1,8 @@
 # cascivo — The CSS-native, signal-driven, AI-first React design system
 
-_registry v1.15.1 · generated 2026-12-18 · docs track `main`; compare with https://cascivo.com/registry.json `.version` for staleness, and https://cascivo.com/breaking-changes.json for installed-vs-documented API drift._
+_registry v1.16.0 · generated 2026-12-24 · docs track `main`; compare with https://cascivo.com/registry.json `.version` for staleness, and https://cascivo.com/breaking-changes.json for installed-vs-documented API drift._
 
-_Describes: @cascivo/ai@1.15.1 · @cascivo/app@1.15.1 · @cascivo/astro@1.15.1 · @cascivo/charts@1.15.1 · @cascivo/core@1.15.1 · @cascivo/css@0.3.0 · @cascivo/data@0.1.1 · @cascivo/design@0.2.0 · @cascivo/docs@0.2.31 · @cascivo/docspack@0.3.18 · @cascivo/editor@1.15.1 · @cascivo/elements@0.3.1 · @cascivo/email@0.7.1 · @cascivo/email-preview@5.0.0 · @cascivo/eslint-config@0.4.5 · @cascivo/eslint-plugin@0.5.1 · @cascivo/flow@1.15.1 · @cascivo/i18n@1.15.1 · @cascivo/icons@1.1.2 · @cascivo/mcp@0.14.0 · @cascivo/platform@0.0.6 · @cascivo/react@1.15.1 · @cascivo/registry@0.3.0 · @cascivo/render@1.15.1 · @cascivo/solid@0.2.3 · @cascivo/storage@1.15.1 · @cascivo/text@1.15.1 · @cascivo/themes@1.2.0 · @cascivo/tokens@1.6.0 · @cascivo/vite-plugin@0.1.11 · cascivo@1.11.1 · create-cascivo@0.1.1. If your installed versions are lower, a documented behaviour may not have shipped yet._
+_Describes: @cascivo/ai@1.16.0 · @cascivo/app@1.16.0 · @cascivo/astro@1.16.0 · @cascivo/charts@1.16.0 · @cascivo/core@1.16.0 · @cascivo/css@0.3.0 · @cascivo/data@0.2.0 · @cascivo/design@0.2.1 · @cascivo/docs@0.2.32 · @cascivo/docspack@0.3.19 · @cascivo/editor@1.16.0 · @cascivo/elements@0.3.2 · @cascivo/email@0.7.1 · @cascivo/email-preview@5.0.0 · @cascivo/eslint-config@0.4.5 · @cascivo/eslint-plugin@0.5.1 · @cascivo/flow@1.16.0 · @cascivo/i18n@1.16.0 · @cascivo/icons@1.1.2 · @cascivo/mcp@0.15.0 · @cascivo/platform@0.0.7 · @cascivo/react@1.16.0 · @cascivo/registry@0.4.0 · @cascivo/render@1.16.0 · @cascivo/solid@0.2.3 · @cascivo/storage@1.16.0 · @cascivo/text@1.16.0 · @cascivo/themes@1.2.1 · @cascivo/tokens@1.6.1 · @cascivo/vite-plugin@0.1.11 · cascivo@1.11.2 · create-cascivo@0.1.1. If your installed versions are lower, a documented behaviour may not have shipped yet._
 
 cascivo is a React design system you can consume two ways: copy-paste the source
 (`npx cascivo add <name>` — shadcn model, you own the code) or install the prebuilt
@@ -720,4 +720,4 @@ Naming note: `Stack` overlaps children into a card-pile (z-axis), NOT vertical s
 
 When-to-use / when-not-to-use for any entry: https://cascivo.com/context/<name>.md (all of them inline in llms-full.txt).
 
-_Generated: 2026-12-18 from registry v1.15.1_
+_Generated: 2026-12-24 from registry v1.16.0_
