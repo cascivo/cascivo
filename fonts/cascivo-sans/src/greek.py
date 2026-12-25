@@ -7,7 +7,7 @@ and ς, and the round υ ψ ω.
 """
 
 import family
-from cyrillic import _mirror, _Ze
+from cyrillic import _mirror, _Ze, ze_width
 from geom import C, L, expand, orient, seg_tangent
 from glyphs import GLYPHS, G, _bowl_lc, _bowl_right, black_share, comma_shape, flat_pen, glyph, m_tilde, on_line, shoulder, thin_blend
 
@@ -232,7 +232,7 @@ def _epsilon(g, p):
     """ε: з reflected."""
     W = p.nw * 0.96
     _Ze(g, p, p.xh, W, False)
-    _mirror(g, W * (0.86 + 0.04 * p.heavy))
+    _mirror(g, ze_width(p, W))
     if p.italic:  # reflected strokes fold under the italic pen (see cyrillic._ge_bg)
         g.raw += [c for st in g.strokes for c in expand(st, p.V, p.H)]
         g.strokes = []
@@ -300,17 +300,18 @@ def _lambda(g, p):
     g.sb = (0.1, 0.1)
 
 
-XI_BLACK = (0.12, 0.2, 0.06, 0.24)
+XI_BLACK = (0.05, 0.11, 0.06, 0.24, 0.08 if family.NAME == 'mono' else 0.04)
 
 
 @glyph('uni03BE', 0x3BE)
 def _xi(g, p):
     """ξ: a bar at the ascender over two left-facing bowls; the lower one ends in a hook below."""
-    # Round 12, XI_BLACK (side, bars, drop, arm): Black's pen is lighter, its waist this share of the x-height lower and the waist's arm runs this
+    # Round 12, XI_BLACK (side, bars, drop, arm, wide): Black's pen is lighter, its waist this share of the x-height lower and the waist's arm runs this
     # share of the width past the bowls: they had closed on the full pen, bar, bowl and waist one block with stroke ends showing at its edge.
-    side, bars, drop, arm = (k * black_share(p) for k in XI_BLACK)
+    # Round 21: a pen half as much lighter (it was 0.12, 0.2) on a letter this share of nw wider; it had 0.79-0.89 of Inter's ink.
+    side, bars, drop, arm, wide = (k * black_share(p) for k in XI_BLACK)
     V, H = p.V * (1 - side), p.H * (1 - bars)
-    w = p.nw * 0.92
+    w = p.nw * (0.92 + wide)
     g.hbar(w * 0.2, w * 0.92, p.asc - H, h=H)
     ym = p.xh * (0.86 - drop)
     cu = g.box(w * 0.12, ym - H / 2, w * 0.88, p.asc - H / 2 * (1 - black_share(p)), V, H)  # Black's begins inside the bar: its end showed below
