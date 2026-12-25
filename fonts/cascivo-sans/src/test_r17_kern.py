@@ -51,7 +51,9 @@ class Round17Kern(unittest.TestCase):
         for path in PATHS:
             for pair in pairs:
                 with self.subTest(font=os.path.basename(path), pair=pair):
-                    self.assertLess(self.gap(path, pair, 900, 14), 60)
+                    # since round 20's ogonek some of them need no opening: then the letters' own distance
+                    plain = self.gap(path, pair.replace('ą', 'a').replace('ę', 'e'), 900, 14) if NAME == 'serif' else 0
+                    self.assertLess(self.gap(path, pair, 900, 14), max(60, plain + 1))
 
 
 if __name__ == '__main__':

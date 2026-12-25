@@ -131,6 +131,29 @@ def italicize_raw(contours, p):
 BOLD_OPEN_SB = {**{n: 0.3 for n in 'nhmuobdpq'}, **{n: -0.15 for n in ('dotlessi', 'dotlessj', 't')}}
 
 
+OGONEK_STEM = {'a', 'u', 'A', 'I', 'dotlessi', 'I.ss02'}  # the ogonek carries on the right side of a stem or a leg
+OGONEK_ROUND = {'e', 'o', 'O', 'U', 'E', 'ae', 'AE', 'uni0259', 'uni018F'}  # it leaves the underside where that begins to climb; under E's arm, at its end
+
+
+def ogonek_anchor(name, cs, p, xmax, dx, bottom):
+    """Where the ogonek's right side leaves the letter (upright outlines, before the sidebearing's shift dx)."""
+    if not GL.R20:
+        return (xmax + dx - 70 - p.V * 0.3, 0)
+    pts = [[GL.seg_point(s, i / 32) for i in range(33)] for c in cs for s in c]
+
+    def side(y):  # the rightmost ink on a row
+        return max(a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1]) for sg in pts for a, b in zip(sg, sg[1:]) if (a[1] - y) * (b[1] - y) <= 0 and a[1] != b[1])
+
+    if name in OGONEK_STEM:  # read above any foot, serif or bar, and carried down for A's slanted leg
+        lo, hi = p.xh * 0.35, p.xh * 0.55
+        # Mono Italic's i turns out of its stem over a round corner: the ogonek starts where the foot lies on the line
+        foot = min(q[0] for sg in pts for q in sg if q[1] <= p.H * 0.05)
+        return (max(side(lo) - (side(hi) - side(lo)) * lo / (hi - lo), foot + p.V * 0.8) + dx, 0)
+    if name in OGONEK_ROUND:
+        return (max(q[0] for sg in pts for q in sg if q[1] <= p.H * 0.05) - (26 if name in ('E', 'AE') else 0) + dx, 0)
+    return (bottom + 40, 0)  # no language sets one here; at a fixed step from the cedilla it shares that anchor's deltas
+
+
 def draw_master(p):
     o = Out(p)
     for name in GL.ORDER:
@@ -177,6 +200,7 @@ def draw_master(p):
                 # at (27.3 / 35.8 / 47.8 / 58.4 at 750-900); the upright's ae tip would read 30.3 against 28.6 at 800 there.
                 dx = round(dx) + (0.5 if p.italic else 0 if p.heavy else 0.25)
             adv = l + (xmax - xmin) + r
+        upright = cs
         cs = [transform_contour(c, lambda q, dx=dx: (q[0] + dx, q[1])) for c in (italic_cs if italic_cs is not None else cs)]
         o.contours[name] = cs
         o.adv[name] = round(adv)
@@ -188,9 +212,9 @@ def draw_master(p):
         a = {
             'top': (g.anchors.get('top_x', cx - dx) + dx, top_y),
             'bottom': ((g.anchors['bottom_x'] + dx) if 'bottom_x' in g.anchors else cx, 0),
-            'ogonek': (xmax + dx - 70 - p.V * 0.3, 0),
             'topright': ((g.anchors['topright_x'] + dx) if 'topright_x' in g.anchors else xmax + dx + p.S * 0.35, g.anchors.get('topright_y', p.asc if g.ht == 'a' else p.cap)),
         }
+        a['ogonek'] = ogonek_anchor(name, upright, p, xmax, dx, a['bottom'][0])
         # the right edge of the stem at the ascender (or cap height): the caron of ď ľ ť Ľ stands clear of it
         a['edge'] = ((g.anchors['edge_x'] if 'edge_x' in g.anchors else max(top) if top else xmax) + dx, a['topright'][1])
         if 'stem_x' in g.anchors:  # a stem's middle: Đ's bar, ƒ's hook
@@ -423,7 +447,7 @@ def add_composites(o):
                 bx, by = o.anchors[b]['horn']
                 parts.append((m, bx, by, 1))
                 adv = max(adv, bx + o.bounds[m][2] - p.S * HORN_OUT * (1 - GL.black_share(p)))
-            elif m == 'ogonekcomb' and base in 'au' and takes('ogonek_join'):  # their bowls and the neck closed a pinhole in
+            elif m == 'ogonekcomb' and base in 'au' and takes('ogonek_join') and not GL.R20:  # their bowls and the neck closed a pinhole in
                 parts.append(at(b, m + '.join', BOTTOM[m]))
             elif m in BOTTOM:
                 parts.append(at(b, m, BOTTOM[m]))

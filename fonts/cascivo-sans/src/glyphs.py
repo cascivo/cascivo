@@ -32,6 +32,12 @@ GLYPHS = {}  # name -> (codepoints, fn)
 ORDER = []
 
 
+# Round 20, the engine's shapes: the ogonek in one curve (m_ogonek), the white over !'s dot (EXCLAM_GAP), heavier $ € § and a lighter slash
+# on ø. The siblings always take them; this one switch takes them out of the Sans files, whose size limits are tight.
+SANS_ROUND_20 = True
+R20 = bool(family.ACTIVE) or SANS_ROUND_20
+
+
 def glyph(name, *cps):
     def deco(fn):
         GLYPHS[name] = (list(cps), fn)
@@ -1813,7 +1819,8 @@ def _t(g, p):
     g.anchors['topright_x'] = xs + V + p.S * 0.4
     g.anchors['edge_x'] = xs + V
     # ť's comma reaches the ascender, as ď's and ľ's (and Inter's, Geist's); Black's stands higher, off the crossbar
-    g.anchors['topright_y'] = p.asc + 30 * black_share(p)
+    # (round 20: the Caption master's too, whose lower crossbar and longer comma met in Sans and Condensed)
+    g.anchors['topright_y'] = p.asc + 30 * black_share(p) + (30 * caption(p) if R11 and R20 else 0)
 
 
 # Black's k and w thin their strokes into the joints, as Inter's do: the arm toward the stem and the leg toward the arm (K_JOIN of
@@ -2424,7 +2431,8 @@ def _quotedbl(g, p):
 
 # EXCLAM_GAP: white kept between the ! stem and its dot, as a share of the cap height (the ? keeps 0.07); 0 leaves Sans's fixed foot at
 # 0.27 cap. A family that enlarges its dots sets it: Condensed's Black dot (DOT_UP) rose 6 units into the stem and the ! read as a bar.
-EXCLAM_GAP = 0.0
+# Round 20: Sans's own Black kept 2 to 13 units and closed at text sizes.
+EXCLAM_GAP = 0.065 if R20 else 0.0
 
 
 @glyph('exclam', 0x21)
@@ -2842,12 +2850,16 @@ def _numbersign(g, p):
 
 # Round 11: the bar takes the thinning, not the S. With both 0.2 lighter the S read 0.80 of H's stem at Black (Inter's 1.0) and prices went
 # pale beside their figures; Inter keeps the S and thins the bar to 0.30 of a stem.
-DOLLAR_LIGHT, DOLLAR_BAR = (0.1, 0.42) if R11 else (0.2, 0.144)
+# Round 20: Sans's S takes nearly the stems' pen, and is DOLLAR_WIDE wider at Black to keep its two counters at 5,000 units (Inter's).
+# Condensed's have 2,400 as it is and no room.
+R20_SANS = R20 and family.NAME == 'sans'
+DOLLAR_WIDE = 0.075 if R20_SANS else 0.0
+DOLLAR_LIGHT, DOLLAR_BAR = (0.04 if R20_SANS else 0.1, 0.42) if R11 else (0.2, 0.144)
 
 
 @glyph('dollar', 0x24)
 def _dollar(g, p):
-    w = fw(p) * 0.98
+    w = fw(p) * (0.98 + DOLLAR_WIDE * p.heavy)
     # a bar through an S on a tabular width: both thin with weight, or the Black $ fills in
     k = 1 - DOLLAR_LIGHT * p.heavy
     _S(g, p, w, p.cap, p.ov, pen=(p.V * k, p.H * k))
@@ -3141,8 +3153,12 @@ def _yen(g, p):
     g.ht = 'c'
 
 
-EURO_BAR, EURO_SPREAD = 0.4, 0.04
-EURO_RUN, EURO_CUT, EURO_LIGHT = 6, 'v', 0.08 if R11 else 0.2  # Black's C runs 6 degrees further round each end on a pen EURO_LIGHT lighter: at the stems' weight its counter was a slit (0.2 until round 11, which left it 0.80 of H's stem)
+# Round 20: Sans's and Condensed's C takes the figures' pen, its bars less thinning. EURO_FOOT: Black's lower bar ends this share of the
+# width sooner, clear of the italic's lower end. Any heavier, and ₴ ₹ look pale beside it (symbols.MONEY_DARK, test_r12_latin). Mono and
+# Serif set their own.
+EURO_BAR, EURO_SPREAD = 0.38 if R11 and R20 else 0.4, 0.04
+EURO_FOOT = 0.03 if R11 and R20 else 0.0
+EURO_RUN, EURO_CUT, EURO_LIGHT = 6, 'v', (0.0 if R20 else 0.08) if R11 else 0.2  # Black's C runs 6 degrees further round each end on a pen EURO_LIGHT lighter: at the stems' weight its counter was a slit (0.2 until round 11, which left it 0.80 of H's stem)
 
 
 @glyph('Euro', 0x20AC)
@@ -3156,7 +3172,7 @@ def _euro(g, p):
     # block across the C's counter (centres 126 apart, each 137 thick)
     hb = p.H * (1 - EURO_BAR * p.heavy)
     g.hbar(-w * 0.12, w * 0.72, p.cap * (0.56 + EURO_SPREAD * p.heavy) - hb / 2, h=hb)
-    g.hbar(-w * 0.12, w * 0.66, p.cap * (0.38 - EURO_SPREAD * p.heavy) - hb / 2, h=hb)
+    g.hbar(-w * 0.12, w * (0.66 - EURO_FOOT * p.heavy), p.cap * (0.38 - EURO_SPREAD * p.heavy) - hb / 2, h=hb)
     g.tab = True
     g.ht = 'c'
 
@@ -3165,8 +3181,9 @@ def _euro(g, p):
 # (share of the sign's), SEC_TILT: how far the middle bowl's sides sit off its centre, SEC_FLAT: the spines' handles (longer is flatter),
 # SEC_TERM: the terminals' angle, SEC_TAIL: where the bowl's side runs into the other half, SEC_FACE: the terminals' tilt from flat,
 # SEC_JOIN: how much the bowl's side thins at Black where it joins. In a pair, the second number is what Black adds.
-SEC_DROP, SEC_PEN, SEC_INSET, SEC_HOOK = 0.16, 0.8, 0.05, 0.365
+SEC_DROP, SEC_PEN, SEC_INSET, SEC_HOOK = 0.16, 0.92 if R20 else 0.8, 0.05, 0.365  # round 20: 0.8 had 0.74 of Inter's ink at Regular
 SEC_TILT, SEC_FLAT, SEC_TERM, SEC_TAIL, SEC_FACE, SEC_JOIN = 0.035, (0.62, 0.08), (32, -20), (-52, -10), 14, 0.35
+SEC_BLACK = 0.07 if family.NAME == 'condensed' else 0.0  # what the narrow § gives back at Black, for its middle bowl
 
 
 @glyph('section', 0xA7)
@@ -3177,7 +3194,8 @@ def _section(g, p):
     # the other half's spine, which covers its square end.
     hv = p.heavy
     w = p.nw * 0.9 - 11.5  # the ink the two S's had: Regular's advance is pinned
-    V, H = p.V * SEC_PEN, p.H * SEC_PEN
+    pen = SEC_PEN - SEC_BLACK * hv
+    V, H = p.V * pen, p.H * pen
     yt, yb = p.cap + p.ov, -p.cap * SEC_DROP - p.ov
     yc = (yt + yb) / 2
     cx, cy, rx, ry = g.box(w * SEC_INSET, yt - (yt - yb) * SEC_HOOK, w * (1 - SEC_INSET), yt, V, H)
@@ -3536,17 +3554,20 @@ def _mu(g, p):
 # ---- strokes used only as components ----
 
 
+SLASH_BLACK = 0.3 if R11 and R20 else 0.0  # round 20: the pen Black's slash loses: at the bars' weight it clumped with the bowl of ø
+
+
 @glyph('slashcomp.cap')
 def _slashcap(g, p):
     w = p.Hw * 1.17
-    g.line((w * 0.06, -p.ov - 30), (w * 0.94, p.cap + p.ov + 30), w=p.H * 0.92, caps=('b', 'b'))
+    g.line((w * 0.06, -p.ov - 30), (w * 0.94, p.cap + p.ov + 30), w=p.H * (0.92 - SLASH_BLACK * p.heavy), caps=('b', 'b'))
     g.mark = True
 
 
 @glyph('slashcomp.lc')
 def _slashlc(g, p):
     w = p.nw * 1.1
-    g.line((w * 0.04, -p.ov - 25), (w * 0.96, p.xh + p.ov + 25), w=p.H * 0.92, caps=('b', 'b'))
+    g.line((w * 0.04, -p.ov - 25), (w * 0.96, p.xh + p.ov + 25), w=p.H * (0.92 - SLASH_BLACK * p.heavy), caps=('b', 'b'))
     g.mark = True
 
 
@@ -3757,13 +3778,38 @@ def m_cedilla(g, p, s):
     g.stroke(g.arc(0, -n - r, r * 1.1, r, 90, -90) + [L((0, -n - 2 * r), (-r * 1.1, -n - 2 * r))], w=t)
 
 
+OGONEK_PEN = (0.84, 0.3)  # the ogonek's tail, a share of the stem, and what Black takes off it: at the accents' pen it filled itself in
+
+
 def m_ogonek(g, p, s):
+    if R20:
+        # One outline, as Inter's: it goes on from the stem's right side (x = 0, build.ogonek_anchor), turns left under the foot and
+        # comes back in a short tail. As a pen stroke it began beside the stem, a step, and a heavy pen folded its inner edge into teeth.
+        V, b = p.V, p.heavy
+        t = V * (OGONEK_PEN[0] - OGONEK_PEN[1] * b)
+        up = p.H * 0.3  # into the foot
+        yb, yl = -178 - 26 * b, -96 + 6 * b  # the lowest point; the height of the leftmost
+        xl = -V - 46 + 18 * b
+        xi, yi, xb = xl + t * 1.06, yb + t, xl * 0.42  # the inner edge's leftmost, the tail's top, the turn's middle
+        tip = 26 - 8 * b
+        g.raw.append(orient([
+            L((-up / 2, up), (0, 0)),
+            ('C', (0, 0), (xi * 0.55, yl * 0.35), (xi, yl * 0.65), (xi, yl)),
+            ('C', (xi, yl), (xi, yi - (yl - yi) * 0.15), (xi * 0.2, yi - 6), (tip * 0.55, yi + 14)),
+            L((tip * 0.55, yi + 14), (tip, yb + 20)),
+            ('C', (tip, yb + 20), (tip - 24, yb + 7), (xb + 34, yb), (xb, yb)),
+            ('C', (xb, yb), (xl + (xb - xl) * 0.4, yb), (xl, yb + (yl - yb) * 0.44), (xl, yl)),
+            ('C', (xl, yl), (xl, yl * 0.6), (-V - 24 * (1 - b), yl * 0.25), (-V, 0)),
+            L((-V, 0), (-V, up)),
+            L((-V, up), (-up / 2, up)),  # leaning in, under Ą's leg
+        ], outer=True))
+        return
     t = p.mt * 0.85
     r = 80 + p.V * 0.2
     g.stroke([L((0, 10), (0, -40))] + g.arc(r, -40, r, r * 1.05, 180, 270) + [L((r, -40 - r * 1.05), (r * 1.5, -40 - r * 1.05))], w=t)
 
 
-if takes('ogonek_join'):
+if takes('ogonek_join') and not R20:  # round 20's has no neck to leave a hole beside
     @glyph('ogonekcomb.join')
     def _ogonek_join(g, p):
         """The ogonek of ą and ų, its neck reaching up into the letter where the two left a pinhole: under the stem as far as the

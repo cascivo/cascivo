@@ -164,6 +164,9 @@ if not MONO:
 # ---------------------------------------------------------------------------------------------
 
 
+MONEY_DARK = 1.0 if GL.R11 and GL.R20 else 0.0  # round 20: ₴ and ₹ follow Sans's and Condensed's heavier €
+
+
 def _money(g):
     g.tab = True
     g.ht = 'c'
@@ -188,7 +191,7 @@ def _hryvnia(g, p):
     w = GL.fw(p) * 0.86
     k = 1 - 0.14 * p.heavy
     V, H = p.V * k, p.H * k
-    hb = p.H * (0.9 - 0.28 * p.heavy)  # round 12: near the euro's; it was 0.48 of a crossbar at Black
+    hb = p.H * (0.9 - (0.28 - 0.05 * MONEY_DARK) * p.heavy)  # round 12: near the euro's; it was 0.48 of a crossbar at Black
     d = p.cap * (0.085 + 0.03 * p.heavy)  # half the distance between the bars' middles
     m = p.cap / 2
     for s in (1, -1):  # the upper hook, and the same turned half round
@@ -209,9 +212,9 @@ def _hryvnia(g, p):
 @glyph('uni20B9', 0x20B9)
 def _rupee(g, p):
     w = GL.fw(p) * 0.94
-    k = 1 - 0.06 * p.heavy
-    V, hb = p.V * k, p.H * (0.95 - 0.27 * p.heavy)
-    y1, y2, y3 = p.cap - hb / 2, p.cap * 0.72, p.cap * 0.43
+    k = 1 - (0.06 - 0.08 * MONEY_DARK) * p.heavy
+    V, hb = p.V * k, p.H * (0.95 - (0.27 - 0.04 * MONEY_DARK) * p.heavy)
+    y1, y2, y3 = p.cap - hb / 2, p.cap * (0.72 - 0.012 * MONEY_DARK * p.heavy), p.cap * 0.43
     ry = (y1 - y3) / 2
     rx = min(ry * 1.05, w * 0.4)
     cx = w * 0.8 - V / 2 - rx
