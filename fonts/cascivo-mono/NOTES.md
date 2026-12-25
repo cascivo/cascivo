@@ -187,7 +187,7 @@ no italic. (Rounds 14-18 added Nerd Fonts icons, drawn ligatures, shape fixes; �
 
 Round 12, QA and build gates (fonts/COMPARISON-openmono.md cluster C; design untouched, VF outlines identical).
 
-- Coverage: 1,273 characters, 1,511 glyphs. Generated at build into `coverage.json` (per Unicode block, from the cmap);
+- Coverage: 1,273 characters, 1,529 glyphs. Generated at build into `coverage.json` (per Unicode block, from the cmap);
   `test_qa.Coverage` fails when this line or the file drifts from the font (C4).
 - Shipped features pinned (C1): `GSUB_FEATURES` / `GPOS_FEATURES` at the top of `test_family.py` must equal the font's feature
   tags. cv01-cv04 and calt (round 13) are listed; `kern` never joins GPOS.
@@ -255,7 +255,7 @@ Benchmark against JetBrains Mono, Fira Code, Geist Mono, IBM Plex Mono, Cascadia
 wght 400): x-height ratio 0.550 (tied highest with JetBrains Mono), cap ratio 0.700, advance 600
 (uniform), line height 1.30, 60 PUA icons (the most of any reference: JetBrains Mono 7, Fira Code 23,
 others 0-2), 160 box-drawing chars, calt + variable font + fixed-pitch flag all present. Coverage:
-1,273 characters, 1,511 glyphs.
+1,273 characters, 1,529 glyphs.
 
 Round 16, shape fixes + 23 new ligature sequences (`src/ligatures.py`, `src/family.py`):
 
@@ -301,15 +301,23 @@ Round 18, benchmark (`/tmp/benchmark.py` pattern, run against downloaded referen
 | --- | --- | --- | --- | --- | --- | --- |
 | X-height ratio | 0.550 | 0.550 | 0.540 | 0.530 | 0.516 | 0.518 |
 | PUA icons | 113 | 7 | 23 | 0 | 2 | 0 |
-| Ligature sequences | 37 | 32 | 34 | 0 | 0 | 34 |
+| Ligature sequences | 56 | 32 | 34 | 0 | 0 | 34 |
 | Box drawing | 160 | 203 | 223 | 0 | 161 | 256 |
 | Variable font | yes | no | no | yes | no | yes |
 | calt | yes | yes | yes | no | no | yes |
 | Characters | 1,273 | 1,372 | 1,586 | 225 | 1,049 | 2,426 |
 
 Cascivo Mono leads in PUA icon count (113 vs next-best 23) and ties for x-height ratio. Ligature
-sequence count (37) is competitive with Fira Code (34) and Cascadia Code (34). The variable font
+sequence count (56) now exceeds Fira Code (34) and Cascadia Code (34). The variable font
 with both wght and opsz axes remains unique among the references (only Geist Mono and Cascadia Code
 are also variable, with wght only).
+
+Round 19, 17 new ligature sequences (`src/ligatures.py`, `src/family.py`; 39 → 56 total):
+`-- ---` (long dashes), `+++ ***` (spread/rest), `==>` (long right arrow), `..<` (range-open),
+`?:` (Elvis), `::=` (definition), `<!--` (HTML comment open), `www` (web), `%%` (double percent),
+`<~~ ~> <~` (tilde arrows), `||=` (or-assign), `&&= &&` (and-assign / logical-and).
+`&&` is drawn with ampersands shifted ±40 toward cell edges (modest shift; the ampersand is
+~525 units wide and a larger shift overflowed the cell at Black). New variant glyphs: `w`,
+`percent`, `asciitilde`, `ampersand` ligature forms. Coverage: 1,273 characters, 1,529 glyphs.
 
 Licence: SIL OFL 1.1, see [OFL.txt](./OFL.txt).

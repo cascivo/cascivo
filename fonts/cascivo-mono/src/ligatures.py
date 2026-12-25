@@ -404,6 +404,79 @@ def _bar_ligM(g, p):
     g.tab = True
 
 
+def _plus_ligM(g, p):
+    """Middle + of +++: centered."""
+    _plus_shift(g, p, 0)
+
+
+def _asterisk_ligM(g, p):
+    """Middle * of ***: centered."""
+    _asterisk_shift(g, p, 0)
+
+
+def _glyph_shift(g, p, base_name, dx):
+    """Draw any stroke-built glyph shifted horizontally by dx. Generic helper for www, %%, <~~, etc."""
+    import copy
+    import glyphs as GL
+    q = copy.copy(p)
+    orig = GL.GLYPHS[base_name][1]
+    orig(g, q)
+    _shift_strokes(g, dx)
+    g.tab = True
+
+
+def _w_ligR(g, p):
+    """First w of www: shifted right."""
+    _glyph_shift(g, p, 'w', 80)
+
+
+def _w_ligM(g, p):
+    """Middle w of www: centered."""
+    _glyph_shift(g, p, 'w', 0)
+
+
+def _w_ligL(g, p):
+    """Last w of www: shifted left."""
+    _glyph_shift(g, p, 'w', -80)
+
+
+def _percent_ligR(g, p):
+    """First % of %%: shifted right."""
+    _glyph_shift(g, p, 'percent', 80)
+
+
+def _percent_ligL(g, p):
+    """Second % of %%: shifted left."""
+    _glyph_shift(g, p, 'percent', -80)
+
+
+def _asciitilde_ligR(g, p):
+    """First ~ of <~~ or ~>: shifted right."""
+    _glyph_shift(g, p, 'asciitilde', 80)
+
+
+def _asciitilde_ligM(g, p):
+    """Middle ~ of <~~: centered."""
+    _glyph_shift(g, p, 'asciitilde', 0)
+
+
+def _asciitilde_ligL(g, p):
+    """Last ~ of <~~ or <~: shifted left."""
+    _glyph_shift(g, p, 'asciitilde', -80)
+
+
+def _ampersand_ligR(g, p):
+    """First & of && or &&=: shifted right toward the cell edge.
+    Shift is modest (40) because the ampersand is already ~525 units wide;
+    a larger shift overflowed the cell at Black."""
+    _glyph_shift(g, p, 'ampersand', 40)
+
+
+def _ampersand_ligL(g, p):
+    """Second & of && or &&=: shifted left toward the cell edge."""
+    _glyph_shift(g, p, 'ampersand', -40)
+
+
 def _exclam_ligR(g, p):
     """! of <!--: shifted right (the exclamation inside the comment opener)."""
     import copy
@@ -459,8 +532,20 @@ VARIANTS = {
     'question.ligL': ('question', _question_ligL),
     'plus.ligR': ('plus', _plus_ligR),
     'plus.ligL': ('plus', _plus_ligL),
+    'plus.ligM': ('plus', _plus_ligM),
     'asterisk.ligR': ('asterisk', _asterisk_ligR),
     'asterisk.ligL': ('asterisk', _asterisk_ligL),
+    'asterisk.ligM': ('asterisk', _asterisk_ligM),
+    'w.ligR': ('w', _w_ligR),
+    'w.ligM': ('w', _w_ligM),
+    'w.ligL': ('w', _w_ligL),
+    'percent.ligR': ('percent', _percent_ligR),
+    'percent.ligL': ('percent', _percent_ligL),
+    'asciitilde.ligR': ('asciitilde', _asciitilde_ligR),
+    'asciitilde.ligM': ('asciitilde', _asciitilde_ligM),
+    'asciitilde.ligL': ('asciitilde', _asciitilde_ligL),
+    'ampersand.ligR': ('ampersand', _ampersand_ligR),
+    'ampersand.ligL': ('ampersand', _ampersand_ligL),
 }
 
 # sequence -> [variant name per position]
@@ -514,10 +599,36 @@ SEQUENCES = {
     # Round 16: long arrows
     '->>': ['hyphen.ligR', 'greater.ligArrow', 'greater.ligArrow'],
     '-->': ['hyphen.ligR', 'hyphen.ligB', 'greater.ligArrow'],
+    # Round 19: decrement and triple operators
+    '--': ['hyphen.ligR', 'hyphen.ligL'],
+    '---': ['hyphen.ligR', 'hyphen.ligB', 'hyphen.ligL'],
+    '+++': ['plus.ligR', 'plus.ligM', 'plus.ligL'],
+    '***': ['asterisk.ligR', 'asterisk.ligM', 'asterisk.ligL'],
+    # Round 19: long double arrow
+    '==>': ['equal.ligR', 'equal.ligB', 'greater.ligDArrow'],
+    # Round 19: range and Elvis operators
+    '..<': ['period.ligR', 'period.ligL', 'less.ligL'],
+    '?:': ['question.ligR', 'colon.ligL'],
+    '::=': ['colon.ligR', 'colon.ligL', 'equal.ligL'],
+    # Round 19: HTML comment open
+    '<!--': ['less.ligR', 'exclam.ligR', 'hyphen.ligB', 'hyphen.ligL'],
+    # Round 19: URL
+    'www': ['w.ligR', 'w.ligM', 'w.ligL'],
+    # Round 19: percent operators
+    '%%': ['percent.ligR', 'percent.ligL'],
+    # Round 19: custom operators (Haskell/Scala)
+    '<~~': ['less.ligR', 'asciitilde.ligM', 'asciitilde.ligL'],
+    '~>': ['asciitilde.ligR', 'greater.ligArrow'],
+    '<~': ['less.ligR', 'asciitilde.ligL'],
+    # Round 19: logical assignment
+    '||=': ['bar.ligR', 'bar.ligL', 'equal.ligL'],
+    '&&=': ['ampersand.ligR', 'ampersand.ligL', 'equal.ligL'],
+    # Round 19: drawn && (was reposition-only)
+    '&&': ['ampersand.ligR', 'ampersand.ligL'],
 }
 
 # sequences that keep the round-13 reposition-only behaviour (no drawn variant)
-REPOSITION_ONLY = {'&&'}
+REPOSITION_ONLY = set()  # round 19: && now has drawn variants; nothing left reposition-only
 
 
 def register():

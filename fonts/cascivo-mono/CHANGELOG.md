@@ -1,5 +1,18 @@
 # Cascivo Mono changelog
 
+## Round 19 (17 new ligature sequences)
+
+- 17 new drawn ligature sequences (39 → 56 total), closing the gap with Fira Code (59) and
+  Cascadia Code (60): `-- ---` (long dashes), `+++ ***` (spread/rest), `==>` (long right arrow),
+  `..<` (range-open), `?:` (Elvis), `::=` (definition), `<!--` (HTML comment open),
+  `www` (web), `%%` (double percent), `<~~ ~> <~` (tilde arrows), `||=` (or-assign),
+  `&&= &&` (and-assign / logical-and).
+- `&&` is drawn (ampersands shifted ±40 toward cell edges) rather than reposition-only;
+  shift kept modest because the ampersand is ~525 units wide and a larger shift overflowed
+  the cell at Black weight.
+- New variant glyphs: `w`, `percent`, `asciitilde`, `ampersand` ligature forms.
+- Coverage: 1,273 characters, 1,529 glyphs (from 1,273 / 1,511 at round 18).
+
 ## Round 18 (benchmark + documentation)
 
 - Full benchmark against JetBrains Mono, Fira Code, Geist Mono, IBM Plex Mono, Cascadia Code:

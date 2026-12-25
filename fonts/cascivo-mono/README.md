@@ -56,7 +56,7 @@ Optional features: `font-feature-settings: 'zero' 1` for the slashed zero (defau
 
 ## Programming ligatures
 
-`calt` is on by default and draws connected shapes for 39 operator sequences — while every glyph
+`calt` is on by default and draws connected shapes for 56 operator sequences — while every glyph
 keeps its own 600-unit cell, so cursor movement, selection and column counts are those of plain text.
 Longer runs (`====`, `----`, `.....`) are left alone. Turn them off with:
 
@@ -71,16 +71,19 @@ font-feature-settings: 'calt' 0;
 
 | Category | Sequences |
 | --- | --- |
-| Arrows | `-> => <- <-> <=> ->> -->` |
+| Arrows | `-> => <- <-> <=> ->> --> ==>` |
 | Comparison | `== === != !== <= >= <>` |
 | Shifts | `<< >> <<< >>>` |
-| Ranges | `.. ...` |
-| Null safety | `?? ?.` |
-| Increment | `++ **/` |
-| Comments | `// /// /* */` |
-| Assignment | `+= -= *= /= :=` |
+| Ranges | `.. ... ..<` |
+| Null safety | `?? ?. ?:` |
+| Increment | `++ **/ +++ ***` |
+| Comments | `// /// /* */ <!--` |
+| Assignment | `+= -= *= /= := ::= ||= &&=` |
 | Cons | `:: :::` |
 | Logic | `\|\| \|\|\| && \|> \<|` |
+| Dashes | `-- ---` |
+| Web | `www %%` |
+| Tilde arrows | `<~~ ~> <~` |
 
 ## Developer icons (Nerd Fonts)
 

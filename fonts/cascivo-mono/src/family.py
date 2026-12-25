@@ -1080,10 +1080,13 @@ def _cv_fea():
 # (==== --> ///) is left alone. Off with `font-feature-settings: "calt" 0`.
 CALT_EDGE = 25  # the pair's gap is then 2 CALT_EDGE at every weight (the overflow check, _overflows, allows MARGIN / 2)
 CALT_GLYPHS = {'=': 'equal', '!': 'exclam', '<': 'less', '>': 'greater', '-': 'hyphen', ':': 'colon', '/': 'slash',
-               '&': 'ampersand', '|': 'bar', '.': 'period', '?': 'question', '+': 'plus', '*': 'asterisk'}
-CALT_SEQS = ['!==', '===', '<=>', '<->', '<<<', '>>>', '...', '===', '->>', '-->', '///', '|||', ':::',
+               '&': 'ampersand', '|': 'bar', '.': 'period', '?': 'question', '+': 'plus', '*': 'asterisk',
+               '%': 'percent', '~': 'asciitilde', 'w': 'w'}
+CALT_SEQS = ['<!--', '!==', '===', '<=>', '<->', '<<<', '>>>', '...', '..<', '->>', '-->', '///', '|||', ':::',
+             '::=', '+++', '***', '---', '==>', '<~~', '&&=', '||=',
              '==', '!=', '<=', '>=', '=>', '->', '<-', '::', '//', '&&', '||', '|>', '<|',
-             '<<', '>>', '<>', '..', '??', '?.', '++', '**', '/*', '*/', '+=', '-=', '*=', '/=', ':=']
+             '<<', '>>', '<>', '..', '??', '?.', '?:', '++', '**', '/*', '*/', '+=', '-=', '*=', '/=', ':=',
+             '--', '%%', '~>', '<~', 'www']
 _NUDGED = {n + s for n in CALT_GLYPHS.values() for s in ('.nr', '.nl')}
 
 

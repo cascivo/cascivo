@@ -12,6 +12,13 @@ one 600-unit advance for every spacing glyph, upright only. Design notes: [NOTES
 
 (Newest first; the same rounds as `CHANGELOG.md`.)
 
+## Round 19 (17 new ligature sequences)
+
+- 17 new drawn ligature sequences (39→56 total): `-- --- +++ *** ==> ..< ?: ::= <!-- www %% <~~ ~> <~ ||= &&= &&`.
+- `&&` drawn with ampersands shifted ±40 (modest shift; the ampersand is ~525 units wide).
+- New variant glyphs: `w`, `percent`, `asciitilde`, `ampersand` ligature forms.
+- Coverage: 1,273 characters, 1,529 glyphs.
+
 ## Round 16-18 (shape fixes, 53 new icons, 23 new ligatures, benchmark)
 
 - Round 16: `f` crossbar balanced (F_BAR_LEFT 40→60, arm ratio 0.91→1.00 at Regular); 23 new ligature
