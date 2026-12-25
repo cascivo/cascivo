@@ -37,9 +37,9 @@ ORDER = []
 SANS_ROUND_20 = True
 R20 = bool(family.ACTIVE) or SANS_ROUND_20
 
-# Round 21, the signs: ₩ ₺ open when heavy, ¤'s arms grown into its ring, larger arrows. The siblings always take them; Sans has no measured
-# room for them, so this switch leaves its files as they were.
-SANS_ROUND_21 = False
+# Round 21, the signs: ₩ ₺ open when heavy, ¤'s arms grown into its ring, larger arrows. The siblings always take them; this one switch takes
+# them out of the Sans files, whose size limits are tight.
+SANS_ROUND_21 = True
 R21 = bool(family.ACTIVE) or SANS_ROUND_21
 
 

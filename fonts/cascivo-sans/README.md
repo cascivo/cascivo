@@ -18,15 +18,15 @@ small-size strings, is at [cascivo.com/cascivo-sans/specimen](https://cascivo.co
 | ------------------------------------------------- | ----------------- | ---------------------- | -------------------------- |
 | `fonts/CascivoSans-Latin[wght].woff2`             | wght              | Latin                  | 34.2 KB                    |
 | `fonts/CascivoSans-Latin[opsz,wght].woff2`        | wght, opsz        | Latin                  | 41.9 KB                    |
-| `fonts/CascivoSans[opsz,wght].woff2`              | wght, opsz        | full (1025 codepoints) | 92.6 KB                    |
-| `fonts/CascivoSans[opsz,wght].ttf`                | wght, opsz        | full                   | 315.4 KB (desktop install) |
-| `fonts/CascivoSans-Italic-Latin[wght].woff2`      | wght              | Latin                  | 37.0 KB                    |
+| `fonts/CascivoSans[opsz,wght].woff2`              | wght, opsz        | full (1025 codepoints) | 92.7 KB                    |
+| `fonts/CascivoSans[opsz,wght].ttf`                | wght, opsz        | full                   | 315.5 KB (desktop install) |
+| `fonts/CascivoSans-Italic-Latin[wght].woff2`      | wght              | Latin                  | 37.1 KB                    |
 | `fonts/CascivoSans-Italic-Latin[opsz,wght].woff2` | wght, opsz        | Latin                  | 45.6 KB                    |
 | `fonts/CascivoSans-Italic[opsz,wght].woff2`       | wght, opsz        | full                   | 101.1 KB                   |
 | `fonts/CascivoSans-Italic[opsz,wght].ttf`         | wght, opsz        | full                   | 329.6 KB (desktop install) |
 | `fonts/CascivoSans-Regular.woff2`                 | static 400        | full                   | 36.0 KB                    |
 | `fonts/CascivoSans-Regular.ttf`                   | static 400        | full                   | 140.9 KB (desktop, hinted) |
-| `fonts/CascivoSans-Bold.ttf`                      | static 700        | full                   | 141.9 KB (desktop, hinted) |
+| `fonts/CascivoSans-Bold.ttf`                      | static 700        | full                   | 141.8 KB (desktop, hinted) |
 | `fonts/CascivoSans-Italic.ttf`                    | static 400 italic | full                   | 141.6 KB (desktop, hinted) |
 | `fonts/CascivoSans-BoldItalic.ttf`                | static 700 italic | full                   | 142.2 KB (desktop, hinted) |
 

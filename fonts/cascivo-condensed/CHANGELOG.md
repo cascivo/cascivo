@@ -1,5 +1,10 @@
 # Cascivo Condensed changelog
 
+## Round 21 (ẞ, &, signs)
+
+- `ẞ` no longer closes to a B in bold, `₦` stays open, `&` has no nick. Gates: `src/test_r21_condensed.py`.
+- From the engine: bold `з ε ξ` are heavier, `₩ ₺ ¤` stay open in bold, arrows are a little larger at Regular (Cascivo Sans CHANGELOG, round 21).
+
 ## Round 20 (ogonek, money signs)
 
 - From the engine: the ogonek of `ą ę į ų` in one curve, `€ ₴ ₹ §` as heavy as the figures, a lighter slash on `ø` at Black, `ť` clear at

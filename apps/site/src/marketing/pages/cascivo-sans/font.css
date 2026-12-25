@@ -3,7 +3,7 @@
    (LATIN_RANGE in pages/cascivo-sans/data.ts). */
 @font-face {
   font-family: 'Cascivo Sans';
-  src: url('/fonts/cascivo-sans/CascivoSans[opsz,wght].woff2?v=8e23d6d912') format('woff2');
+  src: url('/fonts/cascivo-sans/CascivoSans[opsz,wght].woff2?v=7e9dd6ce0a') format('woff2');
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
@@ -12,7 +12,7 @@
 
 @font-face {
   font-family: 'Cascivo Sans';
-  src: url('/fonts/cascivo-sans/CascivoSans-Italic[opsz,wght].woff2?v=262b0ef7c5') format('woff2');
+  src: url('/fonts/cascivo-sans/CascivoSans-Italic[opsz,wght].woff2?v=28cc511052') format('woff2');
   font-weight: 100 900;
   font-style: italic;
   font-display: swap;
@@ -21,7 +21,7 @@
 
 @font-face {
   font-family: 'Cascivo Sans';
-  src: url('/fonts/cascivo-sans/CascivoSans-Latin[opsz,wght].woff2?v=5661d7b047') format('woff2');
+  src: url('/fonts/cascivo-sans/CascivoSans-Latin[opsz,wght].woff2?v=f185ce55db') format('woff2');
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
@@ -31,7 +31,7 @@
 
 @font-face {
   font-family: 'Cascivo Sans';
-  src: url('/fonts/cascivo-sans/CascivoSans-Italic-Latin[opsz,wght].woff2?v=97f5ff164c')
+  src: url('/fonts/cascivo-sans/CascivoSans-Italic-Latin[opsz,wght].woff2?v=f6c41cf856')
     format('woff2');
   font-weight: 100 900;
   font-style: italic;

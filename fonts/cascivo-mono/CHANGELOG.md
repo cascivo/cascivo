@@ -1,5 +1,9 @@
 # Cascivo Mono changelog
 
+## Font round 21 (Cyrillic, Greek and signs in bold)
+
+- From the engine: bold `з ε ξ` are heavier, `₩ ₺ ¤` stay open in bold, arrows are a little larger at Regular (Cascivo Sans CHANGELOG, round 21).
+
 ## Font round 20 (ď ť, signs of bold code)
 
 - `ď` and `ť` keep their caron clear of the letter; it was fused with it at every weight.
