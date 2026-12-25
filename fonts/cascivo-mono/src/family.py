@@ -191,9 +191,11 @@ def _wider(name, attr, k):
         _drawn_with(g, q, lambda: orig(g, q))
 
 
+SEC_WIDE = 1.2  # round 20: § was 0.64x JetBrains Mono's ink at 400, a narrow sign in the cell
 F_WIDE, T_WIDE = 2.2, 1.6  # t's foot curve folds (a kink) past 1.6
 _wider('f', 'cn', F_WIDE)
 _wider('t', 'cn', T_WIDE)
+_wider('section', 'cn', SEC_WIDE)
 # Round 10: the f's crossbar ran 120 units left of the stem and 176 right at Regular (76 / 144 at Black); JetBrains Mono's is about
 # even, and the short left arm read as a hook-heavy f leaning right in `fn`, `if`. F_BAR_LEFT more units on the left.
 F_BAR_LEFT = 40
@@ -247,6 +249,11 @@ _GL.Y_DRAWN_JOIN = True
 # Round 12: & at Black, on the engine's knobs (all of them nothing at Regular). Its loop's sides stood 0.52 of H's stem, its leg and bowl
 # 0.86, and the wide drawing was squeezed into the cell on top. Drawn to the cell's width with a heavier pen.
 _GL.AMP_LOOP, _GL.AMP_LOOP_PEN, _GL.AMP_LEG, _GL.AMP_BOWL, _GL.AMP_WIDE, _GL.AMP_LOW = 0.09, -0.03, 0.08, 0.02, -0.02, 0.08
+# Round 20: € $ % § went pale beside bold figures (€ 0.85 / 0.78 of JetBrains Mono's ink at 700 / 900, $ 0.90 / 0.89, % 0.82 / 0.80, § 0.64
+# at 400). The € takes a heavier C and keeps its bars. Mono sets its own values, whatever the engine's are for the other families.
+_GL.EURO_LIGHT, _GL.EURO_BAR, _GL.EURO_SPREAD = -0.07, 0.4, 0.04
+_GL.DOLLAR_LIGHT = 0.05  # no heavier: at -0.08 Black's counters closed in the cell
+_GL.SEC_PEN = 0.95
 AMP_LEG_IN = 0.3  # stems the leg starts further down its own line at Black: a corner of its square start stood in the loop's counter
 _amp = _GL.GLYPHS['ampersand'][1]
 
@@ -327,7 +334,8 @@ for _n in ('five', 'six', 'nine'):
 _lighter('r', 0.94, wider=R_WIDE + 0.15, base=R_WIDE)
 # Round 8: Sans's Black brace runs a heavier pen than its stem (BRACE_BLACK), and round 7 widened it: at 700-900 `{}` was the
 # darkest pair on a line of code (ink 1.4-1.55x JetBrains Mono's, ( ) [ ] about 1.0x). BRACE_PEN of the pen at Black.
-BRACE_PEN = 0.7
+# Round 20: 0.7 overshot, { } were the thinnest signs of bold code (0.86 / 0.80 of theirs at 700 / 900, beside [ ] at 1.09).
+BRACE_PEN = 0.85
 for _n in ('braceleft', 'braceright'):
     _lighter(_n, BRACE_PEN)
 
@@ -394,9 +402,27 @@ def _heavier(name, k):
         _drawn_with(g, q, lambda: orig(g, q))
 
 
+_heavier('section', lambda p: 1 - 0.14 * p.heavy)  # round 20: Black keeps about the pen it had, a heavier one folds in the hooks
 _heavier('asciitilde', lambda p: TILDE_PEN - TILDE_BLACK * p.heavy)
 for _n in ('quotesingle', 'quotedbl'):
     _heavier(_n, lambda p: 1 + (QUOTE_PEN - 1) * (1 - p.heavy))
+
+# Round 20: % drawn for the cell. Sans's, squeezed into it, kept narrow rings, and G.oval holds their pen under a third of their width.
+PCT_RING, PCT_PEN, PCT_SLASH = (0.385, 0.05), (0.78, 0.25), (0.8, 0.26)  # ring width (of the ink), its pen and the slash's (stems): at Regular, and Black's change
+
+
+@_hooks.override('percent')
+def _percent(g, p):
+    h, thin = p.heavy, max(0.0, (400 - p.wght) / 300)
+    w, y = INK_CAP, p.cap * 0.5
+    r, gap = w * (PCT_RING[0] + PCT_RING[1] * h), p.cap * 0.085 * thin  # Thin's rings are shorter, as Sans's (glyphs.PCT_THIN)
+    pen = (p.V * (PCT_PEN[0] - PCT_PEN[1] * h), p.H * (PCT_PEN[0] - (PCT_PEN[1] - 0.04) * h))
+    _ring_stroke(g, 0, r, y + gap, p.cap + p.ov * 0.6, pen, p.k)
+    _ring_stroke(g, w - r, w, -p.ov * 0.6, y - gap, pen, p.k)
+    g.diag(w * 0.89, p.cap, w * 0.11, 0, 'c', 'c', ws=PCT_SLASH[0] - PCT_SLASH[1] * h)
+    g.sb = (0.5, 0.5)
+    g.ht = 'c'
+
 
 I_INK = 380  # I's slabs: the serifs both sides make it the I beside l (one-sided top slab) at 12 px, and it no longer floats in the cell
 ONE_FLAG = 1.35  # the 1's flag stretched this much leftward of its stem: a stub flag read as l's slab at 12 px
@@ -1011,6 +1037,7 @@ def _patch():
 # Mono's -120..840: ink here from -161..751 to about -173..807.
 BRACKET_ARM = 55  # units added to [ ] arms
 BRACE_REACH = 62  # units added to { } hooks and cusp, each side
+BRACE_STEM = 0.06  # how much less of the brace's box Black moves on each side: its stem stays out of it
 PAREN_BEND = 40  # units the ( ) middle moves out
 DELIM_TALL = 1.075  # vertical stretch about the baseline
 # side of the ink box whose points move: -1 left, +1 right; 0 = both (brace), 'bend' = paren, sign = which way the middle goes
@@ -1040,15 +1067,18 @@ def _delims(o):
         x0, y0, x1, y1 = _bounds(B, cs)
         w, ym, hh = x1 - x0, (y0 + y1) / 2, (y1 - y0) / 2
 
-        def f(q, side=side, d=d, x0=x0, w=w, ym=ym, hh=hh):
+        # round 20: a heavier brace's own stem reached the outer 0.3 of its box and was widened with the hooks
+        out = 0.3 - BRACE_STEM * o.p.heavy if side == 0 else 0.3
+
+        def f(q, side=side, d=d, x0=x0, w=w, ym=ym, hh=hh, out=out):
             x, y = q[0], q[1]
             if side == 'bend':
                 x += d * (1 - ((y - ym) / hh) ** 2)
             else:
                 t = (x - x0) / w
-                if t > 0.7 and side >= 0:
+                if t > 1 - out and side >= 0:
                     x += d
-                elif t < 0.3 and side <= 0:
+                elif t < out and side <= 0:
                     x -= d
             return (x, y * DELIM_TALL)  # about the baseline: the reach goes mostly up, where theirs does
         o.contours[n] = [B.transform_contour(c, f) for c in cs]
@@ -1527,10 +1557,36 @@ def _ij(o):
     return _r13_draw(q, draw)
 
 
+# Round 20: the caron of ď ť lay on the stem at every weight and size, a flag on the d and t. The letter is drawn narrower at the left of the
+# cell and the caron stands clear of it at the right.
+CARON_GAP = 34  # white between the stem and the caron's tail, its nearest point
+CARON_INK = 548  # ink of letter and caron
+CARON_W, CARON_LEN = (0.62, 0.52), 215  # the caron's head, of a dot at Regular and at Black, and its height
+CARON_UP = 44  # the t's stands higher, and as short as its crossbar needs
+
+
+def _beside_caron(letter, pen):
+    def draw(o):
+        p = o.p
+        B = sys.modules['__main__']
+        q = _r13_pen(p, *pen)
+        d = p.dot * (CARON_W[0] + (CARON_W[1] - CARON_W[0]) * _GL.black_share(p))
+        top, foot = (p.asc, 0) if letter == 'd' else (p.asc + CARON_UP, p.xh + CARON_GAP + 4)
+        high = min(CARON_LEN, top - foot)
+        caron = _r13_draw(q, lambda g, q: _GL.comma_shape(g, d, 0, top, high - d))
+        x0, _, x1, _ = _bounds(B, caron)
+        make = lambda q: _r13_draw(q, _GL.GLYPHS[letter][1])  # noqa: E731
+        stem = lambda cs: max(t[0] for c in cs for t in _points(c) if t[1] > p.xh + 60)  # noqa: E731
+        cs = _fit(q, 'cn', make, CARON_INK - CARON_GAP - (x1 - x0))
+        return cs + _moved(caron, stem(cs) + CARON_GAP - x0)
+    return draw
+
+
 CAP_PEN, LC_PEN = (0.81, 0.72, 0.93), (0.81, 0.79, 0.9)  # Љ Њ carry Ш's stem, љ њ about ш's and m's: three stems in the cell
 R13 = {'uni0409': lambda o: _lje(o.p, o.p.cap, CAP_PEN, (0.18, 0.26)), 'uni040A': lambda o: _nje(o.p, o.p.cap, CAP_PEN, 0),
        'uni0459': lambda o: _lje(o.p, o.p.xh, LC_PEN, (0.18, 0.22), 0.1), 'uni045A': lambda o: _nje(o.p, o.p.xh, LC_PEN, 1),
        'uni2116': _numero, 'IJ': _ij_cap, 'OE': _oe_cap, 'oe': _oe, 'ij': _ij,
+       'uni010F': _beside_caron('d', (0.95, 0.86, 1)), 'uni0165': _beside_caron('t', (1, 0.9, 1)),
        **{n: (lambda o, n=n: _tonos_cap(o.p, n)) for n in TONOS_CAPS}}
 
 
