@@ -11,6 +11,9 @@ One parametric engine (`cascivo-sans/src`), four families. Siblings load through
 | Cascivo Serif     | `cascivo-serif/`     | upright and italic | `/cascivo-serif`     | [NOTES](./cascivo-serif/NOTES.md)                                              |
 | Cascivo Condensed | `cascivo-condensed/` | upright            | `/cascivo-condensed` | [NOTES](./cascivo-condensed/NOTES.md)                                          |
 
+To use Cascivo Mono as a terminal font, see
+[Using Cascivo Mono in the terminal](../docs/USING-CASCIVO-MONO-IN-THE-TERMINAL.md).
+
 `/fonts` on the site lists all four, and the header "Aa" menu sets any of them site-wide.
 
 ## Build and test

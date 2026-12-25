@@ -346,6 +346,7 @@ All guides are fetchable as plain markdown at https://cascivo.com/docs/<slug>.md
 - No-React stack (@cascivo/css + @cascivo/elements: 14 light-DOM custom elements + htmx glue, @cascivo/solid islands, /testing; npm packages, not `cascivo add` items): https://cascivo.com/docs/using-htmx-solid.md
 - Same app in React and in htmx + Solid, measured: https://cascivo.com/docs/compare-react-vs-htmx-solid.md
 - Terminal UIs in Rust (cascivo-tui ratatui toolkit, class strings + themes): https://cascivo.com/docs/using-cascivo-tui.md
+- Cascivo Mono as a terminal font (files, per-terminal setup, features, troubleshooting): https://cascivo.com/docs/using-cascivo-mono-in-the-terminal.md
 - Native windows from .cv text (cascivo-blitz Rust crate on the Blitz engine, no browser): https://cascivo.com/docs/using-cascivo-blitz.md
 - Plan a page from a brief, then audit the rendered result (@cascivo/design: `npx cascivo design plan|check|see|init|theme`, deterministic, works on pages without cascivo): https://cascivo.com/docs/using-cascivo-design.md
 - Compatibility & support matrix: https://cascivo.com/docs/compatibility.md
