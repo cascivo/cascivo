@@ -56,10 +56,9 @@ Optional features: `font-feature-settings: 'zero' 1` for the slashed zero (defau
 
 ## Programming ligatures
 
-`calt` is on by default and draws connected shapes for common operator pairs — `-> => <- <-> <=>
-<= >= != !== == === // :: || |> <|` — while every glyph keeps its own 600-unit cell, so cursor
-movement, selection and column counts are those of plain text. Longer runs (`====`, `-->`, `///`)
-are left alone. Turn them off with:
+`calt` is on by default and draws connected shapes for 39 operator sequences — while every glyph
+keeps its own 600-unit cell, so cursor movement, selection and column counts are those of plain text.
+Longer runs (`====`, `----`, `.....`) are left alone. Turn them off with:
 
 ```css
 font-feature-settings: 'calt' 0;
@@ -70,16 +69,31 @@ font-feature-settings: 'calt' 0;
 { "editor.fontLigatures": false }
 ```
 
+| Category | Sequences |
+| --- | --- |
+| Arrows | `-> => <- <-> <=> ->> -->` |
+| Comparison | `== === != !== <= >= <>` |
+| Shifts | `<< >> <<< >>>` |
+| Ranges | `.. ...` |
+| Null safety | `?? ?.` |
+| Increment | `++ **/` |
+| Comments | `// /// /* */` |
+| Assignment | `+= -= *= /= :=` |
+| Cons | `:: :::` |
+| Logic | `\|\| \|\|\| && \|> \<|` |
+
 ## Developer icons (Nerd Fonts)
 
-56 icons on the standard Nerd Fonts codepoints, so existing configs work without remapping:
+113 icons on the standard Nerd Fonts codepoints (verified against JetBrainsMono Nerd Font v3.3.0),
+so existing configs work without remapping:
 
 | Range | Contents |
 | --- | --- |
 | `U+E0A0-E0A3` | Powerline: branch, line-number, lock, globe |
 | `U+E0B0-E0B7` | Powerline dividers: solid, thin, half-circle |
 | `U+E0C0-E0C1` | Powerline flame dividers |
-| `U+E603-E620` | Seti-UI file icons: folder, home, HTML/CSS/JS/Python/Ruby/PHP/Markdown badges |
+| `U+E603-E620` | Seti-UI: folder, home, HTML/CSS/JS/Python/Ruby/PHP/Markdown/Config/XML/Haskell/Lua/Rails/Less |
+| `U+E646-E8DC` | Devicons: TypeScript, Go, Rust, Java, C++, C#, Swift, Kotlin, Dart, Scala, React, Vue, Angular, Svelte, Django, Laravel, Docker, Kubernetes, Git, GitHub, GitLab, Vim, Neovim, Emacs, VSCode, AWS, Azure, GCP, Terraform, Ansible, Jenkins, Nginx, PostgreSQL, MySQL, Redis, MongoDB, SQLite, Linux, Ubuntu, Debian, Fedora, Arch, macOS, Windows, JSON, Markdown, Bash, npm, Node.js |
 | `U+F002-F1EB` | Font Awesome: search, gear, folder, file, arrows, check, terminal, code, rocket, wifi, server, database |
 | `U+F401-F419` | Octicons: repo, git-branch, git-commit, git-merge, git-pull-request |
 

@@ -12,6 +12,18 @@ one 600-unit advance for every spacing glyph, upright only. Design notes: [NOTES
 
 (Newest first; the same rounds as `CHANGELOG.md`.)
 
+## Round 16-18 (shape fixes, 53 new icons, 23 new ligatures, benchmark)
+
+- Round 16: `f` crossbar balanced (F_BAR_LEFT 40→60, arm ratio 0.91→1.00 at Regular); 23 new ligature
+  sequences (`<< >> <<< >>> <> .. ... ?? ?. ++ ** /* */ /// += -= *= /= ::: := ||| ->> -->`).
+- Round 17: 53 new Nerd Fonts icons (56→113 PUA total): TypeScript, Go, Rust, Java, C++, C#, Swift,
+  Kotlin, Dart, Scala, React, Vue, Angular, Svelte, Django, Laravel, Docker, Kubernetes, Git, GitHub,
+  GitLab, Vim, Neovim, Emacs, VSCode, AWS, Azure, GCP, Terraform, Ansible, Jenkins, Nginx, PostgreSQL,
+  MySQL, Redis, MongoDB, SQLite, Linux, Ubuntu, Debian, Fedora, Arch, macOS, Windows, JSON, Markdown,
+  Bash, npm, Node.js.
+- Round 18: benchmark vs 5 reference fonts — 113 PUA icons (most), 37 ligature sequences, x-height
+  ratio 0.550 (tied highest). Coverage: 1,273 characters, 1,511 glyphs.
+
 ## Round 15 (drawn ligatures)
 
 - Drawn cell-preserving `.lig*` variants for `-> => <- <-> <=> <= >= != !== == === // :: || |> <|`:

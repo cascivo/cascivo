@@ -1,5 +1,38 @@
 # Cascivo Mono changelog
 
+## Round 18 (benchmark + documentation)
+
+- Full benchmark against JetBrains Mono, Fira Code, Geist Mono, IBM Plex Mono, Cascadia Code:
+  113 PUA icons (next best: Fira Code 23), 37 ligature sequences (Fira 34, JetBrains 32, Cascadia 34),
+  x-height ratio 0.550 (tied highest with JetBrains Mono), variable font + calt + fixed-pitch all present.
+- Coverage: 1,273 characters, 1,511 glyphs (from 1,164 / 1,353 at round 13).
+
+## Round 17 (expanded developer icons)
+
+- 53 new Nerd Fonts icons (56 → 113 total PUA), verified against JetBrainsMono Nerd Font v3.3.0:
+  - Languages: TypeScript, Go, Rust, Java, C++, C#, Swift, Kotlin, Dart, Scala + alt codepoints for
+    Python/JS/HTML/CSS (Devicons range U+E646-E8CA).
+  - Frameworks: React, Vue, Angular, Svelte, Django, Laravel.
+  - Tools: Docker, Kubernetes, Git, GitHub, GitLab, Vim, Neovim, Emacs, VSCode.
+  - Cloud/DevOps: AWS, Azure, GCP, Terraform, Ansible, Jenkins, Nginx.
+  - Databases: PostgreSQL, MySQL, Redis, MongoDB, SQLite.
+  - OS: Linux, Ubuntu, Debian, Fedora, Arch, macOS, Windows.
+  - Formats: JSON, Markdown, Bash, npm, Node.js.
+- Most use the `_file_badge` letter-monogram pattern; Git reuses the Powerline branch shape.
+- Added `_letter_q`, `_letter_z`, `_letter_plus`, `_letter_sharp`, `_letter_8` letter forms.
+
+## Round 16 (shape fixes + 23 new ligature sequences)
+
+- `f` crossbar: F_BAR_LEFT 40 → 60; left/right arm ratio now 1.00 at Regular, 0.94 at Black
+  (was 0.91 / 0.81; JetBrains Mono ~1.0).
+- 23 new drawn ligature sequences (16 → 39 total): `<< >> <<< >>> <>` (shifts), `.. ...` (ranges),
+  `?? ?.` (null safety), `++ **/` (increment/exponent), `/* */ ///` (comments), `+= -= *= /=`
+  (compound assignment), `::: :=` (cons/assignment), `|||` (triple bar), `->> -->` (long arrows).
+- New variant functions use stroke-shifting (`_shift_strokes`) for chevrons, questions, plus,
+  asterisk; dot-shifting for periods; middle variants (`.ligM`) for triple sequences.
+- New CALT_GLYPHS characters: `.` `?` `+` `*` (period, question, plus, asterisk).
+- `test_calt_leaves_runs_alone` updated: `--> /// ::: |||` are now intentional ligatures.
+
 ## Round 15 (drawn ligatures)
 
 - Drawn cell-preserving ligature variants replace round 13's reposition-only calt for 15 of 16 sequences:

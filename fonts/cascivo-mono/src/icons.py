@@ -721,6 +721,40 @@ def _letter_w(x0, y0, w, h, t):
             bar(x0 + w * 0.5, y0 + h * 0.6, x0 + w * 0.75, y0, t), bar(x0 + w * 0.75, y0, x0 + w, y0 + h, t)]
 
 
+def _letter_q(x0, y0, w, h, t):
+    return _letter_o(x0, y0, w, h, t) + [bar(x0 + w * 0.6, y0 + h * 0.4, x0 + w, y0, t)]
+
+
+def _letter_plus(x0, y0, w, h, t):
+    """Plus sign (+) for C++ badge."""
+    cx, cy = x0 + w / 2, y0 + h / 2
+    return [rect(cx - t / 2, y0, cx + t / 2, y0 + h),
+            rect(x0, cy - t / 2, x0 + w, cy + t / 2)]
+
+
+def _letter_sharp(x0, y0, w, h, t):
+    """Sharp/number sign (#) for C# badge."""
+    return [bar(x0 + w * 0.3, y0, x0 + w * 0.2, y0 + h, t),
+            bar(x0 + w * 0.7, y0, x0 + w * 0.6, y0 + h, t),
+            rect(x0, y0 + h * 0.35, x0 + w, y0 + h * 0.35 + t),
+            rect(x0, y0 + h * 0.65 - t, x0 + w, y0 + h * 0.65)]
+
+
+def _letter_8(x0, y0, w, h, t):
+    """Digit 8 for Kubernetes (k8s) badge."""
+    cx = x0 + w / 2
+    return [orient(arc(cx, y0 + h * 0.72, w * 0.35, h * 0.25, 0, 360), outer=True),
+            orient(arc(cx, y0 + h * 0.72, w * 0.35 - t, h * 0.25 - t, 360, 0), outer=False),
+            orient(arc(cx, y0 + h * 0.28, w * 0.40, h * 0.25, 0, 360), outer=True),
+            orient(arc(cx, y0 + h * 0.28, w * 0.40 - t, h * 0.25 - t, 360, 0), outer=False)]
+
+
+def _letter_z(x0, y0, w, h, t):
+    return [rect(x0, y0 + h - t, x0 + w, y0 + h),
+            bar(x0 + w, y0 + h, x0, y0, t),
+            rect(x0, y0, x0 + w, y0 + t)]
+
+
 def _file_badge(letter_fns):
     """A file-type badge: rounded square with letter monograms inside.
     Letters scale down to fit the badge's inner area (344 units wide)."""
@@ -810,4 +844,64 @@ def glyphs():
     g[0xE620] = _file_badge([_letter_l, _letter_u, _letter_a])  # Lua
     g[0xE604] = _file_badge([_letter_r, _letter_a, _letter_i, _letter_l, _letter_s])  # Rails
     g[0xE60B] = _file_badge([_letter_l, _letter_e, _letter_s, _letter_s])  # Less
+    # ---- Round 17: expanded language icons (Devicons codepoints) ----
+    g[0xE8CA] = _file_badge([_letter_t, _letter_s])  # TypeScript
+    g[0xE724] = _file_badge([_letter_g, _letter_o])  # Go
+    g[0xE7A8] = _file_badge([_letter_r, _letter_u, _letter_s, _letter_t])  # Rust
+    g[0xE738] = _file_badge([_letter_j, _letter_a, _letter_v, _letter_a])  # Java
+    g[0xE646] = _file_badge([_letter_c, _letter_plus])  # C++ (seti-cpp)
+    g[0xE7B2] = _file_badge([_letter_c, _letter_sharp])  # C#
+    g[0xE755] = _file_badge([_letter_s, _letter_w, _letter_i, _letter_f, _letter_t])  # Swift
+    g[0xE81B] = _file_badge([_letter_k, _letter_o, _letter_t])  # Kotlin
+    g[0xE798] = _file_badge([_letter_d, _letter_a, _letter_r, _letter_t])  # Dart
+    g[0xE737] = _file_badge([_letter_s, _letter_c, _letter_a, _letter_l, _letter_a])  # Scala
+    g[0xE73C] = _file_badge([_letter_p, _letter_y])  # Python (dev-python, alt codepoint)
+    g[0xE74E] = _file_badge([_letter_j, _letter_s])  # JavaScript (dev, alt codepoint)
+    g[0xE736] = _file_badge([_letter_h, _letter_t, _letter_m, _letter_l])  # HTML5 (dev, alt)
+    g[0xE749] = _file_badge([_letter_c, _letter_s, _letter_s])  # CSS3 (dev, alt)
+    # ---- Round 17: frameworks ----
+    g[0xE7BA] = _file_badge([_letter_r, _letter_e, _letter_a, _letter_c, _letter_t])  # React
+    g[0xE8DC] = _file_badge([_letter_v, _letter_u, _letter_e])  # Vue
+    g[0xE71C] = _file_badge([_letter_n, _letter_g])  # Angular
+    g[0xE8B7] = _file_badge([_letter_s, _letter_v, _letter_e, _letter_l, _letter_t, _letter_e])  # Svelte
+    g[0xE71D] = _file_badge([_letter_d, _letter_j])  # Django
+    g[0xE73F] = _file_badge([_letter_l, _letter_a, _letter_r, _letter_a, _letter_v, _letter_e, _letter_l])  # Laravel
+    # ---- Round 17: tools ----
+    g[0xE7B0] = _file_badge([_letter_d, _letter_o, _letter_c, _letter_k, _letter_e, _letter_r])  # Docker
+    g[0xE81D] = _file_badge([_letter_k, _letter_8, _letter_s])  # Kubernetes
+    g[0xE702] = _git_branch()  # Git (dev-git)
+    g[0xE709] = _file_badge([_letter_g, _letter_h])  # GitHub
+    g[0xE7EB] = _file_badge([_letter_g, _letter_l])  # GitLab
+    g[0xE7C5] = _file_badge([_letter_v, _letter_i, _letter_m])  # Vim
+    g[0xE83A] = _file_badge([_letter_n, _letter_v, _letter_i, _letter_m])  # Neovim
+    g[0xE7CF] = _file_badge([_letter_e, _letter_m, _letter_a, _letter_c, _letter_s])  # Emacs
+    g[0xE8DA] = _file_badge([_letter_v, _letter_s, _letter_c, _letter_o, _letter_d, _letter_e])  # VSCode
+    # ---- Round 17: cloud/DevOps ----
+    g[0xE7AD] = _file_badge([_letter_a, _letter_w, _letter_s])  # AWS
+    g[0xE754] = _file_badge([_letter_a, _letter_z])  # Azure
+    g[0xE7F1] = _file_badge([_letter_g, _letter_c, _letter_p])  # Google Cloud
+    g[0xE8BD] = _file_badge([_letter_t, _letter_f])  # Terraform
+    g[0xE723] = _file_badge([_letter_a, _letter_n])  # Ansible
+    g[0xE767] = _file_badge([_letter_j, _letter_e, _letter_n, _letter_k, _letter_i, _letter_n, _letter_s])  # Jenkins
+    g[0xE776] = _file_badge([_letter_n, _letter_g, _letter_i, _letter_n, _letter_x])  # Nginx
+    # ---- Round 17: databases ----
+    g[0xE76E] = _file_badge([_letter_p, _letter_g])  # PostgreSQL
+    g[0xE704] = _file_badge([_letter_m, _letter_y])  # MySQL
+    g[0xE76D] = _file_badge([_letter_r, _letter_e, _letter_d, _letter_i, _letter_s])  # Redis
+    g[0xE7A4] = _file_badge([_letter_m, _letter_o, _letter_n, _letter_g, _letter_o])  # MongoDB
+    g[0xE7C4] = _file_badge([_letter_s, _letter_q, _letter_l])  # SQLite
+    # ---- Round 17: operating systems ----
+    g[0xE712] = _file_badge([_letter_l, _letter_i, _letter_n, _letter_u, _letter_x])  # Linux
+    g[0xE73A] = _file_badge([_letter_u, _letter_b, _letter_u])  # Ubuntu
+    g[0xE77D] = _file_badge([_letter_d, _letter_e, _letter_b])  # Debian
+    g[0xE7D9] = _file_badge([_letter_f, _letter_e, _letter_d, _letter_o, _letter_r, _letter_a])  # Fedora
+    g[0xE732] = _file_badge([_letter_a, _letter_r, _letter_c, _letter_h])  # Arch
+    g[0xE711] = _file_badge([_letter_m, _letter_a, _letter_c])  # macOS
+    g[0xE70F] = _file_badge([_letter_w, _letter_i, _letter_n])  # Windows
+    # ---- Round 17: file formats ----
+    g[0xE80B] = _file_badge([_letter_j, _letter_s, _letter_o, _letter_n])  # JSON
+    g[0xE73E] = _file_badge([_letter_m, _letter_d])  # Markdown (dev, alt codepoint)
+    g[0xE760] = _terminal()  # Bash/shell
+    g[0xE71E] = _file_badge([_letter_n, _letter_p, _letter_m])  # npm
+    g[0xE718] = _file_badge([_letter_n, _letter_o, _letter_d, _letter_e])  # Node.js
     return g

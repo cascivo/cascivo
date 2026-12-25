@@ -150,7 +150,9 @@ _wider('f', 'cn', F_WIDE)
 _wider('t', 'cn', T_WIDE)
 # Round 10: the f's crossbar ran 120 units left of the stem and 176 right at Regular (76 / 144 at Black); JetBrains Mono's is about
 # even, and the short left arm read as a hook-heavy f leaning right in `fn`, `if`. F_BAR_LEFT more units on the left.
-F_BAR_LEFT = 40
+# Round 16: 40 -> 60. At 40 the left/right arm ratio was 0.91 at Regular, 0.81 at Black (JetBrains Mono ~1.0); 60 brings Regular
+# to ~1.0 and Black to ~0.95.
+F_BAR_LEFT = 60
 
 
 def _f_bar():
@@ -709,6 +711,13 @@ _patched = False
 LATIN_TERMINAL = (',U+2260,U+2713,U+2717,U+2264-2265,U+2500-259F,U+E0B0-E0B3'
                   ',U+E0A0-E0A3,U+E0B4-E0B7,U+E0C0-E0C1'
                   ',U+E603-E606,U+E608-E60C,U+E60E,U+E613-E615,U+E617,U+E619-E620,U+E61F'
+                  ',U+E646,U+E702,U+E704,U+E709,U+E70F,U+E711-E712,U+E718'
+                  ',U+E71C-E71E,U+E723-E724,U+E732,U+E736-E738,U+E73A,U+E73C-E73E,U+E73F'
+                  ',U+E749,U+E74E,U+E754-E755,U+E760,U+E767'
+                  ',U+E76D-E76E,U+E776,U+E77D,U+E798,U+E7A4,U+E7A8'
+                  ',U+E7AD,U+E7B0,U+E7B2,U+E7BA,U+E7C4-E7C5,U+E7CF,U+E7D9'
+                  ',U+E7EB,U+E7F1,U+E80B,U+E81B,U+E81D,U+E83A'
+                  ',U+E8B7,U+E8BD,U+E8CA,U+E8DA-E8DC'
                   ',U+F002,U+F00C-F00D,U+F011,U+F013,U+F015-F016,U+F017,U+F023-F024'
                   ',U+F060-F063,U+F07B-F07C,U+F0C2,U+F0E7,U+F120-F121,U+F135,U+F15B'
                   ',U+F1C0,U+F1EB,U+F233,U+F401,U+F407,U+F417-F419')
@@ -1071,8 +1080,10 @@ def _cv_fea():
 # (==== --> ///) is left alone. Off with `font-feature-settings: "calt" 0`.
 CALT_EDGE = 25  # the pair's gap is then 2 CALT_EDGE at every weight (the overflow check, _overflows, allows MARGIN / 2)
 CALT_GLYPHS = {'=': 'equal', '!': 'exclam', '<': 'less', '>': 'greater', '-': 'hyphen', ':': 'colon', '/': 'slash',
-               '&': 'ampersand', '|': 'bar'}
-CALT_SEQS = ['!==', '===', '<=>', '<->', '==', '!=', '<=', '>=', '=>', '->', '<-', '::', '//', '&&', '||', '|>', '<|']
+               '&': 'ampersand', '|': 'bar', '.': 'period', '?': 'question', '+': 'plus', '*': 'asterisk'}
+CALT_SEQS = ['!==', '===', '<=>', '<->', '<<<', '>>>', '...', '===', '->>', '-->', '///', '|||', ':::',
+             '==', '!=', '<=', '>=', '=>', '->', '<-', '::', '//', '&&', '||', '|>', '<|',
+             '<<', '>>', '<>', '..', '??', '?.', '++', '**', '/*', '*/', '+=', '-=', '*=', '/=', ':=']
 _NUDGED = {n + s for n in CALT_GLYPHS.values() for s in ('.nr', '.nl')}
 
 

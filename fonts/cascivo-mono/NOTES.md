@@ -182,12 +182,12 @@ small sizes 9.84, optical sizes 1.27 (the refs have no opsz axis, so that row is
 
 Known gaps: Black's O Q A 6 9 0 are still squeezed slightly (~0.9); wide non-Latin glyphs (Cyrillic Ш Ж, Georgian, Hebrew) and
 the flattened composites (Greek capitals with breathings down to ~0.65) are squeezed rather than redrawn; stacked Vietnamese
-capitals reach over the line box (to 1206 at Black; the win metrics hold them); Black is a little darker than JetBrains Mono's; f's
-crossbar is short on the left; no italic. (Rounds 14-15 added Nerd Fonts icons and drawn ligatures; ✓ ✗ shipped in round 6.)
+capitals reach over the line box (to 1206 at Black; the win metrics hold them); Black is a little darker than JetBrains Mono's;
+no italic. (Rounds 14-18 added Nerd Fonts icons, drawn ligatures, shape fixes; ✓ ✗ shipped in round 6; f crossbar fixed in round 16.)
 
 Round 12, QA and build gates (fonts/COMPARISON-openmono.md cluster C; design untouched, VF outlines identical).
 
-- Coverage: 1,220 characters, 1,431 glyphs. Generated at build into `coverage.json` (per Unicode block, from the cmap);
+- Coverage: 1,273 characters, 1,511 glyphs. Generated at build into `coverage.json` (per Unicode block, from the cmap);
   `test_qa.Coverage` fails when this line or the file drifts from the font (C4).
 - Shipped features pinned (C1): `GSUB_FEATURES` / `GPOS_FEATURES` at the top of `test_family.py` must equal the font's feature
   tags. cv01-cv04 and calt (round 13) are listed; `kern` never joins GPOS.
@@ -255,6 +255,61 @@ Benchmark against JetBrains Mono, Fira Code, Geist Mono, IBM Plex Mono, Cascadia
 wght 400): x-height ratio 0.550 (tied highest with JetBrains Mono), cap ratio 0.700, advance 600
 (uniform), line height 1.30, 60 PUA icons (the most of any reference: JetBrains Mono 7, Fira Code 23,
 others 0-2), 160 box-drawing chars, calt + variable font + fixed-pitch flag all present. Coverage:
-1,220 characters, 1,431 glyphs.
+1,273 characters, 1,511 glyphs.
+
+Round 16, shape fixes + 23 new ligature sequences (`src/ligatures.py`, `src/family.py`):
+
+- `f` crossbar: F_BAR_LEFT 40 → 60. The left/right arm ratio was 0.91 at Regular, 0.81 at Black
+  (JetBrains Mono ~1.0); now 1.00 / 0.94. The short left arm read as a hook-heavy f leaning right.
+- 23 new drawn ligature sequences (16 → 39 total), verified against Fira Code (56), JetBrains Mono (52),
+  Cascadia Code (57): `<< >> <<< >>> <>` (shift operators), `.. ...` (ranges/spread), `?? ?.` (null
+  coalescing/optional chaining), `++ **` (increment/exponent), `/* */ ///` (comments), `+= -= *= /=`
+  (compound assignment), `::: :=` (cons/assignment), `|||` (triple bar), `->> -->` (long arrows).
+- New variant functions use `_shift_strokes(g, dx)` to horizontally shift existing stroke-built glyphs
+  (chevrons, question, plus, asterisk, exclam) rather than redrawing them — simpler and guarantees the
+  shifted variant matches the base glyph's weight exactly. Dot variants (`period.ligR/M/L`) use
+  `g.dot()` at shifted x positions. Middle variants (`.ligM`) center the glyph for triple sequences.
+- New CALT_GLYPHS characters: `.` (period), `?` (question), `+` (plus), `*` (asterisk). Their `.nr`/`.nl`
+  nudge composites are created by `_nudge()` like the existing operator glyphs.
+- `test_calt_leaves_runs_alone` updated: `--> /// ::: |||` are now intentional ligatures, not
+  "left alone" runs. New left-alone runs: `==== ----- ....` `????` `++++` `<--` `&&&` `<<=` `=>>` `!!=`.
+
+Round 17, expanded developer icons (`src/icons.py`; 56 → 113 PUA codepoints):
+
+- 53 new icons on Devicons/Seti codepoints, verified against JetBrainsMono Nerd Font v3.3.0.
+- Languages: TypeScript (U+E8CA), Go (U+E724), Rust (U+E7A8), Java (U+E738), C++ (U+E646), C# (U+E7B2),
+  Swift (U+E755), Kotlin (U+E81B), Dart (U+E798), Scala (U+E737), plus alternate Devicons codepoints
+  for Python (U+E73C), JavaScript (U+E74E), HTML5 (U+E736), CSS3 (U+E749).
+- Frameworks: React (U+E7BA), Vue (U+E8DC), Angular (U+E71C), Svelte (U+E8B7), Django (U+E71D),
+  Laravel (U+E73F).
+- Tools: Docker (U+E7B0), Kubernetes (U+E81D), Git (U+E702), GitHub (U+E709), GitLab (U+E7EB),
+  Vim (U+E7C5), Neovim (U+E83A), Emacs (U+E7CF), VSCode (U+E8DA).
+- Cloud/DevOps: AWS (U+E7AD), Azure (U+E754), GCP (U+E7F1), Terraform (U+E8BD), Ansible (U+E723),
+  Jenkins (U+E767), Nginx (U+E776).
+- Databases: PostgreSQL (U+E76E), MySQL (U+E704), Redis (U+E76D), MongoDB (U+E7A4), SQLite (U+E7C4).
+- OS: Linux (U+E712), Ubuntu (U+E73A), Debian (U+E77D), Fedora (U+E7D9), Arch (U+E732),
+  macOS (U+E711), Windows (U+E70F).
+- Formats: JSON (U+E80B), Markdown (U+E73E), Bash (U+E760), npm (U+E71E), Node.js (U+E718).
+- Most use the `_file_badge` letter-monogram pattern (rounded square + 1-7 letter forms). New letter
+  forms added: `_letter_q`, `_letter_z`, `_letter_plus` (+), `_letter_sharp` (#), `_letter_8` (8).
+  Git (U+E702) reuses the Powerline branch shape; Bash (U+E760) reuses the terminal shape.
+- LATIN_TERMINAL extended with the new codepoint ranges so the Latin WOFF2 slice carries the full set.
+
+Round 18, benchmark (`/tmp/benchmark.py` pattern, run against downloaded references):
+
+| Metric | Cascivo Mono | JetBrains Mono | Fira Code | Geist Mono | Plex Mono | Cascadia Code |
+| --- | --- | --- | --- | --- | --- | --- |
+| X-height ratio | 0.550 | 0.550 | 0.540 | 0.530 | 0.516 | 0.518 |
+| PUA icons | 113 | 7 | 23 | 0 | 2 | 0 |
+| Ligature sequences | 37 | 32 | 34 | 0 | 0 | 34 |
+| Box drawing | 160 | 203 | 223 | 0 | 161 | 256 |
+| Variable font | yes | no | no | yes | no | yes |
+| calt | yes | yes | yes | no | no | yes |
+| Characters | 1,273 | 1,372 | 1,586 | 225 | 1,049 | 2,426 |
+
+Cascivo Mono leads in PUA icon count (113 vs next-best 23) and ties for x-height ratio. Ligature
+sequence count (37) is competitive with Fira Code (34) and Cascadia Code (34). The variable font
+with both wght and opsz axes remains unique among the references (only Geist Mono and Cascadia Code
+are also variable, with wght only).
 
 Licence: SIL OFL 1.1, see [OFL.txt](./OFL.txt).

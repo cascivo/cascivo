@@ -247,6 +247,175 @@ def _bar_ligPipeL(g, p):
 
 
 # ---------------------------------------------------------------------------------------------
+# Round 16: shift operators, ranges, null-safety, increment, comments, compound assignment
+
+
+def _shift_strokes(g, dx):
+    """Shift all strokes in g horizontally by dx units."""
+    for st in g.strokes:
+        st.segs = [(sg[0],) + tuple((pt[0] + dx, pt[1]) for pt in sg[1:]) for sg in st.segs]
+
+
+def _chevron_shift(g, p, base_name, dx):
+    """Draw a </> chevron shifted horizontally by dx. Used for <<, >>, <<<, >>>, <>."""
+    import copy
+    import glyphs as GL
+    q = copy.copy(p)
+    orig = GL.GLYPHS[base_name][1]
+    orig(g, q)
+    _shift_strokes(g, dx)
+    g.tab = True
+
+
+def _less_ligR(g, p):
+    """First < of <<: chevron shifted right toward the cell edge."""
+    _chevron_shift(g, p, 'less', 100)
+
+
+def _less_ligL(g, p):
+    """Second < of <<: chevron shifted left toward the cell edge."""
+    _chevron_shift(g, p, 'less', -100)
+
+
+def _less_ligM(g, p):
+    """Middle < of <<<: chevron stays centered."""
+    _chevron_shift(g, p, 'less', 0)
+
+
+def _greater_ligR(g, p):
+    """First > of >>: chevron shifted right toward the cell edge."""
+    _chevron_shift(g, p, 'greater', 100)
+
+
+def _greater_ligL(g, p):
+    """Second > of >>: chevron shifted left toward the cell edge."""
+    _chevron_shift(g, p, 'greater', -100)
+
+
+def _greater_ligM(g, p):
+    """Middle > of >>>: chevron stays centered."""
+    _chevron_shift(g, p, 'greater', 0)
+
+
+def _dot_shift(g, p, dx):
+    """Draw a period dot shifted horizontally by dx. Used for .., ..., ?.."""
+    d = p.dot
+    cx = W * 0.5 + dx
+    g.dot(cx, d / 2)
+    g.tab = True
+
+
+def _period_ligR(g, p):
+    """First dot of .. or ...: shifted right."""
+    _dot_shift(g, p, 130)
+
+
+def _period_ligM(g, p):
+    """Middle dot of ...: centered."""
+    _dot_shift(g, p, 0)
+
+
+def _period_ligL(g, p):
+    """Last dot of .. or ...: shifted left."""
+    _dot_shift(g, p, -130)
+
+
+def _question_shift(g, p, dx):
+    """Draw a ? shifted horizontally by dx. Used for ??, ?.."""
+    import copy
+    import glyphs as GL
+    q = copy.copy(p)
+    orig = GL.GLYPHS['question'][1]
+    orig(g, q)
+    _shift_strokes(g, dx)
+    g.tab = True
+
+
+def _question_ligR(g, p):
+    """First ? of ?? or ?.: shifted right."""
+    _question_shift(g, p, 100)
+
+
+def _question_ligL(g, p):
+    """Second ? of ??: shifted left."""
+    _question_shift(g, p, -100)
+
+
+def _plus_shift(g, p, dx):
+    """Draw a + shifted horizontally by dx. Used for ++, +=."""
+    import copy
+    import glyphs as GL
+    q = copy.copy(p)
+    orig = GL.GLYPHS['plus'][1]
+    orig(g, q)
+    _shift_strokes(g, dx)
+    g.tab = True
+
+
+def _plus_ligR(g, p):
+    """First + of ++ or +=: shifted right."""
+    _plus_shift(g, p, 100)
+
+
+def _plus_ligL(g, p):
+    """Second + of ++: shifted left."""
+    _plus_shift(g, p, -100)
+
+
+def _asterisk_shift(g, p, dx):
+    """Draw a * shifted horizontally by dx. Used for **, */, /*."""
+    import copy
+    import glyphs as GL
+    q = copy.copy(p)
+    orig = GL.GLYPHS['asterisk'][1]
+    orig(g, q)
+    _shift_strokes(g, dx)
+    g.tab = True
+
+
+def _asterisk_ligR(g, p):
+    """First * of ** or */: shifted right."""
+    _asterisk_shift(g, p, 100)
+
+
+def _asterisk_ligL(g, p):
+    """Second * of ** or /*: shifted left."""
+    _asterisk_shift(g, p, -100)
+
+
+def _colon_ligM(g, p):
+    """Middle colon of ::: dots centered."""
+    cx = W * 0.5
+    g.dot(cx, _axis(p) + 120)
+    g.dot(cx, _axis(p) - 120)
+    g.tab = True
+
+
+def _slash_ligM(g, p):
+    """Middle slash of ///: centered."""
+    g.diag(W * 0.20, -150, W * 0.80, 800, 'l', 'r', ws=0.8)
+    g.tab = True
+
+
+def _bar_ligM(g, p):
+    """Middle bar of |||: centered."""
+    x = W * 0.5
+    g.line((x, -190), (x, 850), w=p.V * 0.74)
+    g.tab = True
+
+
+def _exclam_ligR(g, p):
+    """! of <!--: shifted right (the exclamation inside the comment opener)."""
+    import copy
+    import glyphs as GL
+    q = copy.copy(p)
+    orig = GL.GLYPHS['exclam'][1]
+    orig(g, q)
+    _shift_strokes(g, 80)
+    g.tab = True
+
+
+# ---------------------------------------------------------------------------------------------
 # registry: variant name -> (base glyph, draw function)
 # The calt feature maps each (sequence, position) to one of these variants.
 
@@ -261,22 +430,42 @@ VARIANTS = {
     'greater.ligArrow': ('greater', _greater_ligArrow),
     'greater.ligDArrow': ('greater', _greater_ligDArrow),
     'greater.ligEq': ('greater', _greater_ligEq),
+    'greater.ligR': ('greater', _greater_ligR),
+    'greater.ligL': ('greater', _greater_ligL),
+    'greater.ligM': ('greater', _greater_ligM),
     'less.ligArrow': ('less', _less_ligArrow),
     'less.ligDArrow': ('less', _less_ligDArrow),
     'less.ligEq': ('less', _less_ligEq),
+    'less.ligR': ('less', _less_ligR),
+    'less.ligL': ('less', _less_ligL),
+    'less.ligM': ('less', _less_ligM),
     'exclam.ligSlash': ('exclam', _exclam_ligSlash),
+    'exclam.ligR': ('exclam', _exclam_ligR),
     'slash.ligR': ('slash', _slash_ligR),
     'slash.ligL': ('slash', _slash_ligL),
+    'slash.ligM': ('slash', _slash_ligM),
     'colon.ligR': ('colon', _colon_ligR),
     'colon.ligL': ('colon', _colon_ligL),
+    'colon.ligM': ('colon', _colon_ligM),
     'bar.ligR': ('bar', _bar_ligR),
     'bar.ligL': ('bar', _bar_ligL),
+    'bar.ligM': ('bar', _bar_ligM),
     'bar.ligPipeR': ('bar', _bar_ligPipeR),
     'bar.ligPipeL': ('bar', _bar_ligPipeL),
+    'period.ligR': ('period', _period_ligR),
+    'period.ligM': ('period', _period_ligM),
+    'period.ligL': ('period', _period_ligL),
+    'question.ligR': ('question', _question_ligR),
+    'question.ligL': ('question', _question_ligL),
+    'plus.ligR': ('plus', _plus_ligR),
+    'plus.ligL': ('plus', _plus_ligL),
+    'asterisk.ligR': ('asterisk', _asterisk_ligR),
+    'asterisk.ligL': ('asterisk', _asterisk_ligL),
 }
 
 # sequence -> [variant name per position]
 SEQUENCES = {
+    # Round 15: arrows and comparisons
     '->': ['hyphen.ligR', 'greater.ligArrow'],
     '=>': ['equal.ligR', 'greater.ligDArrow'],
     '<-': ['less.ligArrow', 'hyphen.ligL'],
@@ -293,6 +482,38 @@ SEQUENCES = {
     '||': ['bar.ligR', 'bar.ligL'],
     '|>': ['bar.ligPipeR', 'greater.ligArrow'],
     '<|': ['less.ligArrow', 'bar.ligPipeL'],
+    # Round 16: shift operators
+    '<<': ['less.ligR', 'less.ligL'],
+    '>>': ['greater.ligR', 'greater.ligL'],
+    '<<<': ['less.ligR', 'less.ligM', 'less.ligL'],
+    '>>>': ['greater.ligR', 'greater.ligM', 'greater.ligL'],
+    '<>': ['less.ligR', 'greater.ligL'],
+    # Round 16: ranges and spread
+    '..': ['period.ligR', 'period.ligL'],
+    '...': ['period.ligR', 'period.ligM', 'period.ligL'],
+    # Round 16: null safety
+    '??': ['question.ligR', 'question.ligL'],
+    '?.': ['question.ligR', 'period.ligL'],
+    # Round 16: increment and exponent
+    '++': ['plus.ligR', 'plus.ligL'],
+    '**': ['asterisk.ligR', 'asterisk.ligL'],
+    # Round 16: comments
+    '/*': ['slash.ligR', 'asterisk.ligL'],
+    '*/': ['asterisk.ligR', 'slash.ligL'],
+    '///': ['slash.ligR', 'slash.ligM', 'slash.ligL'],
+    # Round 16: compound assignment
+    '+=': ['plus.ligR', 'equal.ligL'],
+    '-=': ['hyphen.ligR', 'equal.ligL'],
+    '*=': ['asterisk.ligR', 'equal.ligL'],
+    '/=': ['slash.ligR', 'equal.ligL'],
+    # Round 16: cons and assignment
+    ':::': ['colon.ligR', 'colon.ligM', 'colon.ligL'],
+    ':=': ['colon.ligR', 'equal.ligL'],
+    # Round 16: triple bar
+    '|||': ['bar.ligR', 'bar.ligM', 'bar.ligL'],
+    # Round 16: long arrows
+    '->>': ['hyphen.ligR', 'greater.ligArrow', 'greater.ligArrow'],
+    '-->': ['hyphen.ligR', 'hyphen.ligB', 'greater.ligArrow'],
 }
 
 # sequences that keep the round-13 reposition-only behaviour (no drawn variant)
