@@ -5,7 +5,8 @@ upright and italic, licensed under the [SIL OFL 1.1](./OFL.txt). Not on npm; the
 
 | File                                 | Use                                                  |
 | ------------------------------------ | ---------------------------------------------------- |
-| `CascivoMono[opsz,wght].ttf`         | install on a system, editors, terminals              |
+| `CascivoMono-<Style>.ttf`            | install on a system: terminals, editors              |
+| `CascivoMono[opsz,wght].ttf`         | install on a system, apps with variable-font support |
 | `CascivoMono[opsz,wght].woff2`       | web, full coverage                                   |
 | `CascivoMono-Latin[opsz,wght].woff2` | web, Latin + box drawing, blocks, Powerline, `≤ ≥ ≠` |
 
@@ -15,11 +16,12 @@ A release zip (`ttf/`, `woff2/`, `OFL.txt`) comes from `python3 -I scripts/fonts
 
 ## Install
 
-- **macOS:** open the TTF in Font Book, Install.
-- **Windows:** right-click the TTF, Install for all users.
-- **Linux:** copy it to `~/.local/share/fonts/`, then `fc-cache -f`.
+- **macOS:** open the TTFs in Font Book, Install.
+- **Windows:** right-click the TTFs, Install for all users.
+- **Linux:** copy them to `~/.local/share/fonts/`, then `fc-cache -f`.
 
-Variable-font support differs by app. If an app lists no weights, install static instances (when the zip has them) instead.
+Install the static files or the variable files, not both: they share the family name. The static files work
+everywhere; variable-font support differs by app.
 
 ## Web
 
@@ -80,35 +82,31 @@ Optional features, set with `font-feature-settings`:
 There are no ligatures. `calt` is on by default and only moves the two halves of `== => -> <= >= && //` closer
 together inside their cells; turn it off with `font-feature-settings: 'calt' 0`.
 
-## Editors and terminals
+## Terminals
 
-Pick the family `Cascivo Mono`. Weight and variation syntax is per app; check that the app version supports variable fonts.
+Install the static `CascivoMono-Regular`, `-Bold`, `-Italic` and `-BoldItalic` TTFs and pick the family
+`Cascivo Mono`. Setup for Ghostty, kitty, WezTerm, Alacritty, foot, iTerm2, Terminal.app, Windows Terminal,
+VS Code and Zed, with features, prompt symbols and troubleshooting:
+[Using Cascivo Mono in the terminal](../../docs/USING-CASCIVO-MONO-IN-THE-TERMINAL.md).
+
+## Editors
 
 ```jsonc
 // VS Code settings.json
 {
   "editor.fontFamily": "'Cascivo Mono', monospace",
-  "editor.fontLigatures": false,
+  "editor.fontLigatures": false, // or "'ss03', 'zero'"
   "editor.lineHeight": 1.3,
 }
 ```
 
-```toml
-# Zed settings
-# "buffer_font_family": "Cascivo Mono", "buffer_font_features": { "zero": true }
-# Ghostty
-font-family = "Cascivo Mono"
-font-variation = "wght=400"   # support depends on version; else use a static instance
-# Alacritty (alacritty.toml)
-[font.normal]
-family = "Cascivo Mono"
-# kitty
-font_family Cascivo Mono
-# WezTerm (wezterm.lua)
-# config.font = wezterm.font("Cascivo Mono")
+```jsonc
+// Zed settings.json
+{
+  "buffer_font_family": "Cascivo Mono",
+  "buffer_font_features": { "zero": true },
+}
 ```
-
-iTerm2: Settings, Profiles, Text, Font. Terminals that ignore variable axes show the default instance (wght 400, opsz 14).
 
 ## Metrics
 
