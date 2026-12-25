@@ -89,16 +89,16 @@ A few units render their first paint only; there is no live behaviour on a stati
 
 `@brand` sets the look in one line. Every key is optional.
 
-| Key                              | Meaning                          |
-| -------------------------------- | -------------------------------- |
-| `#hex`                           | primary color                    |
-| `accent=#hex`                    | accent color                     |
-| `theme=<name>`                   | one of the twelve cascivo themes |
-| `light`, `dark`, `auto`          | color mode                       |
-| `r8`                             | corner radius in px              |
-| `gap4`                           | default space step               |
-| `density=compact\|normal\|comfy` | spacing density                  |
-| `font=Inter`, `mono=…`           | font families                    |
+| Key                              | Meaning                           |
+| -------------------------------- | --------------------------------- |
+| `#hex`                           | primary color                     |
+| `accent=#hex`                    | accent color                      |
+| `theme=<name>`                   | one of the fifteen cascivo themes |
+| `light`, `dark`, `auto`          | color mode                        |
+| `r8`                             | corner radius in px               |
+| `gap4`                           | default space step                |
+| `density=compact\|normal\|comfy` | spacing density                   |
+| `font=Inter`, `mono=…`           | font families                     |
 
 For a reusable brand, put the same keys in a file, one per line, and use `@brand-file brand.cv`
 in the page or `--brand brand.cv` on the command line. Brand files are read only from the input

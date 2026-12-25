@@ -2,7 +2,7 @@ import type { CascadeConfig } from '../utils/config.js'
 import { fetchRegistry } from '../utils/registry.js'
 import { fetchJson } from '../utils/http.js'
 import { suggestNames } from '../utils/suggest.js'
-import { validateItem } from '@cascivo/registry'
+import { parseItem } from '@cascivo/registry'
 import type { RegistryItem } from '@cascivo/registry'
 
 interface SearchResult {
@@ -12,7 +12,10 @@ interface SearchResult {
   registry?: string
 }
 
-function matchesQuery(item: RegistryItem, query: string): boolean {
+function matchesQuery(
+  item: Pick<RegistryItem, 'name' | 'description' | 'tags'>,
+  query: string,
+): boolean {
   const q = query.toLowerCase()
   return (
     item.name.toLowerCase().includes(q) ||
@@ -45,8 +48,7 @@ export async function search(args: string[], config: CascadeConfig): Promise<voi
     const registry = await fetchRegistry(config.registry, { cache: true })
     for (const c of registry.components) {
       known.push(c.name, ...(c.aliases ?? []))
-      const item = c as unknown as RegistryItem
-      if (matchesQuery(item, query)) {
+      if (matchesQuery(c, query)) {
         results.push({ name: c.name, version: c.version, description: c.description })
       }
     }
@@ -66,9 +68,13 @@ export async function search(args: string[], config: CascadeConfig): Promise<voi
           : []
       // Search is read-only and lists many registries at once, so one malformed
       // entry skips rather than failing the whole query.
-      for (const entry of entries) {
-        if (!validateItem(entry).ok) continue
-        const item = entry as RegistryItem
+      for (const [index, entry] of entries.entries()) {
+        let item: RegistryItem
+        try {
+          item = parseItem(entry, `${indexUrl}#items[${index}]`)
+        } catch {
+          continue
+        }
         if (matchesQuery(item, query)) {
           results.push({
             name: `${ns}/${item.name}`,

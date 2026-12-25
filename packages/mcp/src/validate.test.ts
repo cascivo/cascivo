@@ -137,3 +137,40 @@ describe('mcp validateView — props against the grammar', () => {
     expect(check({ anything: 'x' }, 'Input')).toEqual({ valid: true, errors: [] })
   })
 })
+
+describe('mcp validateView — payload envelopes', () => {
+  it('aggregates root and node shape errors without unsafe casts', () => {
+    const result = validateView(
+      {
+        version: 2,
+        view: {
+          regions: {
+            main: [{ component: 'Badge', props: [], bind: 'x', events: [], children: 42 }],
+            other: {},
+          },
+        },
+      },
+      NAMES,
+    )
+    expect(result.valid).toBe(false)
+    expect(result.errors.map((error) => error.path)).toEqual(
+      expect.arrayContaining([
+        'version',
+        'view.regions.main[0].props',
+        'view.regions.main[0].bind',
+        'view.regions.main[0].events',
+        'view.regions.main[0].children',
+        'view.regions.other',
+      ]),
+    )
+  })
+
+  it('rejects arrays at object boundaries and bounds cyclic nodes', () => {
+    expect(validateView([], NAMES).valid).toBe(false)
+    expect(validateView({ view: { regions: [] } }, NAMES).valid).toBe(false)
+    const node: Record<string, unknown> = { component: 'Badge' }
+    node.children = [node]
+    const result = validateView({ view: { regions: { main: [node] } } }, NAMES)
+    expect(result.errors.at(-1)?.message).toContain('maximum depth')
+  })
+})

@@ -22,16 +22,16 @@ const REPO_ROOT = join(import.meta.dirname, '../..')
 // Keep in sync with NON_THEME_CSS in scripts/readme/generate.ts and
 // apps/site/vite.config.ts.
 // `light-dark.css` is a BUNDLE (light + dark), not a selectable theme — the same
-// reason `all.css` is excluded. Counting it would claim 13 themes when 12 ship.
+// reason `all.css` is excluded. Counting either bundle would overstate the selectable themes.
 const NON_THEME_CSS = new Set(['all.css', 'light-dark.css', 'base.css', 'tailwind.css'])
+const WORD_COUNTS: Record<string, number> = { twelve: 12, fifteen: 15 }
 
 // Subset counts that are correct as written. Key: `${file}:${match}`.
 const ALLOWLIST: { file: string; match: string; reason: string }[] = [
   {
     file: 'docs/EMAIL-PRIMITIVES.md',
     match: '12 themes',
-    reason:
-      'Generated from the email palettes (scripts/email/generate-palettes.ts), which exclude the night-vision theme',
+    reason: 'Intentional email palette subset, not the full web theme catalog',
   },
   {
     file: 'apps/site/src/marketing/pages/accessibility/AccessibilityStatement.tsx',
@@ -42,6 +42,25 @@ const ALLOWLIST: { file: string; match: string; reason: string }[] = [
     file: 'apps/site/src/pages/WhyCascadePage.tsx',
     match: '72 components',
     reason: 'WCAG 2.2-AA verified subset from the a11y data, not the library count',
+  },
+  ...[
+    'apps/site/src/seo.ts',
+    'apps/site/src/marketing/email-previews.generated.ts',
+    'apps/site/src/pages/EmailComponentsPage.tsx',
+    'apps/site/src/pages/EmailPage.tsx',
+    'scripts/quality/bundle-check.ts',
+    'scripts/llms/generate.ts',
+    'docs/EMAIL-PRIMITIVES.md',
+    'docs/RECIPE-EMAIL.md',
+  ].map((file) => ({
+    file,
+    match: 'twelve themes',
+    reason: 'Intentional 12-theme email palette subset, not the full web catalog',
+  })),
+  {
+    file: 'docs/USING-CASCIVO-TUI.md',
+    match: 'twelve themes',
+    reason: 'Intentional 12-theme Rust TUI subset, not the full web catalog',
   },
 ]
 
@@ -79,6 +98,14 @@ function claimSurfaces(): string[] {
   const files = [
     join(REPO_ROOT, 'README.md'),
     join(REPO_ROOT, 'readme.body.md'),
+    join(REPO_ROOT, 'apps/site/index.html'),
+    join(REPO_ROOT, 'apps/site/src/seo.ts'),
+    join(REPO_ROOT, 'packages/react/src/index.ts'),
+    join(REPO_ROOT, 'scripts/quality/bundle-check.ts'),
+    join(REPO_ROOT, 'scripts/llms/generate.ts'),
+    ...collectFiles(join(REPO_ROOT, 'scripts/design-md'), tsx),
+    ...collectFiles(join(REPO_ROOT, 'scripts/tokens'), tsx),
+    ...collectFiles(join(REPO_ROOT, 'packages/themes/src'), new Set(['.css'])),
     ...collectFiles(join(REPO_ROOT, 'apps/site/src/marketing'), tsx),
     ...collectFiles(join(REPO_ROOT, 'apps/site/src/pages'), tsx),
   ]
@@ -99,7 +126,7 @@ function claimSurfaces(): string[] {
   return files
 }
 
-const CLAIM_RE = /(\d+)\+?\s+(?:first-party\s+)?(components|charts|themes)\b/gi
+const CLAIM_RE = /(\d+|twelve|fifteen)\+?[\s-]+(?:first-party\s+)?(components|charts|themes)\b/gi
 
 describe('claims:check — hardcoded counts match reality', () => {
   const counts = realCounts()
@@ -117,10 +144,11 @@ describe('claims:check — hardcoded counts match reality', () => {
         let match: RegExpExecArray | null
         CLAIM_RE.lastIndex = 0
         while ((match = CLAIM_RE.exec(line)) !== null) {
-          const n = Number(match[1])
+          const raw = (match[1] ?? '').toLowerCase()
+          const n = WORD_COUNTS[raw] ?? Number(raw)
           const noun = (match[2] ?? '').toLowerCase() as 'components' | 'charts' | 'themes'
           const expected = counts[noun]
-          const key = `${rel}:${match[1]} ${noun}`
+          const key = `${rel}:${raw} ${noun}`
           if (n !== expected && !allowKeys.has(key)) {
             violations.push(
               `  ${rel}:${i + 1}  claims "${match[0]}" but real count is ${expected} — use {{count.${noun}}} / __CASCIVO_*_COUNT__ or allowlist with a reason`,

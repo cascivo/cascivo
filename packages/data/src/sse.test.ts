@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatSSE, parseSSE } from './sse'
+import { formatSSE, parseSSE, SSEParseError } from './sse'
 import type { ServerSentEvent } from './sse'
 
 function streamOf(...chunks: string[]): ReadableStream<Uint8Array> {
@@ -88,6 +88,27 @@ describe('parseSSE', () => {
       break
     }
     expect(cancelled).toBe(true)
+  })
+
+  it('enforces event limits across multiple data lines', async () => {
+    const limited = await (async () => {
+      const events = parseSSE(streamOf('data: 1234\ndata: 5678\n\n'), { maxEventBytes: 8 })
+      const out = []
+      for await (const event of events) out.push(event)
+      return out
+    })().catch((value: unknown) => value)
+    expect(limited).toBeInstanceOf(SSEParseError)
+    expect(limited).toMatchObject({ code: 'LIMIT_EXCEEDED' })
+  })
+
+  it('enforces buffer limits before an unterminated line completes', async () => {
+    const error = await (async () => {
+      const events = parseSSE(streamOf('data: unterminated'), { maxBufferBytes: 4 })
+      const out = []
+      for await (const event of events) out.push(event)
+      return out
+    })().catch((value: unknown) => value)
+    expect(error).toBeInstanceOf(SSEParseError)
   })
 
   it('round-trips formatSSE', async () => {

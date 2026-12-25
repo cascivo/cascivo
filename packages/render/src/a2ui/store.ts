@@ -3,7 +3,7 @@
 // input comes from an agent over the network.
 import { batch, computed, signal } from '@cascivo/core'
 import type { ReadonlySignal, Signal } from '@cascivo/core'
-import type { A2uiCatalogSpec } from './catalog-spec'
+import type { A2uiCatalogSpec, A2uiFunctionSpec, A2uiRemoteRequest } from './catalog-spec'
 import { A2uiDataError, createDataModel } from './data-model'
 import type { DataModel } from './data-model'
 import { A2UI_VERSION, errorMessage, parseComponent, parseServerMessage } from './messages'
@@ -38,6 +38,7 @@ export interface A2uiSurfaceState {
   readonly data: DataModel
   /** One stable signal per id, so a renderer can subscribe before the component arrives. */
   component(id: string): ReadonlySignal<A2uiComponent | undefined>
+  components(): readonly A2uiComponent[]
   readonly hasRoot: ReadonlySignal<boolean>
 }
 
@@ -56,6 +57,13 @@ export interface A2uiStore {
     surfaceId?: string,
   ): { version: 'v0.9'; surfaces: Record<string, unknown> } | undefined
   readonly limits: A2uiLimits
+  readonly revision?: ReadonlySignal<number>
+  invalidate?(): void
+  functionSpec?(catalogId: string, name: string): A2uiFunctionSpec | undefined
+  isLocalFunction?(catalogId: string, name: string): boolean
+  remoteCall?(request: A2uiRemoteRequest): unknown
+  normalizeDataValue?(value: unknown, catalogId: string | undefined): unknown
+  literalDataValue?(value: unknown): unknown
 }
 
 interface Surface extends A2uiSurfaceState {
@@ -68,10 +76,16 @@ interface Surface extends A2uiSurfaceState {
 export function createA2uiStore(options: {
   catalogs: readonly A2uiCatalogSpec[]
   limits?: Partial<A2uiLimits>
+  remoteCall?: (request: A2uiRemoteRequest) => unknown
+  normalizeDataValue?: (value: unknown, catalogId: string | undefined) => unknown
+  literalDataValue?: (value: unknown) => unknown
 }): A2uiStore {
   const limits: A2uiLimits = { ...DEFAULT_A2UI_LIMITS, ...options.limits }
   const surfaces = new Map<string, Surface>()
   const ids = signal<readonly string[]>([])
+  const revision = signal(0)
+  const catalog = (id: string): A2uiCatalogSpec | undefined =>
+    options.catalogs.find((candidate) => candidate.id === id)
 
   function makeSurface(input: {
     id: string
@@ -103,6 +117,7 @@ export function createA2uiStore(options: {
       return made
     }
     const root = slot('root')
+    const stored = new Set<string>()
     return {
       id: input.id,
       catalogId: input.catalog.id,
@@ -127,7 +142,12 @@ export function createA2uiStore(options: {
         return view(id)
       },
       hasRoot: computed(() => root.value !== undefined),
-      stored: new Set(),
+      stored,
+      components: () =>
+        [...stored].flatMap((id) => {
+          const component = signals.get(id)?.peek()
+          return component === undefined ? [] : [component]
+        }),
       set(component) {
         const isNew = !signals.get(component.id)?.peek()
         slot(component.id).value = component
@@ -217,7 +237,19 @@ export function createA2uiStore(options: {
           continue
         }
         const component = result.component
-        const issues = surface.catalog.validate(component)
+        const componentCatalog = catalog(component.catalogId ?? surface.catalogId)
+        if (componentCatalog === undefined) {
+          errors.push(
+            errorMessage(
+              'UNSUPPORTED_CATALOG',
+              sid,
+              `Catalog "${component.catalogId ?? surface.catalogId}" is not supported.`,
+              `/components/${index}`,
+            ),
+          )
+          continue
+        }
+        const issues = componentCatalog.validate(component)
         if (issues.length > 0) {
           for (const issue of issues) {
             const path =
@@ -274,5 +306,19 @@ export function createA2uiStore(options: {
       return any ? { version: A2UI_VERSION, surfaces: out } : undefined
     },
     limits,
+    revision,
+    invalidate: () => {
+      revision.value++
+    },
+    functionSpec: (catalogId, name) => catalog(catalogId)?.functions?.[name],
+    isLocalFunction: (catalogId, name) =>
+      catalog(catalogId)?.localFunctions?.includes(name) === true,
+    ...(options.remoteCall === undefined ? {} : { remoteCall: options.remoteCall }),
+    ...(options.normalizeDataValue === undefined
+      ? {}
+      : { normalizeDataValue: options.normalizeDataValue }),
+    ...(options.literalDataValue === undefined
+      ? {}
+      : { literalDataValue: options.literalDataValue }),
   }
 }

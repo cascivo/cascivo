@@ -64,12 +64,13 @@ import { Kpi, LineChart } from '@cascivo/charts'
 Every render validates first. Invalid configs **throw** by default with exact paths; pass `onInvalid="render"` to show errors inline instead (playground mode). `validateView` is exported for validating before rendering:
 
 ```ts
-import { validateView } from '@cascivo/render'
+import { parseViewConfig, validateView } from '@cascivo/render'
 
 const { valid, errors } = validateView(view) // errors: { path, message }[]
+const checked = parseViewConfig(untrustedJson) // returns ViewConfig or throws ViewConfigError
 ```
 
-Unknown components (with a did-you-mean hint), malformed nodes, and prop values that don't match the generated per-component prop schemas are reported with exact paths, so generated views fail loudly rather than rendering garbage.
+Use `parseViewConfig` at an untrusted JSON boundary, before storing or rendering the result. `ViewConfigError.errors` contains every path-specific problem. Unknown components (with a did-you-mean hint), malformed nodes, unsafe URLs and prop values that don't match the generated per-component prop schemas are reported with exact paths, so generated views fail loudly rather than rendering garbage.
 
 On a server, import it from `@cascivo/render/validate`. That entry has no React and no components, only the validator and the prop schemas it checks against, so it runs in a Cloudflare Worker, an edge function or a Node script:
 
@@ -90,11 +91,13 @@ The renderable vocabulary is also published as data, generated from the same man
 
 ```ts
 import catalog from '@cascivo/render/schema/catalog.v1.json' with { type: 'json' }
-import a2ui from '@cascivo/render/schema/a2ui/v0_9/catalog.json' with { type: 'json' }
+import a2uiV1 from '@cascivo/render/schema/a2ui/v1_0/catalog.json' with { type: 'json' }
+import a2uiV09 from '@cascivo/render/schema/a2ui/v0_9/catalog.json' with { type: 'json' }
 ```
 
 - `schema/catalog.v1.json` is the protocol-neutral catalog: one entry per renderable component.
-- `schema/a2ui/v0_9/catalog.json` is the same catalog as an [A2UI](https://a2ui.org) v0.9 custom catalog. Its `catalogId` is `https://cascivo.com/a2ui/v0_9/catalog.json`, and the file is served there.
+- `schema/a2ui/v1_0/catalog.json` is the current [A2UI](https://a2ui.org) v1.0 custom catalog. Its ID is `https://cascivo.com/a2ui/v1_0/catalog.json`.
+- `schema/a2ui/v0_9/catalog.json` retains the v0.9 compatibility catalog at `https://cascivo.com/a2ui/v0_9/catalog.json`.
 
 Every prop of a component is sorted into one of four kinds:
 
@@ -107,11 +110,39 @@ Every prop of a component is sorted into one of four kinds:
 
 `validateView` also checks the shape of object and array props, such as `DataTable` `columns`: nested fields by presence and type, so an unknown nested field is allowed.
 
-Regenerate both files with `pnpm regen` (or `pnpm schema:generate && vp check --fix`); CI fails when the committed files drift from the manifests. `pnpm schema:check` runs the generator unit tests.
+Regenerate all three files with `pnpm regen` (or `pnpm schema:generate && vp check --fix`); CI fails when the committed files drift from the manifests. `pnpm schema:check` runs the generator unit tests.
 
 ## Render A2UI
 
-`@cascivo/render/a2ui/v0_9` renders [A2UI](https://a2ui.org) v0.9 messages with cascivo components. It is our own renderer, not `@a2ui/react`: that package brings lit, zod, a second signals store and custom elements. The store holds messages as signals, so a data change re-renders only the nodes bound to it.
+Both protocol entries render [A2UI](https://a2ui.org) messages with cascivo components and hold state in signals, so a data change re-renders only the nodes bound to it. Use v1.0 for new integrations; v0.9 remains available for existing agents.
+
+### A2UI v1.0
+
+```tsx
+import {
+  A2uiV1Surface,
+  createA2uiV1Store,
+  defaultCatalogs,
+  defaultCatalogSpecs,
+} from '@cascivo/render/a2ui/v1_0'
+
+const store = createA2uiV1Store({ catalogs: defaultCatalogSpecs })
+const errors = store.apply(untrustedMessage) // validates before changing state
+// Transmit store.drainMessages() to the agent after every apply; apply its
+// agentFunctionResponse envelopes with store.apply(response).
+
+export function Agent({ send }: { send: (message: unknown) => void }) {
+  return <A2uiV1Surface store={store} surfaceId="main" catalogs={defaultCatalogs} onAction={send} />
+}
+```
+
+The v1 entry supports mixed catalogs, initial data plus components, explicit-null deletion, composition constraints, accessibility metadata, checks, and correlated bidirectional function RPC. Function calls are authorized by the catalog; `openUrl` additionally requires a direct trusted user gesture. Pending calls and cached results are bounded, and `DEFAULT_A2UI_V1_LIMITS` exposes the transport, traversal and expression limits.
+
+For JSONL or SSE transports, parse the byte stream with `parseJsonLines` or `parseJsonSSE` from `@cascivo/data`, then pass the resulting `AsyncIterable` to `applyA2uiV1Stream(store, messages)`. Each yielded result contains the validation errors and outgoing renderer messages for that input message. The parsers enforce byte limits and cancel their reader when iteration stops early. The v1 wire MIME type is `application/a2ui+json`.
+
+### A2UI v0.9 compatibility
+
+`@cascivo/render/a2ui/v0_9` retains the earlier envelope and API. It is our own renderer, not `@a2ui/react`: that package brings lit, zod, a second signals store and custom elements.
 
 ```tsx
 import {
@@ -134,20 +165,20 @@ export function Agent({ send }: { send: (action: unknown) => void }) {
 
 The entry has no `'use client'`; in React Server Components apps import `A2uiSurface` from a client module.
 
-### Catalogs
+#### v0.9 catalogs
 
 - The **cascivo catalog** (`cascivoCatalog`, spec `cascivoCatalogSpec`, id `A2UI_CATALOG_ID`) lets an agent target real cascivo components, the same vocabulary `validateView` checks.
 - The **basic catalog** (`basicCatalog`, spec `basicCatalogSpec`, id `BASIC_CATALOG_ID`) is A2UI's standard set, drawn with cascivo components.
 
 A surface uses the catalog its `createSurface` message names; the store only knows the catalogs passed to `createA2uiStore`, so inline catalogs are refused.
 
-### Letting an agent operate a view (WebMCP)
+#### v0.9 WebMCP
 
 `registerViewTools(store, { allow, onAction? })` from `@cascivo/render/a2ui/v0_9` registers `view_snapshot` and
 `view_act` on `document.modelContext` for the store's surfaces and returns an unregister function (`undefined` when
 WebMCP is absent). `allow` is required and runs per call: there is no default-open mode.
 
-### Security and limits
+#### v0.9 security and limits
 
 - Every message is validated against the catalog spec before it reaches state; a bad one becomes an `A2uiErrorMessage`, never an exception.
 - URLs that reach `href`, `src` or `window.open` are checked, and unsafe ones are dropped.
@@ -158,6 +189,10 @@ WebMCP is absent). `allow` is required and runs per call: there is no default-op
 - `createA2uiStore({ limits })` overrides `DEFAULT_A2UI_LIMITS`: surfaces, components, id length, data nodes, render depth and `maxRenderNodes` (default 20000, so shared ids cannot fan a tree out exponentially).
 - The `regex` function refuses patterns with more than 2 quantifiers (an exact `{n}` does not count), repeat counts above 99, backreferences, nested quantifiers, and values over 256 characters.
 
-### Custom adapters
+#### v0.9 custom adapters
 
 An `A2uiAdapter` receives an `AdapterInput` (`component`, `prop`, `slot`, `children`, `resolve`, `typeOf`, `componentOf`, `writer`, `action`, `failingChecks`, `report`). Call `slot()` and `children()` at most once each, synchronously while the adapter runs, and place each returned node once. Later calls render nothing, because the render-node budget counts every node.
+
+### Current v1.0 conformance limits
+
+The v1 entry checks representative actual renderer emissions against the official schemas; that is not an exhaustive official conformance corpus or a claim of complete v1.0 conformance. Arbitrary nested async custom handlers in embedded UI/action pipelines are not fully implemented. The `regex` function currently uses a simplified safety dialect and a 256-character input cap: it does not implement every advanced v1 backtracking rule or the specification's 4,096-code-point value allowance. Treat unsupported regex and nested async cases as unsupported rather than inferring compatibility from the official-schema validation tests.

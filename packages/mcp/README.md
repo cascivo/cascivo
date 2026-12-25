@@ -37,7 +37,7 @@ Or add it to your MCP client configuration by hand:
 }
 ```
 
-The server speaks the MCP stdio transport. It is **self-contained**: the registry, token catalog, variant matrix, component context, and marketplace catalog are all bundled with the package, so discovery, token, and validation tools work offline — hosted data is only fetched as a fallback. Override the registry with the `CASCIVO_REGISTRY_PATH` environment variable; add extra registries via `CASCIVO_REGISTRIES` (the older `CASCADE_REGISTRIES` is still read as a fallback).
+The server speaks the MCP stdio transport. It is **self-contained**: the registry, token catalog, variant matrix, component context, marketplace catalog, and A2UI schemas are all bundled with the package, so discovery, token, and validation tools work offline — hosted data is only fetched as a fallback. Local, fetched and environment JSON payloads are parsed at the trust boundary: malformed shapes fail with source/path-specific errors instead of being cast into valid-looking data, while unknown fields remain available for forward compatibility. Override the registry with the `CASCIVO_REGISTRY_PATH` environment variable; add extra registries via `CASCIVO_REGISTRIES` (the older `CASCADE_REGISTRIES` is still read as a fallback).
 
 ## Tools
 
@@ -60,6 +60,15 @@ The server speaks the MCP stdio transport. It is **self-contained**: the registr
 
 An input outside its valid set is an error that lists the valid values, never an empty result: an unknown `get_tokens` group, `list_templates` category or tag, `get_guide` section, or `get_view_grammar` component, and a `validate_component` call with no source.
 
+### A2UI
+
+| Tool               | Input                    | Returns                                                                                                                                    |
+| ------------------ | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `get_a2ui_catalog` | `{ version?, catalog? }` | The bundled catalog schema, ID and MIME type. `version` is `1.0` (default) or `0.9`; `catalog` is `cascivo` (default) or `basic`           |
+| `validate_a2ui`    | `{ message, version? }`  | Official wire/catalog validation with deterministic paths. Accepts one envelope or an ordered array; validates without executing functions |
+
+Four `a2ui://catalog/<version>/<catalog>.json` resources serve the same schemas offline. The `generate_a2ui` prompt grounds generation in the selected catalog and asks for validation before returning. Validation covers official envelopes, catalog props/functions, caller authorization and v1 composition across ordered messages without executing them. Inputs are capped at 1,000,000 bytes, 100 messages, 10,000 nodes and depth 50. This is a validation and correction loop, not exhaustive runtime conformance; the renderer README documents the current nested-async and regex dialect limits.
+
 ### Tokens & theming
 
 | Tool                 | Input                                           | Returns                                                                                                                                                 |
@@ -69,7 +78,7 @@ An input outside its valid set is an error that lists the valid values, never an
 | `create_theme`       | `{ primary, neutral, accent, name?, scheme? }`  | A custom theme as CSS (semantic token layer) generated from three colors; `scheme` is `light` (default), `dark`, or `both` (`<name>` and `<name>-dark`) |
 | `search_icons`       | `{ query?, limit? }`                            | `@cascivo/icons` exports ranked by concept, foreign (Lucide/Radix) name or intent; omit `query` to list all, so agents never guess an import name       |
 
-Every tool that takes a theme (`create_app`, `compose_app`, `get_variant_matrix`) offers the same twelve first-party themes.
+Every tool that takes a theme (`create_app`, `compose_app`, `get_variant_matrix`) offers the same 15 first-party themes.
 
 ### Scaffold & validate
 

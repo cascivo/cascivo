@@ -10,6 +10,8 @@ function dispatch(target: EventTarget, type: string, x: number, y: number): void
 
 function setup(options: UseDraggableOptions = {}) {
   const handle = document.createElement('div')
+  handle.setPointerCapture = vi.fn()
+  handle.releasePointerCapture = vi.fn()
   document.body.appendChild(handle)
   const view = renderHook(() => {
     const r = useDraggable(options)

@@ -1,3 +1,6 @@
-export { parseSSE, formatSSE } from './sse'
-export type { ServerSentEvent } from './sse'
+export { parseSSE, formatSSE, SSEParseError } from './sse'
+export type { ServerSentEvent, ParseSSEOptions } from './sse'
+export { parseJsonLines, JsonLinesError } from './jsonl'
+export type { JsonLinesOptions } from './jsonl'
+export { parseJsonSSE, JsonSSEError } from './json-sse'
 export { fetchSSE, HttpError } from './fetch-sse'

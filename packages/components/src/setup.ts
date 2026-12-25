@@ -22,6 +22,8 @@ HTMLElement.prototype.setAttribute = function (name: string, value: string) {
 }
 HTMLElement.prototype.showPopover = function () {}
 HTMLElement.prototype.hidePopover = function () {}
+HTMLElement.prototype.setPointerCapture = function () {}
+HTMLElement.prototype.releasePointerCapture = function () {}
 
 // @testing-library/react's asyncWrapper drains a microtask queue via
 // setTimeout(..., 0) and then calls jest.advanceTimersByTime(0) to flush it

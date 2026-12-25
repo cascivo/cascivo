@@ -37,10 +37,7 @@ const PREACT_TEST = 'preact-compat.test.tsx'
 
 export default defineConfig({
   test: {
-    // Persist transformed modules between runs: roughly half of a cold run was jsdom/module
-    // transform setup. Safe (unlike isolate:false or happy-dom) because every file still gets
-    // its own fresh module graph; only the transform results are reused.
-    fsModuleCache: true,
+    fsModuleCache: false,
     projects: [
       {
         extends: true,

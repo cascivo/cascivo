@@ -5303,7 +5303,7 @@
         "https://raw.githubusercontent.com/cascivo/cascivo/main/packages/components/src/code-snippet/code-snippet.meta.ts"
       ],
       "fileHashes": {
-        "code-snippet.tsx": "sha256-dee25511aff5ded6a3b0c1b9aa2888d4699eeee5d639e1f5f762204c370334bb",
+        "code-snippet.tsx": "sha256-ab7bbf980239a57d4578dfbb93c053a91b09c413f4e36e605b7526f337da23c1",
         "highlight.ts": "sha256-252064dd28611c901ce64e2804a11fd5725555af31421768d3178aeba15badea",
         "index.ts": "sha256-f36499ede047cbe5afebdecb12696b34918c8eabcd93fe8448026eb329956b1a",
         "code-snippet.module.css": "sha256-85e9422e76aba669082e03bda4e0d659b48f8a2723dd9c4a1914e179fbcfd36e",

@@ -50,9 +50,15 @@
       "import": "./dist/a2ui-v0_9.js",
       "default": "./dist/a2ui-v0_9.js"
     },
+    "./a2ui/v1_0": {
+      "types": "./dist/a2ui-v1_0.d.ts",
+      "import": "./dist/a2ui-v1_0.js",
+      "default": "./dist/a2ui-v1_0.js"
+    },
     "./schema/view.v1.json": "./schema/view.v1.json",
     "./schema/catalog.v1.json": "./schema/catalog.v1.json",
-    "./schema/a2ui/v0_9/catalog.json": "./schema/a2ui/v0_9/catalog.json"
+    "./schema/a2ui/v0_9/catalog.json": "./schema/a2ui/v0_9/catalog.json",
+    "./schema/a2ui/v1_0/catalog.json": "./schema/a2ui/v1_0/catalog.json"
   },
   "publishConfig": {
     "access": "public",

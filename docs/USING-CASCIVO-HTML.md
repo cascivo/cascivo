@@ -87,7 +87,7 @@ A few units render their first paint only; there is no live behaviour on a stati
 | --- | ------- |
 | `#hex` | primary color |
 | `accent=#hex` | accent color |
-| `theme=<name>` | one of the twelve cascivo themes |
+| `theme=<name>` | one of the fifteen cascivo themes |
 | `light`, `dark`, `auto` | color mode |
 | `r8` | corner radius in px |
 | `gap4` | default space step |
