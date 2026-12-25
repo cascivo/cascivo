@@ -164,7 +164,13 @@ if not MONO:
 # ---------------------------------------------------------------------------------------------
 
 
-MONEY_DARK = 1.0 if GL.R11 and GL.R20 else 0.0  # round 20: ₴ and ₹ follow Sans's and Condensed's heavier €
+# What Black takes off the pen and off the bars of ₴, ₹ and ₩. Round 20: they follow the heavier €, and Serif's, whose bars are thin, most
+MONEY_DARK = 1.0 if GL.R20 else 0.0
+HRYVNIA_LIGHT, HRYVNIA_BAR = 0.14, 0.28 - 0.05 * MONEY_DARK
+WON_BAR = 0.2
+RUPEE_LIGHT, RUPEE_BAR = 0.06 - 0.08 * MONEY_DARK, 0.27 - 0.04 * MONEY_DARK
+if GL.family.NAME == 'serif':
+    HRYVNIA_LIGHT, HRYVNIA_BAR, RUPEE_LIGHT, RUPEE_BAR, WON_BAR = 0.08, -0.15, -0.1, -0.15, 0.1
 
 
 def _money(g):
@@ -180,7 +186,7 @@ def _won(g, p):
     apex = p.cap * 0.9
     for x0, x1, a in ((0, 0.26, 'l'), (0.5, 0.26, 'c'), (0.5, 0.74, 'c'), (1, 0.74, 'r')):
         g.diag(w * x0, p.cap if x0 in (0, 1) else apex, w * x1, 0, a, 'c', ws=ws)
-    hb = p.H * (0.85 - 0.2 * p.heavy)
+    hb = p.H * (0.85 - WON_BAR * p.heavy)
     g.hbar(0, w, p.cap * 0.5 - hb / 2, h=hb)
     _money(g)
 
@@ -189,9 +195,9 @@ def _won(g, p):
 def _hryvnia(g, p):
     # a reversed S whose spine is the two bars: drawn between them as well, it filled the space that tells them apart
     w = GL.fw(p) * 0.86
-    k = 1 - 0.14 * p.heavy
+    k = 1 - HRYVNIA_LIGHT * p.heavy
     V, H = p.V * k, p.H * k
-    hb = p.H * (0.9 - (0.28 - 0.05 * MONEY_DARK) * p.heavy)  # round 12: near the euro's; it was 0.48 of a crossbar at Black
+    hb = p.H * (0.9 - HRYVNIA_BAR * p.heavy)  # round 12: near the euro's; it was 0.48 of a crossbar at Black
     d = p.cap * (0.085 + 0.03 * p.heavy)  # half the distance between the bars' middles
     m = p.cap / 2
     for s in (1, -1):  # the upper hook, and the same turned half round
@@ -212,8 +218,8 @@ def _hryvnia(g, p):
 @glyph('uni20B9', 0x20B9)
 def _rupee(g, p):
     w = GL.fw(p) * 0.94
-    k = 1 - (0.06 - 0.08 * MONEY_DARK) * p.heavy
-    V, hb = p.V * k, p.H * (0.95 - (0.27 - 0.04 * MONEY_DARK) * p.heavy)
+    k = 1 - RUPEE_LIGHT * p.heavy
+    V, hb = p.V * k, p.H * (0.95 - RUPEE_BAR * p.heavy)
     y1, y2, y3 = p.cap - hb / 2, p.cap * (0.72 - 0.012 * MONEY_DARK * p.heavy), p.cap * 0.43
     ry = (y1 - y3) / 2
     rx = min(ry * 1.05, w * 0.4)

@@ -117,6 +117,9 @@ jobs:
       - name: Tests (round 19 signs, shared with Sans)
         run: (cd ../cascivo-sans && CASCIVO_FAMILY=mono python3 -I -m unittest discover -s src -p test_r19_signs.py)
 
+      - name: Tests (round 20 ogonek and money signs, shared with Sans)
+        run: (cd ../cascivo-sans && CASCIVO_FAMILY=mono python3 -I -m unittest discover -s src -p test_r20_engine.py)
+
       # Separately: run together, the family checks compare the variable font with the statics
       - name: Font Bakery
         run: |
@@ -170,6 +173,9 @@ jobs:
       - name: Tests (round 19 signs, shared with Sans)
         run: (cd ../cascivo-sans && CASCIVO_FAMILY=serif python3 -I -m unittest discover -s src -p test_r19_signs.py)
 
+      - name: Tests (round 20 ogonek and money signs, shared with Sans)
+        run: (cd ../cascivo-sans && CASCIVO_FAMILY=serif python3 -I -m unittest discover -s src -p test_r20_engine.py)
+
       # Upright and italic together: the family checks (vertical metrics) compare the two
       - name: Font Bakery
         run: fontbakery check-universal "fonts/CascivoSerif[opsz,wght].ttf" "fonts/CascivoSerif-Italic[opsz,wght].ttf"
@@ -220,6 +226,9 @@ jobs:
 
       - name: Tests (round 19 signs, shared with Sans)
         run: (cd ../cascivo-sans && CASCIVO_FAMILY=condensed python3 -I -m unittest discover -s src -p test_r19_signs.py)
+
+      - name: Tests (round 20 ogonek and money signs, shared with Sans)
+        run: (cd ../cascivo-sans && CASCIVO_FAMILY=condensed python3 -I -m unittest discover -s src -p test_r20_engine.py)
 
       - name: Font Bakery
         run: fontbakery check-universal "fonts/CascivoCondensed[opsz,wght].ttf"

@@ -1,5 +1,10 @@
 # Cascivo Condensed changelog
 
+## Round 20 (ogonek, money signs)
+
+- From the engine: the ogonek of `ą ę į ų` in one curve, `€ ₴ ₹ §` as heavy as the figures, a lighter slash on `ø` at Black, `ť` clear at
+  small sizes (Cascivo Sans CHANGELOG, round 20).
+
 ## Round 19 (signs, Vietnamese)
 
 - `✕ ▲ ▼ ↕` are new; the Latin web file also carries `↔ ↕ ↗ ↵ ⌘ ▾ ⚠`.

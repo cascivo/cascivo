@@ -1,5 +1,14 @@
 # Cascivo Mono changelog
 
+## Font round 20 (ď ť, signs of bold code)
+
+- `ď` and `ť` keep their caron clear of the letter; it was fused with it at every weight.
+- `{ } € $ %` are as strong as the figures beside them in bold; `§` is stronger at Regular, and in bold as strong as its hooks allow.
+- From the engine: the ogonek of `ą ę į ų` in one curve (Cascivo Sans CHANGELOG, round 20).
+- Guide: `docs/USING-CASCIVO-MONO-IN-THE-TERMINAL.md`.
+- `₹` keeps up with the heavier `€`.
+- Gates: `src/test_r20_mono.py`.
+
 ## Font round 19 (signs on the web)
 
 - `✕` is new; the Latin web files also carry `✕ ▲ ▼ ↔ ↕ ↗ ↵ ⌘ ▾ ⚠`.

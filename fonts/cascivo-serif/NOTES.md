@@ -38,6 +38,7 @@ Round 18 (terminals). Gates in `src/test_r18_serif.py`:
 Round 20 (signs). Gates in `src/test_r20_serif.py`. "Ink" is a sign's over the figure 5's, against Source Serif 4's, at 400 / 700 / 900 upright:
 
 - € is this family's C, beaks at both ends, with two thin bars (`EURO_*`): ink 1.02 / 0.93 / 0.92 (0.93 / 0.75 / 0.72).
+- ₴ ₹ ₩ follow the heavier €: the engine's `HRYVNIA_*`, `RUPEE_*` and `WON_BAR` (`symbols.py`) have Serif values. Gate: `test_r12_latin.py`.
 - ( ) are two curves, thick in the middle and thin at the ends (`PAREN_*`): 0.90 / 0.88 / 0.87 (1.02 / 1.18 / 1.21). Tapering Sans's stroke bulged its inner edge.
 - © ® ° have ring strokes in units that grow little with weight (`RING_C`, `RING_R`, `RING_DEG`): © 1.07 / 1.06 / 1.09 (1.12 / 1.29 / 1.33), ® 1.07 / 0.98 / 0.96
   (1.68 at all), ° 1.13 / 1.08 / 1.08 (1.21 / 1.42 / 1.50). ® is 0.56 of © (`RING_R_SIZE`, was 0.68), so it sets narrower: 527 units at Regular (621). No other advance moved.

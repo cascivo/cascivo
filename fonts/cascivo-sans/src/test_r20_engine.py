@@ -117,8 +117,9 @@ class Engine(unittest.TestCase):
         return raster(path, c, wght, opsz)[0].sum()
 
     def test_signs_weigh_as_the_figures(self):
+        # Mono holds its own three in test_r20_mono.py: a § this heavy shuts its hooks in the cell
         # ink against the 5's; Inter's $ 1.23 and 1.16, € 1.00 and 0.90, § 1.06 and 1.02 at 700 and 900
-        for c, least, leave in (('$', {700: 1.03, 900: 0.97}, ('Mono', 'Serif')), ('€', {700: 0.95, 900: 0.88}, ('Mono', 'Serif')), ('§', {400: 0.92, 700: 0.93, 900: 0.92}, ())):
+        for c, least, leave in (('$', {700: 1.03, 900: 0.97}, ('Mono', 'Serif')), ('€', {700: 0.95, 900: 0.88}, ('Mono', 'Serif')), ('§', {400: 0.92, 700: 0.93, 900: 0.92}, ('Mono',))):
             for wght, share in least.items():
                 for sub, path, _, _, opsz in self.each(c, *leave, wghts=(wght,)):
                     with self.subTest(**sub):

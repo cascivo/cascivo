@@ -12,8 +12,9 @@ FILES = [os.path.join(HERE, '..', 'fonts', f'CascivoMono{s}[opsz,wght].ttf') for
 SIZES = (8, 14, 48)
 EVERY = [(f, w, o) for f in FILES for w in (100, 250, 400, 550, 700, 800, 900) for o in SIZES]
 HEAVY = [(f, w, o) for f in FILES for w in (700, 900) for o in SIZES]
-# least ink of a sign beside the 5's (before: { 0.72 / 0.68, € 0.91 / 0.82, $ 1.09 / 1.04, % 0.86 / 0.78, § 0.84 at 400)
-SHARE = {400: {'§': 0.98}, 700: {'{': 0.78, '}': 0.78, '€': 0.99, '$': 1.12, '%': 0.92}, 900: {'{': 0.77, '}': 0.77, '€': 0.92, '$': 1.08, '%': 0.84}}
+# least ink of a sign beside the 5's (before: { 0.72 / 0.68, € 0.91 / 0.82, $ 1.09 / 1.04, % 0.86 / 0.78, § 0.84 at 400);
+# § at 700 and 900 is as heavy as its hooks allow: at the 5's weight they close in the cell
+SHARE = {400: {'§': 0.98}, 700: {'{': 0.78, '}': 0.78, '€': 0.99, '$': 1.12, '%': 0.92, '§': 0.88}, 900: {'{': 0.77, '}': 0.77, '€': 0.92, '$': 1.08, '%': 0.84, '§': 0.82}}
 EIGHT = np.ones((3, 3))
 
 

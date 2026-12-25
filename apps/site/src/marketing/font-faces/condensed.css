@@ -3,7 +3,7 @@
    (LATIN_RANGE in pages/cascivo-sans/data.ts). */
 @font-face {
   font-family: 'Cascivo Condensed';
-  src: url('/fonts/cascivo-condensed/CascivoCondensed[opsz,wght].woff2?v=8d96af20cd')
+  src: url('/fonts/cascivo-condensed/CascivoCondensed[opsz,wght].woff2?v=fe53d11572')
     format('woff2');
   font-weight: 100 900;
   font-style: normal;
@@ -13,7 +13,7 @@
 
 @font-face {
   font-family: 'Cascivo Condensed';
-  src: url('/fonts/cascivo-condensed/CascivoCondensed-Latin[opsz,wght].woff2?v=4247ded638')
+  src: url('/fonts/cascivo-condensed/CascivoCondensed-Latin[opsz,wght].woff2?v=076bb6e8ac')
     format('woff2');
   font-weight: 100 900;
   font-style: normal;
