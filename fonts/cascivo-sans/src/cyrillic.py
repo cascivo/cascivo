@@ -287,8 +287,8 @@ def _Zhe(g, p, top, W, cap):
 # Black's з and ε, lowercase only (width, side, flats, square). The bowls' sides take a pen this share lighter: wider than their radius, it
 # folded their inner edges into spikes (round 12). That left both at 0.74-0.77 of Inter's ink beside the figures, so round 21 gives the
 # weight back where a fold can't form: this share of W wider, the flats this share of H heavier, the bowls squarer by this much of k.
-# Mono's cell has more room beside them.
-ZE_BLACK = (0.2, 0.08, 0.2, 0.05) if family.NAME == 'mono' else (0.1, 0.12, 0.15, 0.05)
+# Mono's cell has more room beside them; Serif takes width alone, its italic's white under the upper bowl has none to give to the flats.
+ZE_BLACK = {'mono': (0.2, 0.08, 0.2, 0.05), 'serif': (0.14, 0.05, 0.0, 0.0)}.get(family.NAME, (0.1, 0.12, 0.15, 0.05))
 
 
 def ze_width(p, W, cap=False):
