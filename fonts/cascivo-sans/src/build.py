@@ -11,6 +11,7 @@ import math
 import os
 import sys
 import unicodedata
+from concurrent.futures import ThreadPoolExecutor
 
 # Reproducible bytes: fontTools stamps head.created/modified from this when it is set.
 os.environ.setdefault('SOURCE_DATE_EPOCH', '1791331200')  # 2026-10-07
@@ -26,7 +27,9 @@ from fontTools.fontBuilder import FontBuilder  # noqa: E402
 from fontTools.otlLib.builder import buildStatTable  # noqa: E402
 from fontTools.pens.ttGlyphPen import TTGlyphPen  # noqa: E402
 from fontTools.ttLib import TTFont, newTable  # noqa: E402
+from fontTools.ttLib.removeOverlaps import removeOverlaps  # noqa: E402  (needs skia-pathops)
 from fontTools.ttLib.tables import ttProgram  # noqa: E402
+from fontTools.ttLib.tables.O_S_2f_2 import OS2_UNICODE_RANGES  # noqa: E402
 from fontTools.ttLib.tables.TupleVariation import TupleVariation  # noqa: E402
 from fontTools import varLib  # noqa: E402
 from fontTools.varLib import instancer  # noqa: E402
@@ -47,7 +50,7 @@ if ARMENIAN:
 HEBREW = os.environ.get('CASCIVO_HEBREW') == '1'  # a draft, not yet shipped (RESEARCH.md section 34)
 if HEBREW:
     import hebrew  # noqa: E402,F401  (registers the Hebrew drawings)
-from composites import ALIAS, BOTTOM, CYR_EXT, CYR_LOCL, GREEK_ACCENTED, GREEK_POLY, ITALIC_ONLY, POLY_MARK, SPECIAL, accented_chars, glyph_name, is_cap  # noqa: E402
+from composites import ALIAS, BOTTOM, CYR_EXT, CYR_LOCL, GREEK_ACCENTED, GREEK_POLY, ITALIC_ONLY, MARK_OF, POLY_MARK, SANS_TYPED_ABOVE, SIGN_ALIAS, SPECIAL, accented_chars, glyph_name, is_cap, takes  # noqa: E402
 from geom import contour_bounds, expand, flatten, transform_contour  # noqa: E402
 import kern  # noqa: E402
 from kern import kern_fea  # noqa: E402
@@ -128,6 +131,29 @@ def italicize_raw(contours, p):
 BOLD_OPEN_SB = {**{n: 0.3 for n in 'nhmuobdpq'}, **{n: -0.15 for n in ('dotlessi', 'dotlessj', 't')}}
 
 
+OGONEK_STEM = {'a', 'u', 'A', 'I', 'dotlessi', 'I.ss02'}  # the ogonek carries on the right side of a stem or a leg
+OGONEK_ROUND = {'e', 'o', 'O', 'U', 'E', 'ae', 'AE', 'uni0259', 'uni018F'}  # it leaves the underside where that begins to climb; under E's arm, at its end
+
+
+def ogonek_anchor(name, cs, p, xmax, dx, bottom):
+    """Where the ogonek's right side leaves the letter (upright outlines, before the sidebearing's shift dx)."""
+    if not GL.R20:
+        return (xmax + dx - 70 - p.V * 0.3, 0)
+    pts = [[GL.seg_point(s, i / 32) for i in range(33)] for c in cs for s in c]
+
+    def side(y):  # the rightmost ink on a row
+        return max(a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1]) for sg in pts for a, b in zip(sg, sg[1:]) if (a[1] - y) * (b[1] - y) <= 0 and a[1] != b[1])
+
+    if name in OGONEK_STEM:  # read above any foot, serif or bar, and carried down for A's slanted leg
+        lo, hi = p.xh * 0.35, p.xh * 0.55
+        # Mono Italic's i turns out of its stem over a round corner: the ogonek starts where the foot lies on the line
+        foot = min(q[0] for sg in pts for q in sg if q[1] <= p.H * 0.05)
+        return (max(side(lo) - (side(hi) - side(lo)) * lo / (hi - lo), foot + p.V * 0.8) + dx, 0)
+    if name in OGONEK_ROUND:
+        return (max(q[0] for sg in pts for q in sg if q[1] <= p.H * 0.05) - (26 if name in ('E', 'AE') else 0) + dx, 0)
+    return (bottom + 40, 0)  # no language sets one here; at a fixed step from the cedilla it shares that anchor's deltas
+
+
 def draw_master(p):
     o = Out(p)
     for name in GL.ORDER:
@@ -174,6 +200,7 @@ def draw_master(p):
                 # at (27.3 / 35.8 / 47.8 / 58.4 at 750-900); the upright's ae tip would read 30.3 against 28.6 at 800 there.
                 dx = round(dx) + (0.5 if p.italic else 0 if p.heavy else 0.25)
             adv = l + (xmax - xmin) + r
+        upright = cs
         cs = [transform_contour(c, lambda q, dx=dx: (q[0] + dx, q[1])) for c in (italic_cs if italic_cs is not None else cs)]
         o.contours[name] = cs
         o.adv[name] = round(adv)
@@ -185,9 +212,11 @@ def draw_master(p):
         a = {
             'top': (g.anchors.get('top_x', cx - dx) + dx, top_y),
             'bottom': ((g.anchors['bottom_x'] + dx) if 'bottom_x' in g.anchors else cx, 0),
-            'ogonek': (xmax + dx - 70 - p.V * 0.3, 0),
             'topright': ((g.anchors['topright_x'] + dx) if 'topright_x' in g.anchors else xmax + dx + p.S * 0.35, g.anchors.get('topright_y', p.asc if g.ht == 'a' else p.cap)),
         }
+        a['ogonek'] = ogonek_anchor(name, upright, p, xmax, dx, a['bottom'][0])
+        # the right edge of the stem at the ascender (or cap height): the caron of ď ľ ť Ľ stands clear of it
+        a['edge'] = ((g.anchors['edge_x'] if 'edge_x' in g.anchors else max(top) if top else xmax) + dx, a['topright'][1])
         if 'stem_x' in g.anchors:  # a stem's middle: Đ's bar, ƒ's hook
             a['stem'] = (g.anchors['stem_x'] + dx, 0)
         if 'horn_x' in g.anchors:
@@ -199,11 +228,31 @@ def draw_master(p):
     return o
 
 
-def _dialytika_tonos(p):
+DIALYTIKA_DOT = 'dialytikadot' if family.NAME == 'condensed' else 'dotaccentcomb'
+
+
+def _dialytika_tonos(o):
     """How far ΐ's and ΰ's dots sit left and right of the tonos's centre: each clears the leaning
     tonos (greek.m_tonos: from (-28, 0) to (28, 160)) by 22 units at the dot's own height."""
-    d, hw = p.dot * 0.95, p.mt * 0.55
+    p, (x0, _, x1, _) = o.p, o.bounds[DIALYTIKA_DOT]
+    d, hw = x1 - x0 if family.NAME == 'condensed' else p.dot * 0.95, p.mt * 0.55
     return 28 + hw + 22 + d / 2, -28 + 56 * d / 160 + hw + 22 + d / 2
+
+
+DIALYTIKA_KEEP = ((4, 12), (8, 32))  # units kept over that, left and right, at Regular and Black: the outer dot met a λ (ΐλ)
+
+
+def _dots_room(o, base, left, right):
+    """What the advance of ΐ or ΰ grows by on each side, its dots reaching `left` and `right` of the top anchor: only as far as
+    they pass the plain dialytika's. Round 16: the whole overhang went in, and left a hole on both sides of the letter (Μαΐου)."""
+    xmin, _, xmax, _ = o.bounds[base]
+    x, (d0, _, d1, _) = o.anchors[base]['top'][0], o.bounds['dieresiscomb']
+    whole = max(0.0, xmin - (x - left)), max(0.0, x + right - xmax)
+    if not takes('dialytika'):
+        return whole
+    past = min(xmin, x + d0) - (x - left), x + right - max(xmax, x + d1)
+    keep = [reg + (black - reg) * GL.black_share(o.p) for reg, black in DIALYTIKA_KEEP]
+    return tuple(min(w, max(0.0, n + k)) for w, n, k in zip(whole, past, keep))  # ΰ's dots barely pass ϋ's: never more than before
 
 
 def _poly_group(o, p, marks):
@@ -217,10 +266,11 @@ def _poly_group(o, p, marks):
     else:
         first, second = marks
         if first == 'dieresiscomb' and second in ('tonoscomb', 'gravecomb'):
-            dl, dr = _dialytika_tonos(p)
-            if second == 'gravecomb':
-                dl, dr = dr, dl
-            parts = [('dotaccentcomb', -dl, 0), ('dotaccentcomb', dr, 0), (second, cen(second), 10)]
+            dl, dr = _dialytika_tonos(o)
+            if second == 'gravecomb':  # it leans further than the tonos: heavy, it ran into both dots (Regular's stand clear)
+                wide, b = (bd(second)[2] - bd(second)[0]) / 2 + 22 + p.dot * 0.95 / 2, GL.black_share(p)
+                dl = dr = dl + (wide - dl) * b
+            parts = [(DIALYTIKA_DOT, -dl, 0), (DIALYTIKA_DOT, dr, 0), (second, cen(second), 10)]
         elif second == 'perispomenicomb':
             parts = [(first, cen(first), 0), (second, cen(second), bd(first)[3] + p.mt * 0.4 - bd(second)[1])]
         else:  # breathing + acute or grave, side by side
@@ -251,6 +301,10 @@ def add_polytonic(o, comp, at, tw):
         ch = chr(cp)
         d = unicodedata.normalize('NFD', ch)
         name = 'uni%04X' % cp
+        if len(eq := unicodedata.normalize('NFC', ch)) == 1 and 0x370 <= ord(eq) < 0x400 and ord(eq) in GREEK_ACCENTED:
+            # ά έ ... ΐ ΰ with an oxia are canonically the tonos letters: the same glyph, not one that sets otherwise
+            o.cmap[cp] = 'uni%04X' % ord(eq)
+            continue
         if d == '\u03b9':  # ι prosgegrammeni is the iota
             comp(name, [('uni03B9', 0, 0, 1)], o.adv['uni03B9'], cp)
             continue
@@ -281,12 +335,58 @@ def add_polytonic(o, comp, at, tw):
             parts += [(g, bx + x, by + y, 1) for g, x, y in grp]
         if isub:
             parts.append(at(base, 'ypogegrammenicomb', 'bottom'))
-        comp(name, parts, o.adv[base], cp)
+        comp(name, parts, o.adv[base], cp)  # ῒ and ῢ too: a grave stands on a word's last syllable, so their dots meet no tall letter
         o.anchors[name] = o.anchors[base]
 
 
+# Round 13: marks that hang out of the letter on the right (the caron of ď ľ ť, the horn of ơ ư, ł's bar) widen its advance: heavy, they
+# ran through the next letter. Shares of the sidebearing unit.
+CARON_CLEAR = 0.25  # between the stem and the caron, which was fused with it
+CARON_RSB = 0.2  # the caron keeps this inside the advance
+HORN_OUT = 0.3  # a horn may reach this far out of it at Regular, not at all at Black
+LSLASH_LEFT = 0.2  # Black's bar stands this share of a stem further left, where it barely left the stem
+LSLASH_OUT = (0.5, -0.15)  # and ł's bar this far, at Regular and at Black
+
 BAR_D_SB = 18  # Đ's bar stays this far inside its advance
 OE_OPEN = 0.2
+
+
+STACK_IN = 0.45  # Black's acute, grave and hook stand this share of their stroke over a small letter's circumflex (0.35 up to Regular)
+STACK_IN_CASE = 0.2  # and over a capital's, which has no ascender to clear and rises only STACK_UP_CASE units
+STACK_UP_CASE = 20
+STACK_CLEAR = 20  # and their foot this far over the ascender
+STACK_DOT_CLEAR = 15  # Condensed: their foot this far over an i's dot
+STACK_DOT_CAPTION = 37  # and higher on the Caption master: Black's own rise, added to Caption's, stops short of Black Caption's dot by this
+# round 15: heavier or at Display sizes the foot still dipped under the ascender (ồh ếh met: Bold and Black at opsz 48, Bold Italic).
+STACK_LIFT = (60, 55)  # units higher on the Display master, and at Black
+
+
+def stack_beside(o, circumflex):
+    """How far a Vietnamese acute, grave or hook reaches in over the circumflex it stands beside, and how high its foot is over the
+    circumflex's. Round 13: heavier, it rises until Black's passes over the next letter's ascender (ếh met), and off the circumflex. Condensed's narrow letters need all of it from Regular up."""
+    p, case = o.p, circumflex.endswith('.case')
+    b = GL.thin_blend(p) if family.NAME == 'condensed' and not case else GL.black_share(p)
+    _, y0, _, y1 = o.bounds[circumflex]
+    low = (y1 - y0) * 0.45
+    high = low + STACK_UP_CASE if case else p.asc + STACK_CLEAR - p.xh - 68
+    lift = 0
+    if not case and family.NAME not in ('mono', 'condensed'):  # theirs clear already
+        high += STACK_LIFT[1]
+        lift = STACK_LIFT[0] if p.opsz == 48 else 0  # Display's lower x-height took the foot down with it
+    if not case and family.NAME == 'condensed':  # and over the next i's dot, which Black and Caption raise past the ascender (rồi, tuổi)
+        dot, _, dy, _ = o.comps['i'][-1]
+        lift = max(0.0, dy + o.bounds[dot][3] + STACK_DOT_CLEAR - p.xh - 68 - (low + (high - low) * b)) + STACK_DOT_CAPTION * GL.caption(p)
+    return p.mt * (0.35 + ((STACK_IN_CASE if case else STACK_IN) - 0.35) * b), low + (high - low) * b + lift
+
+
+SUP_OPEN = 40  # units a superior or inferior figure's advance grows by at Black
+
+
+def fraction_places(o):
+    """Where the slash and the denominator of ¼ ½ ¾ stand from the numerator's advance on: where `frac` sets a typed 1/2. They were
+    pulled together, and the numerator ran into the slash. Mono keeps them so, in its one cell."""
+    fr = o.adv['fraction']
+    return (-fr * 0.5 - o.p.S * 0.2, fr * 0.2) if family.NAME == 'mono' else (0, fr)
 
 
 def add_composites(o):
@@ -329,14 +429,26 @@ def add_composites(o):
         above = any(m not in BOTTOM for m in marks)
         b = ({'i': 'dotlessi', 'j': 'dotlessj'}.get(base, base) if above else base) + sfx
         parts = [(b, 0, 0, 1)]
+        adv = o.adv[b]
         prev = None  # the last top mark placed: (glyph, x, y)
         for m in marks:
             if m == 'caroncomb.alt':
                 bx, by = o.anchors[b]['topright']
+                mb = o.bounds[m]
+                if family.NAME != 'mono':  # one cell: its caron keeps its place
+                    edge = o.anchors[b]['edge'][0]
+                    left = edge + p.S * CARON_CLEAR
+                    if b == 'L':  # over the middle of the foot, inside the advance
+                        left = max(left, (edge + o.bounds[b][2] - mb[2] + mb[0]) / 2)
+                    bx = left - mb[0]
+                    adv = max(adv, bx + mb[2] + p.S * CARON_RSB)
                 parts.append((m, bx, by, 1))
             elif m == 'horncomb':
                 bx, by = o.anchors[b]['horn']
                 parts.append((m, bx, by, 1))
+                adv = max(adv, bx + o.bounds[m][2] - p.S * HORN_OUT * (1 - GL.black_share(p)))
+            elif m == 'ogonekcomb' and base in 'au' and takes('ogonek_join') and not GL.R20:  # their bowls and the neck closed a pinhole in
+                parts.append(at(b, m + '.join', BOTTOM[m]))
             elif m in BOTTOM:
                 parts.append(at(b, m, BOTTOM[m]))
             elif m == 'commaturnedabovecomb':
@@ -350,12 +462,13 @@ def add_composites(o):
                     pm, px, py = prev
                     pb, mb = o.bounds[pm], o.bounds[mk]
                     if pm.startswith('circumflexcomb') and m in ('acutecomb', 'gravecomb', 'hookabovecomb'):
-                        bx, by = px + pb[2] - mb[0] - p.mt * 0.35, py + (pb[3] - pb[1]) * 0.45 - mb[1]
+                        dx, dy = stack_beside(o, pm)
+                        bx, by = px + pb[2] - mb[0] - dx, py + dy - mb[1]
                     else:
                         bx, by = px, py + pb[3] + p.mt * 0.45 - mb[1]
                 parts.append((mk, bx, by, 1))
                 prev = (mk, bx, by)
-        comp(glyph_name(ch) + sfx, parts, o.adv[b], None if sfx else ord(ch))
+        comp(glyph_name(ch) + sfx, parts, adv, None if sfx else ord(ch))
         o.anchors[glyph_name(ch) + sfx] = o.anchors[b]
 
     S = p.S
@@ -400,7 +513,11 @@ def add_composites(o):
     comp('Lslash', [('L', S * 0.5, 0, 1), ('lslash.comp', stem + S * 0.5, 0, 1)], ov('L') + S * 0.5, 0x141)
     for sfx in ('', '.ss02'):
         stem = o.bounds['l' + sfx][0] + p.V / 2
-        comp('lslash' + sfx, [('l' + sfx, S * 0.6, 0, 1), ('lslash.comp', stem + S * 0.6, 0, 1)], ov('l' + sfx) + S * 1.2, None if sfx else 0x142)
+        b = GL.black_share(p)
+        x = stem + S * 0.6 - (p.V * LSLASH_LEFT * b if family.NAME != 'mono' else 0)  # Mono centres its bar itself
+        out = LSLASH_OUT[0] + (LSLASH_OUT[1] - LSLASH_OUT[0]) * b
+        comp('lslash' + sfx, [('l' + sfx, S * 0.6, 0, 1), ('lslash.comp', x, 0, 1)],
+             max(ov('l' + sfx) + S * 1.2, x + o.bounds['lslash.comp'][2] - S * out), None if sfx else 0x142)
     comp('Ldot', [('L', 0, 0, 1), ('periodcentered', o.bounds['L'][0] + p.V + S * 0.5 - S * 0.9, p.cap * 0.5 - p.xh * 0.5, 1)], ov('L'), 0x13F)
     for sfx in ('', '.ss02'):
         comp('ldot' + sfx, [('l' + sfx, 0, 0, 1), ('periodcentered', ov('l' + sfx) - S * 0.6, 0, 1)], ov('l' + sfx) + ov('periodcentered') - S * 0.6, None if sfx else 0x140)
@@ -455,7 +572,8 @@ def add_composites(o):
         l = p.Sfig * tight
         pl = GL.pnum_left(p, f)
         comp(f + '.pnum', [(f, l + pl - b[0], 0, 1)], l + pl + (b[2] - b[0]) + p.Sfig * tight)
-        sw = o.adv[f] * k * 0.92
+        # heavy, ²³ and ⁴⁵ touched (round 16). Mono's stand in its cell
+        sw = o.adv[f] * k * 0.92 + (SUP_OPEN * GL.black_share(p) if family.NAME != 'mono' else 0)
         lx = (sw - o.adv[f] * k) / 2
         comp(f + '.sups', [(f, lx, sup_y, k)], sw)
         comp(f + '.sinf', [(f, lx, -p.cap * 0.14, k)], sw)
@@ -483,10 +601,10 @@ def add_composites(o):
     o.cmap[0xB2] = 'two.sups'
     o.cmap[0xB3] = 'three.sups'
     fw = o.adv['one.sups']
-    fr = o.adv['fraction']
+    slash, den = fraction_places(o)
     for cp, a, b in ((0xBC, 'one', 'four'), (0xBD, 'one', 'two'), (0xBE, 'three', 'four')):
-        comp(f'{a}{b}frac', [(a + '.numr', 0, 0, 1), ('fraction', fw - fr * 0.5 - S * 0.2, 0, 1), (b + '.dnom', fw + fr * 0.2, 0, 1)], 2 * fw + fr * 0.2, cp)
-    symbols.composites(o, comp)
+        comp(f'{a}{b}frac', [(a + '.numr', 0, 0, 1), ('fraction', fw + slash, 0, 1), (b + '.dnom', fw + den, 0, 1)], 2 * fw + den, cp)
+    symbols.composites(o, comp, (slash, den))
     # ordinals larger than the superior figures, tops at the cap height: at 0.6 they were 0.75x
     # Inter's and Geist's size and sat 0.14 x-height low
     ko = 0.7
@@ -520,12 +638,15 @@ def add_composites(o):
     o.cmap.pop(0xAD, None)  # soft hyphen should never render; leave it unmapped
 
     # Cyrillic and Greek letters that are a Latin shape are that glyph, by reference (ss02 included)
+    comp('uni03B4', [('o', 0, 0, 1), ('deltaneck', o.bounds['o'][0] - o.anchors['deltaneck']['mk_bowl'][0], 0, 1)], o.adv['o'], 0x3B4)
     for cp, latin in ALIAS.items():
         n = 'uni%04X' % cp
         comp(n, [(latin, 0, 0, 1)], o.adv[latin], cp)
         o.anchors[n] = o.anchors.get(latin) or o.anchors.get({'hbar': 'h'}.get(latin, latin), {})  # ; and · carry none
         if latin + '.ss02' in o.adv:
             comp(n + '.ss02', [(latin + '.ss02', 0, 0, 1)], o.adv[latin + '.ss02'])
+    for cp, n in (SIGN_ALIAS if family.ACTIVE else {}).items():
+        comp('uni%04X' % cp, [(n, 0, 0, 1)], o.adv[n], cp)
     for cp, latin in (armenian.ALIAS if ARMENIAN else {}).items():  # ։ and ֊: the colon and hyphen
         comp('uni%04X' % cp, [(latin, 0, 0, 1)], o.adv[latin], cp)
     for cp, latin in (hebrew.ALIAS if HEBREW else {}).items():  # ׃: the colon
@@ -573,14 +694,12 @@ def add_composites(o):
         parts = [(base, 0, 0, 1)]
         if dial and tonos:
             # ΐ ΰ: the tonos stands between two dots set wide enough to hold it, and the letter
-            # widens by however far the dots overhang its ink (ι is narrower than its accents)
+            # widens by however far they reach past ϊ's (ι is narrower than its accents)
             m, bx, by, a_ = at(base, 'tonoscomb', 'top')
-            dl, dr = _dialytika_tonos(p)
-            half = p.dot / 2
-            xmin, _, xmax, _ = o.bounds[base]
-            sl = max(0.0, xmin - (bx - dl - half))
-            sr = max(0.0, (bx + dr + half) - xmax)
-            parts = [(base, sl, 0, 1), ('dotaccentcomb', bx - dl + sl, by, 1), ('dotaccentcomb', bx + dr + sl, by, 1), (m, bx + sl, by + 10, a_)]
+            dl, dr = _dialytika_tonos(o)
+            half = p.dot / 2 if family.NAME != 'condensed' else o.bounds[DIALYTIKA_DOT][2]
+            sl, sr = _dots_room(o, base, dl + half, dr + half)
+            parts = [(base, sl, 0, 1), (DIALYTIKA_DOT, bx - dl + sl, by, 1), (DIALYTIKA_DOT, bx + dr + sl, by, 1), (m, bx + sl, by + 10, a_)]
             comp('uni%04X' % cp, parts, o.adv[base] + sl + sr, cp)
             o.anchors['uni%04X' % cp] = {k: (v[0] + sl, v[1]) for k, v in o.anchors[base].items()}
             continue
@@ -605,7 +724,10 @@ def add_composites(o):
         if piece == 'cyrtail.foot':
             parts.append((piece, o.bounds[base][2], 0, 1))
         elif piece:
-            parts.append(at(base, piece, 'top'))
+            m, x, y, a = at(base, piece, 'top')
+            if len(C.get(base, ())) > 1:  # above the mark the base has (Macedonian ѓ: the acute over г's bar)
+                y += o.bounds[C[base][-1][0]][3] + p.mt * 0.45 - o.bounds[piece][1]
+            parts.append((m, x, y, a))
         comp(n, parts, o.adv[base])
         o.anchors[n] = o.anchors[base]
 
@@ -882,6 +1004,28 @@ def build_glyf(outs, order):
     return per_master
 
 
+def typed_marks_fea(o):
+    """ccmp: a letter with a mark (ọ), before another typed one (ọ̀, ṓ), comes apart into the plain letter and its marks, which `mark` and
+    `mkmk` place; only plain letters carry anchors. Round 16: the second mark lay on the baseline. Sans takes the letters with a mark
+    below (Yoruba, Igbo, Lithuanian, Navajo) and those in SANS_TYPED_ABOVE, for its size; the siblings take all."""
+    if not takes('typed'):
+        return ''
+    low, high = {}, {}
+    for ch, base, marks in accented_chars():
+        if len(base) > 1 or glyph_name(ch) not in o.adv or any(m not in MARK_OF.values() for m in marks):  # Cyrillic; ď ľ ť, ģ
+            continue
+        above = any(m not in BOTTOM for m in marks)
+        if family.NAME == 'sans' and not (all(m in BOTTOM for m in marks) or ch in SANS_TYPED_ABOVE):
+            continue
+        b = {'i': 'dotlessi', 'j': 'dotlessj'}.get(base, base)
+        (high if above else low)[glyph_name(ch)] = ' '.join([b, *marks])
+    subs = ''.join(f'  sub {g} by {parts};\n' for g, parts in sorted({**low, **high}.items()))
+    return (f'lookup APART {{\n{subs}}} APART;\nlookup APART_TYPED {{\n'
+            f"  sub [{' '.join(sorted(low))}]' lookup APART @topmarks;\n"
+            f"  sub [{' '.join(sorted(high))}]' lookup APART [@topmarks {' '.join(BOTTOM)}];\n}} APART_TYPED;\n"
+            'feature ccmp { lookup APART_TYPED; } ccmp;\n')
+
+
 def mark_fea(o):
     """GPOS mark attachment for decomposed text (base + combining mark)."""
     mo = getattr(o, 'mark_origin', (0, 0))
@@ -896,6 +1040,9 @@ def mark_fea(o):
     ]
     cyr = [n for n in o.anchors if n[:5] in ('uni03', 'uni04') and len(n) == 7 and 'top' in o.anchors[n]]  # Cyrillic, Greek letters
     bases = [n for n in o.anchors if n in GL.GLYPHS and not GL.GLYPHS[n][0] == [] and n.isalpha() and len(n) == 1] + ['dotlessi', 'dotlessj'] + sorted(set(cyr))
+    if takes('anchors', o.p.italic):  # round 17: names of more than one letter, so an accent typed on them lay on the baseline
+        o.anchors.update(Oslash=o.anchors['O'], oslash=o.anchors['o'])  # composites of O and o carry none of their own
+        bases += ['Oslash', 'oslash', 'AE', 'ae', 'uni018F', 'uni0259', 'Eng', 'eng']
     for b in bases:
         a = o.anchors[b]
         horn = f' <anchor {round(a["horn"][0])} {round(a["horn"][1])}> mark @MC_horn' if 'horn' in a else ''
@@ -918,7 +1065,7 @@ def mark_fea(o):
     lines.append('  } MKMK_ABOVE;\n  lookup MKMK_SIDE {')
     for m in ('circumflexcomb', 'circumflexcomb.case'):
         b = o.bounds[m]
-        lines.append(f'    pos mark {m} {sk(b[2] - p.mt * 0.35, (b[3] - b[1]) * 0.45)} mark @MK_side;')
+        lines.append(f'    pos mark {m} {sk(b[2] - stack_beside(o, m)[0], stack_beside(o, m)[1])} mark @MK_side;')
     for m in ('psilicomb', 'dasiacomb'):  # Greek: an acute or grave beside the breathing, as ἄ
         b = o.bounds[m]
         lines.append(f'    pos mark {m} {sk(b[2] + 20 + p.mt * 0.2, b[1])} mark @MK_side;')
@@ -963,16 +1110,18 @@ feature locl {
 @osf = [zero.osf one.osf two.osf three.osf four.osf five.osf seven.osf nine.osf];
 @osf_p = [zero.osf.pnum one.osf.pnum two.osf.pnum three.osf.pnum four.osf.pnum five.osf.pnum seven.osf.pnum nine.osf.pnum];
 
-feature onum { sub @osf_l by @osf; sub @osf_lp by @osf_p; } onum;
-feature lnum { sub @osf by @osf_l; sub @osf_p by @osf_lp; } lnum;
-feature pnum { sub @figs by @pnum; sub zero.slash by zero.zero.pnum; sub @osf by @osf_p; } pnum;
-feature tnum { sub @pnum by @figs; sub zero.zero.pnum by zero.slash; sub @osf_p by @osf; } tnum;
-feature zero { sub zero by zero.slash; sub zero.pnum by zero.zero.pnum; } zero;
+# Before the figures' styles (round 13): these take the plain figures only, so after onum or zero they left 3, 4 or a slashed 0 full size
 feature sups { sub @figs by @sups; sub @pnum by @sups; } sups;
 feature sinf { sub @figs by @sinf; sub @pnum by @sinf; } sinf;
 feature subs { sub @figs by @sinf; sub @pnum by @sinf; } subs;
 feature numr { sub @figs by @numr; sub @pnum by @numr; } numr;
 feature dnom { sub @figs by @dnom; sub @pnum by @dnom; } dnom;
+feature ordn { sub [@figs @pnum] [a o]' by [ordfeminine ordmasculine]; } ordn;
+feature onum { sub @osf_l by @osf; sub @osf_lp by @osf_p; } onum;
+feature lnum { sub @osf by @osf_l; sub @osf_p by @osf_lp; } lnum;
+feature pnum { sub @figs by @pnum; sub zero.slash by zero.zero.pnum; sub @osf by @osf_p; } pnum;
+feature tnum { sub @pnum by @figs; sub zero.zero.pnum by zero.slash; sub @osf_p by @osf; } tnum;
+feature zero { sub zero by zero.slash; sub zero.pnum by zero.zero.pnum; } zero;
 # Only the figures either side of a slash become a fraction, as in Inter: browsers apply
 # `diagonal-fractions` to a whole run, so "7/16 of 100" must leave the 100 alone.
 @fdig = [@figs @pnum zero.slash zero.zero.pnum @osf @osf_p];
@@ -983,7 +1132,6 @@ feature frac {
   lookup FRAC_NUMR { rsub @fdig' fraction by @fnumr; rsub @fdig' @numr by @fnumr; } FRAC_NUMR;
   lookup FRAC_DNOM { sub [fraction @dnom] @fdig' by @fdnom; } FRAC_DNOM;
 } frac;
-feature ordn { sub [@figs @pnum] [a o]' by [ordfeminine ordmasculine]; } ordn;
 feature case { sub @case_in by @case_out; } case;
 
 """
@@ -1001,6 +1149,23 @@ def cyrl_locl(o):
         lines += [f'  sub {n[:7]} by {n};' for n in srb]
     lines.append('} locl;')
     return '\n'.join(lines)
+
+
+CODE_PAGES = {1252: 0, 1250: 1, 1251: 2, 1253: 3, 1254: 4, 1257: 7, 1258: 8}  # code page: its ulCodePageRange1 bit
+
+
+def _os2_ranges(font):
+    """OS/2 Unicode ranges and code pages from the cmap; again after subsetting, which only ever clears bits. A range needs six
+    characters (fontTools' own recalculation claims a block for one lone arrow or ornament); a code page needs every printable one."""
+    cmap = set(font.getBestCmap())
+    os2 = font['OS/2']
+    os2.setUnicodeRanges({bit for bit, blocks in enumerate(OS2_UNICODE_RANGES)
+                          if sum(lo <= c <= hi for _, (lo, hi) in blocks for c in cmap) >= 6})
+    os2.ulCodePageRange1 = 0
+    for page, bit in CODE_PAGES.items():
+        text = bytes([*range(0x20, 0x7F), *range(0x80, 0x100)]).decode(f'cp{page}', 'ignore')
+        if all(ord(c) in cmap for c in text if unicodedata.category(c) not in ('Cc', 'Cf')):  # soft hyphen is a format control
+            os2.ulCodePageRange1 |= 1 << bit
 
 
 def build_master_font(o, glyf, order):
@@ -1041,12 +1206,11 @@ def build_master_font(o, glyf, order):
         usWinAscent=1000, usWinDescent=300,  # set to the real extremes once the variable font exists
         sxHeight=round(p.xh), sCapHeight=p.cap,
         usWeightClass=p.wght, achVendID='CSCV', fsType=0, fsSelection=0x40 | 0x80,
-        # Basic Latin, Latin-1, Latin Extended-A and -B, Greek, Cyrillic, Latin Extended Additional;
-        # code pages 1252, 1250, 1251 and 1253
-        ulUnicodeRange1=(1 << 0) | (1 << 1) | (1 << 2) | (1 << 3) | (1 << 7) | (1 << 9) | (1 << 29), ulCodePageRange1=(1 << 0) | (1 << 1) | (1 << 2) | (1 << 3),
         yStrikeoutPosition=round(p.xh * 0.5), yStrikeoutSize=round(p.H),
+        ySubscriptXSize=650, ySubscriptYSize=600, ySuperscriptXSize=650, ySuperscriptYSize=600,
         ySubscriptYOffset=140, ySuperscriptYOffset=round(p.cap * 0.4),
     )
+    _os2_ranges(fb.font)
     fb.setupPost(keepGlyphNames=True, underlinePosition=-110, underlineThickness=round(p.H))
     ss02 = sorted(n[:-5] for n in o.comps.keys() | o.contours.keys() if n.endswith('.ss02') and n[:-5] in o.adv)
     # a right-to-left run takes no kerning from DFLT's record in HarfBuzz, only from its own script's
@@ -1056,6 +1220,7 @@ def build_master_font(o, glyf, order):
     fea += '\nfeature ss01 {\n  featureNames { name "Dotted zero"; };\n  sub zero by zero.dot.tf;\n  sub zero.pnum by zero.dot;\n} ss01;\n'
     fea += '\nfeature ss02 {\n  featureNames { name "Plain I and l (as in Helvetica)"; };\n'
     fea += ''.join(f'  sub {n} by {n}.ss02;\n' for n in ss02) + '} ss02;\n'
+    fea = fea.replace('feature locl {', typed_marks_fea(o) + '\nfeature locl {', 1)  # after ccmp's dotless rule, before the rest
     fea += '\n' + cyrl_locl(o) + '\n' + kern_fea(o) + '\n' + mark_fea(o)
     if GEORGIAN:
         fea += '\n' + georgian.kern_fea(o)
@@ -1238,7 +1403,10 @@ def _keep_marks_clear(font, masters):
     """ttfautohint hints a composite's components apart: the base's top snaps to its blue zone and the mark's
     offset is only rounded, so at text sizes the i's dot could land on the stem (an i read as an l at 14 px, in
     11 of 32 weight and size cases). Each mark that clears the glyph below it in every master gets a few
-    instructions after ttfautohint's: when the grid-fitted gap is under a pixel, the mark moves up to one."""
+    instructions after ttfautohint's: when the grid-fitted gap is under a pixel, the mark moves up to one.
+
+    The sibling families' marks below move down the same way (round 18): Mono's desktop Bold set ạ ẹ ọ's dot against the bowl at
+    13-14 px. Sans's stand clear at every text size, and have no bytes for it."""
     glyf, maxp = font['glyf'], font['maxp']
     fn = maxp.maxFunctionDefs  # ttfautohint numbers its functions from 0
     amount, counter = maxp.maxStorage, maxp.maxStorage + 1  # two storage slots past ttfautohint's
@@ -1249,6 +1417,7 @@ def _keep_marks_clear(font, masters):
     clear = ['PUSH[ ] 1', 'SZPS[ ]', 'SVTCA[0]', 'MD[0]', 'DUP[ ]', 'PUSH[ ] 64', 'LT[ ]', 'IF[ ]',
              'PUSH[ ] 64', 'SWAP[ ]', 'SUB[ ]', f'PUSH[ ] {amount}', 'SWAP[ ]', 'WS[ ]',
              'SWAP[ ]', f'PUSH[ ] {counter}', 'SWAP[ ]', 'WS[ ]', f'PUSH[ ] {fn + 1}', 'LOOPCALL[ ]', 'ELSE[ ]', 'CLEAR[ ]', 'EIF[ ]']
+    clear_below = [x for op in clear for x in ((op, 'NEG[ ]') if op == 'SUB[ ]' else (op,))]  # d = bottom of the letter - top of the mark
     step = [f'PUSH[ ] {counter}', 'RS[ ]', 'DUP[ ]', 'PUSH[ ] 1', 'ADD[ ]', f'PUSH[ ] {counter}', 'SWAP[ ]', 'WS[ ]', f'PUSH[ ] {amount}', 'RS[ ]', 'SHPIX[ ]']
     deepest, used = 0, False
     for name in font.getGlyphOrder():
@@ -1265,12 +1434,19 @@ def _keep_marks_clear(font, masters):
             below, mark = [i for r in ranges[:k] for i in r], list(ranges[k])
             if not below or not mark:
                 continue
-            gaps, ends = [], None
+            gaps, ends, under, under_ends = [], None, [], None
             for m in masters:
                 ys = [y for _, y in m['glyf'][name].getCoordinates(m['glyf'])[0]]
                 bottom, top = min(mark, key=lambda i: ys[i]), max(below, key=lambda i: ys[i])
                 ends = ends or (bottom, top)
                 gaps.append(ys[bottom] - ys[top] if (bottom, top) == ends else 0)
+                foot, head = min(below, key=lambda i: ys[i]), max(mark, key=lambda i: ys[i])
+                under_ends = under_ends or (foot, head)
+                under.append(ys[foot] - ys[head] if (foot, head) == under_ends else 0)
+            if family.ACTIVE and min(under) > 0:
+                deepest = max(deepest, 8)
+                program += [f'PUSH[ ] {mark[0]} {len(mark)} {under_ends[0]} {under_ends[1]} {fn + 2}', 'CALL[ ]']
+                continue
             if min(gaps) <= 0:  # touching or attached marks (cedilla, ogonek) and stacks that change order stay as drawn
                 continue
             deepest = max(deepest, 8)
@@ -1285,9 +1461,10 @@ def _keep_marks_clear(font, masters):
     if not used:
         return
     p = ttProgram.Program()
-    p.fromAssembly([f'PUSH[ ] {fn}', 'FDEF[ ]'] + clear + ['ENDF[ ]', f'PUSH[ ] {fn + 1}', 'FDEF[ ]'] + step + ['ENDF[ ]'])
+    helpers = [clear, step] + ([clear_below] if family.ACTIVE else [])
+    p.fromAssembly([x for i, body in enumerate(helpers) for x in (f'PUSH[ ] {fn + i}', 'FDEF[ ]', *body, 'ENDF[ ]')])
     font['fpgm'].program.fromBytecode(font['fpgm'].program.getBytecode() + p.getBytecode())
-    maxp.maxFunctionDefs, maxp.maxStorage = fn + 2, counter + 1
+    maxp.maxFunctionDefs, maxp.maxStorage = fn + len(helpers), counter + 1
     maxp.maxStackElements = max(maxp.maxStackElements, deepest)
     maxp.maxSizeOfInstructions = max([maxp.maxSizeOfInstructions, len(font['fpgm'].program.getBytecode())] + [len(glyf[n].program.getBytecode()) for n in font.getGlyphOrder() if getattr(glyf[n], 'program', None) is not None])
 
@@ -1365,7 +1542,11 @@ def finish(vf, italic=False):
         vf['hhea'].caretSlopeRise, vf['hhea'].caretSlopeRun = 1000, round(1000 * math.tan(math.radians(ITALIC_ANGLE)))
 
 
-LATIN = 'U+0020-007E,U+00A0-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2013-2014,U+2018-201A,U+201C-201E,U+2020-2022,U+2026,U+2032-2033,U+2039-203A,U+20AC,U+2122,U+2190-2193,U+2212,U+2260,U+2264-2265,U+2713'
+LATIN = 'U+0020-007E,U+00A0-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2011,U+2013-2014,U+2018-201A,U+201C-201E,U+2020-2022,U+2026,U+2032-2033,U+2039-203A,U+2044,U+20AC,U+2122,U+2190-2193,U+2212,U+2260,U+2264-2265,U+2713'
+LATIN_ITALIC = LATIN  # Sans's italic slice has no bytes for ✕ ▲ ▼ (76 over), which no one sets in italic
+LATIN += ''.join(f',U+{n[3:]}' for n in ('uni2715', 'uni25B2', 'uni25BC') if symbols.has_ui(n))
+if family.ACTIVE:  # round 19, the other signs an interface prints: ↔ ↕ ↗ ↵ ⌘ ▾ ⚠. Sans's slices have no bytes for them
+    LATIN += ',U+2194-2195,U+2197,U+21B5,U+2318,U+25BE,U+26A0'
 
 
 def _roundtrip(font):
@@ -1383,8 +1564,33 @@ ARMENIAN_RANGE = 'U+0530-058F,U+FB13-FB17'
 HEBREW_RANGE = 'U+0590-05FF,U+20AA,U+FB1D-FB4F'
 
 
+def _drop_typed_marks(font):
+    """Take typed_marks_fea's rules out of ccmp: the slices carry no combining marks, yet the subsetter kept 450-600 bytes of them."""
+    gsub = font['GSUB'].table
+    kinds = [{st.ExtSubTable.LookupType if st.LookupType == 7 else st.LookupType for st in lk.SubTable} for lk in gsub.LookupList.Lookup]
+
+    def takes_apart(i):
+        subtables = [getattr(st, 'ExtSubTable', st) for st in gsub.LookupList.Lookup[i].SubTable]
+        return any(2 in kinds[r.LookupListIndex] for st in subtables for r in _chained(st))
+
+    for rec in gsub.FeatureList.FeatureRecord:
+        if rec.FeatureTag == 'ccmp':
+            f = rec.Feature
+            f.LookupListIndex = [i for i in f.LookupListIndex if not takes_apart(i)]
+            f.LookupCount = len(f.LookupListIndex)
+
+
+def _chained(st):
+    """The substitution records of a chaining context subtable, whatever its format."""
+    if getattr(st, 'Format', 0) == 3 and hasattr(st, 'SubstLookupRecord'):
+        return st.SubstLookupRecord
+    sets = getattr(st, 'ChainSubRuleSet', None) or getattr(st, 'ChainSubClassSet', None) or []
+    return [r for s in sets if s for rule in (getattr(s, 'ChainSubRule', None) or getattr(s, 'ChainSubClassRule', None)) for r in rule.SubstLookupRecord]
+
+
 def _subset_latin(font, unicodes=LATIN):
     font = _roundtrip(font)
+    _drop_typed_marks(font)
     opts = subset.Options()
     opts.layout_features = ['*']
     opts.name_IDs = ['*']
@@ -1392,13 +1598,28 @@ def _subset_latin(font, unicodes=LATIN):
     s = subset.Subsetter(opts)
     s.populate(unicodes=subset.parse_unicodes(unicodes))
     s.subset(font)
+    _os2_ranges(font)
+    return font
+
+
+def _without_ui(font):
+    """Take the signs of symbols.SANS_UI out: a file that has no bytes for them."""
+    opts = subset.Options()
+    opts.layout_features, opts.name_IDs, opts.name_languages, opts.notdef_outline, opts.glyph_names = ['*'], ['*'], ['*'], True, True
+    s = subset.Subsetter(opts)
+    s.populate(unicodes=set(font.getBestCmap()) - {int(n[3:], 16) for n in symbols.SANS_UI})
+    font = _roundtrip(font)
+    s.subset(font)
     return font
 
 
 # Brotli's block splitting is chaotic: the same bytes compress up to 0.3% apart for a different window or block size,
 # so the compressor is tried a few ways and the smallest stream kept. Every setting is a valid stream any decoder reads
 # (the window stays within RFC 7932's 24 bits).
-BROTLI_TRIES = ({}, {'lgblock': 16}, {'lgblock': 18}, {'lgwin': 18}, {'lgwin': 24}, {'lgwin': 24, 'lgblock': 16})
+# Round 16 tries every block size, two windows and both of brotli's modes that suit a font (its FONT, the default, and GENERIC): the full files
+# pack 100-400 bytes smaller at the same content.
+BROTLI_TRIES = ({}, {'lgwin': 24}, {'lgwin': 24, 'lgblock': 16},
+                *({'lgblock': b, 'lgwin': w, 'mode': m} for m in (2, 0) for w in (18, 22) for b in (0, 16, 17, 18, 19, 20)))
 
 
 def _save_woff2(font, fn):
@@ -1407,7 +1628,10 @@ def _save_woff2(font, fn):
     family.woff2(font)  # a no-op for Sans
     compress = woff2.brotli.compress
     if not family.ACTIVE or family.get('BROTLI_TRIES', False):  # the sibling families keep the stream they have unless they opt in
-        woff2.brotli.compress = lambda data, **kw: min((compress(data, **{**kw, **t}) for t in BROTLI_TRIES), key=len)
+        def smallest(data, **kw):
+            with ThreadPoolExecutor() as pool:  # brotli lets go of the interpreter lock; map keeps the order, so ties fall the same way
+                return min(pool.map(lambda t: compress(data, **{**kw, **t}), BROTLI_TRIES), key=len)
+        woff2.brotli.compress = smallest
     try:
         font.save(os.path.join(DIST, fn))
     finally:
@@ -1475,6 +1699,32 @@ def _flatten_transformed(font):
     return font
 
 
+def _drop_idle_kerning(font):
+    """Leave out the kerning lookups that are 0 throughout at this one weight and size: rules for the smallest size or for Black do
+    nothing in the static Regular."""
+    gpos = font['GPOS']
+    lookups = gpos.table.LookupList.Lookup
+
+    def idle(i):
+        records = []
+        for st in lookups[i].SubTable:
+            st = getattr(st, 'ExtSubTable', st)
+            if st.LookupType != 2:
+                return False
+            if st.Format == 1:
+                records += [r for ps in st.PairSet for r in ps.PairValueRecord]
+            else:
+                records += [r for c in st.Class1Record for r in c.Class2Record]
+        return not any(v for r in records for value in (r.Value1, r.Value2) if value for v in vars(value).values())
+
+    for rec in gpos.table.FeatureList.FeatureRecord:
+        if rec.FeatureTag == 'kern':
+            rec.Feature.LookupListIndex = [i for i in rec.Feature.LookupListIndex if not idle(i)]
+            rec.Feature.LookupCount = len(rec.Feature.LookupListIndex)
+    gpos.prune_lookups()
+    return font
+
+
 def _save_static(vf, style, wght):
     under = (vf['post'].underlinePosition, vf['post'].underlineThickness)  # one underline for the family
     font = instancer.instantiateVariableFont(vf, {'wght': wght, 'opsz': 14})
@@ -1487,6 +1737,10 @@ def _save_static(vf, style, wght):
                 c.x, c.y = otRound(c.x), otRound(c.y)
         elif g.numberOfContours > 0:
             g.coordinates.toInt()
+    # S is three strokes that overlap by a few units, and ttfautohint pulls them apart into a slit at text sizes. Its accented
+    # forms and Cyrillic Ѕ are built from it. Bold only: the other desktop styles hint whole and keep their outlines.
+    if 'Bold' in style:
+        removeOverlaps(font, [font.getBestCmap()[ord('S')]])
     font['post'].underlinePosition, font['post'].underlineThickness = under
     bold, italic = 'Bold' in style, 'Italic' in style
     ps = f'{PS}-{style.replace(" ", "")}'
@@ -1540,16 +1794,17 @@ def save_all(upright, italic):
         load = lambda path=path: TTFont(path)  # noqa: E731
         _save_woff2(load(), f'{stem}[opsz,wght].woff2')
         # Latin slices: the files a website actually serves (unicode-range splits the rest off)
-        _save_woff2(_subset_latin(load()), f'{stem}-Latin[opsz,wght].woff2')
-        _save_woff2(_subset_latin(instancer.instantiateVariableFont(load(), {'opsz': 14})), f'{stem}-Latin[wght].woff2')
+        latin = LATIN if vf is upright else LATIN_ITALIC
+        _save_woff2(_subset_latin(load(), latin), f'{stem}-Latin[opsz,wght].woff2')
+        _save_woff2(_subset_latin(instancer.instantiateVariableFont(load(), {'opsz': 14}), latin), f'{stem}-Latin[wght].woff2')
         if GEORGIAN:
             _save_woff2(_subset_latin(load(), GEORGIAN_RANGE), f'{stem}-Georgian[opsz,wght].woff2')
         if ARMENIAN:
             _save_woff2(_subset_latin(load(), ARMENIAN_RANGE), f'{stem}-Armenian[opsz,wght].woff2')
         if HEBREW:
             _save_woff2(_subset_latin(load(), HEBREW_RANGE), f'{stem}-Hebrew[opsz,wght].woff2')
-    # static Regular, full character set: the static-vs-static comparison
-    _save_woff2(instancer.instantiateVariableFont(TTFont(os.path.join(DIST, f'{PS}[opsz,wght].ttf')), {'wght': 400, 'opsz': 14}), f'{PS}-Regular.woff2')
+    # static Regular, full character set: the static-vs-static comparison. Without ✕ ▲ ▼, 86 bytes over its limit
+    _save_woff2(_drop_idle_kerning(instancer.instantiateVariableFont(_without_ui(TTFont(os.path.join(DIST, f'{PS}[opsz,wght].ttf'))), {'wght': 400, 'opsz': 14})), f'{PS}-Regular.woff2')
     # static desktop styles: the four that style-linking apps (word processors) expect
     for style, src, wght in (('Regular', PS, 400), ('Bold', PS, 700), ('Italic', f'{PS}-Italic', 400), ('Bold Italic', f'{PS}-Italic', 700)):
         _save_static(TTFont(os.path.join(DIST, f'{src}[opsz,wght].ttf')), style, wght)

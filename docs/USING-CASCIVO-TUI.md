@@ -9,6 +9,9 @@ not a silent no-op.
 
 MSRV: Rust 1.88 (ratatui 0.30 requires it).
 
+The terminal sets the font, not the app. To use the cascivo one, see
+[Using Cascivo Mono in the terminal](./USING-CASCIVO-MONO-IN-THE-TERMINAL.md).
+
 ## Quickstart
 
 ```toml

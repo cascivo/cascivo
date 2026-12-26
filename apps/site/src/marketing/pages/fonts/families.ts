@@ -1,6 +1,6 @@
 // Framework-free: `scripts/fonts/sync-site.ts` and `scripts/checks/font-site-sync.test.ts` load
-// this module directly under node. Type-only imports are erased, so they are fine.
-import type { FontFile } from '../cascivo-sans/data.ts'
+// this module directly under node, so its one value import is framework-free too and keeps its `.ts`.
+import { fontFaceRules, type FontFile } from '../cascivo-sans/data.ts'
 
 export type FamilyId = 'mono' | 'serif' | 'condensed'
 
@@ -41,6 +41,13 @@ function files(id: FamilyId, Name: string, italic = false): readonly FontFile[] 
     ),
     ...styles.map(([suffix, style]) =>
       face(
+        `Cascivo${Name}${suffix}[opsz,wght].woff2`,
+        'web',
+        `${style} — variable WOFF2, all scripts`,
+      ),
+    ),
+    ...styles.map(([suffix, style]) =>
+      face(
         `Cascivo${Name}${suffix}[opsz,wght].ttf`,
         'desktop',
         `${style} — variable TTF, all scripts`,
@@ -57,13 +64,13 @@ export const FAMILIES: readonly FontFamily[] = [
     fallback: "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace",
     tagline: 'Code and data',
     summary:
-      'A monospaced variable font for code, tables and terminals. Weight 100–900, optical size 8–48, upright only.',
+      'A monospaced variable font for code, tables and terminals. Weight 100–900, optical size 8–48, upright and italic.',
     points: [
       'One advance width at every weight, so columns stay aligned when a line turns bold.',
       'The same weight and optical-size axes as Cascivo Sans, in a single variable file.',
       'Set it site-wide from the “Aa” menu in the header.',
     ],
-    files: files('mono', 'Mono'),
+    files: files('mono', 'Mono', true),
   },
   {
     id: 'serif',
@@ -119,18 +126,7 @@ const isItalic = (file: FontFile): boolean => file.name.includes('-Italic')
 export const hasItalic = (f: FontFamily): boolean => f.files.some(isItalic)
 
 export function familySnippet(f: FontFamily): string {
-  const faces = f.files
-    .filter((file) => file.kind === 'web')
-    .map(
-      (file) => `@font-face {
-  font-family: '${f.name}';
-  src: url('${file.name}') format('woff2');
-  font-weight: 100 900;
-  font-style: ${isItalic(file) ? 'italic' : 'normal'};
-  font-display: swap;
-}`,
-    )
-  return `${faces.join('\n')}
+  return `${fontFaceRules(f.name, f.files)}
 
 body {
   font-family: '${f.name}', ${f.fallback};

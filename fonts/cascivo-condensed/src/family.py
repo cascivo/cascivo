@@ -154,6 +154,45 @@ def master(o):
     o.bounds['periodcentered'] = (cx + (x0 - cx) * MIDDOT, cy + (y0 - cy) * MIDDOT, cx + (x1 - cx) * MIDDOT, cy + (y1 - cy) * MIDDOT)
 
 
+# Round 16: the dieresis kept Sans's width on narrower letters (i with dieresis inked 478 units at Black on a 231 advance, into both
+# neighbours). Dot side and the white between, (Thin, Regular, Black), as shares of Sans's drawing. Regular's dot stays near the i's;
+# Thin's is at the floor already (params.DOT_FLOOR). R_: Black over Regular, for by_weight.
+UML_DOT = (1.0, 0.92, 0.8)
+UML_GAP = (0.95, 0.85, 0.8)
+R_DOT, R_GAP = 1.58, 1.37
+
+
+def _dieresis(g, p):
+    d = p.dot * 0.94 * by_weight(p, UML_DOT, R_DOT)
+    gap = (54 + p.V * 0.35) * by_weight(p, UML_GAP, R_GAP)
+    for x in (-(gap + d) / 2, (gap + d) / 2):
+        g.dot(x, _GL.lift_dots(p), d)
+    g.mark = True
+
+
+for _n in ('dieresiscomb', 'dieresiscomb.case'):
+    _hooks.override(_n)(_dieresis)
+
+
+# And the tilde, which also kept Sans's width: at Black wider than the n under it was narrow (ĩ 406 units on a 231 advance, ñ's from
+# stem to stem). Its wave narrows about the centre, the pen kept; less than the dieresis, or Black's closes into a slanted bar.
+TILDE_W = (0.95, 0.9, 0.86)
+R_TILDE = 1.5  # its width, Black over Regular
+
+
+def _narrow_tilde(draw):
+    def _tilde(g, p):
+        n, f = len(g.strokes), by_weight(p, TILDE_W, R_TILDE)
+        draw(g, p)
+        g.strokes[n:] = [s.transformed(lambda q: (q[0] * f, q[1])) for s in g.strokes[n:]]
+
+    return _tilde
+
+
+for _n in ('tildecomb', 'tildecomb.case'):
+    _hooks.override(_n)(_narrow_tilde(_GL.GLYPHS[_n][1]))
+
+
 # Round 8 bytes, the same outlines: WOFF2 may also transform hmtx (its left sidebearings dropped where they equal the glyph's
 # xMin, as here for every glyph; the decoder rebuilds them), and the compressor is tried the ways Sans's is (build.BROTLI_TRIES).
 BROTLI_TRIES = True
@@ -280,3 +319,77 @@ def _t_full_heavy(g, p):
     pc = copy.copy(p)
     pc.__class__ = type('PFullHeavy', (cls,), {'heavy': property(lambda s: s.sans_heavy)})
     _t(g, pc)
+
+
+# Round 13: the 6 and 9. Their bowl is an oval, whose pen is held under a third of its width (glyphs.G.oval), and in the narrow figure Bold's
+# and Black's pens pass that: the hook kept the full pen, so its stem stood 11 (700) and 18 (900) units into the bowl, a square ledge.
+# The hook takes the bowl's pen, its outer edge where it was.
+_six_strokes = _GL._six_strokes
+
+
+def _six_level(g, p, w):
+    _six_strokes(g, p, w)
+    v = min(p.V, w * 0.33)
+    wide = w * (1.02 + _GL.SIX_HOOK[0] * p.heavy)  # the hook's box, as _six_strokes draws it
+    cx, _, rx, _ = g.box(0, 0, wide, 1)
+    f = (wide / 2 - v / 2) / rx
+    hook = g.strokes[-1] = g.strokes[-1].transformed(lambda q: (cx + (q[0] - cx) * f, q[1]))
+    hook.pen = (v, p.H)
+
+
+_GL._six_strokes = _six_level
+
+# Round 13: the R's leg and bowl stand 28 units off the T's bar at Bold and Black, and the measure still closed them (Regular's -23 eases to Sans's -10).
+KERN_OVERRIDES = {'upright': {'RT': (None, -10, 14)}}
+
+
+# Round 18: the ampersand's leg. The engine starts it on the loop's lower left where an ellipse runs tangent to it; this family's loop is
+# squarer (SQUARE), so that point lay inside the loop's line and a corner of the leg's end stood in the counter as a tooth, at every weight.
+# It starts on the loop as drawn.
+_amp = _GL.GLYPHS['ampersand'][1]
+
+
+@_hooks.override('ampersand')
+def _ampersand(g, p):
+    _amp(g, p)
+    loop, leg = g.strokes[:2]
+    kind, start, foot = leg.segs[0]
+    # every point of the loop's lower left, and the one the line from the foot touches: the furthest to the leg's left
+    pts = [_GL.seg_point(sg, i / 64) for sg in loop.segs for i in range(64)]
+    dx, dy = foot[0] - start[0], foot[1] - start[1]
+    side = lambda q: (dx * (q[1] - foot[1]) - dy * (q[0] - foot[0]))  # noqa: E731
+    leg.segs = [(kind, min(pts, key=side), foot)]
+    # Round 21: from Thin to Medium its left corner stood out of the loop as a nick. It starts narrower, inside the loop's own stroke
+    k0, k1 = leg.taper
+    thin, full = AMP_LEG_START
+    leg.taper = (k0 * (full + (thin - full) * max(0.0, (400 - p.wght) / 300)), k1)
+
+
+AMP_LEG_START = (0.82, 0.97)  # at Thin (whose hairline needs a whole unit less to survive the rounding), and from Regular up
+
+
+# Round 21: ẞ. Narrowed, Bold's and Black's foot ran into the stem and the diagonal's end touched it: two closed counters, a B. The foot and
+# the bowl's bar stand off the stem by a share of the pen, the diagonal's end holds the bar's (which stood beside it as a step), and the
+# pen is lighter where three strokes stack.
+ESZETT_PEN, ESZETT_ARM, ESZETT_FOOT = 0.12, 0.12, (0.04, 0.4)  # at Black: the pen's loss, and shares of the width (the foot: of the pen too) to the right
+
+
+@_hooks.override('uni1E9E')
+def _eszett_capital(g, p):
+    b = _GL.black_share(p)
+    w = p.Hw * (1.0 + 0.08 * p.heavy + 0.04 * b)
+    V, H = p.V * (1 - ESZETT_PEN * b), p.H * (1 - ESZETT_PEN * b)
+    pen = (V, H)
+    a, yt = V / 2, p.cap - H / 2
+    rc = w * 0.3
+    xr = w * 0.88
+    g.stroke([_GL.L((a, 0), (a, yt - rc))] + g.arc(a + rc, yt - rc, rc, rc, 180, 90) + [_GL.L((a + rc, yt), (xr, yt))], caps=('b', 'b'), pen=pen)
+    ym = p.cap * (0.56 - 0.04 * p.heavy)
+    x = w * (0.42 + ESZETT_ARM * b)
+    g.diag(xr, yt, x, ym - H / 2, 'r', 'c', ws=0.95 * (1 - ESZETT_PEN * b), caps=('h', 'h'))
+    ry = (ym - H / 2) / 2
+    rx = min(ry * 1.1, (w - V / 2 - w * 0.38) * 0.85)
+    cx = w - V / 2 - rx
+    g.stroke([_GL.L((x, ym), (cx, ym))] + g.arc(cx, (ym + H / 2) / 2, rx, ry, 90, -90) + [_GL.L((cx, H / 2), (w * 0.26 + (w * ESZETT_FOOT[0] + V * ESZETT_FOOT[1]) * b, H / 2))], caps=('b', 'b'), pen=pen)
+    g.ht = 'c'
+    g.sb = (1, 0.6)

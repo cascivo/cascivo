@@ -13,7 +13,16 @@ TTF = os.path.join(FONTS, 'CascivoMono[opsz,wght].ttf')
 CELL = 600
 # keep in step with STATICS in family.py: the weights apps that ignore variable fonts get
 STATICS = {'Thin': 100, 'Light': 300, 'Regular': 400, 'Medium': 500, 'Bold': 700, 'Black': 900}
-RIBBI = {'Regular', 'Bold'}
+STATICS.update({'Italic' if s == 'Regular' else f'{s}Italic': w for s, w in list(STATICS.items())})
+RIBBI = {'Regular': 'Regular', 'Bold': 'Bold', 'Italic': 'Italic', 'BoldItalic': 'Bold Italic'}
+
+
+def spaced(style):
+    return style.replace('Italic', ' Italic').strip()
+
+
+def variable(style):
+    return TTF.replace('CascivoMono[', 'CascivoMono-Italic[') if 'Italic' in style else TTF
 
 
 class Statics(unittest.TestCase):
@@ -24,7 +33,7 @@ class Statics(unittest.TestCase):
         cls.fonts = {s: TTFont(os.path.join(FONTS, f'CascivoMono-{s}.ttf')) for s in STATICS}
 
     def test_every_static_exists(self):
-        have = {f[len('CascivoMono-'):-4] for f in os.listdir(FONTS) if f.startswith('CascivoMono-') and f.endswith('.ttf')}
+        have = {f[len('CascivoMono-'):-4] for f in os.listdir(FONTS) if f.startswith('CascivoMono-') and f.endswith('.ttf') and '[' not in f}
         self.assertEqual(have, set(STATICS))
 
     def test_advances_identical_across_statics(self):
@@ -46,19 +55,21 @@ class Statics(unittest.TestCase):
             self.assertEqual(font['OS/2'].panose.bProportion, 9, style)
             self.assertEqual(name.getDebugName(6), f'CascivoMono-{style}')
             if style in RIBBI:
-                self.assertEqual((name.getDebugName(1), name.getDebugName(2)), ('Cascivo Mono', style))
+                self.assertEqual((name.getDebugName(1), name.getDebugName(2)), ('Cascivo Mono', RIBBI[style]))
                 self.assertIsNone(name.getDebugName(16))
             else:  # legacy family per weight, typographic family groups them (Word lists one family)
-                self.assertEqual((name.getDebugName(1), name.getDebugName(2)), (f'Cascivo Mono {style}', 'Regular'))
-                self.assertEqual((name.getDebugName(16), name.getDebugName(17)), ('Cascivo Mono', style))
-            self.assertEqual(bool(font['OS/2'].fsSelection & 0x20), style == 'Bold', style)
-            self.assertEqual(bool(font['OS/2'].fsSelection & 0x40), style != 'Bold', style)
+                self.assertEqual((name.getDebugName(1), name.getDebugName(2)), (f'Cascivo Mono {style.removesuffix("Italic")}', 'Italic' if 'Italic' in style else 'Regular'))
+                self.assertEqual((name.getDebugName(16), name.getDebugName(17)), ('Cascivo Mono', spaced(style)))
+            self.assertEqual(bool(font['OS/2'].fsSelection & 0x20), style.startswith('Bold'), style)
+            self.assertEqual(bool(font['OS/2'].fsSelection & 0x40), not (style.startswith('Bold') or 'Italic' in style), style)
+            self.assertEqual(bool(font['OS/2'].fsSelection & 1), 'Italic' in style, style)
 
     def test_static_matches_variable_outline(self):
         from fontTools.pens.boundsPen import BoundsPen
 
-        vf = TTFont(TTF)
+        fonts = {path: TTFont(path) for path in map(variable, STATICS)}
         for style, font in self.fonts.items():
+            vf = fonts[variable(style)]
             gs = vf.getGlyphSet(location={'wght': STATICS[style], 'opsz': 14})
             for ch in 'Hn0m|':
                 want, got = BoundsPen(gs), BoundsPen(font.getGlyphSet())

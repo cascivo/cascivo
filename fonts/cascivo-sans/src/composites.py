@@ -7,6 +7,8 @@ this family are composites.
 
 import unicodedata
 
+import family
+
 # combining mark -> mark glyph
 MARK_OF = {
     0x300: 'gravecomb', 0x301: 'acutecomb', 0x302: 'circumflexcomb', 0x303: 'tildecomb',
@@ -20,6 +22,23 @@ BOTTOM = {'commaaccentcomb': 'bottom', 'cedillacomb': 'bottom', 'ogonekcomb': 'o
 COMMA_BELOW = set('ĢģĶķĻļŅņŖŗ')
 # Czech/Slovak: caron on an ascender becomes a vertical comma to the right
 CARON_ALT = set('ďĽľť')
+
+# Round 16: what the Sans files take of the marks package's larger parts, each within the files' limits:
+# 'typed' (build.typed_marks_fea) and 'dialytika' (the narrower ΐ; its dots then need kern.SANS_ROUND_16's 'iota').
+# The siblings always take both.
+SANS_ROUND_16 = ('typed', 'dialytika')
+# Round 17, the same way, each part on its own: 'anchors' (build.mark_fea: accents typed on ø æ ə ŋ and their capitals), 'tbar' (glyphs
+# barcomp.t: heavy ŧ keeps the left of its bar) and 'ogonek_join' (ą ų without a pinhole, a mark glyph more). The upright Sans takes those
+# listed; none fits its Italic (120 to 380 bytes over its limit, each alone). The siblings always take all three.
+SANS_ROUND_17 = ('anchors', 'tbar')
+
+
+def takes(part, italic=False):
+    return family.ACTIVE or part in SANS_ROUND_16 or (part in SANS_ROUND_17 and not italic)
+
+
+# With a mark above, only those that a typed ogonek or dot below meets first: ǫ́ (Navajo) arrives as ó and an ogonek, ṣ́ (Yoruba) as ś and a dot
+SANS_TYPED_ABOVE = set('ÓóŚś')
 
 SPECIAL = {
     'Ð': 'Eth', 'Đ': 'Dcroat', 'đ': 'dcroat', 'Ħ': 'Hbar', 'ħ': 'hbar', 'Ł': 'Lslash', 'ł': 'lslash',
@@ -42,10 +61,12 @@ GREEK_ALIAS = {
     0x391: 'A', 0x392: 'B', 0x393: 'uni0413', 0x395: 'E', 0x396: 'Z', 0x397: 'H', 0x399: 'I.ss02',
     0x39A: 'K', 0x39C: 'M', 0x39D: 'N', 0x39F: 'O', 0x3A0: 'uni041F', 0x3A1: 'P', 0x3A4: 'T',
     0x3A5: 'Y', 0x3A6: 'uni0424', 0x3A7: 'X',
-    0x3B3: 'uni04AF', 0x3B4: 'uni0431.loclSRB', 0x3BA: 'kgreenlandic', 0x3BC: 'mu', 0x3BD: 'v',
+    0x3B3: 'uni04AF', 0x3BA: 'kgreenlandic', 0x3BC: 'mu', 0x3BD: 'v',
     0x3BF: 'o', 0x37E: 'semicolon',  # ano teleia (U+0387) is built: the colon's upper dot
 }
 ALIAS = {**CYR_ALIAS, **GREEK_ALIAS}
+# Signs that are only a second name for a glyph: ∂ ∆ ∏ ∕ ∙. Sibling families only: Sans has no bytes for them (108 and 136)
+SIGN_ALIAS = {0x2202: 'uni0431.loclSRB', 0x2206: 'uni0394', 0x220F: 'uni041F', 0x2215: 'fraction', 0x2219: 'periodcentered'}
 # Monotonic Greek's accented letters: tonos, dialytika, and both (ΐ ΰ)
 GREEK_ACCENTED = [0x386, 0x388, 0x389, 0x38A, 0x38C, 0x38E, 0x38F, 0x390, 0x3AA, 0x3AB] + list(range(0x3AC, 0x3B1)) + list(range(0x3CA, 0x3CF))
 
@@ -84,15 +105,17 @@ CYR_EXT = {
 }
 
 # Local forms (locl) that are composites: alternate -> (base glyph, mark or piece, or None).
-# Bulgarian's in both styles; Serbian's/Macedonian's г д п т only in the italic (ITALIC_ONLY).
+# Bulgarian's in both styles; Serbian's/Macedonian's г ѓ д п т only in the italic (ITALIC_ONLY).
 CYR_LOCL = {
     'uni0434.loclBGR': ('g', None), 'uni0438.loclBGR': ('u', None), 'uni0439.loclBGR': ('u', 'brevecomb'),
     'uni043A.loclBGR': ('k', None), 'uni043F.loclBGR': ('n', None), 'uni0442.loclBGR': ('m', None),
+    'uni045D.loclBGR': ('u', 'gravecomb'),
     'uni0446.loclBGR': ('u', 'cyrtail.foot'), 'uni0449.loclBGR': ('uni0448.loclBGR', 'cyrtail.foot'),
-    'uni0433.loclSRB': ('dotlessi', 'macroncomb'), 'uni0434.loclSRB': ('g', None),
+    'uni0433.loclSRB': ('dotlessi', 'macroncomb'), 'uni0453.loclSRB': ('uni0433.loclSRB', 'acutecomb'),
+    'uni0434.loclSRB': ('g', None),
     'uni043F.loclSRB': ('u', 'macroncomb'), 'uni0442.loclSRB': ('uni0448.loclBGR', 'macroncomb'),
 }
-ITALIC_ONLY = {'uni0433.loclSRB', 'uni0434.loclSRB', 'uni043F.loclSRB', 'uni0442.loclSRB'}
+ITALIC_ONLY = {'uni0433.loclSRB', 'uni0453.loclSRB', 'uni0434.loclSRB', 'uni043F.loclSRB', 'uni0442.loclSRB'}
 
 
 def is_cap(name):

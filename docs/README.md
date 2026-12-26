@@ -87,6 +87,7 @@ for pasting into an agent's context window.
 | [USING-CASCIVO-WEB.md](USING-CASCIVO-WEB.md) | `cascivo-web` (Rust CLI) — static sites from Markdown, content collections, locales and RSS; deploy to Cloudflare. |
 | [USING-CASCIVO-SERVER.md](USING-CASCIVO-SERVER.md) | `cascivo-server` (Rust crate) — dynamic htmx apps: fragments, forms, sessions, CSRF, auth, Workers/Containers, Solid islands, SSE. |
 | [USING-CASCIVO-TUI.md](USING-CASCIVO-TUI.md) | `cascivo-tui` (Rust crate) — terminal UIs on ratatui with class strings, widgets and the cascivo themes; testing with `TestApp`. |
+| [USING-CASCIVO-MONO-IN-THE-TERMINAL.md](USING-CASCIVO-MONO-IN-THE-TERMINAL.md) | Cascivo Mono as your terminal font — which files to install, setup for each terminal, OpenType features, prompt symbols, troubleshooting. |
 | [USING-CASCIVO-BLITZ.md](USING-CASCIVO-BLITZ.md) | `cascivo-blitz` (Rust crate) — render `.cv` in a native Blitz window with no browser: signals, event handlers, native table-sort/tabs/dialog/select. |
 | [USING-HTMX-SOLID.md](USING-HTMX-SOLID.md) | The no-React stack end to end: `@cascivo/css` + `@cascivo/elements` + `@cascivo/solid` + `cascivo-server`; install, wiring, budgets. |
 | [COMPARE-REACT-VS-HTMX-SOLID.md](COMPARE-REACT-VS-HTMX-SOLID.md) | The same app (`track-lite`) built in React and in htmx + Solid, with measured bundle, code and behaviour differences. |

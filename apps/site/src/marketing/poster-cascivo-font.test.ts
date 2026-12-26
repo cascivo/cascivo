@@ -46,3 +46,24 @@ describe('Cascivo Fonts type system', () => {
     expect(lede).toMatch(/font-family:\s*var\(--cascivo-font-serif\)/)
   })
 })
+
+describe('Headlines in every font', () => {
+  it('paints the acid mark beneath the line above it, whatever the font', () => {
+    // The fill is taller than the leading: painted in order, it cut off the foot of "YOUR".
+    const isolate = css.match(/\n([^{}\n]*):has\(\.pg-mark[^{]*\{\s*isolation:\s*isolate/)?.[1]
+    const mark = css.match(/\n([^{}\n]*\.pg-mark[^{]*)\{[^}]*z-index:\s*-1/)?.[1]
+    for (const selector of [isolate, mark]) {
+      expect(selector).toContain('.pg-display')
+      expect(selector).toContain('.proof-hero h1')
+      expect(selector).not.toContain('data-font')
+    }
+  })
+
+  it('does not set Cascivo caps at the default stack’s tight tracking', () => {
+    const single = css.match(
+      /html:root:is\(\s*\[data-font='cascivo-sans'\],\s*\[data-font='cascivo-serif'\],\s*\[data-font='cascivo-condensed'\]\s*\)\s*:where\(([^)]*)\)\s*\{([^}]*)\}/,
+    )
+    expect(single?.[1]).toContain('.pg-display')
+    expect(Number(single?.[2]?.match(/letter-spacing:\s*(-[\d.]+)em/)?.[1])).toBeGreaterThan(-0.03)
+  })
+})

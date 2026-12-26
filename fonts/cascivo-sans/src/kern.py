@@ -271,6 +271,8 @@ I_WIDE = ['uni00EF', 'uni00EE', 'uni0129', 'uni012B', 'uni012D']  # ï î ĩ ī 
 # every capital and ascender reaches the dots' height (X's and Z's arms met them by 88 at Display
 # Black), and so do i's and j's own dots
 TALL = list('ABCDEFGHIJKLMNOPQRSTUVWXYZbdfhklt') + ['i', 'j'] + I_WIDE
+# ї is ï: the Cyrillic capitals whose arm or bar reaches over it (Уї -87, Гї -78 at Black). Г П К Т and the rest share a Latin side.
+OWN_SHAPE_PAIRS.update({(a, 'uni00EF'): 1 for a in ['uni0423', 'uni040E', 'uni0413', 'uni0490']})
 # Round pairs at the Display and Caption Black corners: Black's sidebearing (HEAVY_TIGHTEN) plus Display's opening leave OO, oo,
 # ss, SS and rv 4-14 units apart and the italic GO overlapping (a855b5e0: 20-63). They open there as far as KEEP_CLEAR asks.
 ROUND_PAIRS = {('O', 'O'), ('o', 'o'), ('s', 's'), ('S', 'S'), ('r', 'v'), ('G', 'O')}
@@ -308,8 +310,19 @@ def _glyph(ch):
 
 
 def white_ref(italic):
-    """{(first glyph, second glyph): {wght: (mean, least)}} of WHITE_REF for the upright or the italic."""
-    return {(_glyph(p[0]), _glyph(p[1])): by for p, by in WHITE_REF['italic' if italic else 'upright'].items()}
+    """{(first glyph, second glyph): {wght: (mean, least)}} of WHITE_REF for the upright or the italic. A sibling family fits
+    SIBLING_WHITE only: these are Inter's whites at Inter's width, and they pushed Condensed's narrower letters apart (LY +96 at Thin,
+    F. +106 at Black) and Serif's points off its F and P (F. +24, P, +28 at Black)."""
+    return {(_glyph(p[0]), _glyph(p[1])): by for p, by in WHITE_REF['italic' if italic else 'upright'].items() if not family.ACTIVE or p in SIBLING_WHITE}
+
+
+# Round 13: the pairs a sibling still fits to WHITE_REF, and only to close them further than they measure (_fitted): without it Serif's “A
+# went from -117 to -61 at Regular and its Black LY from -110 to -62.
+SIBLING_WHITE = {'“A', '‘A', 'A”', 'A’', 'LY'}
+
+
+def _fitted(value, fitted):
+    return min(value, fitted) if family.ACTIVE else fitted
 
 
 def overrides(italic):
@@ -524,10 +537,11 @@ _GROUPS = None  # (right-side rep, left-side rep) of each Cyrillic and Greek gly
 
 def reset():
     """Each font (upright, italic) measures and selects its own pairs."""
-    global _SELECTED, _REGULAR, _BLACK, _GROUPS, _FIX, _DIAG
-    _SELECTED = _REGULAR = _BLACK = _GROUPS = _FIX = _DIAG = None
+    global _SELECTED, _REGULAR, _BLACK, _GROUPS, _FIX, _DIAG, _ACUTE
+    _SELECTED = _REGULAR = _BLACK = _GROUPS = _FIX = _DIAG = _ACUTE = None
     _WHITE0.clear()
     _FIT_O.clear()
+    _PAIR_REGULAR.clear()
 
 
 def _non_latin(name):
@@ -674,7 +688,7 @@ def _fit_white(o, vals, loc):
             m4, l4, v4 = _WHITE0[(a, b), 400]
             return f, (1 - f) * (m4 + v4), (1 - f) * (l4 + v4)
 
-        vals[(a, b)] = _clamp_white(refs, vals[(a, b)], mean0, least0, share, *_aim((a, b), o.p.italic))
+        vals[(a, b)] = _fitted(vals[(a, b)], _clamp_white(refs, vals[(a, b)], mean0, least0, share, *_aim((a, b), o.p.italic)))
         _WHITE0[(a, b), w0] = (mean0, least0, vals[(a, b)])
     _FIT_O[w0] = o
     for (a, b), by in FIT_HH.items():
@@ -738,7 +752,7 @@ def _fit_white_bold(o, vals):
             mean_d, least_d = _white0(_Between(other, o, f, (a, b)), a, b)
             return f, mean_d + (1 - f) * v_other - f * mean0, least_d + (1 - f) * v_other - f * least0
 
-        vals[(a, b)] = _clamp_white(refs, vals[(a, b)], mean0, least0, share, *_aim((a, b), o.p.italic))
+        vals[(a, b)] = _fitted(vals[(a, b)], _clamp_white(refs, vals[(a, b)], mean0, least0, share, *_aim((a, b), o.p.italic)))
 
 
 def _values(o, pairs):
@@ -979,6 +993,17 @@ def _diagonal_setup(classes, domain):
     return first_clusters, second_clusters, pairs
 
 
+def _marks(name):
+    """How many accents a uniXXXX glyph carries (Ấ two, Ä one, A none)."""
+    return len(unicodedata.normalize('NFD', chr(int(name[3:7], 16)))) - 1 if name[:3] == 'uni' and len(name) == 7 else 0
+
+
+def _never_meet(a, b):
+    """A sibling does not space a class for a stacked Vietnamese accent beside another accented letter (ẤÄ, ẨŤ), which no language writes:
+    Condensed's Black AA opened by 107 units and AT by 58 for them (round 13). Sans, whose accents fit, keeps its kerning as it is."""
+    return family.ACTIVE and _marks(a) + _marks(b) > 2
+
+
 def _diagonal_fix(o, vals, classes, setup, firsts_fix, seconds_fix, fix):
     """{(first cluster, second cluster): opening} on this master, on top of the class kerning and STRONG_FIX the glyph pair already has."""
     loc = getattr(o, 'loc', {})
@@ -998,7 +1023,7 @@ def _diagonal_fix(o, vals, classes, setup, firsts_fix, seconds_fix, fix):
                 for b in second_clusters[j]:
                     for ga in classes[a][0]:
                         for gb in classes[b][1]:
-                            if ga in m.adv and gb in m.adv and (gap := _gap(m, ga, gb)) is not None:
+                            if ga in m.adv and gb in m.adv and not _never_meet(ga, gb) and (gap := _gap(m, ga, gb)) is not None:
                                 need = max(need, floor - (gap + _diag_have(vals, firsts_fix, seconds_fix, fix, selected, a, b, ga, gb)))
         out[i, j] = 4 * int(math.ceil(max(0, need) / 4))  # steps of 4: the same few values compress
     return out
@@ -1014,6 +1039,170 @@ L_SPACE_SHARE = 0.5
 def l_space(o):
     rsb = lambda g: o.adv[g] - o.bounds[g][2]  # noqa: E731
     return max(0, round(L_SPACE_SHARE * (rsb('n') - rsb('l'))))
+
+
+# í leans over the letter after it and ì over the one before (round 13): íl met at -4 in Black, -37 in Condensed's ("díl", "bílý",
+# "lunedì"). Only that side of i needs opening, so they stay in i's classes and one small lookup adds the room, one value for both sides.
+# A letter joins when a heavy master brings it nearer than ACUTE_NEAR (Condensed's č š ž do, Sans's do not). ř reaches furthest left: where
+# the others' room is not enough for it (Condensed) it takes its own. ì is the siblings' only: dì (-3 at Sans Black) took 50-100 bytes of the
+# Italic Latin file, which has 64. Not fì, rare and the furthest apart of all at Black's Caption corner.
+ACUTE_AFTER = ['b', 'h', 'k', 'l', 'parenright', 'bracketright'] + [glyph_name(c) for c in 'čňšž']
+ACUTE_NEAR, ACUTE_CLEAR = 12, 18  # units of white: under the first a pair is opened to the second (18, not 16: the Italic Latin file packs 136 bytes smaller)
+_ACUTE = None
+
+
+def _acute_room(masters, pairs):
+    """The opening that gives each pair nearer than ACUTE_NEAR its ACUTE_CLEAR on every one of `masters`."""
+    gaps = [_gap(m, a, b) for m in masters for a, b in pairs]
+    return max([0] + [math.ceil(ACUTE_CLEAR - g) for g in gaps if g < ACUTE_NEAR])
+
+
+def acute_fix(o, tailed):
+    """[(first glyphs, second glyphs, opening on this master)] for í before and ì after a tall letter."""
+    global _ACUTE
+    acute, grave, rcaron = glyph_name('í'), glyph_name('ì'), glyph_name('ř')
+    if _ACUTE is None:  # the first master decides the classes
+        after = [g for g in ACUTE_AFTER if _acute_room(_HEAVY, [(acute, g)])]
+        before = [g for g in (('d', 'l') if family.ACTIVE else ()) if _acute_room(_HEAVY, [(g, grave)])]
+        pairs = [(acute, g) for g in after] + [(g, grave) for g in before]
+        own = _acute_room(_HEAVY, [(acute, rcaron)]) > _acute_room(_HEAVY, pairs)
+        rules = [([acute], after + ([] if own else [rcaron]), pairs)] + [(tailed if g == 'l' else [g], [grave], pairs) for g in before]
+        _ACUTE = rules + ([([acute], [rcaron], [(acute, rcaron)])] if own else [])
+    loc = getattr(o, 'loc', {})
+    where = [o] + (list(_HEAVY[1:]) if loc.get('wght') == 900 and loc.get('opsz') == 14 else [])  # the Black corners take Black's value
+    return [(firsts, seconds, _acute_room(where, pairs)) for firsts, seconds, pairs in _ACUTE]
+
+
+# Round 15: pairs that meet only at one optical size or weight, where the class kerning (Regular's at opsz 8 and 48) cannot reach. f's
+# hook ran into V W X Y at opsz 8 at every weight; the Serif italic's v w y touched u at Black. One rule each, 0 on every other master.
+CLEAR_FIXED = 11  # units of white the rule opens to
+
+# Round 16: what the Sans files take of this round's pairs. A part its limits have no room for is left out:
+# 'yi' (YI_PAIRS), 'ogonek' (OGONEK_PAIRS), 'greek' (accented Greek in its letter's classes), 'f8' (f before V W X Y at opsz 8,
+# upright), 'iota' (IOTA_PAIRS). 'ogonek' is out: 16 and 205 bytes over.
+# The siblings always take all of it.
+SANS_ROUND_16 = ('f8', 'yi', 'greek', 'iota')
+
+
+def _takes(part):
+    return family.ACTIVE or part in SANS_ROUND_16
+
+
+# Round 16: single glyph pairs whose mark meets the neighbour while the letters' class pair suits every other member. Each opens to
+# PAIR_CLEAR on every master (the Black master covers its optical corners). [(first characters, second characters)]
+PAIR_CLEAR = 18
+YI_PAIRS = [('ї', 'йб?)”'), ('Дґ“(’ʼ\'', 'ї'), ('Ї', 'Ї')]  # з’їзд; "їй", "її?", "ЇЇ": Condensed's Black had -71, -103 and -137
+YI_SIBLING = [('ї', 'ћ]!’“'), ('ѓЦЩй', 'ї'), ('ï', '?)]!”’“'), ('“(’\'', 'ï'), ('Ï', 'Ï')]
+OGONEK_PAIRS = [('ĄąĘęĮįŲų', ')]'), ('Ą', ',;j')]
+OGONEK_SIBLING = [('ąęįųĘĮŲ', 'j'), ('ąęįų', 'pg')]  # Lithuanian "įjungti"; Polish "ęp", "ąg": Serif's ogonek ran into p and g (round 17)
+OGONEK_ITALIC = [('ĄąĘęĮįŲų', 'f')]  # the italic f's hook goes under the letter before it
+IOTA_PAIRS = [('ΐ', 'θβλ'), ('ϊ', 'δ')]  # ΐ's dots hang out of its advance as ϊ's do: ΐλ -29 in Sans's Black, -64 in Serif's
+IOTA_SIBLING = [('ϊ', 'θβλ'), ('ϊΐ', ')]?!”’'), ('ΤΓΥΎ(“', 'ϊΐ')]
+GREEK_SIBLING = [('ΤΓ', 'ᾶ'), ('ΥΎ', 'ϋ')]  # wide marks under a bar or an arm, met in Condensed's Black
+SERIF_PAIRS = [('¿¡', 'j'), ('αάὰᾶἀἁἄἅ', 'λ')]  # καλά, άλλο: α's tail and λ's foot met in the italic from Bold up (round 18)
+CONDENSED_PAIRS = [('fTYFP', 'äöü')]  # "fähig", "Tür", "Yüksek": the dots are as wide as in Sans on narrower letters
+# Round 17, the same narrowness: Czech "Tř", "při", "říj", French "l’île"; at opsz 8 f met i and the closing brackets
+CONDENSED_PAIRS += [('T', 'ř'), ('ř', 'i'), ('í', 'j'), ('’\'', 'î'), ('f', 'i)]')]
+CONDENSED_PAIRS += [('đ', 'iịíìĩỉ')]  # round 19: Vietnamese đi, định: đ's bar ran into the i's dot from Bold up
+# Black's extra for one pair: the Bold/Black branch of pair_fixes reckons the optical master opens more than it does, and Condensed's Tř kept 3 units at 900/48
+PAIR_BLACK_MORE = {('T', 'ř'): 8}
+
+
+def _own_pairs(o):
+    """The glyph pairs of the round 16 lists this font takes."""
+    rules = []
+    if _takes('yi'):
+        rules += YI_PAIRS + (YI_SIBLING if family.ACTIVE else [])
+    if _takes('ogonek'):
+        rules += OGONEK_PAIRS + (OGONEK_SIBLING if family.ACTIVE else []) + (OGONEK_ITALIC if o.p.italic else [])
+    if _takes('iota'):
+        rules += IOTA_PAIRS
+    if family.ACTIVE:
+        rules += IOTA_SIBLING + GREEK_SIBLING
+    if family.NAME == 'serif':
+        rules += SERIF_PAIRS
+    if family.NAME == 'condensed':
+        rules += CONDENSED_PAIRS
+    # by code point, not _glyph: ї is a glyph of its own that shares ï's class
+    return [(o.cmap[ord(a)], o.cmap[ord(b)]) for firsts, seconds in rules for a in firsts for b in seconds]
+
+
+def _full_gap(o, a, b):
+    """_gap with the rows below the baseline too, where an ogonek hangs. None when no row holds both."""
+    _, hi = _cached_fine(o, a)
+    lo, _ = _cached_fine(o, b)
+    return min((o.adv[a] - hi[x] + lo[x] for x in set(hi) & set(lo)), default=None)
+
+
+_PAIR_REGULAR = {}  # {pair: (gap, class kerning, opening)} at Regular, opsz 14
+
+
+def pair_fixes(o, have):
+    """[(first glyph, second glyph, opening on this master)]; `have(a, b)` is the kerning the pair gets from the classes."""
+    loc = getattr(o, 'loc', {})
+    wght, opsz = loc.get('wght', 400), loc.get('opsz', 14)
+    out = []
+    for a, b in _own_pairs(o):
+        gap, classes = _full_gap(o, a, b), have(a, b)
+        need = lambda white, kern: max(0, math.ceil(PAIR_CLEAR - white - kern))  # noqa: E731
+        value = need(gap, classes) if gap is not None else 0
+        if wght == 400 and opsz == 14:
+            _PAIR_REGULAR[a, b] = (gap, classes, value)
+        elif opsz != 14:  # its whole kerning is never under Regular's: Black's corner would lose the difference
+            value = max(value, sum(_PAIR_REGULAR[a, b][1:]) - classes)
+        elif wght >= MID_WGHT:
+            # no master draws Bold or Black at another optical size: the letters move there as Black does to its corners, and the
+            # optical-size master's own opening over Regular's comes on top
+            gap4, classes4, value4 = _PAIR_REGULAR[a, b]
+            black, *corners = [_full_gap(m, a, b) for m in _HEAVY]
+            if None not in (gap, gap4, black, *corners):
+                for corner in corners:
+                    shift = corner - black
+                    value = max(value, need(gap + shift, classes) - max(0, need(gap4 + shift, classes4) - value4))
+        if family.NAME == 'condensed' and wght == 900 and opsz == 14:
+            value += {(o.cmap[ord(x)], o.cmap[ord(y)]): more for (x, y), more in PAIR_BLACK_MORE.items()}.get((a, b), 0)
+        out.append((a, b, value))
+    return out
+
+
+def _clear_rules(o):
+    """(first letters, second letters, the master that carries the value). The upright Sans waits for bytes (SANS_ROUND_16)."""
+    if not o.p.italic and not _takes('f8'):
+        return []
+    rules = [('f', 'VWXY', (400, 8))]
+    if family.NAME == 'serif':
+        rules.append(('vwy', 'u', (900, 14)))
+    return rules
+
+
+def clear_fixes(o, vals, first_of, second_of, rep):
+    """[(first glyphs, second glyphs, opening on this master)] for _clear_rules, read on the master and its Black corners."""
+    loc = getattr(o, 'loc', {})
+    out = []
+    for firsts, seconds, at in _clear_rules(o):
+        opening = 0
+        if (loc.get('wght'), loc.get('opsz')) == at:
+            where = [o] + (list(_HEAVY[1:]) if at[0] == 900 else [c for c in [_CORNERS.get(o.name)] if c])
+            for m in where:
+                for a in firsts:
+                    for b in seconds:
+                        opening = max(opening, math.ceil(CLEAR_FIXED - _gap(m, a, b) - vals.get((rep(a, 0), rep(b, 1)), 0)))
+        out.append(([g for a in firsts for g in first_of(a)], [g for b in seconds for g in second_of(b)], opening))
+    return out
+
+
+def _join_greek(glyphs, acc, joined_r, joined_l, rr):
+    """Accented Greek joins the class its letter joined (round 16). ά was in α's list, but α itself had moved to the Latin class whose side it
+    shares, so ”ά stayed 90 units wider than ”α. A capital's tonos stands before it: Ά joins A by its right side only (Ά” was 237, A” 172)."""
+    for joined in (joined_r, joined_l):
+        for letters in joined.values():
+            letters += [m for g in list(letters) if _non_latin(g) and g[:5] == 'uni03' for m in _members(g, glyphs, acc)[1:]]
+    for cp in GREEK_ACCENTED + (GREEK_POLY if family.ACTIVE else []):
+        d = unicodedata.normalize('NFD', chr(cp))
+        name = 'uni%04X' % cp
+        # not Ϊ Ϋ (dots over the letter reach past its side) nor a capital with an iota beside it
+        if name in glyphs and is_cap(name) and len(d) > 1 and '\u0308' not in d and '\u0345' not in d and 0x370 <= ord(d[0]) < 0x400:
+            joined_r.setdefault(rr(script_glyph(d[0])), []).append(name)
 
 
 def kern_fea(o):
@@ -1054,6 +1243,8 @@ def kern_fea(o):
             joined_r.setdefault(r, []).append(g)
         if l != g:
             joined_l.setdefault(l, []).append(g)
+    if _takes('greek'):
+        _join_greek(glyphs, acc, joined_r, joined_l, rr)
     cls = lambda g: g.replace('.', '_')  # noqa: E731
     lines = [f'@kR_{cls(g)} = [{" ".join(_members(g, glyphs, acc) + sorted(joined_r.get(g, [])))}];' for g in firsts]
     lines += [f'@kL_{cls(g)} = [{" ".join(_members(g, glyphs, acc) + sorted(joined_l.get(g, [])))}];' for g in seconds]
@@ -1086,6 +1277,19 @@ def kern_fea(o):
     tailed = [o.cmap[ord(c)] for c in L_TAILED if ord(c) in o.cmap]
     spaces = [o.cmap[c] for c in (0x20, 0xA0) if c in o.cmap]
     lines.append(f'    pos [{" ".join(tailed)}] [{" ".join(spaces)}] {l_space(o)};')
+    lines += [f'    pos [{" ".join(fs)}] [{" ".join(ss)}] {v};' for fs, ss, v in acute_fix(o, tailed)]
     lines.append('  } L_SPACE;')
+    clear = clear_fixes(o, vals, first_of, second_of, lambda g, side: (rr, rl)[side](g))
+    if clear:
+        lines.append('  lookup CLEAR_FIX {')
+        lines += [f'    pos [{" ".join(fs)}] [{" ".join(ss)}] {v};' for fs, ss, v in clear]
+        lines.append('  } CLEAR_FIX;')
+    first_rep = {g: a for a in firsts for g in first_of(a)}
+    second_rep = {g: b for b in seconds for g in second_of(b)}
+    own = pair_fixes(o, lambda a, b: _diag_have(vals, firsts_fix, seconds_fix, fix, set(_SELECTED), first_rep.get(a), second_rep.get(b), a, b))
+    if own:
+        lines.append('  lookup PAIR_FIX {')
+        lines += [f'    pos {a} {b} {v};' for a, b, v in own]
+        lines.append('  } PAIR_FIX;')
     lines.append('} kern;')
     return '\n'.join(lines)

@@ -1,5 +1,55 @@
 # Cascivo Condensed changelog
 
+## Round 21 (ẞ, &, signs)
+
+- `ẞ` no longer closes to a B in bold, `₦` stays open, `&` has no nick. Gates: `src/test_r21_condensed.py`.
+- From the engine: bold `з ε ξ` are heavier, `₩ ₺ ¤` stay open in bold, arrows are a little larger at Regular (Cascivo Sans CHANGELOG, round 21).
+
+## Round 20 (ogonek, money signs)
+
+- From the engine: the ogonek of `ą ę į ų` in one curve, `€ ₴ ₹ §` as heavy as the figures, a lighter slash on `ø` at Black, `ť` clear at
+  small sizes (Cascivo Sans CHANGELOG, round 20).
+
+## Round 19 (signs, Vietnamese)
+
+- `✕ ▲ ▼ ↕` are new; the Latin web file also carries `↔ ↕ ↗ ↵ ⌘ ▾ ⚠`.
+- `đi` no longer touches.
+
+## Round 18 (Greek δ, ampersand)
+
+- `&`: no tooth in the upper loop at 300-400.
+- From the engine: `δ` has its own shape, `’ї` no longer touches, `∂ ∆ ∏ ∕ ∙` are new (Cascivo Sans CHANGELOG, round 18).
+- Gates: `src/test_r18_condensed.py`.
+
+## Round 17 (kerning)
+
+- `ř í î` clear their neighbours (`Tř ři íj ’î`), `f` clears `i ) ]` at small sizes.
+- From the engine: `ß ð` clean when heavy, accents typed on `ø æ ə ŋ`, no pinhole in `ą ų` (Cascivo Sans CHANGELOG, round 17).
+
+## Round 16 (marks, signs, kerning)
+
+- The dieresis and tilde are as narrow as the letters under them; `ä ö ü` clear `f T Y F P`.
+- `₱ ₦ √ ₪ ∑`; `≤ ≥` have flat tips, `✓` stays open when bold.
+- From the engine: typed accents, superior figures, and kerning for `ї ï ϊ ΐ`, the ogonek and accented Greek (Cascivo Sans CHANGELOG,
+  round 16).
+- Gates: `src/test_r16_condensed.py`.
+
+## Round 15 (spacing)
+
+- `f` no longer runs into `V W X Y` at small sizes. Gates: `src/test_r15.py`.
+
+## Round 14 (characters)
+
+- 19 characters from the engine: spaces, U+2010, U+2015, `ʻ ʼ ↗ ↔ ↵ ▾ ★ ⌘ ⚠ ₸`.
+
+## Round 13 (kerning)
+
+- Thin and Black no longer push open pairs apart (LY was +96 at Thin, `F.` +106 and AT +58 at Black).
+- `RT` opens at Bold and Black; `6 9` lose the square ledge inside the bowl.
+- `í` keeps clear of `b h k l č š ž ř ) ]`, `ì` of a `d l` before it, `У Ў Г Ґ` of `ї` (Уї overlapped by 121 units at Black).
+- From the engine: marks, arrows, fractions and Greek joins (Cascivo Sans CHANGELOG, round 13).
+- Gates: `src/test_r13.py`.
+
 ## Round 11 (display headlines)
 
 - Y: a white seam crossed it between arms and stem at every weight from 400 up (the steep arms' end cut turned horizontal and sat

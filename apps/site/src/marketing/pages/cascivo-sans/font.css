@@ -1,19 +1,72 @@
 /* /cascivo-sans — imported only by CascivoSansPage, so no other route downloads the font. */
+/* The full file first, for letters beyond Latin-1 only: where ranges overlap, the last rule wins
+   (LATIN_RANGE in pages/cascivo-sans/data.ts). */
 @font-face {
   font-family: 'Cascivo Sans';
-  src: url('/fonts/cascivo-sans/CascivoSans-Latin[opsz,wght].woff2?v=cd3682fa3f') format('woff2');
+  src: url('/fonts/cascivo-sans/CascivoSans[opsz,wght].woff2?v=7e9dd6ce0a') format('woff2');
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
+  unicode-range: U+100-1FFF, U+20A0-20BF;
 }
 
 @font-face {
   font-family: 'Cascivo Sans';
-  src: url('/fonts/cascivo-sans/CascivoSans-Italic-Latin[opsz,wght].woff2?v=fc83fd1178')
+  src: url('/fonts/cascivo-sans/CascivoSans-Italic[opsz,wght].woff2?v=28cc511052') format('woff2');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+100-1FFF, U+20A0-20BF;
+}
+
+@font-face {
+  font-family: 'Cascivo Sans';
+  src: url('/fonts/cascivo-sans/CascivoSans-Latin[opsz,wght].woff2?v=f185ce55db') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2000-209F, U+20AC, U+2100-2BFF, U+E0B0-E0B3;
+}
+
+@font-face {
+  font-family: 'Cascivo Sans';
+  src: url('/fonts/cascivo-sans/CascivoSans-Italic-Latin[opsz,wght].woff2?v=f6c41cf856')
     format('woff2');
   font-weight: 100 900;
   font-style: italic;
   font-display: swap;
+  unicode-range:
+    U+0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2000-209F, U+20AC, U+2100-2BFF, U+E0B0-E0B3;
+}
+
+/* Metric-matched stand-ins while the web font loads, so the swap moves no lines. size-adjust is the
+   ratio of letter-frequency-weighted advances (wght 400 / 700, opsz 14); the overrides restore the
+   real line box (hhea / size-adjust). */
+@font-face {
+  font-family: 'Cascivo Sans Fallback';
+  src:
+    local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'),
+    local('Helvetica');
+  font-weight: 100 500;
+  font-style: normal;
+  size-adjust: 103.67%;
+  ascent-override: 96.46%;
+  descent-override: 28.94%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Cascivo Sans Fallback';
+  src:
+    local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'),
+    local('LiberationSans-Bold'), local('Helvetica Bold'), local('Helvetica-Bold');
+  font-weight: 600 900;
+  font-style: normal;
+  size-adjust: 97.27%;
+  ascent-override: 102.8%;
+  descent-override: 30.84%;
+  line-gap-override: 0%;
 }
 
 /* Comparison faces: same-origin, OFL, fetched only once the compare switch paints a glyph. */
@@ -44,7 +97,7 @@
 }
 
 .cs-page {
-  font-family: 'Cascivo Sans', var(--cascivo-font-sans);
+  font-family: 'Cascivo Sans', 'Cascivo Sans Fallback', var(--cascivo-font-sans);
 
   & .cs-hero-title {
     max-width: none;

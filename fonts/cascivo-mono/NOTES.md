@@ -1,7 +1,7 @@
-# Cascivo Mono (v1, round 12)
+# Cascivo Mono (v1, round 17)
 
 Monospaced sibling of Cascivo Sans, built from the Sans engine through the `family.py` hooks (fonts/PLAN-families.md).
-Upright only, axes opsz 8-48 and wght 100-900.
+Upright and italic, axes opsz 8-48 and wght 100-900.
 
 What v1 does (`src/family.py`):
 
@@ -41,7 +41,7 @@ Round 3, terminal and code (`src/family.py`, new `src/box.py`; engine untouched,
 
 - x-height 528 -> 550 (JetBrains Mono's; `XH_UP`). Cap height stays 700: 714 and 724 cost shape against the refs.
 - The cell is the line box: hhea = typo = 1000 / -300, line gap 0, USE_TYPO_METRICS (line-height 1.3, JetBrains Mono's 1.32).
-  usWinAscent/Descent cover every glyph (1222 / 400: stacked Vietnamese capitals and the box lines' overshoot).
+  usWinAscent/Descent cover every glyph (1222 / 624: stacked Vietnamese capitals and the box lines' overshoot).
 - Box drawing U+2500-257F complete (light, heavy, double and mixed joins parsed from the Unicode names; dashes, arcs, diagonals,
   half lines), block elements U+2580-259F (eighths, quadrants, shades on a tiling 8 x 16 grid) and Powerline U+E0B0-E0B3. Lines
   light 90 / heavy 180 / double 2 x 70, the same at every weight; lines overshoot the cell 20 units across and 100 up and down so a
@@ -181,13 +181,14 @@ v1 score vs JetBrains Mono + Geist Mono: overall 7.78; rhythm 7.25, weight axis 
 small sizes 9.84, optical sizes 1.27 (the refs have no opsz axis, so that row is not meaningful).
 
 Known gaps: Black's O Q A 6 9 0 are still squeezed slightly (~0.9); wide non-Latin glyphs (Cyrillic Ш Ж, Georgian, Hebrew) and
-the flattened composites (Greek capitals with breathings down to ~0.65) are squeezed rather than redrawn; stacked Vietnamese
-capitals reach over the line box (to 1206 at Black; the win metrics hold them); Black is a little darker than JetBrains Mono's;
-no italic. (Rounds 14-18 added Nerd Fonts icons, drawn ligatures, shape fixes; ✓ ✗ shipped in round 6; f crossbar fixed in round 16.)
+the flattened composites (Ǆ Ǉ Ǌ) are squeezed rather than redrawn (round 13 redrew the
+tonos capitals, round 16 the polytonic ones, and round 13 Љ Њ № Ĳ Œ љ њ œ ĳ); Ω's legs keep small notches at the join (Ώ's are clean); stacked Vietnamese
+capitals reach over the line box (to 1206 at Black; the win metrics hold them); Black is a little darker than JetBrains Mono's; f's
+crossbar is short on the left; no italic.
 
 Round 12, QA and build gates (fonts/COMPARISON-openmono.md cluster C; design untouched, VF outlines identical).
 
-- Coverage: 1,273 characters, 1,529 glyphs. Generated at build into `coverage.json` (per Unicode block, from the cmap);
+- Coverage: 1,614 characters, 1,850 glyphs. Generated at build into `coverage.json` (per Unicode block, from the cmap);
   `test_qa.Coverage` fails when this line or the file drifts from the font (C4).
 - Shipped features pinned (C1): `GSUB_FEATURES` / `GPOS_FEATURES` at the top of `test_family.py` must equal the font's feature
   tags. cv01-cv04 and calt (round 13) are listed; `kern` never joins GPOS.
@@ -205,119 +206,75 @@ Round 12, QA and build gates (fonts/COMPARISON-openmono.md cluster C; design unt
   box glyph advances one rounded cell, and ─ │ ┼ ═ ║ ╬ ━ ┃ █ cover the cell (and line box) edge to edge: no seam.
 - CI (C6): `cascivo-mono` job in `.github/workflows/fonts.yml`: build, committed fonts must match, unittests, Font Bakery.
 
-Round 14, Nerd Fonts developer icons (`src/icons.py`; family.py loads it as `ICONS`, merged into
-`CELL_FIXED` so `mono()` and `cell()` treat them like box glyphs). 56 icons on the Nerd Fonts
-codepoints, verified against JetBrainsMono Nerd Font v3.3.0 so existing configs work unchanged:
+Round 13, thin letters (`src/family.py`, `_redraw`; engine untouched, only these 23 characters' outlines differ).
 
-- Powerline U+E0A0-E0A3 (branch, line-number, lock, globe), U+E0B4-E0B7 (half-circle dividers),
-  U+E0C0-E0C1 (flame dividers). The dividers tile across cells like the existing U+E0B0-E0B3:
-  they reach the line-box edges with the same 20/100 overshoot.
-- Seti-UI U+E603-E620: folder, home, and letter-badge file icons (HTML, CSS, JS, Python, Sass, Ruby,
-  PHP, Markdown, Config, XML, Haskell, Lua, Rails, Less). Badges are a rounded square with geometric
-  letter forms; letters scale down to fit the badge's inner area.
-- Font Awesome U+F002-F1EB: search, gear, home, lock, folder, folder-open, file, four arrows, check,
-  times, power, clock, flag, bolt, cloud, terminal, code, rocket, wifi, server, database.
-- Octicons U+F401-F419: repo, git-commit, git-branch, git-merge, git-pull-request.
+- Ά Έ Ή Ί Ό Ύ Ώ were squeezed with their tonos (Ό's side 0.66 of Ο's at 900, Ή's stem 0.68 of Η's). Redrawn: a narrower tonos, 40 units
+  off the letter (30 at Black), over the shoulder of Ά Ό Ώ; the missing width comes out of the counters. Stems >= 0.9 of the plain
+  letter's, but Ή and Ύ go down to 0.83 and 0.81 above 400 (were 0.68 and 0.65): at 0.9 Ή's counter was a slit and Ύ a wedge. The oxia duplicates (U+1FBB ...) are now references to them. Ώ is the engine's Ω (one stroke from foot to foot).
+- Љ Њ Ĳ Œ carry Ш's stem (57 59 52 51 -> 68 68 69 69 at 400, 107 103 95 100 -> 117 117 119 119 at 900; Ш 68 / 119); №'s N 50 -> 60 and
+  93 -> 101, 0.85 of Ш's: kept lighter for the white in N (0.95 not tried). Their ink is 530 wide, 538 at Black.
+- љ њ œ ĳ were 0.66-0.79 of n's stem; now 0.78-0.83, as ш and m, which carry three stems in the cell too. At Black љ's bowl takes a tenth of the free white from its left
+  counter: at opsz 8 it was 0.21 of b's, now 0.26 as њ's.
+- Bytes: VF WOFF2 80 184 -> 80 376, Latin slice 30 668 -> 30 828 (round 13 whole, with the engine). Tests: `test_r13.py`.
 
-All shapes are original simplified geometric drawings (rect/poly/arc/bar primitives on the cell), not
-traced from the upstream icon fonts. Standalone icons stay inside the cell at every master; the
-powerline dividers reach the edges like box drawing. The Latin WOFF2 slice carries the full set.
-Gates: `test_icons_present`, `test_icons_one_advance`, `test_icons_inside_cell`, `test_icons_have_ink`,
-`test_powerline_dividers_tile`.
+Round 16, polytonic capitals and ≤ ≥ (`src/family.py`, `_poly_caps`; engine untouched).
 
-Round 15, drawn cell-preserving ligatures (`src/ligatures.py`; COMPARISON-openmono.md B2). Round 13's
-calt only repositioned existing glyphs (`.nr`/`.nl` slide ink within each cell). Round 15 draws proper
-ligature shapes: 22 parametric variant functions (`<base>.lig<suffix>`) using the same glyph API and
-pen weights as the base operators, so they vary with weight like the plain glyphs. Arrow shafts
-(`hyphen.ligR/L/B`, `equal.ligR/L/B`) reach the cell edge; arrowheads (`greater.ligArrow`,
-`less.ligArrow`, double variants) meet them from the next cell; paired operators (`slash.ligR/L`,
-`colon.ligR/L`, `bar.ligR/L`) move closer; `<=`/`>=` extend a bar under the chevron; `!=` shifts a
-diagonal slash and the equal's bars toward each other. 15 of 16 sequences use drawn variants; `&&`
-keeps round 13's reposition-only behaviour.
+- Capitals with breathing or varia (Ἀ to Ὼ, Ῥ) were squeezed whole with their marks: Ἢ's stem 0.61 of Η's at 400 and 0.52 at 900. One rule
+  for all: smaller marks (0.6-0.8 of their width, tops at the tonos's), the letter redrawn beside them out of its counters, TONOS_GAP
+  off. Stems >= 0.8 of the plain letter's at every weight. A series (Ἂ Ἃ Ἄ Ἅ) shares one letter. The perispomeni stands over the
+  breathing and reaches in over the letter, so Ἦ is as wide as Ἠ. Black's Ω beside two marks turns in less: its feet met.
+- With an iota below (ᾈ ...) they are references to the capital without it. Ᾰ Ᾱ Ῐ Ῑ Ῠ Ῡ have breve and macron over the letter, as Ă Ā;
+  Sans and the siblings set them before it.
+- ≤ ≥ have the flat tip of < > (`glyphs._tip`).
+- Bytes: VF WOFF2 81 184 -> 78 668, the Latin slice 30 732 -> 30 840. Tests: `test_r16_mono.py`.
 
-Two engine interactions needed workarounds:
+Round 17, terminals (`src/{family,box}.py`; engine untouched).
 
-- `draw_master()` shifts every `g.tab` glyph by `dx = (fig_adv - ink_width)/2 - xmin` to centre it in
-  `fig_adv` (577, not 600). `mono()` skips the variants (they are in `keep`), so the shift stood: a bar
-  drawn 0..600 landed at -11..589. `_redraw_ligatures(o)` re-runs each variant's draw function after
-  `mono()` and replaces the contours, putting the ink back on its designed coordinates.
-- Diagonal stroke tips (arrowheads) overflow the nominal endpoint by up to ~t/2*sin(angle) in x —
-  about 50 units at Black. This is intentional and matches Fira Code/JetBrains Mono: the overflow is
-  what makes adjacent cells join seamlessly, and terminals render it. The 600 advance is the invariant
-  terminals depend on, not the ink bounds. `test_calt_outputs_keep_one_advance_and_cell` allows 60
-  units of overshoot for calt outputs.
+- `||` is out of `calt`: 50 units apart, two bars were one at 11-14 px. `|>` and `<|` still close up.
+- Signs of command-line tools, missing until now (a fallback font broke the grid): ● ○ ◉ ◯ ⏺ ◆ ◇ ■ □ ▶ ◀ ⎿, the spinner's ✢ ✳ ✶ ✻ ✽ and
+  braille are in `box.py`, the same at every weight as the box lines; ❯ ❮ ⇒ ⇐ ▸ ✔ ✖ follow the weight (`family.py`). Shapes sit on the
+  operators' axis (294), the spinner on `*`'s middle (344), ▸ is ▾ turned.
+- Braille is 254 composites of U+2801's dot on a 300 x 325 lattice that runs on across cells: dot graphs stay even. U+2800 is empty.
+- ✗ wider with a lighter pen at Black: its arms had filled all but two nicks. ✖ is square and off the baseline, so it is no bold X.
+- None of the new signs are in the Latin slice. Tests: `test_r17_mono.py`.
+- Bytes: VF WOFF2 80 224 -> 82 048 (budget 120 000), Latin slice 30 896 -> 30 888; static files +22 to +23 KB each.
 
-Gates: `test_calt_outputs_keep_one_advance_and_cell` (advances + overshoot tolerance),
-`test_calt_closes_gaps` (every drawn sequence tightens or holds the inter-cell gap),
-`test_calt_leaves_runs_alone`, `test_default_text_unchanged_except_calt`.
+Major round (`src/{family,box,italic,joined}.py`; engine untouched). Measured against JetBrains Mono, Geist Mono, Fira Code, Cascadia Code.
 
-Benchmark against JetBrains Mono, Fira Code, Geist Mono, IBM Plex Mono, Cascadia Code (Regular, at
-wght 400): x-height ratio 0.550 (tied highest with JetBrains Mono), cap ratio 0.700, advance 600
-(uniform), line height 1.30, 60 PUA icons (the most of any reference: JetBrains Mono 7, Fira Code 23,
-others 0-2), 160 box-drawing chars, calt + variable font + fixed-pitch flag all present. Coverage:
-1,273 characters, 1,529 glyphs.
+- Look-alikes: the l has a tail under its top slab and the 1 stands on a foot. Rasterized at 12 px, l and I differed in 13 % of their ink,
+  l and i in 13 %; now 28 % and 29 % (the references' l and I: 17-39 %). The slabbed l is `cv05`. This reverses round 8's "no foot on 1":
+  its reason was the slabbed l.
+- `-` 0.80 -> 0.93x the references' ink at 400, `|` 0.81 -> 0.88x, W 0.86 -> 0.91x.
+- `calt` no longer moves `::` `|>` `<|` `!=` `!==`: at 12-13 px they were blots, and `!==` left a hole before it.
+- `ss03`, off by default: `-> <- <-> => <=> == === != !== <= >=` as joined signs (`joined.py`), each character still 600 wide.
+- New signs (`box.tools`, the same at every weight, and `family._pointers`, on the arrows' pen): ▲ ▼ △ ▽ ◂ ▴ ☐ ☑ ☒ ☆ ✘ ➜ ↳ ↕ ⇥ ⇤ ⏎ ⇧ ⌃ ⌥ ⌫
+  ⏵ ⏴ ⏸ ⏹ ◼ ◻ ⌈ ⌉ ⌊ ⌋ and Powerline U+E0A0-E0A2. Not in the Latin slices.
+- Italic (`italic.py`): the engine's italic path (leaning pen, single-storey a, descending f) plus i and l with tails. Every cell step runs in
+  upright space, so letters are centred as they stand and lean out by at most 75 units (the references: up to 87). Box lines, braille,
+  arrows, shapes and operators do not lean. `cv02` and `cv03` are not in the italic: its a and f are those. `coverage.json` counts the upright.
 
-Round 16, shape fixes + 23 new ligature sequences (`src/ligatures.py`, `src/family.py`):
+Round 20, ď ť and the signs of bold code (`src/family.py`; engine untouched). Ink is a sign's beside the 5's, over JetBrains Mono's.
 
-- `f` crossbar: F_BAR_LEFT 40 → 60. The left/right arm ratio was 0.91 at Regular, 0.81 at Black
-  (JetBrains Mono ~1.0); now 1.00 / 0.94. The short left arm read as a hook-heavy f leaning right.
-- 23 new drawn ligature sequences (16 → 39 total), verified against Fira Code (56), JetBrains Mono (52),
-  Cascadia Code (57): `<< >> <<< >>> <>` (shift operators), `.. ...` (ranges/spread), `?? ?.` (null
-  coalescing/optional chaining), `++ **` (increment/exponent), `/* */ ///` (comments), `+= -= *= /=`
-  (compound assignment), `::: :=` (cons/assignment), `|||` (triple bar), `->> -->` (long arrows).
-- New variant functions use `_shift_strokes(g, dx)` to horizontally shift existing stroke-built glyphs
-  (chevrons, question, plus, asterisk, exclam) rather than redrawing them — simpler and guarantees the
-  shifted variant matches the base glyph's weight exactly. Dot variants (`period.ligR/M/L`) use
-  `g.dot()` at shifted x positions. Middle variants (`.ligM`) center the glyph for triple sequences.
-- New CALT_GLYPHS characters: `.` (period), `?` (question), `+` (plus), `*` (asterisk). Their `.nr`/`.nl`
-  nudge composites are created by `_nudge()` like the existing operator glyphs.
-- `test_calt_leaves_runs_alone` updated: `--> /// ::: |||` are now intentional ligatures, not
-  "left alone" runs. New left-alone runs: `==== ----- ....` `????` `++++` `<--` `&&&` `<<=` `=>>` `!!=`.
+- ď ť: the caron lay on the stem at every weight and size, one shape with the letter. They are drawn for the cell (`_beside_caron`): the d
+  narrower at its left, a caron 34 units clear of the stem at the right; ť's stands CARON_UP higher and is as short as the crossbar needs.
+- { } 0.86 / 0.80 -> 0.97 / 0.95 at 700 / 900 (`BRACE_PEN` 0.7 -> 0.85). The jump to 1.4 that made round 8 go so low was `_delims`: from a pen of
+  about 0.75 on, the stem's own edges reached the outer 0.3 of the box and were moved with the hooks. `BRACE_STEM` keeps them out.
+- € 0.85 / 0.78 -> 0.96 / 0.92, $ 0.90 / 0.89 -> 0.94 / 0.95. Mono sets its own `EURO_*`, `DOLLAR_LIGHT` and `SEC_PEN`: at the -0.08 planned for the
+  other families' $ Black's counters closed in the cell (1,100 square units at opsz 8, now 3,300).
+- % drawn for the cell, not squeezed: 0.82 / 0.80 -> 0.90 / 0.89. Heavier rings meet the slash. § wider: 0.64 -> 0.79 at 400; Black keeps its pen.
+- Bytes: VF WOFF2 85 960 -> 86 272, Latin slice 33 468 -> 33 524. Tests: `test_r20_mono.py`.
 
-Round 17, expanded developer icons (`src/icons.py`; 56 → 113 PUA codepoints):
+PR #391 merge, Nerd Fonts icons and drawn ligatures (`src/{family,icons,ligatures}.py`).
 
-- 53 new icons on Devicons/Seti codepoints, verified against JetBrainsMono Nerd Font v3.3.0.
-- Languages: TypeScript (U+E8CA), Go (U+E724), Rust (U+E7A8), Java (U+E738), C++ (U+E646), C# (U+E7B2),
-  Swift (U+E755), Kotlin (U+E81B), Dart (U+E798), Scala (U+E737), plus alternate Devicons codepoints
-  for Python (U+E73C), JavaScript (U+E74E), HTML5 (U+E736), CSS3 (U+E749).
-- Frameworks: React (U+E7BA), Vue (U+E8DC), Angular (U+E71C), Svelte (U+E8B7), Django (U+E71D),
-  Laravel (U+E73F).
-- Tools: Docker (U+E7B0), Kubernetes (U+E81D), Git (U+E702), GitHub (U+E709), GitLab (U+E7EB),
-  Vim (U+E7C5), Neovim (U+E83A), Emacs (U+E7CF), VSCode (U+E8DA).
-- Cloud/DevOps: AWS (U+E7AD), Azure (U+E754), GCP (U+E7F1), Terraform (U+E8BD), Ansible (U+E723),
-  Jenkins (U+E767), Nginx (U+E776).
-- Databases: PostgreSQL (U+E76E), MySQL (U+E704), Redis (U+E76D), MongoDB (U+E7A4), SQLite (U+E7C4).
-- OS: Linux (U+E712), Ubuntu (U+E73A), Debian (U+E77D), Fedora (U+E7D9), Arch (U+E732),
-  macOS (U+E711), Windows (U+E70F).
-- Formats: JSON (U+E80B), Markdown (U+E73E), Bash (U+E760), npm (U+E71E), Node.js (U+E718).
-- Most use the `_file_badge` letter-monogram pattern (rounded square + 1-7 letter forms). New letter
-  forms added: `_letter_q`, `_letter_z`, `_letter_plus` (+), `_letter_sharp` (#), `_letter_8` (8).
-  Git (U+E702) reuses the Powerline branch shape; Bash (U+E760) reuses the terminal shape.
-- LATIN_TERMINAL extended with the new codepoint ranges so the Latin WOFF2 slice carries the full set.
-
-Round 18, benchmark (`/tmp/benchmark.py` pattern, run against downloaded references):
-
-| Metric | Cascivo Mono | JetBrains Mono | Fira Code | Geist Mono | Plex Mono | Cascadia Code |
-| --- | --- | --- | --- | --- | --- | --- |
-| X-height ratio | 0.550 | 0.550 | 0.540 | 0.530 | 0.516 | 0.518 |
-| PUA icons | 113 | 7 | 23 | 0 | 2 | 0 |
-| Ligature sequences | 56 | 32 | 34 | 0 | 0 | 34 |
-| Box drawing | 160 | 203 | 223 | 0 | 161 | 256 |
-| Variable font | yes | no | no | yes | no | yes |
-| calt | yes | yes | yes | no | no | yes |
-| Characters | 1,273 | 1,372 | 1,586 | 225 | 1,049 | 2,426 |
-
-Cascivo Mono leads in PUA icon count (113 vs next-best 23) and ties for x-height ratio. Ligature
-sequence count (56) now exceeds Fira Code (34) and Cascadia Code (34). The variable font
-with both wght and opsz axes remains unique among the references (only Geist Mono and Cascadia Code
-are also variable, with wght only).
-
-Round 19, 17 new ligature sequences (`src/ligatures.py`, `src/family.py`; 39 → 56 total):
-`-- ---` (long dashes), `+++ ***` (spread/rest), `==>` (long right arrow), `..<` (range-open),
-`?:` (Elvis), `::=` (definition), `<!--` (HTML comment open), `www` (web), `%%` (double percent),
-`<~~ ~> <~` (tilde arrows), `||=` (or-assign), `&&= &&` (and-assign / logical-and).
-`&&` is drawn with ampersands shifted ±40 toward cell edges (modest shift; the ampersand is
-~525 units wide and a larger shift overflowed the cell at Black). New variant glyphs: `w`,
-`percent`, `asciitilde`, `ampersand` ligature forms. Coverage: 1,273 characters, 1,529 glyphs.
+- 113 Private Use Area icons on the standard Nerd Fonts codepoints, in the full upright and italic fonts but not the Latin web
+  slices. `box.py` keeps its newer Powerline branch, line-number and lock at U+E0A0-E0A2; `icons.py` supplies the other codepoints.
+- `ss04`, off by default, draws 56 cell-preserving operator sequences. The default `calt` and the earlier opt-in `ss03` keep the
+  major round's legibility decisions: `:: |> <| != !== ||` still stay apart unless `ss04` is explicitly enabled.
+- Every output keeps the 600 advance. Shifted variants centre the complete base outline, including raw tip contours, before shifting;
+  the final ink stays within the 60-unit diagonal allowance (with a 2-unit rounding margin). This fixed older shifted variants that
+  had reused uncentred base coordinates outside the original 16-sequence test list.
+- `f` keeps PR #391's balanced crossbar (`F_BAR_LEFT = 60`). Coverage: 1,614 characters, 1,850 glyphs.
+- Gates: all 105 tests under `fonts/cascivo-mono/src`, including every `ss04` sequence at 4 weights x 3 optical sizes, the icon cell
+  checks, and the upright/italic suites from the major round.
 
 Licence: SIL OFL 1.1, see [OFL.txt](./OFL.txt).

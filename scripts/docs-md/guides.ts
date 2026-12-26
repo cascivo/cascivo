@@ -52,6 +52,10 @@ export const GUIDES: { src: string; slug: string; route?: string; root?: boolean
   { src: 'USING-HTMX-SOLID.md', slug: 'using-htmx-solid' },
   { src: 'COMPARE-REACT-VS-HTMX-SOLID.md', slug: 'compare-react-vs-htmx-solid' },
   { src: 'USING-CASCIVO-TUI.md', slug: 'using-cascivo-tui' },
+  {
+    src: 'USING-CASCIVO-MONO-IN-THE-TERMINAL.md',
+    slug: 'using-cascivo-mono-in-the-terminal',
+  },
   { src: 'USING-CASCIVO-BLITZ.md', slug: 'using-cascivo-blitz' },
   { src: 'STYLING-INTERNALS.md', slug: 'styling-internals' },
   { src: 'MOTION.md', slug: 'motion' },

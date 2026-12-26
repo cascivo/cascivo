@@ -1,13 +1,13 @@
 """Drawn cell-preserving ligature variants for programmatic operators (round 15, COMPARISON-openmono.md B2).
 
-Round 13's calt only repositions existing glyphs (`.nr`/`.nl` slide ink within each cell). This module
-draws proper ligature shapes: bars extend to the cell edge, arrowheads meet the shaft from the next
-cell, so `->` reads as one continuous arrow while every output glyph keeps its own 600 advance
-(cursor, selection and column math stay exact).
+The default `calt` only repositions existing glyphs (`.nr`/`.nl` slide ink within each cell). This module
+draws proper ligature shapes for the opt-in `ss04` feature: bars extend to the cell edge, arrowheads meet
+the shaft from the next cell, so `->` reads as one continuous arrow while every output glyph keeps its
+own 600 advance (cursor, selection and column math stay exact).
 
 Each variant is a draw function `(g, p) -> None` using the same glyph API and pen weights as the base
 operators, so ligatures vary with weight exactly like the plain glyphs. Variants are registered without
-a codepoint (reachable only through the `calt` feature) and named `<base>.lig<suffix>` where the suffix
+a codepoint (reachable only through the `ss04` feature) and named `<base>.lig<suffix>` where the suffix
 describes the transformation (R = reaches right edge, L = reaches left edge, B = spans both, Arrow =
 arrowhead, etc.). The same variant is shared by every sequence that needs that transformation.
 
@@ -17,6 +17,7 @@ The math axis is `p.cap * 0.42` (glyphs._mathy), the same axis the plain operato
 
 W = 600  # the one advance
 EDGE = 0  # ink reaches this close to the cell edge on the connecting side
+OVER = 60
 
 
 def _axis(p):
@@ -41,7 +42,7 @@ def _eq_gap(p):
 def _hyphen_ligR(g, p):
     """Shaft reaching the RIGHT edge (first half of ->)."""
     cy, t = _axis(p), _t(p)
-    x0 = W * 0.5 - (270 + p.V * 0.3) / 2
+    x0 = W * 0.5 - (328 + p.V * 0.15) / 2
     g.hbar(x0, W - EDGE, cy - t / 2, h=t)
     g.tab = True
 
@@ -49,7 +50,7 @@ def _hyphen_ligR(g, p):
 def _hyphen_ligL(g, p):
     """Shaft reaching the LEFT edge (second half of <-)."""
     cy, t = _axis(p), _t(p)
-    x1 = W * 0.5 + (270 + p.V * 0.3) / 2
+    x1 = W * 0.5 + (328 + p.V * 0.15) / 2
     g.hbar(EDGE, x1, cy - t / 2, h=t)
     g.tab = True
 
@@ -214,14 +215,14 @@ def _colon_ligL(g, p):
 def _bar_ligR(g, p):
     """First bar of ||: shifted right toward the cell edge."""
     x = W * 0.5 + 140
-    g.line((x, -190), (x, 850), w=p.V * 0.74)
+    g.line((x, -190), (x, 850), w=p.V * 0.79)
     g.tab = True
 
 
 def _bar_ligL(g, p):
     """Second bar of ||: shifted left toward the cell edge."""
     x = W * 0.5 - 140
-    g.line((x, -190), (x, 850), w=p.V * 0.74)
+    g.line((x, -190), (x, 850), w=p.V * 0.79)
     g.tab = True
 
 
@@ -232,7 +233,7 @@ def _bar_ligPipeR(g, p):
     """Left half of |>: vertical bar with a horizontal stub reaching the RIGHT edge."""
     cy, t = _axis(p), _t(p)
     x = W * 0.30
-    g.line((x, -190), (x, 850), w=p.V * 0.74)
+    g.line((x, -190), (x, 850), w=p.V * 0.79)
     g.hbar(x, W - EDGE, cy - t / 2, h=t)
     g.tab = True
 
@@ -241,7 +242,7 @@ def _bar_ligPipeL(g, p):
     """Right half of <|: vertical bar with a horizontal stub reaching the LEFT edge."""
     cy, t = _axis(p), _t(p)
     x = W * 0.70
-    g.line((x, -190), (x, 850), w=p.V * 0.74)
+    g.line((x, -190), (x, 850), w=p.V * 0.79)
     g.hbar(EDGE, x, cy - t / 2, h=t)
     g.tab = True
 
@@ -250,21 +251,27 @@ def _bar_ligPipeL(g, p):
 # Round 16: shift operators, ranges, null-safety, increment, comments, compound assignment
 
 
-def _shift_strokes(g, dx):
-    """Shift all strokes in g horizontally by dx units."""
-    for st in g.strokes:
-        st.segs = [(sg[0],) + tuple((pt[0] + dx, pt[1]) for pt in sg[1:]) for sg in st.segs]
+def _glyph_shift(g, p, base_name, dx):
+    """Draw a base glyph centred in the cell, then shift its complete outline by dx."""
+    import copy
+    import glyphs as GL
+    from geom import contour_bounds, expand, transform_contour
+
+    q = copy.copy(p)
+    source = GL.G(q)
+    GL.GLYPHS[base_name][1](source, q)
+    cs = [c for s in source.strokes for c in expand(s, q.V, q.H)] + source.raw
+    boxes = [contour_bounds(c) for c in cs]
+    x0, x1 = min(b[0] for b in boxes), max(b[2] for b in boxes)
+    offset = W / 2 - (x0 + x1) / 2 + dx
+    offset = max(2 - OVER - x0, min(W + OVER - 2 - x1, offset))
+    g.raw += [transform_contour(c, lambda pt: (pt[0] + offset, pt[1])) for c in cs]
+    g.tab = True
 
 
 def _chevron_shift(g, p, base_name, dx):
     """Draw a </> chevron shifted horizontally by dx. Used for <<, >>, <<<, >>>, <>."""
-    import copy
-    import glyphs as GL
-    q = copy.copy(p)
-    orig = GL.GLYPHS[base_name][1]
-    orig(g, q)
-    _shift_strokes(g, dx)
-    g.tab = True
+    _glyph_shift(g, p, base_name, dx)
 
 
 def _less_ligR(g, p):
@@ -322,13 +329,7 @@ def _period_ligL(g, p):
 
 def _question_shift(g, p, dx):
     """Draw a ? shifted horizontally by dx. Used for ??, ?.."""
-    import copy
-    import glyphs as GL
-    q = copy.copy(p)
-    orig = GL.GLYPHS['question'][1]
-    orig(g, q)
-    _shift_strokes(g, dx)
-    g.tab = True
+    _glyph_shift(g, p, 'question', dx)
 
 
 def _question_ligR(g, p):
@@ -343,13 +344,7 @@ def _question_ligL(g, p):
 
 def _plus_shift(g, p, dx):
     """Draw a + shifted horizontally by dx. Used for ++, +=."""
-    import copy
-    import glyphs as GL
-    q = copy.copy(p)
-    orig = GL.GLYPHS['plus'][1]
-    orig(g, q)
-    _shift_strokes(g, dx)
-    g.tab = True
+    _glyph_shift(g, p, 'plus', dx)
 
 
 def _plus_ligR(g, p):
@@ -364,13 +359,7 @@ def _plus_ligL(g, p):
 
 def _asterisk_shift(g, p, dx):
     """Draw a * shifted horizontally by dx. Used for **, */, /*."""
-    import copy
-    import glyphs as GL
-    q = copy.copy(p)
-    orig = GL.GLYPHS['asterisk'][1]
-    orig(g, q)
-    _shift_strokes(g, dx)
-    g.tab = True
+    _glyph_shift(g, p, 'asterisk', dx)
 
 
 def _asterisk_ligR(g, p):
@@ -400,7 +389,7 @@ def _slash_ligM(g, p):
 def _bar_ligM(g, p):
     """Middle bar of |||: centered."""
     x = W * 0.5
-    g.line((x, -190), (x, 850), w=p.V * 0.74)
+    g.line((x, -190), (x, 850), w=p.V * 0.79)
     g.tab = True
 
 
@@ -412,17 +401,6 @@ def _plus_ligM(g, p):
 def _asterisk_ligM(g, p):
     """Middle * of ***: centered."""
     _asterisk_shift(g, p, 0)
-
-
-def _glyph_shift(g, p, base_name, dx):
-    """Draw any stroke-built glyph shifted horizontally by dx. Generic helper for www, %%, <~~, etc."""
-    import copy
-    import glyphs as GL
-    q = copy.copy(p)
-    orig = GL.GLYPHS[base_name][1]
-    orig(g, q)
-    _shift_strokes(g, dx)
-    g.tab = True
 
 
 def _w_ligR(g, p):
@@ -479,18 +457,12 @@ def _ampersand_ligL(g, p):
 
 def _exclam_ligR(g, p):
     """! of <!--: shifted right (the exclamation inside the comment opener)."""
-    import copy
-    import glyphs as GL
-    q = copy.copy(p)
-    orig = GL.GLYPHS['exclam'][1]
-    orig(g, q)
-    _shift_strokes(g, 80)
-    g.tab = True
+    _glyph_shift(g, p, 'exclam', 80)
 
 
 # ---------------------------------------------------------------------------------------------
 # registry: variant name -> (base glyph, draw function)
-# The calt feature maps each (sequence, position) to one of these variants.
+# The ss04 feature maps each (sequence, position) to one of these variants.
 
 VARIANTS = {
     'hyphen.ligR': ('hyphen', _hyphen_ligR),
@@ -632,7 +604,7 @@ REPOSITION_ONLY = set()  # round 19: && now has drawn variants; nothing left rep
 
 
 def register():
-    """Register every variant as a glyph (no codepoint: reachable only via calt)."""
+    """Register every variant as a glyph (no codepoint: reachable only via ss04)."""
     import glyphs as GL
 
     for name, (base, fn) in VARIANTS.items():

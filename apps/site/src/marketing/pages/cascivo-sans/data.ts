@@ -28,10 +28,22 @@ export const FONT_FILES: readonly FontFile[] = [
     label: 'Upright — variable WOFF2, Latin',
   },
   {
+    name: 'CascivoSans[opsz,wght].woff2',
+    source: `${BUILD}CascivoSans[opsz,wght].woff2`,
+    kind: 'web',
+    label: 'Upright — variable WOFF2, all scripts',
+  },
+  {
     name: 'CascivoSans-Italic-Latin[opsz,wght].woff2',
     source: `${BUILD}CascivoSans-Italic-Latin[opsz,wght].woff2`,
     kind: 'web',
     label: 'Italic — variable WOFF2, Latin',
+  },
+  {
+    name: 'CascivoSans-Italic[opsz,wght].woff2',
+    source: `${BUILD}CascivoSans-Italic[opsz,wght].woff2`,
+    kind: 'web',
+    label: 'Italic — variable WOFF2, all scripts',
   },
   {
     name: 'CascivoSans-Regular.ttf',
@@ -75,18 +87,40 @@ export function downloadHref(name: string): string {
   return encodeURI(FONT_BASE + name)
 }
 
-/** The README's `@font-face` snippet, for adopters who copy the web files next to their CSS. */
-export function fontFaceSnippet(): string {
-  const faces = FONT_FILES.filter((f) => f.kind === 'web').map(
-    (f) => `@font-face {
-  font-family: 'Cascivo Sans';
+/**
+ * How a page splits its text between a family's two web files. Letters beyond Latin-1 come from the
+ * full file, which the browser downloads only when a page has one ("Łódź", Ελληνικά); everything else
+ * comes from the Latin slice. Signs the slice lacks are left to the system font, so that one ↗ does
+ * not cost a visitor 95 KB. The slice's rule must come last: where two ranges overlap (œ, €), the
+ * last rule wins.
+ */
+export const LATIN_RANGE =
+  'U+0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2000-209F, U+20AC, U+2100-2BFF, U+E0B0-E0B3'
+export const LETTERS_RANGE = 'U+100-1FFF, U+20A0-20BF'
+
+const isSlice = (name: string): boolean => name.includes('-Latin')
+
+/** The `@font-face` rules for a family's web files, in the order they must be written. */
+export function fontFaceRules(family: string, files: readonly FontFile[]): string {
+  return files
+    .filter((f) => f.kind === 'web')
+    .sort((a, b) => Number(isSlice(a.name)) - Number(isSlice(b.name)))
+    .map(
+      (f) => `@font-face {
+  font-family: '${family}';
   src: url('${f.name}') format('woff2');
   font-weight: 100 900;
-  font-style: ${f.name.includes('Italic') ? 'italic' : 'normal'};
+  font-style: ${f.name.includes('-Italic') ? 'italic' : 'normal'};
   font-display: swap;
+  unicode-range: ${isSlice(f.name) ? LATIN_RANGE : LETTERS_RANGE};
 }`,
-  )
-  return `${faces.join('\n')}
+    )
+    .join('\n')
+}
+
+/** The README's `@font-face` snippet, for adopters who copy the web files next to their CSS. */
+export function fontFaceSnippet(): string {
+  return `${fontFaceRules('Cascivo Sans', FONT_FILES)}
 
 body {
   font-family: 'Cascivo Sans', system-ui, sans-serif;

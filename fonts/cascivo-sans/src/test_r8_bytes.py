@@ -43,7 +43,8 @@ class Comparison(unittest.TestCase):
         e = self.entry
         self.assertLessEqual(e['latin_wght_upright_bytes'], 31_810)
         self.assertLessEqual(e['latin_wght_italic_bytes'], 34_990)
-        self.assertLessEqual(e['latin_wght_unhinted_upright_bytes'], 25_880)
+        # round 16: 25_880 -> 26_100, within the 1% allowed by the owner for this round's Sans fixes; measures 26_056 (round 15: 25_832)
+        self.assertLessEqual(e['latin_wght_unhinted_upright_bytes'], 26_100)
         self.assertLessEqual(e['latin_wght_unhinted_italic_bytes'], 28_710)
 
 

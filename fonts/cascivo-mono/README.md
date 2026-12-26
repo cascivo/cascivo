@@ -1,27 +1,47 @@
 # Cascivo Mono
 
 Monospaced sibling of [Cascivo Sans](../cascivo-sans/README.md): variable `wght` 100-900 and `opsz` 8-48,
-upright only, licensed under the [SIL OFL 1.1](./OFL.txt). Not on npm; the files are in `fonts/`.
+upright and italic, licensed under the [SIL OFL 1.1](./OFL.txt). Not on npm; the files are in `fonts/`.
 
 | File                                 | Use                                                  |
 | ------------------------------------ | ---------------------------------------------------- |
-| `CascivoMono[opsz,wght].ttf`         | install on a system, editors, terminals              |
+| `CascivoMono-<Style>.ttf`            | install on a system: terminals, editors              |
+| `CascivoMono[opsz,wght].ttf`         | install on a system, apps with variable-font support |
 | `CascivoMono[opsz,wght].woff2`       | web, full coverage                                   |
 | `CascivoMono-Latin[opsz,wght].woff2` | web, Latin + box drawing, blocks, Powerline, `≤ ≥ ≠` |
+
+The italic has the same files under `CascivoMono-Italic…`, with `font-style: italic` in its `@font-face`.
 
 A release zip (`ttf/`, `woff2/`, `OFL.txt`) comes from `python3 -I scripts/fonts/release-zip.py`.
 
 ## Install
 
-- **macOS:** open the TTF in Font Book, Install.
-- **Windows:** right-click the TTF, Install for all users.
-- **Linux:** copy it to `~/.local/share/fonts/`, then `fc-cache -f`.
+- **macOS:** open the TTFs in Font Book, Install.
+- **Windows:** right-click the TTFs, Install for all users.
+- **Linux:** copy them to `~/.local/share/fonts/`, then `fc-cache -f`.
 
-Variable-font support differs by app. If an app lists no weights, install static instances (when the zip has them) instead.
+Install the static files or the variable files, not both: they share the family name. The static files work
+everywhere; variable-font support differs by app.
 
 ## Web
 
 ```css
+@font-face {
+  font-family: 'Cascivo Mono';
+  src: url('CascivoMono[opsz,wght].woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+100-1FFF, U+20A0-20BF;
+}
+@font-face {
+  font-family: 'Cascivo Mono';
+  src: url('CascivoMono-Italic[opsz,wght].woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+100-1FFF, U+20A0-20BF;
+}
 @font-face {
   font-family: 'Cascivo Mono';
   src: url('CascivoMono-Latin[opsz,wght].woff2') format('woff2');
@@ -29,17 +49,16 @@ Variable-font support differs by app. If an app lists no weights, install static
   font-style: normal;
   font-display: swap;
   unicode-range:
-    U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A,
-    U+201C-201E, U+2022, U+2026, U+2039-203A, U+20AC, U+2122, U+2212, U+2260, U+2264-2265,
-    U+2500-259F, U+2713, U+2717, U+E0B0-E0B3;
+    U+0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2000-209F, U+20AC, U+2100-2BFF, U+E0B0-E0B3;
 }
 @font-face {
   font-family: 'Cascivo Mono';
-  src: url('CascivoMono[opsz,wght].woff2') format('woff2');
+  src: url('CascivoMono-Italic-Latin[opsz,wght].woff2') format('woff2');
   font-weight: 100 900;
-  font-style: normal;
+  font-style: italic;
   font-display: swap;
-  unicode-range: U+0100-10FFFF; /* the rest: Greek, Cyrillic, Vietnamese... */
+  unicode-range:
+    U+0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2000-209F, U+20AC, U+2100-2BFF, U+E0B0-E0B3;
 }
 
 code {
@@ -49,25 +68,26 @@ code {
 }
 ```
 
-The first range is the slice's cmap (read with fontTools); regenerate it if the slice changes.
-Optional features: `font-feature-settings: 'zero' 1` for the slashed zero (default is dotted),
-`'cv01' 1` for the slashed zero alternate, `'cv02' 1` for single-storey a, `'cv03' 1` for tailed f,
-`'cv04' 1` for tailed l.
+Keep this order. The browser takes the last rule that fits a character, so the Latin file serves
+everything it can, and the full file is downloaded only when a page has a letter beyond Latin-1 (Polish,
+Turkish, Vietnamese, Greek, Cyrillic). Signs that only the full file has, such as `●`, come from the system
+font; to use them too, serve the full file alone, without `unicode-range`.
 
-## Programming ligatures
+Optional features, set with `font-feature-settings`:
 
-`calt` is on by default and draws connected shapes for 56 operator sequences — while every glyph
-keeps its own 600-unit cell, so cursor movement, selection and column counts are those of plain text.
-Longer runs (`====`, `----`, `.....`) are left alone. Turn them off with:
+- `zero` (or `cv01`): slashed zero; the default is dotted.
+- `cv02` single-storey a, `cv03` tailed f, `cv04` tailed l without a serif, `cv05` slabbed l.
+- `ss03`: joined operators, `-> <- <-> => <=> == === != !== <= >=`. Every character keeps its own cell.
+- `ss04`: drawn ligatures for 56 operator sequences. Off by default; every character keeps its own cell.
 
-```css
-font-feature-settings: 'calt' 0;
-```
+`calt` is on by default and only moves the two halves of `== => -> <= >= && //` closer together inside their
+cells; turn it off with `font-feature-settings: 'calt' 0`. `ss03` and `ss04` are opt-in. There are no `liga` or
+`dlig` substitutions.
 
-```jsonc
-// VS Code
-{ "editor.fontLigatures": false }
-```
+## Drawn ligatures (`ss04`)
+
+Enable `font-feature-settings: 'ss04' 1` for connected shapes. Cursor movement, selection and column counts stay
+those of plain text: every output glyph keeps its 600-unit advance. Longer runs are left alone.
 
 | Category | Sequences |
 | --- | --- |
@@ -76,9 +96,9 @@ font-feature-settings: 'calt' 0;
 | Shifts | `<< >> <<< >>>` |
 | Ranges | `.. ... ..<` |
 | Null safety | `?? ?. ?:` |
-| Increment | `++ **/ +++ ***` |
+| Increment | `++ ** +++ ***` |
 | Comments | `// /// /* */ <!--` |
-| Assignment | `+= -= *= /= := ::= ||= &&=` |
+| Assignment | `+= -= *= /= := ::= \|\|= &&=` |
 | Cons | `:: :::` |
 | Logic | `\|\| \|\|\| && \|> \<|` |
 | Dashes | `-- ---` |
@@ -87,8 +107,9 @@ font-feature-settings: 'calt' 0;
 
 ## Developer icons (Nerd Fonts)
 
-113 icons on the standard Nerd Fonts codepoints (verified against JetBrainsMono Nerd Font v3.3.0),
-so existing configs work without remapping:
+113 icons on the standard Nerd Fonts codepoints, verified against JetBrainsMono Nerd Font v3.3.0. They are in the
+full upright and italic fonts, not the Latin web slices; the major round's Powerline shapes remain at U+E0A0-E0A2.
+For web use, serve the full file without a `unicode-range` that excludes Private Use Area codepoints.
 
 | Range | Contents |
 | --- | --- |
@@ -96,41 +117,35 @@ so existing configs work without remapping:
 | `U+E0B0-E0B7` | Powerline dividers: solid, thin, half-circle |
 | `U+E0C0-E0C1` | Powerline flame dividers |
 | `U+E603-E620` | Seti-UI: folder, home, HTML/CSS/JS/Python/Ruby/PHP/Markdown/Config/XML/Haskell/Lua/Rails/Less |
-| `U+E646-E8DC` | Devicons: TypeScript, Go, Rust, Java, C++, C#, Swift, Kotlin, Dart, Scala, React, Vue, Angular, Svelte, Django, Laravel, Docker, Kubernetes, Git, GitHub, GitLab, Vim, Neovim, Emacs, VSCode, AWS, Azure, GCP, Terraform, Ansible, Jenkins, Nginx, PostgreSQL, MySQL, Redis, MongoDB, SQLite, Linux, Ubuntu, Debian, Fedora, Arch, macOS, Windows, JSON, Markdown, Bash, npm, Node.js |
+| `U+E646-E8DC` | Devicons: languages, frameworks, tools, cloud, databases, operating systems and formats |
 | `U+F002-F1EB` | Font Awesome: search, gear, folder, file, arrows, check, terminal, code, rocket, wifi, server, database |
 | `U+F401-F419` | Octicons: repo, git-branch, git-commit, git-merge, git-pull-request |
 
-Example prompt segment: ` main` (U+E0A0 branch icon). File listing: ` src/  README.md`.
+## Terminals
 
-## Editors and terminals
+Install the static `CascivoMono-Regular`, `-Bold`, `-Italic` and `-BoldItalic` TTFs and pick the family
+`Cascivo Mono`. Setup for Ghostty, kitty, WezTerm, Alacritty, foot, iTerm2, Terminal.app, Windows Terminal,
+VS Code and Zed, with features, prompt symbols and troubleshooting:
+[Using Cascivo Mono in the terminal](../../docs/USING-CASCIVO-MONO-IN-THE-TERMINAL.md).
 
-Pick the family `Cascivo Mono`. Weight and variation syntax is per app; check that the app version supports variable fonts.
+## Editors
 
 ```jsonc
 // VS Code settings.json
 {
   "editor.fontFamily": "'Cascivo Mono', monospace",
-  "editor.fontLigatures": false,
+  "editor.fontLigatures": false, // or "'ss03', 'zero'"
   "editor.lineHeight": 1.3,
 }
 ```
 
-```toml
-# Zed settings
-# "buffer_font_family": "Cascivo Mono", "buffer_font_features": { "zero": true }
-# Ghostty
-font-family = "Cascivo Mono"
-font-variation = "wght=400"   # support depends on version; else use a static instance
-# Alacritty (alacritty.toml)
-[font.normal]
-family = "Cascivo Mono"
-# kitty
-font_family Cascivo Mono
-# WezTerm (wezterm.lua)
-# config.font = wezterm.font("Cascivo Mono")
+```jsonc
+// Zed settings.json
+{
+  "buffer_font_family": "Cascivo Mono",
+  "buffer_font_features": { "zero": true },
+}
 ```
-
-iTerm2: Settings, Profiles, Text, Font. Terminals that ignore variable axes show the default instance (wght 400, opsz 14).
 
 ## Metrics
 
@@ -143,7 +158,7 @@ Read with fontTools from the TTF.
 | hhea ascent / descent / line gap | 1000 / -300 / 0                                                                   |
 | OS/2 typo ascender / descender   | 1000 / -300, line gap 0                                                           |
 | `USE_TYPO_METRICS`               | set                                                                               |
-| OS/2 win ascent / descent        | 1222 / 400 (covers stacked accents)                                               |
+| OS/2 win ascent / descent        | 1222 / 624 (covers stacked accents)                                               |
 | x-height / cap height            | 550 / 700                                                                         |
 | Box lines                        | light 90, heavy 180, double 2 x 70; overshoot the cell 20 across, 100 up and down |
 

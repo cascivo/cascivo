@@ -108,6 +108,15 @@ def s_upper(path, wght, opsz):
     return Q.pocket_areas(m)[0] / (m.x_height * 2) ** 2
 
 
+class R7BlackQ(unittest.TestCase):
+    def test_black_q_tail_is_held(self):
+        # Black's tail is held (its counter gate in quality.py keeps it out of the counter). Round 10 moved it nearer the line on purpose
+        # (test_r10_design), and the old pins (37.4 deg, -138) went unnoticed: they sat behind the Inter skip below, though they need no Inter.
+        a9, _, low9 = q_tail(VF, 900)
+        self.assertAlmostEqual(a9, 35.0, delta=0.5)
+        self.assertAlmostEqual(low9, -113, delta=1.5)
+
+
 @unittest.skipUnless(os.path.exists(INTER), 'the Inter reference (INTER_REF) is not here')
 class R7Latin(unittest.TestCase):
     def test_g_spur_stands_upright_under_the_bar(self):
@@ -124,10 +133,6 @@ class R7Latin(unittest.TestCase):
         self.assertGreaterEqual(a, ia - 7, f'Q tail at 400 falls at {a:.1f} deg (Inter {ia:.1f})')
         self.assertGreaterEqual(t, 0.98 * it, f'Q tail at 400 is {t:.0f} thick (Inter {it:.0f})')
         self.assertLessEqual(low, ilow, f'Q tail at 400 reaches {low:.0f} (Inter {ilow:.0f})')
-        # Black's tail is not touched (its counter gate in quality.py holds it out of the counter)
-        a9, t9, low9 = q_tail(VF, 900)
-        self.assertAlmostEqual(a9, 37.4, delta=0.5)
-        self.assertAlmostEqual(low9, -138, delta=1.5)
 
     def test_black_five_foot_leans(self):
         # Before: the stem's foot was flat (a shelf level with the counter's top, the white under it a slit) and the bowl's start

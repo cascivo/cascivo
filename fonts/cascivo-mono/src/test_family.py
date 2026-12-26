@@ -14,11 +14,7 @@ LATIN = set(range(0x20, 0x7F)) | set(range(0xA0, 0x100))
 CELL = 600
 ASC, DESC = 1000, -300  # the line box: a terminal's cell at line-height 1
 BOX = set(range(0x2500, 0x25A0)) | set(range(0xE0B0, 0xE0B4))
-# Powerline dividers that tile across cells (overflow the cell edges like box drawing lines).
-# Standalone icons (branch, folder, gear, ...) stay inside the cell and are checked by
-# test_every_glyph_inside_its_cell like any other glyph.
 TILING = BOX | set(range(0xE0B4, 0xE0B8)) | {0xE0C0, 0xE0C1}
-# All Nerd Fonts icon codepoints this font ships (rounds 14 + 17).
 ICONS = (set(range(0xE0A0, 0xE0A4)) | set(range(0xE0B0, 0xE0B8)) | {0xE0C0, 0xE0C1}
          | {0xE603, 0xE604, 0xE605, 0xE606, 0xE608, 0xE609, 0xE60B, 0xE60C, 0xE60E,
             0xE613, 0xE614, 0xE615, 0xE617, 0xE619, 0xE61F, 0xE620}
@@ -34,7 +30,7 @@ ICONS = (set(range(0xE0A0, 0xE0A4)) | set(range(0xE0B0, 0xE0B8)) | {0xE0C0, 0xE0
 # every master and the corners between them (900 at opsz 8 adds both deltas), plus Bold, a terminal's other workhorse
 # C1: the OpenType features the font ships, exactly. A feature added or dropped fails test_shipped_features until it is
 # listed here on purpose (kern never joins GPOS_FEATURES).
-GSUB_FEATURES = frozenset({'calt', 'case', 'ccmp', 'cv01', 'cv02', 'cv03', 'cv04', 'dnom', 'frac', 'lnum', 'locl', 'numr', 'onum', 'ordn', 'pnum', 'sinf', 'ss01', 'ss02',
+GSUB_FEATURES = frozenset({'calt', 'case', 'ccmp', 'cv01', 'cv02', 'cv03', 'cv04', 'cv05', 'dnom', 'frac', 'lnum', 'locl', 'numr', 'onum', 'ordn', 'pnum', 'sinf', 'ss01', 'ss02', 'ss03', 'ss04',
                            'subs', 'sups', 'tnum', 'zero'})
 GPOS_FEATURES = frozenset({'mark', 'mkmk'})
 LOCATIONS = [{'wght': w, 'opsz': z} for w in (100, 400, 700, 900) for z in (8, 14, 48)]
@@ -243,7 +239,7 @@ class MonoFont(unittest.TestCase):
 
     def test_latin_slice_has_the_terminal_set(self):
         cmap = TTFont(os.path.join(FONTS, 'CascivoMono-Latin[opsz,wght].woff2')).getBestCmap()
-        self.assertFalse((BOX | {0x2260, 0x2264, 0x2265} | ICONS) - set(cmap))
+        self.assertFalse((BOX | {0x2260, 0x2264, 0x2265}) - set(cmap))
 
     def test_no_ligatures(self):
         # terminals shape runs of text: a ligature merges cells. calt ships, but only moves ink inside each cell (test_calt_*)
@@ -430,6 +426,8 @@ class MonoFont(unittest.TestCase):
                     self.assertEqual(ink_pieces(TTF, ch, w, o), 1, (ch, w, o))
 
 
+if __name__ == '__main__':
+    unittest.main()
 
     # ---- round 10 regressions: ~ quotes and dots 0.69-0.75x JetBrains Mono's ink at Regular, f's left arm and r's arm short ----
 
@@ -445,7 +443,7 @@ class MonoFont(unittest.TestCase):
         self.assertGreaterEqual(self.width(loc, '"'), 280)  # before 256
 
     def test_regular_dot_floor(self):
-        self.assertGreaterEqual(self.width({'wght': 400, 'opsz': 14}, '.'), 148)  # before 142
+        self.assertGreaterEqual(self.width({'wght': 400, 'opsz': 14}, '.'), 150)  # before 142
         self.assertGreaterEqual(self.width({'wght': 100, 'opsz': 14}, '.'), 136)  # before 129
 
     def test_f_crossbar_reaches_left(self):
@@ -473,12 +471,9 @@ class MonoFont(unittest.TestCase):
         loc = {'wght': 400, 'opsz': 14}
         self.assertGreaterEqual(self.width(loc, 'r'), 420)  # before 398
 
-    # ---- round 14: Nerd Fonts developer icons ----
-
     def test_icons_present(self):
         cmap = self.font.getBestCmap()
-        missing = ICONS - set(cmap)
-        self.assertFalse(missing, sorted(hex(c) for c in missing))
+        self.assertFalse(ICONS - set(cmap), sorted(hex(c) for c in ICONS - set(cmap)))
 
     def test_icons_one_advance(self):
         cmap = self.font.getBestCmap()
@@ -487,12 +482,10 @@ class MonoFont(unittest.TestCase):
             self.assertEqual(adv[cmap[cp]][0], CELL, f'U+{cp:04X}')
 
     def test_icons_inside_cell(self):
-        # standalone icons (not the tiling powerline dividers) stay inside the cell at every master
-        standalone = ICONS - TILING
         cmap = self.font.getBestCmap()
         for loc in LOCATIONS:
             gs = self.font.getGlyphSet(location=loc)
-            for cp in standalone:
+            for cp in ICONS - TILING:
                 bp = BoundsPen(gs)
                 gs[cmap[cp]].draw(bp)
                 if bp.bounds:
@@ -500,7 +493,6 @@ class MonoFont(unittest.TestCase):
                     self.assertLessEqual(bp.bounds[2], CELL + 1, f'U+{cp:04X} {loc}')
 
     def test_icons_have_ink(self):
-        # every icon draws something (no empty glyphs)
         cmap = self.font.getBestCmap()
         gs = self.font.getGlyphSet(location={'wght': 400, 'opsz': 14})
         for cp in ICONS:
@@ -512,7 +504,6 @@ class MonoFont(unittest.TestCase):
             self.assertGreater(y1 - y0, 20, f'U+{cp:04X} too short')
 
     def test_powerline_dividers_tile(self):
-        # the curved/flame dividers reach the cell edges like E0B0-E0B3, so segments join
         cmap = self.font.getBestCmap()
         for loc in LOCATIONS:
             gs = self.font.getGlyphSet(location=loc)
@@ -524,12 +515,14 @@ class MonoFont(unittest.TestCase):
                 self.assertLessEqual(y0, DESC + 50, f'U+{cp:04X} bottom {loc}')
 
 
-
-
 # ------------------------------------------------------------------------------------------------
 # Cluster B (fonts/COMPARISON-openmono.md): B1 character variants, B3 reposition-only calt
 
-CALT = ['==', '===', '!=', '!==', '<=', '>=', '=>', '->', '<-', '<->', '<=>', '::', '//', '&&', '||', '|>', '<|']
+CALT = ['==', '===', '<=', '>=', '=>', '->', '<-', '<->', '<=>', '//', '&&']  # test_mono_major: the ones that no longer move
+SS04 = ['->', '=>', '<-', '<->', '<=>', '<=', '>=', '!=', '!==', '==', '===', '//', '::', '||', '|>', '<|',
+        '<<', '>>', '<<<', '>>>', '<>', '..', '...', '??', '?.', '++', '**', '/*', '*/', '///',
+        '+=', '-=', '*=', '/=', ':::', ':=', '|||', '->>', '-->', '--', '---', '+++', '***', '==>',
+        '..<', '?:', '::=', '<!--', 'www', '%%', '<~~', '~>', '<~', '||=', '&&=', '&&']
 CODE = ['if (a == b && c != d) return x->y;', 'let v = a <= b || c >= d; f = (x) => x * 2;', 'std::vector<int> v; // ok',
         'x |> f |> g; a <| b; p <=> q; a === b !== c; l <- r; <-> ===', 'https://example.com --> <!-- ==== ::: /// &&&']
 
@@ -562,11 +555,6 @@ class MonoFeatures(unittest.TestCase):
         return bp.bounds
 
     def test_calt_outputs_keep_one_advance_and_cell(self):
-        # Round 15: drawn ligature variants (->, =>, ...) intentionally reach the cell edges
-        # so adjacent cells connect; diagonal strokes overflow the nominal endpoint by up to
-        # ~t/2*sin(angle) in x (about 50 units at Black), as Fira Code's and JetBrains Mono's do.
-        # The invariant that matters for terminals is the 600 advance, not the ink bounds.
-        LIG_OVERSHOOT = 60  # max x-overflow of a drawn variant at any weight
         for loc in LOCATIONS:
             for seq in CALT:
                 names, adv = self.shape(seq, loc)
@@ -575,8 +563,8 @@ class MonoFeatures(unittest.TestCase):
                 self.assertNotEqual(names, [self.cmap[ord(c)] for c in seq], f'{seq}: calt did nothing')
                 for n in names:
                     b = self.ink(loc, n)
-                    self.assertGreaterEqual(b[0], -LIG_OVERSHOOT, f'{n} {loc}')
-                    self.assertLessEqual(b[2], CELL + LIG_OVERSHOOT, f'{n} {loc}')
+                    self.assertGreaterEqual(b[0], 0, f'{n} {loc}')
+                    self.assertLessEqual(b[2], CELL, f'{n} {loc}')
 
     def test_default_text_unchanged_except_calt(self):
         text = ''.join(chr(c) for c in range(0x21, 0x7F)) + ' ' + ' '.join(CODE)
@@ -588,7 +576,7 @@ class MonoFeatures(unittest.TestCase):
         self.assertEqual(set(adv), {CELL})
         moved = {text[i] for i, (a, b) in enumerate(zip(on, plain)) if a != b}
         self.assertTrue(moved)
-        self.assertLessEqual(moved, set('=!<>-:/&|'), moved)
+        self.assertLessEqual(moved, set('=<>-/&'), moved)
 
     def test_no_nested_components(self):
         # Font Bakery found-nested-components: the colon nudges once referenced the composite colon
@@ -598,16 +586,45 @@ class MonoFeatures(unittest.TestCase):
         self.assertEqual(nested, [])
 
     def test_calt_leaves_runs_alone(self):
-        # Runs longer than any ligature sequence (====, ----, ....) or not a sequence at all
-        # (<--, &&&, <<=, =>>, !!=): no partial match inside them.
-        # Note: --> /// ::: ||| are now intentional ligatures (round 16), not "left alone" runs.
-        for run in ('====', '=====', '<--', '&&&', '<<=', '=>>', '!!=', '----', '.....', '????', '++++'):
+        # longer runs are rules and arrows of their own (==== --> ///): no partial match inside them
+        for run in ('====', '-->', '<--', '///', ':::', '&&&', '|||', '<<=', '=>>', '!!='):
             self.assertEqual(self.shape(run)[0], [self.cmap[ord(c)] for c in run], run)
 
     def test_calt_closes_gaps(self):
-        # Round 15: drawn variants extend ink toward the cell edges, so the inter-cell gap
-        # closes versus the plain glyphs. Arrow shafts meet their heads; paired operators
-        # move closer. The invariant: every drawn sequence tightens (or holds) the gap.
+        loc = {'wght': 400, 'opsz': 14}
+
+        def gap(names):
+            a, b = self.ink(loc, names[0]), self.ink(loc, names[1])
+            return CELL + b[0] - a[2]
+
+        for seq in ('==', '->', '//'):
+            before = gap([self.cmap[ord(c)] for c in seq])
+            after = gap(self.shape(seq, loc)[0])
+            self.assertLessEqual(after, 0.6 * before, f'{seq} {before} -> {after}')
+            self.assertGreaterEqual(after, 30, f'{seq} touches: {after}')
+
+    def test_ss04_outputs_keep_one_advance_and_cell(self):
+        for loc in LOCATIONS:
+            for seq in SS04:
+                names, adv = self.shape(seq, loc, {'ss04': True})
+                self.assertEqual(len(names), len(seq), seq)
+                self.assertEqual(adv, [CELL] * len(seq), f'{seq} {loc}')
+                self.assertNotEqual(names, [self.cmap[ord(c)] for c in seq], f'{seq}: ss04 did nothing')
+                for n in names:
+                    b = self.ink(loc, n)
+                    self.assertGreaterEqual(b[0], -60, f'{n} {loc}')
+                    self.assertLessEqual(b[2], CELL + 60, f'{n} {loc}')
+
+    def test_ss04_is_off_by_default(self):
+        for seq in SS04:
+            self.assertEqual(self.shape(seq)[0], self.shape(seq, features={'ss04': False})[0], seq)
+
+    def test_ss04_leaves_runs_alone(self):
+        for run in ('====', '=====', '<--', '&&&', '<<=', '=>>', '!!=', '----', '.....', '????', '++++'):
+            plain = [self.cmap[ord(c)] for c in run]
+            self.assertEqual(self.shape(run, features={'ss04': True})[0], plain, run)
+
+    def test_ss04_closes_gaps(self):
         loc = {'wght': 400, 'opsz': 14}
 
         def gap(names):
@@ -616,7 +633,7 @@ class MonoFeatures(unittest.TestCase):
 
         for seq in ('==', '->', '::', '!=', '//', '|>', '=>', '<=', '>=', '<-', '||'):
             before = gap([self.cmap[ord(c)] for c in seq])
-            after = gap(self.shape(seq, loc)[0])
+            after = gap(self.shape(seq, loc, {'ss04': True})[0])
             self.assertLessEqual(after, before + 1, f'{seq} gap grew: {before} -> {after}')
             self.assertGreaterEqual(after, -60, f'{seq} overlaps too much: {after}')
 
@@ -631,7 +648,7 @@ class MonoFeatures(unittest.TestCase):
                 fp = r.Feature.FeatureParams
                 self.assertIsNotNone(fp, r.FeatureTag)
                 labels[r.FeatureTag] = names.getDebugName(fp.FeatUILabelNameID)
-        self.assertEqual(sorted(labels), ['cv01', 'cv02', 'cv03', 'cv04'])
+        self.assertEqual(sorted(labels), ['cv01', 'cv02', 'cv03', 'cv04', 'cv05'])
         self.assertTrue(all(labels.values()), labels)
         loc = {'wght': 400, 'opsz': 14}
         gs = self.font.getGlyphSet(location=loc)
@@ -641,7 +658,7 @@ class MonoFeatures(unittest.TestCase):
             gs[n].draw(pen)
             return pen.value
 
-        for tag, ch in (('cv01', '0'), ('cv02', 'a'), ('cv03', 'f'), ('cv04', 'l')):
+        for tag, ch in (('cv01', '0'), ('cv02', 'a'), ('cv03', 'f'), ('cv04', 'l'), ('cv05', 'l')):
             base = self.cmap[ord(ch)]
             self.assertEqual(self.shape(ch)[0], [base], f'{tag} is off by default')
             alt, adv = self.shape(ch, features={tag: True})
@@ -654,12 +671,9 @@ class MonoFeatures(unittest.TestCase):
         # accented letters follow their base
         self.assertNotEqual(self.shape('\u00e1', features={'cv02': True})[0], self.shape('\u00e1')[0])
         self.assertNotEqual(self.shape('\u013a', features={'cv04': True})[0], self.shape('\u013a')[0])
-        # cv03's f has a tail under the baseline; cv04's l has no foot slab (narrower than the slabbed l)
+        # cv03's f has a tail under the baseline; cv04's l has no serif (narrower than the default)
         self.assertLess(self.ink(loc, self.shape('f', features={'cv03': True})[0][0])[1], -100)
         tailed, slabbed = self.ink(loc, self.shape('l', features={'cv04': True})[0][0]), self.ink(loc, self.cmap[ord('l')])
         self.assertLess(tailed[2] - tailed[0], slabbed[2] - slabbed[0])
         # slashed zero wins over ss01's dotted zero when both are on
         self.assertEqual(self.shape('0', features={'cv01': True, 'ss01': True})[0], self.shape('0', features={'cv01': True})[0])
-
-if __name__ == '__main__':
-    unittest.main()

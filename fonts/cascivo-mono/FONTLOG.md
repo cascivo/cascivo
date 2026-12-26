@@ -6,11 +6,18 @@ Font information and change log, in the OFL convention. Licence: [OFL.txt](./OFL
 
 Cascivo Mono is the monospaced sibling of Cascivo Sans, built from the same parametric engine
 (`../cascivo-sans/src`) through the family hooks in `src/family.py`. Variable, axes `wght` 100-900 and `opsz` 8-48,
-one 600-unit advance for every spacing glyph, upright only. Design notes: [NOTES.md](./NOTES.md); metrics and usage: [README.md](./README.md).
+one 600-unit advance for every spacing glyph, upright and italic. Design notes: [NOTES.md](./NOTES.md); metrics and usage: [README.md](./README.md).
 
 ## ChangeLog
 
 (Newest first; the same rounds as `CHANGELOG.md`.)
+
+## PR #391 merge (Nerd Fonts icons and drawn ligatures)
+
+- 113 Nerd Fonts PUA icons in the full upright and italic fonts; the major round's U+E0A0-E0A2 Powerline shapes are retained.
+- 56 drawn ligature sequences move to opt-in `ss04`; default `calt` and opt-in `ss03` keep the major round's legibility behavior.
+- Complete base outlines are centred before shifting; all outputs keep the 600 advance and the 60-unit ink allowance.
+- Coverage: 1,614 characters, 1,850 glyphs. All 105 Mono tests pass.
 
 ## Round 19 (17 new ligature sequences)
 
