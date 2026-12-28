@@ -277,4 +277,18 @@ PR #391 merge, Nerd Fonts icons and drawn ligatures (`src/{family,icons,ligature
 - Gates: all 105 tests under `fonts/cascivo-mono/src`, including every `ss04` sequence at 4 weights x 3 optical sizes, the icon cell
   checks, and the upright/italic suites from the major round.
 
+Round 22, ss04, icons and marks (`src/{ligatures,icons,joined,family}.py`).
+
+- `ss04` drew `-> => <-` with their tips backwards, `<= >=` as arrows and `!=` as a loose slash. The 11 sequences it shares with `ss03` now use
+  that feature's `op.*` pieces, and `-->` `==>` `--` `---` `->>` `<!--` are built from them (new: `op.one.through`, `op.one.last` for `->>`).
+- The other 39 are composites of the plain characters, moved by their ink (`GAP` 35 to the edge) instead of by a fixed step, which had run
+  `++ <> && %% www +=` into each other. They lean in the italic as their characters do; before, `www` stood upright there.
+- `|>` and `<|` are the two signs set close, not a bar with a shaft: `|->` is another operator.
+- Icons: 65 of the 113 were one black square (a badge whose letters were filled in). Removed, so that a terminal's fallback font shows its logo.
+  The other signs are redrawn on one 500-unit box around y 365, with real holes. U+E0A3 is the column number, not a globe; U+E0B4-E0B7 are half
+  discs that bulge both ways; U+E0C0-E0C1 are gone (no flame). U+E613 E617 E702 E760 share a glyph with U+F07B F015 F418 F120.
+- ✓ ✔ read as √: 0.72 of the cap height instead of 1.02, 530 wide. `test_check_and_ballot_marks` had held it at the capital's height.
+- ≈ was two of the font's ~ (95 thick at Regular beside ='s 70). Drawn with 1.08 of ='s pen.
+- Tests: `test_r22_mono.py` looks at the picture (tips, crossed bars, holes, twins), all 13 fail on round 21's fonts.
+
 Licence: SIL OFL 1.1, see [OFL.txt](./OFL.txt).

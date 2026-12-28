@@ -37,16 +37,20 @@ def pieces(p, mathy):
         out[f'two.{k}'] = [bar(x0, x1, cy + d, t) for d in (gap, -gap)]
         out[f'three.{k}'] = [bar(x0, x1, cy + d, t3) for d in (gap3, 0, -gap3)]
 
-    def head(run, half, shafts, ts):
-        """An arrow's right end: a chevron with a flat tip, its shafts ending on the arm's middle."""
+    def head(run, half, shafts, ts, dx=0, through=False):
+        """An arrow's right end: a chevron with a flat tip, its shafts ending on the arm's middle or running on through it."""
         th = t * math.hypot(run, half) / half  # the arm's thickness, measured level
-        x, c = W - m + 6, t * 0.32  # the flat tip's half height
+        x, c = W - m + 6 + dx, t * 0.32  # the flat tip's half height
         back = x - run - th  # the outer edge runs from (back + th, half) to the tip, the inner one parallel to it
         tip = poly((back, cy + half), (back + th, cy + half), (x, cy + c), (x, cy - c), (back + th, cy - half), (back, cy - half),
                    (back + run * half / (half - c), cy))
+        if through:
+            return [tip, bar(-OVER, W + OVER, cy, ts)]
         return [tip] + [bar(-OVER, x - run * (abs(d) - c) / (half - c) - th * 0.5 if d else x - th * 0.5, cy + d, ts) for d in shafts]
 
     out['one.head'] = head(w * 0.4, w * 0.42, (0,), t)
+    # ->> (ss04 only): the two heads drawn together, each in its own cell
+    out['one.through'], out['one.last'] = head(w * 0.4, w * 0.42, (0,), t, dx=25, through=True), head(w * 0.4, w * 0.42, (0,), t, dx=-185)
     d2 = gap * (0.92 + 0.08 * p.heavy)
     out['two.head'] = head(w * 0.46, w * 0.54, (d2, -d2), t * (1 - 0.12 * p.heavy))
     out['one.tail'], out['two.tail'] = flip(out['one.head']), flip(out['two.head'])
@@ -82,7 +86,7 @@ def pieces(p, mathy):
 
 
 NAMES = [f'op.{n}' for n in ('one.l', 'one.m', 'one.r', 'two.l', 'two.m', 'two.r', 'three.l', 'three.m', 'three.r', 'one.head', 'two.head',
-                             'one.tail', 'two.tail', 'ne.l', 'ne.r', 'three.ne', 'le.l', 'le.r', 'ge.l', 'ge.r')]
+                             'one.tail', 'two.tail', 'ne.l', 'ne.r', 'three.ne', 'le.l', 'le.r', 'ge.l', 'ge.r', 'one.through', 'one.last')]
 SEQS = {'->': 'one.l one.head', '<-': 'one.tail one.r', '<->': 'one.tail one.m one.head', '=>': 'two.l two.head',
         '<=>': 'two.tail two.m two.head', '==': 'two.l two.r', '===': 'three.l three.m three.r', '!=': 'ne.l ne.r',
         '!==': 'three.l three.ne three.r', '<=': 'le.l le.r', '>=': 'ge.l ge.r'}
