@@ -129,15 +129,16 @@ CHECK_OPEN, CHECK_THIN = 0.06, 0.14
 
 
 def _check(g, p):
-    w, top = p.cap * 0.72, p.cap * 0.44
-    xv = w * 0.36  # the vertex: a short left arm, a long right one
+    # round 22: wider than tall, the long arm under the cap height. Narrow and steep (0.72 by 0.94), it read as √
+    w, top, tip = p.cap * 1.0, p.cap * 0.42, p.cap * 0.84
+    xv = w * 0.34  # the vertex: a short left arm, a long right one
     ws, step = 0.9, 0.0
     if GL.R16:  # Black's arms filled the V: it opens a little and the short arm loses weight
         xv, ws = xv + w * CHECK_OPEN * p.heavy, 0.9 - CHECK_THIN * p.heavy
         # thinner, it no longer covered the long arm's lower left corner: its foot steps left to meet that corner
-        step = p.heavy * (g.hw(xv - w, -p.cap * 0.94, 0.9, exact=True) - g.hw(xv, -top, ws, exact=True))
+        step = p.heavy * (g.hw(xv - w, -tip, 0.9, exact=True) - g.hw(xv, -top, ws, exact=True))
     g.diag(0, top, xv - step, 0, 'l', 'c', ws=ws)
-    g.diag(w, p.cap * 0.94, xv, 0, 'r', 'c', ws=0.9)
+    g.diag(w, tip, xv, 0, 'r', 'c', ws=0.9)
     g.ht = 'c'
     g.sb = (0.4, 0.4)
 
