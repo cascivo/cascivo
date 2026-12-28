@@ -19,6 +19,7 @@ import family as _hook
 from composites import is_cap
 from geom import C, L, _open_sides, arc, contour_bounds, expand, norm, orient, pen_thickness, seg_point, transform_contour
 import glyphs as _G
+import kern as _kern
 from glyphs import term_taper
 import symbols as _S
 
@@ -91,8 +92,9 @@ def _wght_map():
 WGHT_MAP = _wght_map()
 
 
-MATH_K = [(22, 0.95), (92, 0.58), (158, 0.65), (190, 0.64)]  # + - = < > over the stem. The engine draws them with the hairline, which a serif's
-# contrast thins: + and = stood 0.42 of H's stem at 700 beside figures at full weight (Sans 0.72)
+MATH_K = [(22, 0.95), (92, 0.675), (158, 0.665), (190, 0.64)]  # + - = < > over the stem. The engine draws them with the hairline, which a serif's
+# contrast thins: + and = stood 0.42 of H's stem at 700 beside figures at full weight (Sans 0.72). Round 23: Regular's, 55 units, were
+# hairlines beside the figures (± 0.71 of Source Serif's ink); its own are 65. At 65 the italic's ≤ left its advance at 48.
 _mathy = _G._mathy
 
 
@@ -355,6 +357,44 @@ def _scaled(name, attr, k):
 
 for _name in ('hyphen', 'endash', 'emdash'):
     _scaled(_name, 'H', lambda p: DASH_H)
+
+
+# Round 23: « » ‹ › carried 1.2-1.4 of Source Serif's ink at every weight: their arms were as wide as the stems
+GUIL_PEN = [(24, 0.95), (84, 0.74), (194, 0.76)]
+for _name in ('guillemotleft', 'guillemotright', 'guilsinglleft', 'guilsinglright'):
+    _scaled(_name, 'V', lambda p: _pw(p.V, GUIL_PEN))
+
+# Round 23: … and · were small at Regular (128 units, Source Serif 143), full at Black
+DOT_K = [(24, 1.08), (84, 1.09), (194, 1.02)]
+for _name in ('ellipsis', 'periodcentered'):
+    _scaled(_name, 'dot', lambda p: _pw(p.V, DOT_K))
+
+# Round 23: Sans trims the full stop at Regular because a square dot reads heavier than a round one. This family's are round, and its . and :
+# stood 10 units smaller than the ?'s dot. The tittle, which takes the full stop's size, keeps its own.
+TITTLE_TRIM, _G.PERIOD_TRIM = _G.PERIOD_TRIM, 0.0
+_dotaccent = _G.GLYPHS['dotaccentcomb'][1]
+
+
+@_hook.override('dotaccentcomb')
+def _tittle(g, p):
+    _G.PERIOD_TRIM = TITTLE_TRIM
+    try:
+        _dotaccent(g, p)
+    finally:
+        _G.PERIOD_TRIM = 0.0
+
+
+# Round 23: ~ was thin and flat at every weight, 0.7 of Source Serif's ink
+TILDE_PEN, TILDE_WAVE = 1.18, 0.17  # its pen over the other signs'; the wave's height, a share of its width
+
+
+@_hook.override('asciitilde')
+def _tilde(g, p):
+    w, cy, t = _math(p)
+    a, m = w * TILDE_WAVE, w * (0.025 + 0.08 * p.heavy)  # the heavier ends reach further out: ~a keeps its white
+    run = (w - 2 * m) * 0.2
+    g.stroke([('C', (m, cy - a), (m + run, cy + a * 2.6), (w - m - run, cy - a * 2.6), (w - m, cy + a))], w=t * TILDE_PEN)
+    g.tab = True
 
 
 # Round 20: the rings' strokes in units over the stem. As shares of Sans's (round 17) they grew with the weight almost as the letters do:
@@ -632,10 +672,15 @@ def _seat_j(g, p):
     g.sb = (stem + left - g.anchors['top_x']) / p.S, g.sb[1]
 
 
-# The ball meets what reaches as low before it. (Thin, Regular, Black), units; the pairs inside words that the advance already clears stay out
+_kern.CHAR_GLYPH.update({'\\': 'backslash', '_': 'underscore', '|': 'bar'})  # the engine's table has no names for them
+
+# The ball meets what reaches as low before it. (Thin, Regular, Black), units; the pairs inside words that the advance already clears stay out.
+# Round 23: \j _j |j (C:\jobs, user_json, | jq) and the italic's \f _f, whose f hangs below the line too
 KERN_OVERRIDES = {
-    'upright': {'(j': (0, 30, 52), '{j': (0, 20, 38), 'qj': (0, 20, 72), 'jj': (0, 0, 22)},
-    'italic': {'(j': (0, 10, 18), '{j': (0, 8, 24), 'qj': (0, 12, 54), 'jj': (0, 0, 6)},
+    'upright': {'(j': (0, 30, 52), '{j': (0, 20, 38), 'qj': (0, 20, 72), 'jj': (0, 0, 22),
+                '\\j': (0, 60, 88), '_j': (0, 80, 95), '|j': (0, 14, 28)},
+    'italic': {'(j': (0, 10, 18), '{j': (0, 8, 24), 'qj': (0, 12, 54), 'jj': (0, 0, 6),
+               '\\j': (0, 36, 54), '_j': (0, 64, 68), '|j': (0, 6, 30), '\\f': (0, 0, 28), '_f': (0, 16, 38)},
 }
 
 
