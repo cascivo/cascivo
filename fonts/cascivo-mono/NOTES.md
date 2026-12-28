@@ -273,7 +273,7 @@ PR #391 merge, Nerd Fonts icons and drawn ligatures (`src/{family,icons,ligature
 - Every output keeps the 600 advance. Shifted variants centre the complete base outline, including raw tip contours, before shifting;
   the final ink stays within the 60-unit diagonal allowance (with a 2-unit rounding margin). This fixed older shifted variants that
   had reused uncentred base coordinates outside the original 16-sequence test list.
-- `f` keeps PR #391's balanced crossbar (`F_BAR_LEFT = 60`). Coverage: 1,614 characters, 1,850 glyphs.
+- `f` keeps PR #391's balanced crossbar (`F_BAR_LEFT = 60`).
 - Gates: all 105 tests under `fonts/cascivo-mono/src`, including every `ss04` sequence at 4 weights x 3 optical sizes, the icon cell
   checks, and the upright/italic suites from the major round.
 
