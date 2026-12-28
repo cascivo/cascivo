@@ -8,6 +8,7 @@ reused for every master, so the masters stay point-compatible; only the sizes va
 
 import copy
 import math
+import re
 import sys
 import unicodedata
 from types import SimpleNamespace
@@ -103,6 +104,26 @@ def _math(p):
 _G._mathy = _math
 
 
+# Round 22: headlines (opsz 48) set 483 units a letter against Source Serif 4's 432 (Black 511 / 456), and words fell apart from about 28 px
+# up. Regular closes up a lot, Black hardly can: one Display master moves every weight alike, and there `ll nn hh` touched. So Display is
+# drawn twice, for Regular and for Black, and Black's makes a seventh master (_display_black). (upright, italic) throughout.
+DISPLAY_CN = (0.855, 0.96), (0.95, 0.96)  # (Regular's, Black's) lowercase counter, over what it was
+DISPLAY_FIG = (22, 14), (8, 5)  # units off the figures' advance (₩ ₦ ¤ fill theirs at Black, ≤ its italic one); at 16 gvar's tolerance bends the 4
+DISPLAY_STEM = (24, 20), (0, 0)  # units off a side that carries an outer serif
+DISPLAY_ROUND = (0, 4), (6, 8)  # units off a round side (LC_ROUND_SB)
+DISPLAY_REACH = 9, 7  # units off Black's lowercase foot serifs, (outer, inner): 55 long beside Source Serif's 45, and n's closed its narrower counter
+# Units a side keeps, (Regular's, Black's): qj met at Regular (its serifs run toward each other below the line), ru vu yu qp tt stood 3 to 11
+# apart when heavy, and л љ я α have a hook or a tail, not a serif, that the neighbour's serif ran into.
+_KEEP = {'q': (0, 18), 'dotlessj': (18, 0), 'l': (4, 0), 'uni03B1': (0, 8)}
+_KEEP_IT = {'q': (0, 18), 'dotlessj': (18, 0), **dict.fromkeys(('uni043B', 'uni0459', 'uni044F'), (6, 0))}
+DISPLAY_OPEN = (_KEEP, _KEEP_IT), ({**_KEEP, 'u': (12, 0), 't': (5, 5), 'q': (0, 4), 'dotlessj': (4, 0), 'k': (0, 4)},
+                                   {**_KEEP_IT, 'u': (22, 0), 't': (5, 5), 'q': (0, 4), 'dotlessj': (4, 0)})
+# The same for letters with a wide mark, which stays as wide as it was over an i or l that closed up: glyph -> (left, right)
+DISPLAY_WIDE = {'ï': (19, 19), 'ї': (19, 19), 'ϊ': (19, 19), 'ł': (0, 14)}, {'ï': (10, 10), 'ї': (10, 10), 'ϊ': (10, 10), 'ł': (0, 18)}
+DISPLAY_STACK = 14  # units after a letter with a stacked accent: ế ồ ran into the ascender that follows once b h k had closed up
+_for_black = False  # Display is being drawn for Black
+
+
 def tune(p):
     v0 = p.V
     p.V *= _pw(v0, STEM_K)
@@ -120,6 +141,11 @@ def tune(p):
     p.cHd *= _pw(v0, CAP_ROUND_K)
     p.cn *= _pw(v0, LC_K)
     p.fig_adv = round(p.fig_adv * FIG_K)
+    if p.opsz == 48:
+        p.cn *= DISPLAY_CN[_for_black][bool(p.italic)]
+        less = DISPLAY_FIG[_for_black][bool(p.italic)]
+        p.fig_adv -= less
+        p.Sfig -= less / 1.24  # taken from the white beside them (glyphs.fw): the ink keeps its size
     if p.italic:
         p.cn *= _pw(v0, ITALIC_CN)
         p.V *= _pw(v0, ITALIC_STEM_K)
@@ -1543,7 +1569,10 @@ def glyph(g, p, name):
         seg = s.segs[0] if end == 0 else s.segs[-1]
         b = seg[1] if end == 0 else seg[2]
         trim = _pw(p.V, HEAVY_TRIM) if k == 1.0 and not p.italic else 0.0
-        r = {side: k * (outer - trim if out else inner) for side, out in sides}
+        if p.opsz == 48 and _for_black and k == 1.0:
+            r = {side: outer - trim - DISPLAY_REACH[0] if out else inner - DISPLAY_REACH[1] for side, out in sides}
+        else:
+            r = {side: k * (outer - trim if out else inner) for side, out in sides}
         if p.italic and k == 1.0 and kind == 'base' and r:
             # Round 7: an italic lowercase foot is an exit flick to the right, not a slab (Source Serif 4 Italic): the left half
             # goes and the right shortens. Both sides stay in the contour (zero reach), so the masters stay compatible.
@@ -1590,6 +1619,9 @@ def glyph(g, p, name):
     if base in LC_ROUND_SB:
         add = _pw(p.V, LC_ROUND_SB_K[bool(p.italic)])
         g.sb = tuple(v + add / p.S * on for v, on in zip(g.sb, LC_ROUND_SB[base]))
+    if p.opsz == 48 and not is_cap(name):
+        stem, rnd, keep = (t[_for_black][bool(p.italic)] for t in (DISPLAY_STEM, DISPLAY_ROUND, DISPLAY_OPEN))
+        g.sb = tuple(v + (o - stem * (side in tuck) - rnd * on) / p.S for v, o, side, on in zip(g.sb, keep.get(base, (0, 0)), (-1, 1), LC_ROUND_SB.get(base, (0, 0))))
 
 
 # Round 8, rhythm (score's spacing row, gap over n's counter against Source Serif 4): Bold's lowercase set loose (nn 1.18 at 700,
@@ -1632,6 +1664,16 @@ def master(o):
     global _patched
     (ring, x, y, k), (_, ex, ey, ek) = o.comps['OE']
     o.comps['OE'] = [(ring, x, y, k), ('E.oe', ex + o.anchors['E']['stem'][0] - o.anchors['E.oe']['stem'][0], ey, ek)]
+    if o.p.opsz == 48 and not _for_black:
+        for cp, name in o.cmap.items():
+            d = unicodedata.normalize('NFD', chr(cp))
+            if d[0].islower() and len(d) == 3 and d[1] in '\u0302\u0306' and name in o.comps:
+                o.adv[name] += DISPLAY_STACK
+    if o.p.opsz == 48:
+        for ch, (left, right) in DISPLAY_WIDE[_for_black].items():
+            name = o.cmap[ord(ch)]
+            o.comps[name] = [(g, x + left, y, k) for g, x, y, k in o.comps[name]]
+            o.adv[name] += left + right
     if _patched:
         return
     _patched = True
@@ -1659,6 +1701,79 @@ def master(o):
         return cache[0]
 
     B.finish, B._win_extent = collect, family_extent
+    _display_black(B)
+
+
+def _display_black(B):
+    """Adds the seventh master, Black at opsz 48. Without it the font draws Black + Display - Regular there; this master is that same sum with
+    the Display drawn for Black, kerning included, so it stores only where the two Displays differ."""
+    drawn, kerning = {}, {}
+    corners, build_glyf, kern_fea = B._black_corners, B.build_glyf, B.kern_fea
+
+    def display(like):
+        global _for_black
+        key = bool(like.p.italic)
+        if key not in drawn:
+            _for_black = True
+            try:
+                drawn[key] = B.draw_master(B.P(wght=400, opsz=48, italic=key))
+            finally:
+                _for_black = False
+            B.apply_slant(drawn[key])
+            drawn[key].name, drawn[key].loc = like.name, like.loc
+        return drawn[key]
+
+    def black_corners(outs, wght=900):
+        return corners([display(o) if wght == 900 and o.loc['opsz'] == 48 else o for o in outs], wght)
+
+    def total(b, d, r):
+        """b + d - r, through whatever holds the numbers."""
+        if isinstance(b, dict):
+            return {k: total(v, d[k], r[k]) for k, v in b.items()}
+        if isinstance(b, (list, tuple)):
+            return type(b)(total(*q) for q in zip(b, d, r))
+        return b + d - r if isinstance(b, (int, float)) and not isinstance(b, bool) else b
+
+    def with_corner(outs, order):
+        at = {(o.loc['wght'], o.loc['opsz']): o for o in outs}
+        reg, black, disp = at[400, 14], at[900, 14], display(at[400, 48])
+        glyfs = build_glyf(outs + [disp], order)
+        g_reg, g_black, g_disp = glyfs[outs.index(reg)], glyfs[outs.index(black)], glyfs.pop()
+        p = copy.copy(black.p)
+        vars(p).update(total(vars(black.p), vars(disp.p), vars(reg.p)))
+        corner = B.Out(p)
+        for field in ('adv', 'anchors', 'bounds', 'topleft'):
+            setattr(corner, field, total(*(getattr(o, field) for o in (black, disp, reg))))
+        # the scale of a part stays Black's
+        corner.comps = {n: [(g, *total((x, y), q[1:3], s[1:3]), a) for (g, x, y, a), q, s in zip(parts, disp.comps[n], reg.comps[n])] for n, parts in black.comps.items()}
+        corner.contours, corner.cmap, corner.kind = black.contours, black.cmap, black.kind
+        if hasattr(black, 'mark_origin'):
+            corner.mark_origin = total(black.mark_origin, disp.mark_origin, reg.mark_origin)
+        corner.name, corner.loc = 'Display ' + black.name, dict(black.loc, opsz=48)
+        outs.append(corner)  # build() pairs its masters with the outlines returned here
+        return glyfs + [{n: _sum_glyphs(g, g_disp[n], g_reg[n]) for n, g in g_black.items()}]
+
+    def kern_with_corner(o):
+        key, at = bool(o.p.italic), (o.loc['wght'], o.loc['opsz'])
+        if at != (900, 48):
+            kerning[key, *at] = fea = kern_fea(o)
+            return fea
+        parts = [re.split(r'(-?\d+)(?=;)', fea) for fea in (kerning[key, 900, 14], kern_fea(drawn[key]), kerning[key, 400, 14])]
+        assert len({len(q) for q in parts}) == 1 and parts[0][::2] == parts[1][::2] == parts[2][::2]
+        return ''.join(str(int(b) + int(d) - int(r)) if i % 2 else b for i, (b, d, r) in enumerate(zip(*parts)))
+
+    B._black_corners, B.build_glyf, B.kern_fea = black_corners, with_corner, kern_with_corner
+
+
+def _sum_glyphs(b, d, r):
+    """The outline b + d - r, from three masters' TrueType outlines."""
+    g = copy.deepcopy(b)
+    if g.isComposite():
+        for c, cd, cr in zip(g.components, d.components, r.components):
+            c.x, c.y = c.x + cd.x - cr.x, c.y + cd.y - cr.y
+    elif g.numberOfContours:
+        g.coordinates = b.coordinates + d.coordinates - r.coordinates
+    return g
 
 
 DIAGONAL = set('kvwxyz') | {'uni0445', 'uni0443', 'uni043A', 'uni0436'}

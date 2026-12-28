@@ -255,3 +255,15 @@ Known gaps (v2):
 - Left: j's ball touches an underscore before it (_j); $ and § keep bare cuts; the inner edge of the italic's S s beaks is wavy at Black.
 
 Licence: SIL OFL 1.1, see [OFL.txt](./OFL.txt).
+
+## Round 22
+
+- Headlines (opsz 48) close up: mean advance 483 -> 438 at Regular (Source Serif 4: 432), 511 -> 493 at Black; italic 432 -> 410 and
+  497 -> 484. The upright's counters narrow by 14%, the sides that carry an outer serif give up 20-24 units. Text at 14 does not move.
+- A seventh master, Black at opsz 48 (`_display_black`). One Display master moves every weight alike, and what Regular gives up made Black's
+  `ll nn hh` touch. Display is drawn twice, for Regular and for Black; the master is Black + that second Display - Regular. All of it lives in
+  family.py, hooked onto build.py's functions.
+- Black's lowercase foot serifs are 9 units shorter at 48. `ru vu yu qp tt` (3-11 units before) and `qj` keep room, as do ł ï ї ϊ, whose
+  marks are wider than the letter, л љ я before a serif, and a stacked Vietnamese accent before an ascender (`DISPLAY_OPEN`, `_WIDE`, `_STACK`).
+- Gates: `test_r22_serif.py`.
+- Left: Bold and Black still set wider than Source Serif (stems and serifs are heavier). Capitals are untouched.
