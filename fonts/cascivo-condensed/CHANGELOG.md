@@ -1,5 +1,9 @@
 # Cascivo Condensed changelog
 
+## Round 22 (✓, ®, small figures)
+
+- From the engine: `¹ ² ³`, superiors, inferiors and fractions are drawn for their size, no longer thin; `✓` is wider and `®` has a lighter ring (Cascivo Sans CHANGELOG, round 22).
+
 ## Round 21 (ẞ, &, signs)
 
 - `ẞ` no longer closes to a B in bold, `₦` stays open, `&` has no nick. Gates: `src/test_r21_condensed.py`.

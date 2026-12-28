@@ -48,6 +48,12 @@ describe('Cascivo Fonts type system', () => {
 })
 
 describe('Headlines in every font', () => {
+  it('loosens the tight tracking for Cascivo Serif', () => {
+    const serif = css.match(/:root\[data-font='cascivo-serif'\]\s*\{([^}]*)\}/)?.[1] ?? ''
+    const tight = serif.match(/--cascivo-tracking-tight:\s*(-?[\d.]+)em/)?.[1]
+    expect(Number(tight)).toBeGreaterThanOrEqual(-0.01)
+  })
+
   it('paints the acid mark beneath the line above it, whatever the font', () => {
     // The fill is taller than the leading: painted in order, it cut off the foot of "YOUR".
     const isolate = css.match(/\n([^{}\n]*):has\(\.pg-mark[^{]*\{\s*isolation:\s*isolate/)?.[1]

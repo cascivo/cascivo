@@ -1,5 +1,14 @@
 # Cascivo Mono changelog
 
+## Font round 22 (ss04, icons, ✓)
+
+- `ss04`: arrows point the right way, `<= >=` and `!= !==` are drawn as in `ss03`; the other 45 sequences are the plain characters set closer.
+- Icons: 39 signs, redrawn on one box with real holes. 65 language, tool and system logos were one black square and are gone, so a
+  terminal's fallback icon font shows them. U+E0A3 is the column number, U+E0B4-E0B7 are half discs, U+E0C0-E0C1 are gone.
+- `✓ ✔` no longer read as `√`, `≈` is as light as `=`.
+- From the engine: `¹ ² ³`, superiors, inferiors and fractions are drawn for their size, no longer thin (Cascivo Sans CHANGELOG, round 22).
+- Coverage: 1,547 characters, 1,763 glyphs. Gates: `src/test_r22_mono.py`.
+
 ## PR #391 merge (Nerd Fonts icons and drawn ligatures)
 
 - 113 Nerd Fonts Private Use Area icons in the full upright and italic fonts, on the standard codepoints verified against
