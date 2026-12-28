@@ -7,6 +7,23 @@ Test: `python3 -I -m unittest discover -s fonts/cascivo-condensed/src` (loads, L
 of Sans at 100, 400 and 900, o e a B d g b p q & 6 8 9 0 counters open at 900 / opsz 14 and 48, OTS, woff2 budget).
 Specimen (Regular and Black, plus Black at 12/14/16 px): `python3 -I fonts/cascivo-condensed/src/specimen.py` -> `specimen.png`.
 
+## Round 23 (dots and raised signs)
+
+Compared by eye and by ink with Roboto Condensed (RC). All in `src/family.py`, gates in `src/test_r23_condensed.py`. At opsz 14, 400 / 700 / 900:
+
+| | before | after | RC |
+| --- | --- | --- | --- |
+| … dot (units) | 124 / 166 / 195 | 114 / 148 / 172 | 109 / 152 / 165 |
+| • diameter | 278 / 332 / 372 | 244 / 270 / 290 | 212 / 243 / 252 |
+| ™ ink against the 5's | 0.63 / 0.66 / 0.67 | 0.52 / 0.44 / 0.42 | 0.40 / 0.39 / 0.39 |
+| ª ink against the 5's | 0.45 / 0.43 / 0.43 | 0.48 / 0.40 / 0.37 | 0.53 / 0.39 / 0.35 |
+
+- … takes the full stop's dot, 10% smaller at Black; • is 0.88 of Sans's at Regular and 0.78 at Black. Both keep their advances.
+- ™ ª º are outlines now, drawn at a weight of their own as the engine's small figures (`_raised`). ™ is 0.42 of the capitals, was 0.5, so its
+  advance is shorter (622 -> 536 at Regular). ª º move by 2 units at Regular; Black gets 10 more on each side, as ª touched a 1.
+- `build.mid_master` composes Bold a second time without `master()`, so a family that replaces an engine composite by an outline must keep
+  its advance there: `_keep_raised`.
+
 ## Round 21 (signs)
 
 - ẞ: its own drawing (`_eszett_capital`). Bold's foot ran into the stem and Black's diagonal touched it, so it read as a B. The foot and the
