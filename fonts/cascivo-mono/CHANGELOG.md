@@ -1,5 +1,16 @@
 # Cascivo Mono changelog
 
+## PR #391 merge (Nerd Fonts icons and drawn ligatures)
+
+- 113 Nerd Fonts Private Use Area icons in the full upright and italic fonts, on the standard codepoints verified against
+  JetBrainsMono Nerd Font v3.3.0. The major round's Powerline branch, line-number and lock remain at U+E0A0-E0A2. Icons are not in
+  the Latin web slices.
+- `ss04`, off by default: 56 drawn, cell-preserving ligature sequences. Default `calt` and opt-in `ss03` are unchanged, so the major
+  round's small-size legibility fixes remain in force.
+- Shifted variants now centre the complete base outline before shifting and keep ink within the 60-unit allowance; every output keeps
+  the 600 advance. `f` keeps the balanced crossbar (`F_BAR_LEFT = 60`).
+- Coverage: 1,614 characters, 1,850 glyphs. All 105 Mono tests pass.
+
 ## Font round 21 (Cyrillic, Greek and signs in bold)
 
 - From the engine: bold `з ε ξ` are heavier, `₩ ₺ ¤` stay open in bold, arrows are a little larger at Regular (Cascivo Sans CHANGELOG, round 21).

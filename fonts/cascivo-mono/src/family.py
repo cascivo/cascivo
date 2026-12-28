@@ -198,7 +198,7 @@ _wider('t', 'cn', T_WIDE)
 _wider('section', 'cn', SEC_WIDE)
 # Round 10: the f's crossbar ran 120 units left of the stem and 176 right at Regular (76 / 144 at Black); JetBrains Mono's is about
 # even, and the short left arm read as a hook-heavy f leaning right in `fn`, `if`. F_BAR_LEFT more units on the left.
-F_BAR_LEFT = 40
+F_BAR_LEFT = 60
 
 
 def _f_bar():
@@ -607,12 +607,18 @@ def _load(name):
 _box, _italic, _joined = _load('box'), _load('italic'), _load('joined')
 BOX = {f'uni{cp:04X}': cs for cp, cs in _box.glyphs().items()}
 BRAILLE = {f'uni{cp:04X}': [('uni2801', float(x), float(y), 1) for x, y in at] for cp, at in _box.braille().items()}  # one dot, 254 composites
+ICONS = {f'uni{cp:04X}': cs for cp, cs in _load('icons').glyphs().items()}
+CELL_FIXED = {**ICONS, **BOX}
+LIG = _load('ligatures')
+LIG.register()
+LIG_VARIANTS = set(LIG.VARIANTS)
+LIG_SEQUENCES = dict(LIG.SEQUENCES)
 
 
 def _register_box():
     import glyphs as GL
 
-    for name, cs in BOX.items():
+    for name, cs in CELL_FIXED.items():
         cp = int(name[3:], 16)
 
         def draw(g, p, cs=cs):
@@ -635,7 +641,7 @@ def _register_box():
 
 
 _register_box()
-CELL_SIGNS = set(BOX) | set(_joined.NAMES)  # drawn on the cell's own coordinates: never centred, squeezed or slanted
+CELL_SIGNS = set(CELL_FIXED) | set(_joined.NAMES)  # drawn on the cell's own coordinates: never centred, squeezed or slanted
 
 
 def _math_ops():
@@ -828,7 +834,7 @@ _pointers()
 
 def fea(text):
     # kerning is meaningless on one advance; kern_fea is also stubbed out in _patch
-    return re.sub(r'feature kern \{.*?\} kern;', '', text, flags=re.S) + _cv_fea() + _ss03_fea() + _calt_fea()
+    return re.sub(r'feature kern \{.*?\} kern;', '', text, flags=re.S) + _cv_fea() + _ss03_fea() + _ss04_fea() + _calt_fea()
 
 
 # ------------------------------------------------------------------------------------------------
@@ -958,7 +964,7 @@ def _patch():
         fixed = _fixed(m)
         _italic.stand(m, fixed)
         before = {n: [c for c in cs] for n, cs in m.contours.items()}
-        mono(m, scale=False, keep=own | CELL_SIGNS | set(BRAILLE) | _NUDGED)  # the calt nudges are lerped already; centring would undo them
+        mono(m, scale=False, keep=own | CELL_SIGNS | set(BRAILLE) | _NUDGED | LIG_VARIANTS)  # the calt nudges are lerped already; centring would undo them
         # build_glyf ignores Bold's own contours (outside BOLD_OWN): carry the centring as o.shift
         sh = {}
         for n, cs in m.contours.items():
@@ -1117,11 +1123,38 @@ def _lslash_bar(o):
     o.comps['lslash'] = [base, (g, x + stem - (x0 + o.p.V), y, a)]  # lslash.comp's middle is V / 2 right of its origin
 
 
+def _redraw_ligatures(o):
+    """Re-draw the ligature variants at their designed coordinates after draw_master()'s fig_adv centring."""
+    import glyphs as GL
+    from geom import expand
+
+    B = sys.modules['__main__']
+    p = copy.copy(o.p)
+    p.italic = False
+    p.slant = 0.0
+    for name in LIG_VARIANTS:
+        if name not in GL.GLYPHS:
+            continue
+        _, fn = GL.GLYPHS[name]
+        g = GL.G(p)
+        fn(g, p)
+        cs = []
+        for s in g.strokes:
+            cs += expand(s, p.V, p.H)
+        cs += g.raw
+        if not cs:
+            continue
+        o.contours[name] = cs
+        o.bounds[name] = _bounds(B, cs)
+        o.adv[name] = W
+        o.kind[name] = 'tab'
+
+
 def _fixed(o):
     """The glyphs that do not lean in the italic."""
     if not o.p.slant:
         return set()
-    still = _italic.steady(o, CELL_SIGNS)
+    still = _italic.steady(o, CELL_SIGNS | LIG_VARIANTS)
     return still | {f'{n}{s}' for n in still for s in ('.nr', '.nl') if n in _CALT_STILL}
 
 
@@ -1131,16 +1164,20 @@ def master(o):
     _turned_quotes(o)
     _lslash_bar(o)
     _delims(o)
-    mono(o, keep=CELL_SIGNS)
+    mono(o, keep=CELL_SIGNS | LIG_VARIANTS)
     cell(o)
     for n, parts in BRAILLE.items():
         o.comps[n], o.adv[n], o.cmap[int(n[3:], 16)] = list(parts), W, n
     for cp, same in _box.SAME.items():
         o.cmap[cp] = f'uni{same:04X}'
     o.cmap[0x23CE] = 'uni21B5'
+    _redraw_ligatures(o)
     _cv_comps(o)
     _OVER.update(n for n in o.comps if _overflows(o, n))
     _nudge(o)
+    for n in LIG_VARIANTS:
+        if n in o.contours or n in o.comps:
+            o.adv[n] = W
     _italic.lean(o, _fixed(o))
 
 
@@ -1636,7 +1673,7 @@ def _flatten(outs):
 def cell(o):
     """After centring: the box glyphs back on their own coordinates, the rules stretched to the cell's edges."""
     B = sys.modules['__main__']
-    for n, cs in [*BOX.items(), *_joined.pieces(o.p, _GL._mathy(o.p)).items()]:
+    for n, cs in [*CELL_FIXED.items(), *_joined.pieces(o.p, _GL._mathy(o.p)).items()]:
         o.contours[n] = list(cs)
         o.bounds[n] = _bounds(B, cs)
         o.adv[n] = W
@@ -1749,6 +1786,32 @@ def _nudge(o):
 def _ss03_fea():
     glyph_of = {**CALT_GLYPHS, '!': 'exclam'}
     return '\n' + _joined.feature(glyph_of, '[' + ' '.join(sorted({*CALT_GLYPHS.values(), *CALT_OTHERS})) + ']')
+
+
+LIG_GLYPHS = {'=': 'equal', '!': 'exclam', '<': 'less', '>': 'greater', '-': 'hyphen', ':': 'colon', '/': 'slash',
+              '&': 'ampersand', '|': 'bar', '.': 'period', '?': 'question', '+': 'plus', '*': 'asterisk',
+              '%': 'percent', '~': 'asciitilde', 'w': 'w'}
+
+
+def _ss04_fea():
+    base = list(LIG_GLYPHS.values())
+    seq = lambda s: [LIG_GLYPHS[c] for c in s]  # noqa: E731
+    lookups = []
+    for name in sorted(LIG_VARIANTS):
+        base_name = LIG.VARIANTS[name][0]
+        lookup = name.replace('.', '_')
+        lookups.append(f'lookup {lookup} {{\n  sub {base_name} by {name};\n}} {lookup};\n')
+    run = set(base) | set(CALT_OTHERS) | _NUDGED | LIG_VARIANTS | set(_joined.NAMES)
+    out = ['\n@ss04_run = [' + ' '.join(sorted(run)) + '];\n', *lookups,
+           'feature ss04 {\n  featureNames { name "Drawn ligatures"; };\n  lookup SS04_SEQ {\n']
+    for s in sorted(LIG_SEQUENCES, key=len, reverse=True):
+        g = seq(s)
+        marked = ' '.join(f"{n}'" for n in g)
+        out.append(f'    ignore sub @ss04_run {marked}, {marked} @ss04_run;\n')
+        rules = [f"{bn}' lookup {vn.replace('.', '_')}" for bn, vn in zip(g, LIG_SEQUENCES[s])]
+        out.append(f"    sub {' '.join(rules)};\n")
+    out.append('  } SS04_SEQ;\n} ss04;\n')
+    return ''.join(out)
 
 
 def _calt_fea():

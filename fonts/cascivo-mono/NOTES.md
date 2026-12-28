@@ -188,7 +188,7 @@ crossbar is short on the left; no italic.
 
 Round 12, QA and build gates (fonts/COMPARISON-openmono.md cluster C; design untouched, VF outlines identical).
 
-- Coverage: 1,508 characters, 1,691 glyphs. Generated at build into `coverage.json` (per Unicode block, from the cmap);
+- Coverage: 1,614 characters, 1,850 glyphs. Generated at build into `coverage.json` (per Unicode block, from the cmap);
   `test_qa.Coverage` fails when this line or the file drifts from the font (C4).
 - Shipped features pinned (C1): `GSUB_FEATURES` / `GPOS_FEATURES` at the top of `test_family.py` must equal the font's feature
   tags. cv01-cv04 and calt (round 13) are listed; `kern` never joins GPOS.
@@ -263,5 +263,18 @@ Round 20, ď ť and the signs of bold code (`src/family.py`; engine untouched). 
   other families' $ Black's counters closed in the cell (1,100 square units at opsz 8, now 3,300).
 - % drawn for the cell, not squeezed: 0.82 / 0.80 -> 0.90 / 0.89. Heavier rings meet the slash. § wider: 0.64 -> 0.79 at 400; Black keeps its pen.
 - Bytes: VF WOFF2 85 960 -> 86 272, Latin slice 33 468 -> 33 524. Tests: `test_r20_mono.py`.
+
+PR #391 merge, Nerd Fonts icons and drawn ligatures (`src/{family,icons,ligatures}.py`).
+
+- 113 Private Use Area icons on the standard Nerd Fonts codepoints, in the full upright and italic fonts but not the Latin web
+  slices. `box.py` keeps its newer Powerline branch, line-number and lock at U+E0A0-E0A2; `icons.py` supplies the other codepoints.
+- `ss04`, off by default, draws 56 cell-preserving operator sequences. The default `calt` and the earlier opt-in `ss03` keep the
+  major round's legibility decisions: `:: |> <| != !== ||` still stay apart unless `ss04` is explicitly enabled.
+- Every output keeps the 600 advance. Shifted variants centre the complete base outline, including raw tip contours, before shifting;
+  the final ink stays within the 60-unit diagonal allowance (with a 2-unit rounding margin). This fixed older shifted variants that
+  had reused uncentred base coordinates outside the original 16-sequence test list.
+- `f` keeps PR #391's balanced crossbar (`F_BAR_LEFT = 60`). Coverage: 1,614 characters, 1,850 glyphs.
+- Gates: all 105 tests under `fonts/cascivo-mono/src`, including every `ss04` sequence at 4 weights x 3 optical sizes, the icon cell
+  checks, and the upright/italic suites from the major round.
 
 Licence: SIL OFL 1.1, see [OFL.txt](./OFL.txt).

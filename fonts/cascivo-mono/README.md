@@ -78,9 +78,48 @@ Optional features, set with `font-feature-settings`:
 - `zero` (or `cv01`): slashed zero; the default is dotted.
 - `cv02` single-storey a, `cv03` tailed f, `cv04` tailed l without a serif, `cv05` slabbed l.
 - `ss03`: joined operators, `-> <- <-> => <=> == === != !== <= >=`. Every character keeps its own cell.
+- `ss04`: drawn ligatures for 56 operator sequences. Off by default; every character keeps its own cell.
 
-There are no ligatures. `calt` is on by default and only moves the two halves of `== => -> <= >= && //` closer
-together inside their cells; turn it off with `font-feature-settings: 'calt' 0`.
+`calt` is on by default and only moves the two halves of `== => -> <= >= && //` closer together inside their
+cells; turn it off with `font-feature-settings: 'calt' 0`. `ss03` and `ss04` are opt-in. There are no `liga` or
+`dlig` substitutions.
+
+## Drawn ligatures (`ss04`)
+
+Enable `font-feature-settings: 'ss04' 1` for connected shapes. Cursor movement, selection and column counts stay
+those of plain text: every output glyph keeps its 600-unit advance. Longer runs are left alone.
+
+```text
+Arrows:       -> => <- <-> <=> ->> --> ==>
+Comparison:   == === != !== <= >= <>
+Shifts:       << >> <<< >>>
+Ranges:       .. ... ..<
+Null safety:  ?? ?. ?:
+Increment:    ++ ** +++ ***
+Comments:     // /// /* */ <!--
+Assignment:   += -= *= /= := ::= ||= &&=
+Cons:         :: :::
+Logic:        || ||| && |> <|
+Dashes:       -- ---
+Web:          www %%
+Tilde arrows: <~~ ~> <~
+```
+
+## Developer icons (Nerd Fonts)
+
+113 icons on the standard Nerd Fonts codepoints, verified against JetBrainsMono Nerd Font v3.3.0. They are in the
+full upright and italic fonts, not the Latin web slices; the major round's Powerline shapes remain at U+E0A0-E0A2.
+For web use, serve the full file without a `unicode-range` that excludes Private Use Area codepoints.
+
+| Range         | Contents                                                                                                |
+| ------------- | ------------------------------------------------------------------------------------------------------- |
+| `U+E0A0-E0A3` | Powerline: branch, line-number, lock, globe                                                             |
+| `U+E0B0-E0B7` | Powerline dividers: solid, thin, half-circle                                                            |
+| `U+E0C0-E0C1` | Powerline flame dividers                                                                                |
+| `U+E603-E620` | Seti-UI: folder, home, HTML/CSS/JS/Python/Ruby/PHP/Markdown/Config/XML/Haskell/Lua/Rails/Less           |
+| `U+E646-E8DC` | Devicons: languages, frameworks, tools, cloud, databases, operating systems and formats                 |
+| `U+F002-F1EB` | Font Awesome: search, gear, folder, file, arrows, check, terminal, code, rocket, wifi, server, database |
+| `U+F401-F419` | Octicons: repo, git-branch, git-commit, git-merge, git-pull-request                                     |
 
 ## Terminals
 

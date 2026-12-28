@@ -12,6 +12,47 @@ one 600-unit advance for every spacing glyph, upright and italic. Design notes: 
 
 (Newest first; the same rounds as `CHANGELOG.md`.)
 
+## PR #391 merge (Nerd Fonts icons and drawn ligatures)
+
+- 113 Nerd Fonts PUA icons in the full upright and italic fonts; the major round's U+E0A0-E0A2 Powerline shapes are retained.
+- 56 drawn ligature sequences move to opt-in `ss04`; default `calt` and opt-in `ss03` keep the major round's legibility behavior.
+- Complete base outlines are centred before shifting; all outputs keep the 600 advance and the 60-unit ink allowance.
+- Coverage: 1,614 characters, 1,850 glyphs. All 105 Mono tests pass.
+
+## Round 19 (17 new ligature sequences)
+
+- 17 new drawn ligature sequences (39→56 total): `-- --- +++ *** ==> ..< ?: ::= <!-- www %% <~~ ~> <~ ||= &&= &&`.
+- `&&` drawn with ampersands shifted ±40 (modest shift; the ampersand is ~525 units wide).
+- New variant glyphs: `w`, `percent`, `asciitilde`, `ampersand` ligature forms.
+- Coverage: 1,273 characters, 1,529 glyphs.
+
+## Round 16-18 (shape fixes, 53 new icons, 23 new ligatures, benchmark)
+
+- Round 16: `f` crossbar balanced (F_BAR_LEFT 40→60, arm ratio 0.91→1.00 at Regular); 23 new ligature
+  sequences (`<< >> <<< >>> <> .. ... ?? ?. ++ ** /* */ /// += -= *= /= ::: := ||| ->> -->`).
+- Round 17: 53 new Nerd Fonts icons (56→113 PUA total): TypeScript, Go, Rust, Java, C++, C#, Swift,
+  Kotlin, Dart, Scala, React, Vue, Angular, Svelte, Django, Laravel, Docker, Kubernetes, Git, GitHub,
+  GitLab, Vim, Neovim, Emacs, VSCode, AWS, Azure, GCP, Terraform, Ansible, Jenkins, Nginx, PostgreSQL,
+  MySQL, Redis, MongoDB, SQLite, Linux, Ubuntu, Debian, Fedora, Arch, macOS, Windows, JSON, Markdown,
+  Bash, npm, Node.js.
+- Round 18: benchmark vs 5 reference fonts — 113 PUA icons (most), 37 ligature sequences, x-height
+  ratio 0.550 (tied highest). Coverage: 1,273 characters, 1,511 glyphs.
+
+## Round 15 (drawn ligatures)
+
+- Drawn cell-preserving `.lig*` variants for `-> => <- <-> <=> <= >= != !== == === // :: || |> <|`:
+  arrow shafts reach the cell edge, arrowheads meet them from the next cell, paired operators move
+  closer. Every output keeps the 600 advance. `&&` keeps round 13's reposition-only behaviour.
+- New `src/ligatures.py` (22 parametric variants). Diagonal tips overflow the cell edge slightly (as
+  Fira Code's do) so adjacent cells join; the 600 advance is the terminal invariant.
+
+## Round 14 (Nerd Fonts developer icons)
+
+- 56 developer icons on Nerd Fonts codepoints: Powerline branch/lock/globe/line-number and curved/flame
+  dividers (U+E0A0-E0C1), Seti-UI file badges (U+E603-E620), Font Awesome essentials (U+F002-F1EB),
+  Octicons git icons (U+F401-F419). Original geometric drawings in `src/icons.py`; existing shell and
+  editor configs work without remapping. Coverage 1,164 -> 1,220 characters.
+
 ## Round 11 (display)
 
 - Y: a seam between arms and stem at 400-900 (steep arms whose end cut sat over the stem's top); the stem now runs up into the arms.

@@ -140,6 +140,25 @@ class Italic(unittest.TestCase):
         got = {r.FeatureTag for r in self.font['GSUB'].table.FeatureList.FeatureRecord}
         self.assertEqual(got, F.GSUB_FEATURES - {'cv02', 'cv03'})  # its a and f are those
 
+    def test_ss04_keeps_the_cell(self):
+        import uharfbuzz as hb
+
+        font = hb.Font(hb.Face(hb.Blob.from_file_path(ITALIC)))
+        for loc in F.LOCATIONS:
+            font.set_variations(loc)
+            for seq in F.SS04:
+                buf = hb.Buffer()
+                buf.add_str(seq)
+                buf.guess_segment_properties()
+                hb.shape(font, buf, {'ss04': True})
+                names = [self.font.getGlyphName(i.codepoint) for i in buf.glyph_infos]
+                self.assertEqual(len(names), len(seq), seq)
+                self.assertEqual([p.x_advance for p in buf.glyph_positions], [F.CELL] * len(seq), f'{seq} {loc}')
+                self.assertNotEqual(names, [self.cmap[ord(c)] for c in seq], f'{seq}: ss04 did nothing')
+                for n in names:
+                    b = box(self.font, n, loc)
+                    self.assertTrue(-60 <= b[0] and b[2] <= F.CELL + 60, f'{n} {loc} {b}')
+
     def test_the_grid_does_not_lean(self):
         # a frame, a graph or an operator in an italic run joins the upright beside it
         cps = [*range(0x2500, 0x25A0), *range(0x2801, 0x2900, 7), *range(0xE0A0, 0xE0A3), *range(0xE0B0, 0xE0B4), *map(ord, '●■▶→↓+=<>_—')]

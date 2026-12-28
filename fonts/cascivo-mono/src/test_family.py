@@ -14,10 +14,23 @@ LATIN = set(range(0x20, 0x7F)) | set(range(0xA0, 0x100))
 CELL = 600
 ASC, DESC = 1000, -300  # the line box: a terminal's cell at line-height 1
 BOX = set(range(0x2500, 0x25A0)) | set(range(0xE0B0, 0xE0B4))
+TILING = BOX | set(range(0xE0B4, 0xE0B8)) | {0xE0C0, 0xE0C1}
+ICONS = (set(range(0xE0A0, 0xE0A4)) | set(range(0xE0B0, 0xE0B8)) | {0xE0C0, 0xE0C1}
+         | {0xE603, 0xE604, 0xE605, 0xE606, 0xE608, 0xE609, 0xE60B, 0xE60C, 0xE60E,
+            0xE613, 0xE614, 0xE615, 0xE617, 0xE619, 0xE61F, 0xE620}
+         | {0xE646, 0xE702, 0xE704, 0xE709, 0xE70F, 0xE711, 0xE712, 0xE718,
+            0xE71C, 0xE71D, 0xE71E, 0xE723, 0xE724, 0xE732, 0xE736, 0xE737, 0xE738,
+            0xE73A, 0xE73C, 0xE73E, 0xE73F, 0xE749, 0xE74E, 0xE754, 0xE755,
+            0xE760, 0xE767, 0xE76D, 0xE76E, 0xE776, 0xE77D, 0xE798, 0xE7A4, 0xE7A8,
+            0xE7AD, 0xE7B0, 0xE7B2, 0xE7BA, 0xE7C4, 0xE7C5, 0xE7CF, 0xE7D9, 0xE7EB, 0xE7F1,
+            0xE80B, 0xE81B, 0xE81D, 0xE83A, 0xE8B7, 0xE8BD, 0xE8CA, 0xE8DA, 0xE8DC}
+         | {0xF002, 0xF00C, 0xF00D, 0xF011, 0xF013, 0xF015, 0xF016, 0xF017, 0xF023, 0xF024,
+            0xF060, 0xF061, 0xF062, 0xF063, 0xF07B, 0xF07C, 0xF0C2, 0xF0E7, 0xF120, 0xF121,
+            0xF135, 0xF15B, 0xF1C0, 0xF1EB, 0xF233, 0xF401, 0xF407, 0xF417, 0xF418, 0xF419})
 # every master and the corners between them (900 at opsz 8 adds both deltas), plus Bold, a terminal's other workhorse
 # C1: the OpenType features the font ships, exactly. A feature added or dropped fails test_shipped_features until it is
 # listed here on purpose (kern never joins GPOS_FEATURES).
-GSUB_FEATURES = frozenset({'calt', 'case', 'ccmp', 'cv01', 'cv02', 'cv03', 'cv04', 'cv05', 'dnom', 'frac', 'lnum', 'locl', 'numr', 'onum', 'ordn', 'pnum', 'sinf', 'ss01', 'ss02', 'ss03',
+GSUB_FEATURES = frozenset({'calt', 'case', 'ccmp', 'cv01', 'cv02', 'cv03', 'cv04', 'cv05', 'dnom', 'frac', 'lnum', 'locl', 'numr', 'onum', 'ordn', 'pnum', 'sinf', 'ss01', 'ss02', 'ss03', 'ss04',
                            'subs', 'sups', 'tnum', 'zero'})
 GPOS_FEATURES = frozenset({'mark', 'mkmk'})
 LOCATIONS = [{'wght': w, 'opsz': z} for w in (100, 400, 700, 900) for z in (8, 14, 48)]
@@ -117,7 +130,7 @@ class MonoFont(unittest.TestCase):
         for loc in LOCATIONS:
             gs = self.font.getGlyphSet(location=loc)
             for cp, n in cmap.items():
-                if cp in BOX or adv[n][0] == 0:
+                if cp in TILING or adv[n][0] == 0:
                     continue
                 bp = BoundsPen(gs)
                 gs[n].draw(bp)
@@ -458,11 +471,58 @@ if __name__ == '__main__':
         loc = {'wght': 400, 'opsz': 14}
         self.assertGreaterEqual(self.width(loc, 'r'), 420)  # before 398
 
+    def test_icons_present(self):
+        cmap = self.font.getBestCmap()
+        self.assertFalse(ICONS - set(cmap), sorted(hex(c) for c in ICONS - set(cmap)))
+
+    def test_icons_one_advance(self):
+        cmap = self.font.getBestCmap()
+        adv = self.font['hmtx'].metrics
+        for cp in ICONS:
+            self.assertEqual(adv[cmap[cp]][0], CELL, f'U+{cp:04X}')
+
+    def test_icons_inside_cell(self):
+        cmap = self.font.getBestCmap()
+        for loc in LOCATIONS:
+            gs = self.font.getGlyphSet(location=loc)
+            for cp in ICONS - TILING:
+                bp = BoundsPen(gs)
+                gs[cmap[cp]].draw(bp)
+                if bp.bounds:
+                    self.assertGreaterEqual(bp.bounds[0], -1, f'U+{cp:04X} {loc}')
+                    self.assertLessEqual(bp.bounds[2], CELL + 1, f'U+{cp:04X} {loc}')
+
+    def test_icons_have_ink(self):
+        cmap = self.font.getBestCmap()
+        gs = self.font.getGlyphSet(location={'wght': 400, 'opsz': 14})
+        for cp in ICONS:
+            bp = BoundsPen(gs)
+            gs[cmap[cp]].draw(bp)
+            self.assertIsNotNone(bp.bounds, f'U+{cp:04X} is empty')
+            x0, y0, x1, y1 = bp.bounds
+            self.assertGreater(x1 - x0, 20, f'U+{cp:04X} too narrow')
+            self.assertGreater(y1 - y0, 20, f'U+{cp:04X} too short')
+
+    def test_powerline_dividers_tile(self):
+        cmap = self.font.getBestCmap()
+        for loc in LOCATIONS:
+            gs = self.font.getGlyphSet(location=loc)
+            for cp in (0xE0B4, 0xE0B5, 0xE0B6, 0xE0B7, 0xE0C0, 0xE0C1):
+                bp = BoundsPen(gs)
+                gs[cmap[cp]].draw(bp)
+                x0, y0, x1, y1 = bp.bounds
+                self.assertGreaterEqual(y1, ASC - 50, f'U+{cp:04X} top {loc}')
+                self.assertLessEqual(y0, DESC + 50, f'U+{cp:04X} bottom {loc}')
+
 
 # ------------------------------------------------------------------------------------------------
 # Cluster B (fonts/COMPARISON-openmono.md): B1 character variants, B3 reposition-only calt
 
 CALT = ['==', '===', '<=', '>=', '=>', '->', '<-', '<->', '<=>', '//', '&&']  # test_mono_major: the ones that no longer move
+SS04 = ['->', '=>', '<-', '<->', '<=>', '<=', '>=', '!=', '!==', '==', '===', '//', '::', '||', '|>', '<|',
+        '<<', '>>', '<<<', '>>>', '<>', '..', '...', '??', '?.', '++', '**', '/*', '*/', '///',
+        '+=', '-=', '*=', '/=', ':::', ':=', '|||', '->>', '-->', '--', '---', '+++', '***', '==>',
+        '..<', '?:', '::=', '<!--', 'www', '%%', '<~~', '~>', '<~', '||=', '&&=', '&&']
 CODE = ['if (a == b && c != d) return x->y;', 'let v = a <= b || c >= d; f = (x) => x * 2;', 'std::vector<int> v; // ok',
         'x |> f |> g; a <| b; p <=> q; a === b !== c; l <- r; <-> ===', 'https://example.com --> <!-- ==== ::: /// &&&']
 
@@ -542,6 +602,40 @@ class MonoFeatures(unittest.TestCase):
             after = gap(self.shape(seq, loc)[0])
             self.assertLessEqual(after, 0.6 * before, f'{seq} {before} -> {after}')
             self.assertGreaterEqual(after, 30, f'{seq} touches: {after}')
+
+    def test_ss04_outputs_keep_one_advance_and_cell(self):
+        for loc in LOCATIONS:
+            for seq in SS04:
+                names, adv = self.shape(seq, loc, {'ss04': True})
+                self.assertEqual(len(names), len(seq), seq)
+                self.assertEqual(adv, [CELL] * len(seq), f'{seq} {loc}')
+                self.assertNotEqual(names, [self.cmap[ord(c)] for c in seq], f'{seq}: ss04 did nothing')
+                for n in names:
+                    b = self.ink(loc, n)
+                    self.assertGreaterEqual(b[0], -60, f'{n} {loc}')
+                    self.assertLessEqual(b[2], CELL + 60, f'{n} {loc}')
+
+    def test_ss04_is_off_by_default(self):
+        for seq in SS04:
+            self.assertEqual(self.shape(seq)[0], self.shape(seq, features={'ss04': False})[0], seq)
+
+    def test_ss04_leaves_runs_alone(self):
+        for run in ('====', '=====', '<--', '&&&', '<<=', '=>>', '!!=', '----', '.....', '????', '++++'):
+            plain = [self.cmap[ord(c)] for c in run]
+            self.assertEqual(self.shape(run, features={'ss04': True})[0], plain, run)
+
+    def test_ss04_closes_gaps(self):
+        loc = {'wght': 400, 'opsz': 14}
+
+        def gap(names):
+            a, b = self.ink(loc, names[0]), self.ink(loc, names[1])
+            return CELL + b[0] - a[2]
+
+        for seq in ('==', '->', '::', '!=', '//', '|>', '=>', '<=', '>=', '<-', '||'):
+            before = gap([self.cmap[ord(c)] for c in seq])
+            after = gap(self.shape(seq, loc, {'ss04': True})[0])
+            self.assertLessEqual(after, before + 1, f'{seq} gap grew: {before} -> {after}')
+            self.assertGreaterEqual(after, -60, f'{seq} overlaps too much: {after}')
 
     def test_character_variants(self):
         from fontTools.pens.recordingPen import DecomposingRecordingPen

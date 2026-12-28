@@ -216,9 +216,10 @@ The two `fontLigatures` lines are optional. You need them only for the joined op
 | `cv04`           | `l` with a tail and no serif                                       | off                             |
 | `cv05`           | `l` with a slab foot                                               | off                             |
 | `ss03`           | joined operators: `-> <- <-> => <=> == === != !== <= >=`           | off                             |
+| `ss04`           | drawn ligatures for 56 operator sequences                          | off                             |
 | `calt`           | moves the halves of `== => -> <= >= && //` closer inside the cells | on, if the terminal supports it |
 
-Neither `calt` nor `ss03` changes the grid: each character keeps its own cell, so columns stay aligned
+None of `calt`, `ss03` or `ss04` changes the grid: each character keeps its own cell, so columns stay aligned
 and the cursor moves one character at a time. To turn `calt` off, use `-calt` (Ghostty, kitty),
 `calt=0` (WezTerm), `"calt": 0` (Windows Terminal) or `"calt": false` (Zed).
 
@@ -231,23 +232,12 @@ them:
   and dot graphs;
 - the basic Powerline symbols: branch, line number, lock, and the solid and thin triangle separators
   (U+E0A0 to U+E0A2, U+E0B0 to U+E0B3);
-- common prompt, status and spinner signs, such as `❯ ➜ ✓ ✗ ✔ ✖ ● ○ ◆ ▶ ⏺ ⎿ ✻`.
+- common prompt, status and spinner signs, such as `❯ ➜ ✓ ✗ ✔ ✖ ● ○ ◆ ▶ ⏺ ⎿ ✻`;
+- 113 Nerd Fonts icons on the standard codepoints: file badges, languages, frameworks, Git providers,
+  cloud and database tools, operating systems, and rounded Powerline separators. These are in the full
+  desktop fonts, not the Latin web slices.
 
-These are **not** in the font:
-
-- **Nerd Font icons** (folder, language and Git provider icons) and the rounded Powerline separators.
-  If your prompt uses them, install the separate "Symbols Nerd Font Mono" and set it as the fallback.
-  WezTerm has Nerd Font symbols built in.
-- **Emoji, Chinese, Japanese and Korean.** The terminal takes them from the system's fonts.
-
-In Ghostty, a second `font-family` line adds the fallback:
-
-```ini
-font-family = "Cascivo Mono"
-font-family = "Symbols Nerd Font Mono"
-```
-
-In kitty, `symbol_map` assigns a range of code points to a font.
+**Emoji, Chinese, Japanese and Korean** are not in the font. The terminal takes them from the system's fonts.
 
 Some terminals draw box lines and Powerline symbols themselves and ignore the font's. Alacritty and
 foot do this by default, VS Code does it with GPU acceleration on. Alacritty uses the font's own lines
@@ -281,8 +271,8 @@ symbol followed by four Powerline separators.
 | Bold is smeared, or italic only slanted | The terminal imitates the style because it did not find the file. Install the Bold, Italic and BoldItalic files.                                                            |
 | Bold text only changes colour           | Turn on bold fonts in the terminal: `intenseTextStyle` in Windows Terminal, "Draw bold text in bold font" in iTerm2.                                                       |
 | The wrong weight shows                  | Static and variable files are both installed. Remove one set, then rebuild the font cache.                                                                                 |
-| Empty boxes or `?` in the prompt        | The prompt uses Nerd Font icons. Add the symbols font as shown above.                                                                                                      |
-| `ss03` or `zero` does nothing           | The terminal has no OpenType feature setting (Alacritty), or the feature is set for another style (kitty needs one line per style).                                         |
+| Empty boxes or `?` in the prompt        | The prompt uses an icon outside the 113 shipped codepoints, or emoji/CJK. Add a fallback font and check the codepoint.                                                       |
+| `ss03`, `ss04` or `zero` does nothing   | The terminal has no OpenType feature setting (Alacritty), or the feature is set for another style (kitty needs one line per style).                                         |
 | Gaps in vertical borders                | Set the line height back to its default.                                                                                                                                   |
 
 ## With cascivo-tui
