@@ -147,6 +147,14 @@ VS Code and Zed, with features, prompt symbols and troubleshooting:
 }
 ```
 
+## Objective benchmark
+
+[Benchmark report](./BENCHMARK.md) compares the merged font with JetBrains Mono, Fira Code, Geist Mono, IBM Plex Mono and Cascadia Code using pinned, hashed inputs. It publishes raw measurements, category winners, an equal-category score and leave-one-category-out sensitivity; it also records the categories Cascivo does not win. The machine-readable result is [benchmark.json](./benchmark.json).
+
+```sh
+python3 fonts/cascivo-mono/src/benchmark.py --refs /tmp/refs --nerd-font /tmp/nerdfont/JetBrainsMonoNerdFont-Regular.ttf
+```
+
 ## Metrics
 
 Read with fontTools from the TTF.
