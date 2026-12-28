@@ -393,3 +393,104 @@ def _eszett_capital(g, p):
     g.stroke([_GL.L((x, ym), (cx, ym))] + g.arc(cx, (ym + H / 2) / 2, rx, ry, 90, -90) + [_GL.L((cx, H / 2), (w * 0.26 + (w * ESZETT_FOOT[0] + V * ESZETT_FOOT[1]) * b, H / 2))], caps=('b', 'b'), pen=pen)
     g.ht = 'c'
     g.sb = (1, 0.6)
+
+
+# Round 23: the ellipsis kept the full-size dot, which the full stop trims (glyphs.period_dot): 124 units against 114 at Regular, and at Black
+# three dots 47 units apart read as a bar. Its dots are the full stop's, smaller still at Black, on the pitch and advance they had.
+ELLIPSIS_BLACK = 0.1  # share of the dot Black loses
+
+
+@_hooks.override('ellipsis')
+def _ellipsis(g, p):
+    d = _GL.period_dot(p) * (1 - ELLIPSIS_BLACK * _GL.black_share(p))
+    for i in range(3):
+        g.dot(d / 2 + i * (p.dot + p.S * 1.4), 0, d)
+    sb = 0.9 + (p.dot - d) / 2 / p.S
+    g.sb = (sb, sb)
+
+
+# The bullet: Sans's, on letters 0.8 as wide, was 1.4 to 1.5 times as wide as Roboto Condensed's. It keeps its advance.
+BULLET = (1.0, 0.88, 0.78)  # its diameter at Thin, Regular, Black, as a share of Sans's
+R_BULLET = 1.34  # Sans's diameter, Black over Regular
+_bullet_sans = _GL.GLYPHS['bullet'][1]
+
+
+@_hooks.override('bullet')
+def _bullet(g, p):
+    f = by_weight(p, BULLET, R_BULLET)
+    _bullet_sans(g, p)
+    cy = p.xh * 0.5
+    d = p.dot * 1.5 * (1.5 - 0.3 * p.heavy)
+    from geom import transform_contour
+
+    g.raw[:] = [transform_contour(c, lambda q: (q[0] * f, cy + (q[1] - cy) * f)) for c in g.raw]
+    sb = 0.8 + d * (1 - f) / 2 / p.S
+    g.sb = (sb, sb)
+
+
+# The raised signs were the letters scaled, their strokes too: at Bold and Black ™ had 1.7 times Roboto Condensed's ink, ª filled in and
+# touched a 1 before it. As the engine's small figures, they are drawn at a weight of their own (master's weight -> theirs).
+TM_K, TM_WGHT = 0.42, [(100, 170), (400, 500), (900, 760)]  # was 0.5: Roboto Condensed's is 0.37 of the cap height
+ORD_K, ORD_WGHT = 0.7, [(100, 150), (400, 430), (900, 700)]
+ORD_OPEN = 10  # units added on each side at Black
+
+
+def _raised(o, name, letters, k, wghts, height, tail, side=0):
+    import sys
+
+    from geom import transform_contour
+
+    B, p = sys.modules['__main__'], o.p
+    d = B.draw_master(B.P(wght=B.params_pw(p.wght, wghts), opsz=p.opsz, italic=p.italic), only=letters)
+    x, cs, boxes = side, [], []
+    for n in letters:
+        dy = p.cap - height(d.p) * k
+        cs += [transform_contour(c, lambda q, x=x: (q[0] * k + x, q[1] * k + dy)) for c in d.contours[n]]
+        x0, y0, x1, y1 = d.bounds[n]
+        boxes.append((x0 * k + x, y0 * k + dy, x1 * k + x, y1 * k + dy))
+        x += d.adv[n] * k
+    o.comps.pop(name, None)
+    o.contours[name] = cs
+    o.bounds[name] = (boxes[0][0], min(b[1] for b in boxes), boxes[-1][2], max(b[3] for b in boxes))
+    o.adv[name], o.topleft[name], o.kind[name], o.anchors[name] = round(x + side + tail), boxes[0][0], 'lerp', {}
+
+
+def _raised_signs(o):
+    p = o.p
+    _raised(o, 'trademark', ('T', 'M'), TM_K, TM_WGHT, lambda q: q.cap, p.S)
+    for name, letter in (('ordfeminine', 'a'), ('ordmasculine', 'o')):
+        _raised(o, name, (letter,), ORD_K, ORD_WGHT, lambda q: q.xh, p.S * 0.3, ORD_OPEN * _GL.black_share(p))
+
+
+# Glyphs of their own, so the engine gives them a place in the font: master() draws them in place of the engine's composites
+RAISED = ('trademark', 'ordfeminine', 'ordmasculine')
+for _n in RAISED:
+    _GL.glyph(_n)(lambda g, p: g.dot(0, 0))
+
+_master = master
+
+
+def _keep_raised():
+    # build.mid_master composes Bold again after interpolating it, without master(): the engine's ™ ª º came back with their old advances
+    import sys
+
+    B = sys.modules['__main__']
+    compose = B.add_composites
+    if getattr(compose, 'keeps_raised', False):
+        return
+
+    def add_composites(o):
+        adv = {n: o.adv[n] for n in RAISED}
+        compose(o)
+        o.adv.update(adv)
+        for n in RAISED:
+            del o.comps[n]
+
+    add_composites.keeps_raised = True
+    B.add_composites = add_composites
+
+
+def master(o):
+    _master(o)
+    _raised_signs(o)
+    _keep_raised()
