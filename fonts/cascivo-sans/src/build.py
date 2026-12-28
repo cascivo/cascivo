@@ -55,7 +55,7 @@ from geom import contour_bounds, expand, flatten, transform_contour  # noqa: E40
 import kern  # noqa: E402
 from kern import kern_fea  # noqa: E402
 from fontTools.varLib.models import VariationModel  # noqa: E402
-from params import BOLD_SQUEEZE, BOLD_SQUEEZE_CAP, MID_WGHT, ITALIC_ANGLE, ITALIC_MASTERS, MASTERS, WGHT_MAP, P  # noqa: E402
+from params import BOLD_SQUEEZE, BOLD_SQUEEZE_CAP, MID_WGHT, ITALIC_ANGLE, ITALIC_MASTERS, MASTERS, WGHT_MAP, P, _pw as params_pw  # noqa: E402
 
 family.load()  # sibling families override drawings once glyphs.py is loaded; a no-op for Sans
 FAMILY = family.get('NAME', 'Cascivo Sans')
@@ -154,9 +154,10 @@ def ogonek_anchor(name, cs, p, xmax, dx, bottom):
     return (bottom + 40, 0)  # no language sets one here; at a fixed step from the cedilla it shares that anchor's deltas
 
 
-def draw_master(p):
+def draw_master(p, only=None):
+    """`only`: draw just these glyphs, without composites (small_figures)."""
     o = Out(p)
-    for name in GL.ORDER:
+    for name in only or GL.ORDER:
         cps, fn = GL.GLYPHS[name]
         g = GL.G(p)
         fn(g, p)
@@ -223,9 +224,37 @@ def draw_master(p):
             a['horn'] = (g.anchors['horn_x'] + dx, g.anchors['horn_y'])
         a.update({k: (v[0] + dx, v[1]) for k, v in g.anchors.items() if k.startswith('mk_')})  # traced scripts' marks
         o.anchors[name] = a
+    if only:
+        return o
+    small_figures(o)
     add_composites(o)
     family.master(o)
     return o
+
+
+FIGS = ('zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine')
+# Round 22: the superior, inferior and fraction figures were the figures scaled to 0.6, their strokes too: 45 units beside a 76 stem at
+# Regular (Inter's 70 beside 85). They are drawn at a heavier weight (master's weight -> theirs) and scaled a little less. Black's are
+# lighter than Black: its fractions were 1.2-1.3x Inter's ink
+SMALL_K = {'mono': 0.6}.get(family.NAME, 0.64)  # Mono's fractions have one cell
+SMALL_WGHT = [(100, 170), (400, 500), (900, 880)] if family.NAME == 'serif' else [(100, 170), (400, 470), (900, 820)]  # Serif's hairlines need more
+
+
+def small_figures(o):
+    """zero.sups to nine.sups as outlines; .sinf, .numr and .dnom are the same ones moved (add_composites)."""
+    p, k = o.p, SMALL_K
+    d = draw_master(P(wght=params_pw(p.wght, SMALL_WGHT), opsz=p.opsz, italic=p.italic), only=FIGS)
+    y = p.cap * (1 - k)
+    for f in FIGS:
+        n = f + '.sups'
+        # heavy, ²³ and ⁴⁵ touched (round 16). Mono's stand in its cell
+        adv = d.adv[f] * k * 0.92 + (SUP_OPEN * GL.black_share(p) if family.NAME != 'mono' else 0)
+        x = (adv - d.adv[f] * k) / 2
+        slant = (y - p.xh / 2 + k * d.p.xh / 2) * p.slant  # the outline is slanted already, round the middle of the full-size x-height
+        o.contours[n] = [transform_contour(c, lambda q: (q[0] * k + x + slant, q[1] * k + y)) for c in d.contours[f]]
+        x0, y0, x1, y1 = d.bounds[f]
+        o.bounds[n] = (x0 * k + x, y0 * k + y, x1 * k + x, y1 * k + y)
+        o.adv[n], o.topleft[n], o.kind[n], o.anchors[n] = round(adv), d.topleft[f] * k + x, 'lerp', {}
 
 
 DIALYTIKA_DOT = 'dialytikadot' if family.NAME == 'condensed' else 'dotaccentcomb'
@@ -564,21 +593,16 @@ def add_composites(o):
     # figures keep their untightened sidebearing: Black's tighter S closed '13' into a clot (their advances are tabular-fixed)
     # Black's proportional figures open by FIG_OPEN of it a side (round 4): 34 and 45 set 0.52x the HH gap upright and 0.45x in the
     # italic, where they nearly touched (Inter's 0.80x)
-    k = 0.6
-    sup_y = p.cap - p.cap * k
     for f in figs:
         b = o.bounds[f]
         tight = {'one': 0.9}.get(f, 0.62) + FIG_OPEN * p.heavy
         l = p.Sfig * tight
         pl = GL.pnum_left(p, f)
         comp(f + '.pnum', [(f, l + pl - b[0], 0, 1)], l + pl + (b[2] - b[0]) + p.Sfig * tight)
-        # heavy, ²³ and ⁴⁵ touched (round 16). Mono's stand in its cell
-        sw = o.adv[f] * k * 0.92 + (SUP_OPEN * GL.black_share(p) if family.NAME != 'mono' else 0)
-        lx = (sw - o.adv[f] * k) / 2
-        comp(f + '.sups', [(f, lx, sup_y, k)], sw)
-        comp(f + '.sinf', [(f, lx, -p.cap * 0.14, k)], sw)
-        comp(f + '.numr', [(f, lx, sup_y, k)], sw)
-        comp(f + '.dnom', [(f, lx, 0, k)], sw)
+        s, sw, down = f + '.sups', o.adv[f + '.sups'], -p.cap * (1 - SMALL_K)
+        comp(f + '.sinf', [(s, 0, down - p.cap * 0.14, 1)], sw)
+        comp(f + '.numr', [(s, 0, 0, 1)], sw)
+        comp(f + '.dnom', [(s, 0, down, 1)], sw)
     comp('zero.zero.pnum', [('zero.slash', p.Sfig * (0.62 + FIG_OPEN * p.heavy) - o.bounds['zero.slash'][0], 0, 1)], o.adv['zero.pnum'])
     # the dotted zero (ss01): zero.dot.tf is drawn at the tabular advance, zero.dot is the proportional one, set as zero.pnum is
     comp('zero.dot', [('zero.dot.tf', p.Sfig * (0.62 + FIG_OPEN * p.heavy) - o.bounds['zero.dot.tf'][0], 0, 1)], o.adv['zero.pnum'])
@@ -922,7 +946,7 @@ def _black_corners(outs, wght=900):
 
 
 def glyph_order(o):
-    order = ['.notdef'] + [n for n in GL.ORDER] + [n for n in o.comps if n not in GL.GLYPHS]
+    order = ['.notdef'] + [n for n in GL.ORDER] + [f + '.sups' for f in FIGS] + [n for n in o.comps if n not in GL.GLYPHS]
     return order
 
 
