@@ -3,6 +3,7 @@
   Canonical: https://cascivo.com/docs/using-cascivo-mono-in-the-terminal.md
   registry v1.15.1 · generated 2026-12-18
 -->
+
 # Using Cascivo Mono in the terminal
 
 Cascivo Mono is the monospaced font of the cascivo font family, and the one to use in a terminal.
@@ -270,15 +271,15 @@ symbol followed by four Powerline separators.
 
 ## Troubleshooting
 
-| Symptom                                 | Cause and fix                                                                                                                                                              |
-| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The terminal does not list the font     | Restart it. On Linux, run `fc-cache -f` and check `fc-list "Cascivo Mono"`.                                                                                                |
-| Bold is smeared, or italic only slanted | The terminal imitates the style because it did not find the file. Install the Bold, Italic and BoldItalic files.                                                            |
-| Bold text only changes colour           | Turn on bold fonts in the terminal: `intenseTextStyle` in Windows Terminal, "Draw bold text in bold font" in iTerm2.                                                       |
-| The wrong weight shows                  | Static and variable files are both installed. Remove one set, then rebuild the font cache.                                                                                 |
-| Empty boxes or `?` in the prompt        | The prompt uses an icon outside the 113 shipped codepoints, or emoji/CJK. Add a fallback font and check the codepoint.                                                       |
-| `ss03`, `ss04` or `zero` does nothing   | The terminal has no OpenType feature setting (Alacritty), or the feature is set for another style (kitty needs one line per style).                                         |
-| Gaps in vertical borders                | Set the line height back to its default.                                                                                                                                   |
+| Symptom                                 | Cause and fix                                                                                                                       |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| The terminal does not list the font     | Restart it. On Linux, run `fc-cache -f` and check `fc-list "Cascivo Mono"`.                                                         |
+| Bold is smeared, or italic only slanted | The terminal imitates the style because it did not find the file. Install the Bold, Italic and BoldItalic files.                    |
+| Bold text only changes colour           | Turn on bold fonts in the terminal: `intenseTextStyle` in Windows Terminal, "Draw bold text in bold font" in iTerm2.                |
+| The wrong weight shows                  | Static and variable files are both installed. Remove one set, then rebuild the font cache.                                          |
+| Empty boxes or `?` in the prompt        | The prompt uses an icon outside the 113 shipped codepoints, or emoji/CJK. Add a fallback font and check the codepoint.              |
+| `ss03`, `ss04` or `zero` does nothing   | The terminal has no OpenType feature setting (Alacritty), or the feature is set for another style (kitty needs one line per style). |
+| Gaps in vertical borders                | Set the line height back to its default.                                                                                            |
 
 ## With cascivo-tui
 
