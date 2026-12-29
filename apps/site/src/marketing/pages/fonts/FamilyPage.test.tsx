@@ -43,26 +43,19 @@ afterEach(() => {
 })
 
 describe('FamilyPage', () => {
-  it.each(FAMILIES)(
-    '$name: heading, italic only where built, no compare, its own downloads',
-    (family) => {
-      const el = mount(<FamilyPage family={family} />)
-      expect(el.querySelector('h1')?.textContent).toBe(family.name)
-      expect(el.querySelector('[data-testid=tester]')?.getAttribute('data-italic')).toBe(
-        String(family.id !== 'condensed'),
-      )
-      expect(el.querySelector('.cs-italic') !== null).toBe(family.id !== 'condensed')
-      expect(el.querySelector('[data-testid=waterfall]')?.getAttribute('data-compare')).toBe(
-        'false',
-      )
-      const hrefs = [...el.querySelectorAll<HTMLAnchorElement>('.cs-downloads a')].map((a) =>
-        a.getAttribute('href'),
-      )
-      expect(hrefs).toHaveLength(family.files.length)
-      for (const href of hrefs) expect(href).toContain(`/fonts/cascivo-${family.id}/`)
-      expect(el.querySelector('main')?.getAttribute('style')).toContain(family.name)
-    },
-  )
+  it.each(FAMILIES)('$name: heading, an italic, no compare, its own downloads', (family) => {
+    const el = mount(<FamilyPage family={family} />)
+    expect(el.querySelector('h1')?.textContent).toBe(family.name)
+    expect(el.querySelector('[data-testid=tester]')?.getAttribute('data-italic')).toBe('true')
+    expect(el.querySelector('.cs-italic')).not.toBeNull()
+    expect(el.querySelector('[data-testid=waterfall]')?.getAttribute('data-compare')).toBe('false')
+    const hrefs = [...el.querySelectorAll<HTMLAnchorElement>('.cs-downloads a')].map((a) =>
+      a.getAttribute('href'),
+    )
+    expect(hrefs).toHaveLength(family.files.length)
+    for (const href of hrefs) expect(href).toContain(`/fonts/cascivo-${family.id}/`)
+    expect(el.querySelector('main')?.getAttribute('style')).toContain(family.name)
+  })
 })
 
 describe('FontsPage', () => {

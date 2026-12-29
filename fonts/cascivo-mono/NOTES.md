@@ -188,7 +188,7 @@ crossbar is short on the left; no italic.
 
 Round 12, QA and build gates (fonts/COMPARISON-openmono.md cluster C; design untouched, VF outlines identical).
 
-- Coverage: 1,614 characters, 1,850 glyphs. Generated at build into `coverage.json` (per Unicode block, from the cmap);
+- Coverage: 1,547 characters, 1,763 glyphs. Generated at build into `coverage.json` (per Unicode block, from the cmap);
   `test_qa.Coverage` fails when this line or the file drifts from the font (C4).
 - Shipped features pinned (C1): `GSUB_FEATURES` / `GPOS_FEATURES` at the top of `test_family.py` must equal the font's feature
   tags. cv01-cv04 and calt (round 13) are listed; `kern` never joins GPOS.
@@ -273,8 +273,22 @@ PR #391 merge, Nerd Fonts icons and drawn ligatures (`src/{family,icons,ligature
 - Every output keeps the 600 advance. Shifted variants centre the complete base outline, including raw tip contours, before shifting;
   the final ink stays within the 60-unit diagonal allowance (with a 2-unit rounding margin). This fixed older shifted variants that
   had reused uncentred base coordinates outside the original 16-sequence test list.
-- `f` keeps PR #391's balanced crossbar (`F_BAR_LEFT = 60`). Coverage: 1,614 characters, 1,850 glyphs.
+- `f` keeps PR #391's balanced crossbar (`F_BAR_LEFT = 60`).
 - Gates: all 105 tests under `fonts/cascivo-mono/src`, including every `ss04` sequence at 4 weights x 3 optical sizes, the icon cell
   checks, and the upright/italic suites from the major round.
+
+Round 22, ss04, icons and marks (`src/{ligatures,icons,joined,family}.py`).
+
+- `ss04` drew `-> => <-` with their tips backwards, `<= >=` as arrows and `!=` as a loose slash. The 11 sequences it shares with `ss03` now use
+  that feature's `op.*` pieces, and `-->` `==>` `--` `---` `->>` `<!--` are built from them (new: `op.one.through`, `op.one.last` for `->>`).
+- The other 39 are composites of the plain characters, moved by their ink (`GAP` 35 to the edge) instead of by a fixed step, which had run
+  `++ <> && %% www +=` into each other. They lean in the italic as their characters do; before, `www` stood upright there.
+- `|>` and `<|` are the two signs set close, not a bar with a shaft: `|->` is another operator.
+- Icons: 65 of the 113 were one black square (a badge whose letters were filled in). Removed, so that a terminal's fallback font shows its logo.
+  The other signs are redrawn on one 500-unit box around y 365, with real holes. U+E0A3 is the column number, not a globe; U+E0B4-E0B7 are half
+  discs that bulge both ways; U+E0C0-E0C1 are gone (no flame). U+E613 E617 E702 E760 share a glyph with U+F07B F015 F418 F120.
+- ✓ ✔ read as √: 0.72 of the cap height instead of 1.02, 530 wide. `test_check_and_ballot_marks` had held it at the capital's height.
+- ≈ was two of the font's ~ (95 thick at Regular beside ='s 70). Drawn with 1.08 of ='s pen.
+- Tests: `test_r22_mono.py` looks at the picture (tips, crossed bars, holes, twins), all 13 fail on round 21's fonts.
 
 Licence: SIL OFL 1.1, see [OFL.txt](./OFL.txt).

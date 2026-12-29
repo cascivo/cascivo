@@ -1,6 +1,6 @@
 {
-  "characters": 1614,
-  "glyphs": 1850,
+  "characters": 1547,
+  "glyphs": 1763,
   "blocks": {
     "Basic Latin": 95,
     "Latin-1 Supplement": 95,
@@ -27,7 +27,7 @@
     "Miscellaneous Symbols": 6,
     "Dingbats": 14,
     "Braille Patterns": 256,
-    "Private Use Area": 113,
+    "Private Use Area": 46,
     "Alphabetic Presentation Forms": 2
   }
 }

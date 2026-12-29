@@ -1429,6 +1429,9 @@
       'Cascivo Serif', 'Cascivo Serif Fallback', ui-serif, Georgia, Cambria, 'Times New Roman',
       serif;
     --cascivo-font-display: var(--cascivo-font-sans);
+    /* Its headline cut is spaced for display already: at the default -0.025em
+       the stems of a bold "ll" all but touch. */
+    --cascivo-tracking-tight: -0.01em;
   }
 
   :root[data-font='cascivo-condensed'] {

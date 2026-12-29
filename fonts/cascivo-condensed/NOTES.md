@@ -2,10 +2,50 @@
 
 Condensed sibling of Cascivo Sans, built by the Sans engine through the family hooks (`fonts/PLAN-families.md`).
 
-Build (about 30 s): `cd fonts/cascivo-sans && CASCIVO_FAMILY=condensed python3 -I src/build.py`
+Upright and, since round 24, italic. Build (about 2 min): `cd fonts/cascivo-sans && CASCIVO_FAMILY=condensed python3 -I src/build.py`
 Test: `python3 -I -m unittest discover -s fonts/cascivo-condensed/src` (loads, Latin-1 cmap = Sans's, width 0.76-0.84
 of Sans at 100, 400 and 900, o e a B d g b p q & 6 8 9 0 counters open at 900 / opsz 14 and 48, OTS, woff2 budget).
 Specimen (Regular and Black, plus Black at 12/14/16 px): `python3 -I fonts/cascivo-condensed/src/specimen.py` -> `specimen.png`.
+
+## Round 24 (Condensed Italic)
+
+`ITALIC = True`: Sans's italic shapes (one-storey a, f and ß below the line, cursive Cyrillic) on this family's widths. All in
+`src/family.py`, gates in `src/test_r24_italic.py`. What the upright's tuning did not fit:
+
+| 900, opsz 48 unless noted              | first build | now       |
+| -------------------------------------- | ----------- | --------- |
+| ro / rd / ra rc rg rq (units of white) | 4 / 6 / 8   | 12 and up |
+| EX / EA / to                           | 4 / 6 / 10  | 13 and up |
+| /T, &f, X\\                            | -4, -2, 2   | 11 and up |
+| f\\ (opsz 8), &– (opsz 14)             | -8, -8      | 9 and up  |
+| B D E F P R bars over the stems        | 2           | 0-1       |
+
+- Black's sidebearing factor is 0.82 (`SPACE_IT`; upright 0.76) and r has 0.2 more on the right (`R_OPEN_IT`). A text line is within 1% of the
+  upright's at 400, 700 and 900.
+- Signs, E before X and A, and αλ ιλ are kerned by hand (`KERN_OVERRIDES['italic']`). Τᾶ Γᾶ and lì get a little more than the engine gives (`IT_MORE`).
+- The backslash runs further (`BACKSLASH_IT`): the slant had set it upright at Regular and leaning forward at Black, a second |.
+- The engine corrects the slanted pen in step with `p.heavy`, which stops at 0.75 here (see round 10). Bars stood over the stems; the correction
+  now follows `p.sans_heavy`. ẞ: the same, and its diagonal's end no longer stands out past the bar.
+- Engine: `build.save_family` gives both styles one clipping extent (usWinAscent), as `save_all` does for Sans. Mono's and Serif's were equal.
+- Left: at 900 the legs of л stand 0.17 of a stem apart (Sans Italic 0.19 and up), æ's notch at opsz 48 is 58 units (65), ₹ ₩ have 0.91 of the euro's ink
+  (0.92). These gates read `test_r11_shapes.ALL`, which does not list the Condensed Italic.
+
+## Round 23 (dots and raised signs)
+
+Compared by eye and by ink with Roboto Condensed (RC). All in `src/family.py`, gates in `src/test_r23_condensed.py`. At opsz 14, 400 / 700 / 900:
+
+|                       | before             | after              | RC                 |
+| --------------------- | ------------------ | ------------------ | ------------------ |
+| … dot (units)         | 124 / 166 / 195    | 114 / 148 / 172    | 109 / 152 / 165    |
+| • diameter            | 278 / 332 / 372    | 244 / 270 / 290    | 212 / 243 / 252    |
+| ™ ink against the 5's | 0.63 / 0.66 / 0.67 | 0.52 / 0.44 / 0.42 | 0.40 / 0.39 / 0.39 |
+| ª ink against the 5's | 0.45 / 0.43 / 0.43 | 0.48 / 0.40 / 0.37 | 0.53 / 0.39 / 0.35 |
+
+- … takes the full stop's dot, 10% smaller at Black; • is 0.88 of Sans's at Regular and 0.78 at Black. Both keep their advances.
+- ™ ª º are outlines now, drawn at a weight of their own as the engine's small figures (`_raised`). ™ is 0.42 of the capitals, was 0.5, so its
+  advance is shorter (622 -> 536 at Regular). ª º move by 2 units at Regular; Black gets 10 more on each side, as ª touched a 1.
+- `build.mid_master` composes Bold a second time without `master()`, so a family that replaces an engine composite by an outline must keep
+  its advance there: `_keep_raised`.
 
 ## Round 21 (signs)
 

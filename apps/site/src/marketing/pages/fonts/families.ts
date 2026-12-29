@@ -94,13 +94,13 @@ export const FAMILIES: readonly FontFamily[] = [
     fallback: "'Arial Narrow', ui-sans-serif, system-ui, sans-serif",
     tagline: 'Tight spaces',
     summary:
-      'A condensed sans variable font for dense tables, labels and headlines. Weight 100–900, optical size 8–48, upright only.',
+      'A condensed sans variable font for dense tables, labels and headlines. Weight 100–900, optical size 8–48, upright and italic.',
     points: [
       'About four fifths of the width of Cascivo Sans at every weight, measured on a–z and A–Z.',
       'Counters stay open at Black and at small optical sizes.',
       'Set it site-wide from the “Aa” menu in the header.',
     ],
-    files: files('condensed', 'Condensed'),
+    files: files('condensed', 'Condensed', true),
   },
 ]
 

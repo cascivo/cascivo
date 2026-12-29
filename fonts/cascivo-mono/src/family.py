@@ -607,12 +607,12 @@ def _load(name):
 _box, _italic, _joined = _load('box'), _load('italic'), _load('joined')
 BOX = {f'uni{cp:04X}': cs for cp, cs in _box.glyphs().items()}
 BRAILLE = {f'uni{cp:04X}': [('uni2801', float(x), float(y), 1) for x, y in at] for cp, at in _box.braille().items()}  # one dot, 254 composites
-ICONS = {f'uni{cp:04X}': cs for cp, cs in _load('icons').glyphs().items()}
+_icons = _load('icons')
+ICONS = {f'uni{cp:04X}': cs for cp, cs in _icons.glyphs().items()}
 CELL_FIXED = {**ICONS, **BOX}
 LIG = _load('ligatures')
-LIG.register()
 LIG_VARIANTS = set(LIG.VARIANTS)
-LIG_SEQUENCES = dict(LIG.SEQUENCES)
+LIG_SEQUENCES = {**{s: [f'op.{n}' for n in v.split()] for s, v in _joined.SEQS.items()}, **LIG.SEQUENCES}
 
 
 def _register_box():
@@ -676,7 +676,8 @@ def _math_ops():
 
 _math_ops()
 
-CHECK_W = 500  # ✓ ✗ ink width (JetBrains Mono's ✓ about 0.8 of the cell)
+CHECK_W, CHECK_TOP, CHECK_Y = 530, 0.72, 40  # ✓'s ink width, its long arm's height (of the cap height) and foot. Round 22: 1.02 and 500 read as √
+BALLOT_W = 500
 BALLOT_H = 600  # ✗'s height: above the x-height (570), under the cap height (730)
 
 
@@ -685,30 +686,30 @@ def _marks():
     import glyphs as GL
 
     def check(g, p):
-        top, w = p.cap * 1.02, CHECK_W
-        xv = w * 0.36  # the vertex: a short left arm, a long right one
-        g.diag(0, p.cap * 0.52, xv, 0, 'l', 'c', ws=0.9)
-        g.diag(w, top, xv, 0, 'r', 'c', ws=0.9)
+        top, w, ws = CHECK_Y + p.cap * CHECK_TOP, CHECK_W, 0.9 - 0.2 * p.heavy
+        xv = w * 0.35  # the vertex: a short left arm, a long right one
+        g.diag(0, CHECK_Y + p.cap * 0.4, xv, CHECK_Y, 'l', 'c', ws=ws)
+        g.diag(w, top, xv, CHECK_Y, 'r', 'c', ws=ws)
         g.ht = 'c'
 
     def ballot(g, p):
         # tilted and smaller than the capital, between the x-height and the cap height (JetBrains Mono's sits there too): a
         # cap-height cross read as X in `// fail ✗`
         # round 17: wider with a lighter pen at Black, whose arms filled all but two nicks
-        w, top, ws = CHECK_W * (0.8 + 0.22 * p.heavy), BALLOT_H, 0.9 - 0.2 * p.heavy
+        w, top, ws = BALLOT_W * (0.8 + 0.22 * p.heavy), BALLOT_H, 0.9 - 0.2 * p.heavy
         g.diag(w * 0.06, top * 0.96, w, 0, 'l', 'r', ws=ws)
         g.diag(w, top * 1.04, 0, top * 0.04, 'r', 'l', ws=ws)
         g.ht = 'c'
 
     # round 17: ✔ ✖, the heavy pair test runners print
     def heavy_check(g, p):
-        top, w, ws = p.cap * 1.02, CHECK_W + 20, 1.55 - 0.45 * p.heavy
-        g.diag(0, p.cap * 0.5, w * 0.37, 0, 'l', 'c', ws=ws)
-        g.diag(w, top, w * 0.37, 0, 'r', 'c', ws=ws)
+        top, w, ws = CHECK_Y + p.cap * CHECK_TOP, CHECK_W, 1.55 - 0.55 * p.heavy
+        g.diag(0, CHECK_Y + p.cap * 0.36, w * 0.36, CHECK_Y, 'l', 'c', ws=ws)
+        g.diag(w, top, w * 0.36, CHECK_Y, 'r', 'c', ws=ws)
         g.ht = 'c'
 
     def heavy_ballot(g, p):
-        w, y, ws = CHECK_W + 20, 30, 1.5 - 0.65 * p.heavy  # square and off the baseline: taller, it read as a bold X
+        w, y, ws = BALLOT_W + 20, 30, 1.5 - 0.65 * p.heavy  # square and off the baseline: taller, it read as a bold X
         g.diag(0, y + w, w, y, 'l', 'r', ws=ws)
         g.diag(w, y + w, 0, y, 'r', 'l', ws=ws)
         g.ht = 'c'
@@ -800,7 +801,7 @@ def _pointers():
         return draw
 
     def tilted_ballot(g, p):
-        w, top, ws = CHECK_W * (0.86 + 0.16 * p.heavy), BALLOT_H, 1.5 - 0.62 * p.heavy
+        w, top, ws = BALLOT_W * (0.86 + 0.16 * p.heavy), BALLOT_H, 1.5 - 0.62 * p.heavy
         g.diag(w * 0.08, top * 0.95, w * 0.97, 0, 'l', 'r', ws=ws)
         g.diag(w, top * 1.05, 0, top * 0.05, 'r', 'l', ws=ws)
         g.ht = 'c'
@@ -1123,39 +1124,23 @@ def _lslash_bar(o):
     o.comps['lslash'] = [base, (g, x + stem - (x0 + o.p.V), y, a)]  # lslash.comp's middle is V / 2 right of its origin
 
 
-def _redraw_ligatures(o):
-    """Re-draw the ligature variants at their designed coordinates after draw_master()'s fig_adv centring."""
-    import glyphs as GL
-    from geom import expand
-
+def _ligatures(o):
+    """ss04's moved characters, as composites of the plain ones (as _nudge)."""
     B = sys.modules['__main__']
-    p = copy.copy(o.p)
-    p.italic = False
-    p.slant = 0.0
-    for name in LIG_VARIANTS:
-        if name not in GL.GLYPHS:
-            continue
-        _, fn = GL.GLYPHS[name]
-        g = GL.G(p)
-        fn(g, p)
-        cs = []
-        for s in g.strokes:
-            cs += expand(s, p.V, p.H)
-        cs += g.raw
-        if not cs:
-            continue
-        o.contours[name] = cs
-        o.bounds[name] = _bounds(B, cs)
+    for name, (base, _) in LIG.VARIANTS.items():
+        x0, _, x1, _ = _comp_bounds(o, base, B)
+        dx = LIG.shift(name, x0, x1, bool(o.p.slant))
+        parts = o.comps[base] if base in o.comps and base not in o.contours else [(base, 0.0, 0.0, 1)]
+        o.comps[name] = [(g, gx + dx, gy, a) for g, gx, gy, a in parts]
         o.adv[name] = W
-        o.kind[name] = 'tab'
 
 
 def _fixed(o):
     """The glyphs that do not lean in the italic."""
     if not o.p.slant:
         return set()
-    still = _italic.steady(o, CELL_SIGNS | LIG_VARIANTS)
-    return still | {f'{n}{s}' for n in still for s in ('.nr', '.nl') if n in _CALT_STILL}
+    still = _italic.steady(o, CELL_SIGNS)
+    return still | {f'{n}{s}' for n in still for s in ('.nr', '.nl') if n in _CALT_STILL} | {n for n, (base, _) in LIG.VARIANTS.items() if base in still}
 
 
 def master(o):
@@ -1164,20 +1149,17 @@ def master(o):
     _turned_quotes(o)
     _lslash_bar(o)
     _delims(o)
-    mono(o, keep=CELL_SIGNS | LIG_VARIANTS)
+    mono(o, keep=CELL_SIGNS)
     cell(o)
     for n, parts in BRAILLE.items():
         o.comps[n], o.adv[n], o.cmap[int(n[3:], 16)] = list(parts), W, n
-    for cp, same in _box.SAME.items():
+    for cp, same in {**_box.SAME, **_icons.SAME}.items():
         o.cmap[cp] = f'uni{same:04X}'
     o.cmap[0x23CE] = 'uni21B5'
-    _redraw_ligatures(o)
     _cv_comps(o)
     _OVER.update(n for n in o.comps if _overflows(o, n))
     _nudge(o)
-    for n in LIG_VARIANTS:
-        if n in o.contours or n in o.comps:
-            o.adv[n] = W
+    _ligatures(o)
     _italic.lean(o, _fixed(o))
 
 
@@ -1619,10 +1601,28 @@ def _beside_caron(letter, pen):
     return draw
 
 
+APPROX_PEN = 1.08  # ≈'s pen, of the ='s
+
+
+def _approx(o):
+    """≈ with the weight of = and ∞ (round 22). Two of the font's ~ were 95 thick at Regular against 70: a lone ~ is heavier on purpose."""
+    w, cy, t = _GL._mathy(o.p)
+    t *= APPROX_PEN
+    d, a = (w * 0.3 + t * 0.5) / 2 + w * 0.02 * o.p.heavy, w * 0.16
+
+    m = w * 0.04 * o.p.heavy  # Black's square ends reach past the cell
+
+    def draw(g, q):
+        for y in (cy + d, cy - d):
+            g.stroke([('C', (m, y - a * 0.7), (w * 0.22, y + a * 2.4), (w * 0.78, y - a * 2.4), (w - m, y + a * 0.7))], w=t)
+
+    return _r13_draw(o.p, draw)
+
+
 CAP_PEN, LC_PEN = (0.81, 0.72, 0.93), (0.81, 0.79, 0.9)  # Љ Њ carry Ш's stem, љ њ about ш's and m's: three stems in the cell
 R13 = {'uni0409': lambda o: _lje(o.p, o.p.cap, CAP_PEN, (0.18, 0.26)), 'uni040A': lambda o: _nje(o.p, o.p.cap, CAP_PEN, 0),
        'uni0459': lambda o: _lje(o.p, o.p.xh, LC_PEN, (0.18, 0.22), 0.1), 'uni045A': lambda o: _nje(o.p, o.p.xh, LC_PEN, 1),
-       'uni2116': _numero, 'IJ': _ij_cap, 'OE': _oe_cap, 'oe': _oe, 'ij': _ij,
+       'approxequal': _approx, 'uni2116': _numero, 'IJ': _ij_cap, 'OE': _oe_cap, 'oe': _oe, 'ij': _ij,
        'uni010F': _beside_caron('d', (0.95, 0.86, 1)), 'uni0165': _beside_caron('t', (1, 0.9, 1)),
        **{n: (lambda o, n=n: _tonos_cap(o.p, n)) for n in TONOS_CAPS}}
 
@@ -1795,21 +1795,21 @@ LIG_GLYPHS = {'=': 'equal', '!': 'exclam', '<': 'less', '>': 'greater', '-': 'hy
 
 def _ss04_fea():
     base = list(LIG_GLYPHS.values())
-    seq = lambda s: [LIG_GLYPHS[c] for c in s]  # noqa: E731
-    lookups = []
-    for name in sorted(LIG_VARIANTS):
-        base_name = LIG.VARIANTS[name][0]
-        lookup = name.replace('.', '_')
-        lookups.append(f'lookup {lookup} {{\n  sub {base_name} by {name};\n}} {lookup};\n')
+    made = {}  # piece -> the characters it stands for (=== and !== begin with the same one)
+    for s, pieces in LIG_SEQUENCES.items():
+        for ch, piece in zip(s, pieces, strict=True):
+            if piece != '-':
+                made.setdefault(piece, set()).add(LIG_GLYPHS[ch])
+    look = lambda piece: 'SS04_' + piece.replace('.', '_')  # noqa: E731
+    lookups = [f'lookup {look(n)} {{\n' + ''.join(f'  sub {b} by {n};\n' for b in sorted(bs)) + f'}} {look(n)};\n' for n, bs in sorted(made.items())]
     run = set(base) | set(CALT_OTHERS) | _NUDGED | LIG_VARIANTS | set(_joined.NAMES)
     out = ['\n@ss04_run = [' + ' '.join(sorted(run)) + '];\n', *lookups,
            'feature ss04 {\n  featureNames { name "Drawn ligatures"; };\n  lookup SS04_SEQ {\n']
     for s in sorted(LIG_SEQUENCES, key=len, reverse=True):
-        g = seq(s)
+        g = [LIG_GLYPHS[c] for c in s]
         marked = ' '.join(f"{n}'" for n in g)
         out.append(f'    ignore sub @ss04_run {marked}, {marked} @ss04_run;\n')
-        rules = [f"{bn}' lookup {vn.replace('.', '_')}" for bn, vn in zip(g, LIG_SEQUENCES[s])]
-        out.append(f"    sub {' '.join(rules)};\n")
+        out.append('    sub ' + ' '.join(f"{n}'" + (f' lookup {look(v)}' if v != '-' else '') for n, v in zip(g, LIG_SEQUENCES[s])) + ';\n')
     out.append('  } SS04_SEQ;\n} ss04;\n')
     return ''.join(out)
 

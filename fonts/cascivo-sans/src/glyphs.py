@@ -3051,7 +3051,8 @@ def _ring_circle(g, p, k):
     d = (p.cap + 90) * k
     t = p.V * (0.62 + 0.25 * (1 - p.heavy)) + 6  # (C) and (R) carried 0.6x Inter's and Geist's ink at Regular
     if k < 1:
-        t *= 1 - 0.25 * p.heavy  # small, a Black ring fills in
+        # small, a Black ring fills in, and Regular's stood bold beside its text (round 22: 79 units, Inter's 69 on a larger ring)
+        t *= 1 - 0.25 * thin_blend(p)
     y0 = (p.cap + 41 if k == 1 else p.cap + 8) - d
     g.oval(0, y0, d, y0 + d, V=t, H=t)
     g.sb = (0.6, 0.6)
@@ -3064,7 +3065,7 @@ def _ring_circle(g, p, k):
 RING_TOP = 70
 RING_C = (0.57, -0.035)  # the C's height (share of the cap), and what Black adds
 RING_C_ASPECT = {'mono': 0.66, 'condensed': 0.8}.get(family.NAME, 0.99)
-RING_PEN_C, RING_PEN_R = (0.86, 0.14, -0.28), (0.6, 0.3, -0.27)  # share of the stem at Regular, what Thin adds, what Black adds
+RING_PEN_C, RING_PEN_R = (0.86, 0.14, -0.28), (0.55, 0.35, -0.22)  # share of the stem at Regular, what Thin adds, what Black adds
 
 
 def ring_letter(name):

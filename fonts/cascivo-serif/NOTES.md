@@ -255,3 +255,27 @@ Known gaps (v2):
 - Left: j's ball touches an underscore before it (_j); $ and § keep bare cuts; the inner edge of the italic's S s beaks is wavy at Black.
 
 Licence: SIL OFL 1.1, see [OFL.txt](./OFL.txt).
+
+## Round 22
+
+- Headlines (opsz 48) close up: mean advance 483 -> 438 at Regular (Source Serif 4: 432), 511 -> 493 at Black; italic 432 -> 410 and
+  497 -> 484. The upright's counters narrow by 14%, the sides that carry an outer serif give up 20-24 units. Text at 14 does not move.
+- A seventh master, Black at opsz 48 (`_display_black`). One Display master moves every weight alike, and what Regular gives up made Black's
+  `ll nn hh` touch. Display is drawn twice, for Regular and for Black; the master is Black + that second Display - Regular. All of it lives in
+  family.py, hooked onto build.py's functions.
+- Black's lowercase foot serifs are 9 units shorter at 48. `ru vu yu qp tt` (3-11 units before) and `qj` keep room, as do ł ï ї ϊ, whose
+  marks are wider than the letter, л љ я before a serif, and a stacked Vietnamese accent before an ascender (`DISPLAY_OPEN`, `_WIDE`, `_STACK`).
+- Gates: `test_r22_serif.py`.
+- Left: Bold and Black still set wider than Source Serif (stems and serifs are heavier). Capitals are untouched.
+
+## Round 23
+
+- Math signs: the pen goes from 55 to 64 units at Regular (`MATH_K`); ± had 0.71 of Source Serif's ink, now 0.84. Bold gains 2, Black
+  nothing. Arrows, ∞ √ ¤ ≤ ≥ take the same pen. ~ has a pen and a wave of its own at every weight (`TILDE_PEN`, `TILDE_WAVE`; 0.7 -> 1.0,
+  Black 0.84), and ≈ is built from it.
+- « » ‹ › take three quarters of the stem (`GUIL_PEN`): 1.37 -> 1.05 of Source Serif's ink. They are narrower by what the arms lost.
+- … and · are 9% larger at Regular (`DOT_K`). The full stop and colon drop Sans's trim, which was set for square dots: 118 -> 128 units, as
+  the ?'s dot. Their advance (within a unit) and the tittles stay.
+- `\j _j |j` and the italic's `\f _f` are kerned apart (`KERN_OVERRIDES`): they overlapped by up to 66 units.
+- Gates: `test_r23_serif.py`.
+- Left: ^ is still small when heavy (0.80 of Source Serif's ink).
