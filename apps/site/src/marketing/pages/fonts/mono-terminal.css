@@ -1,0 +1,208 @@
+@import '@cascivo/themes/terminal.css';
+
+@layer cascivo.component {
+  .cs-mono-terminal {
+    display: grid;
+    gap: var(--cascivo-space-5);
+    min-inline-size: 0;
+    padding: var(--cascivo-space-5);
+    container-type: inline-size;
+    color: var(--cascivo-color-text);
+    background: var(--cascivo-color-bg-subtle);
+    border: 1px solid var(--cascivo-color-border);
+    border-radius: var(--cascivo-radius-lg);
+
+    & .cs-terminal-intro {
+      max-width: 70ch;
+      margin: 0;
+      font-family: var(--cascivo-font-sans);
+      font-size: var(--cascivo-text-base);
+      line-height: var(--cascivo-leading-relaxed);
+      color: var(--cascivo-color-text-subtle);
+
+      & code {
+        font-family: 'Cascivo Mono', 'Cascivo Mono Fallback', ui-monospace, monospace;
+        color: var(--cascivo-color-text);
+      }
+    }
+
+    & .cs-terminal-controls {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--cascivo-space-4);
+      align-items: end;
+    }
+
+    & .cs-terminal-control {
+      display: grid;
+      gap: var(--cascivo-space-2);
+      min-inline-size: 0;
+      font-family: var(--cascivo-font-sans);
+    }
+
+    & .cs-terminal-control-label {
+      font-size: var(--cascivo-text-sm);
+      font-weight: var(--cascivo-font-medium);
+      color: var(--cascivo-color-text-subtle);
+    }
+
+    & .cs-terminal-segmented {
+      display: flex;
+      inline-size: 100%;
+
+      & button {
+        flex: 1;
+        min-inline-size: 0;
+      }
+    }
+
+    & .cs-terminal-ligatures {
+      align-content: end;
+      min-block-size: 2.75rem;
+
+      & button {
+        min-block-size: 2.75rem;
+      }
+    }
+
+    & .cs-terminal-window {
+      min-inline-size: 0;
+      overflow: hidden;
+      background: var(--cascivo-color-bg);
+      border: 1px solid var(--cascivo-color-border-strong);
+      border-radius: var(--cascivo-radius-md);
+      box-shadow: var(--cascivo-shadow-sm);
+    }
+
+    & .cs-terminal-bar {
+      display: flex;
+      align-items: center;
+      gap: var(--cascivo-space-3);
+      min-block-size: 2.75rem;
+      padding: var(--cascivo-space-2) var(--cascivo-space-4);
+      font-family: var(--cascivo-font-sans);
+      font-size: var(--cascivo-text-xs);
+      color: var(--cascivo-color-text-subtle);
+      background: var(--cascivo-color-bg-subtle);
+      border-block-end: 1px solid var(--cascivo-color-border);
+    }
+
+    & .cs-terminal-dots {
+      display: inline-flex;
+      flex: none;
+      gap: var(--cascivo-space-1);
+
+      & i {
+        display: block;
+        inline-size: 0.625rem;
+        block-size: 0.625rem;
+        background: var(--cascivo-color-border-strong);
+        border-radius: var(--cascivo-radius-full);
+      }
+
+      & i:first-child {
+        background: var(--cascivo-color-warning);
+      }
+
+      & i:nth-child(2) {
+        background: var(--cascivo-color-accent);
+      }
+
+      & i:last-child {
+        background: var(--cascivo-color-success);
+      }
+    }
+
+    & .cs-terminal-title {
+      flex: 1;
+      min-inline-size: 0;
+      overflow: hidden;
+      text-align: center;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    & .cs-terminal-cell {
+      flex: none;
+      font-family: 'Cascivo Mono', 'Cascivo Mono Fallback', ui-monospace, monospace;
+      white-space: nowrap;
+    }
+
+    & .cs-terminal-output {
+      min-block-size: 21rem;
+      margin: 0;
+      padding: var(--cascivo-space-5);
+      overflow: auto;
+      font-size: clamp(0.75rem, 2.8cqi, 0.95rem);
+      line-height: 1.55;
+      tab-size: 2;
+      color: var(--cascivo-color-text);
+      background: var(--cascivo-color-bg);
+      outline-offset: -3px;
+
+      & code {
+        font: inherit;
+      }
+    }
+
+    & .cs-terminal-line {
+      display: block;
+      min-block-size: 1.55em;
+      white-space: pre;
+    }
+
+    & .cs-terminal-line--command,
+    & .cs-terminal-line--accent {
+      color: var(--cascivo-color-accent-text);
+    }
+
+    & .cs-terminal-line--muted {
+      color: var(--cascivo-color-text-subtle);
+    }
+
+    & .cs-terminal-line--success {
+      color: var(--cascivo-color-success-foreground);
+    }
+
+    & .cs-terminal-line--warning {
+      color: var(--cascivo-color-warning-foreground);
+    }
+
+    & .cs-terminal-shot-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--cascivo-space-2) var(--cascivo-space-4);
+      font-family: var(--cascivo-font-sans);
+      font-size: var(--cascivo-text-sm);
+      color: var(--cascivo-color-text-subtle);
+
+      & a {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: 2.75rem;
+        color: var(--cascivo-color-accent-text);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+      }
+    }
+
+    @container (min-width: 40rem) {
+      & .cs-terminal-controls {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @container (min-width: 64rem) {
+      & .cs-terminal-controls {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  .cs-mono-terminal .cs-terminal-window {
+    border-color: CanvasText;
+  }
+}
