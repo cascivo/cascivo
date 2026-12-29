@@ -1,0 +1,1066 @@
+{
+  "benchmark_version": 1,
+  "font_commit": "de4fd7a9afbe32fba53e6d00769ff39168b3f669",
+  "method": {
+    "categories": {
+      "coverage": [
+        {
+          "direction": "higher",
+          "label": "Terminal charset recall",
+          "metric": "terminal_charset_recall"
+        },
+        {
+          "direction": "higher",
+          "label": "Nerd Fonts PUA mappings",
+          "metric": "nerd_font_icons"
+        }
+      ],
+      "efficiency": [
+        {
+          "direction": "lower",
+          "label": "Shared-charset regular WOFF2 bytes",
+          "metric": "shared_regular_woff2_bytes"
+        }
+      ],
+      "features": [
+        {
+          "direction": "higher",
+          "label": "Default-feature advance-safe operator sequences",
+          "metric": "default_advance_safe_operator_sequences"
+        },
+        {
+          "direction": "higher",
+          "label": "All-features advance-safe operator sequences",
+          "metric": "advance_safe_operator_sequences"
+        },
+        {
+          "direction": "higher",
+          "label": "Relevant OpenType features",
+          "metric": "relevant_feature_count"
+        },
+        {
+          "direction": "higher",
+          "label": "Variable axes",
+          "metric": "variable_axis_count"
+        },
+        {
+          "direction": "higher",
+          "label": "Italic available",
+          "metric": "italic_available"
+        }
+      ],
+      "grid": [
+        {
+          "direction": "lower",
+          "label": "ASCII advance CV",
+          "metric": "ascii_advance_cv"
+        },
+        {
+          "direction": "lower",
+          "label": "ASCII cell overflow / em",
+          "metric": "ascii_cell_overflow"
+        },
+        {
+          "direction": "lower",
+          "label": "Box horizontal gap error / em",
+          "metric": "box_horizontal_seam_error"
+        }
+      ],
+      "legibility": [
+        {
+          "direction": "higher",
+          "label": "Confusable-pair pixel difference",
+          "metric": "confusable_difference"
+        },
+        {
+          "direction": "higher",
+          "label": "12 px ink retention",
+          "metric": "small_size_ink_retention"
+        },
+        {
+          "direction": "higher",
+          "label": "x-height / em",
+          "metric": "x_height_ratio"
+        }
+      ],
+      "shape": [
+        {
+          "direction": "higher",
+          "label": "Regular counter openness",
+          "metric": "counter_openness_regular"
+        },
+        {
+          "direction": "higher",
+          "label": "Bold counter openness",
+          "metric": "counter_openness_bold"
+        },
+        {
+          "direction": "lower",
+          "label": "Regular ink-density distance from median",
+          "metric": "regular_ink_density_delta"
+        },
+        {
+          "direction": "lower",
+          "label": "Bold ink-density distance from median",
+          "metric": "bold_ink_density_delta"
+        }
+      ]
+    },
+    "confusable_pairs": [
+      ["l", "I"],
+      ["1", "l"],
+      ["1", "I"],
+      ["0", "O"],
+      ["rn", "m"],
+      ["cl", "d"],
+      ["5", "S"],
+      ["8", "B"]
+    ],
+    "operator_features": "default and all-features (calt, liga, dlig, rlig, ss03, ss04) advance safety are scored; default activity and one-glyph-per-character counts are context",
+    "operator_sequences": [
+      "->",
+      "=>",
+      "<-",
+      "<->",
+      "<=>",
+      "<=",
+      ">=",
+      "!=",
+      "!==",
+      "==",
+      "===",
+      "//",
+      "::",
+      "||",
+      "|>",
+      "<|",
+      "<<",
+      ">>",
+      "<<<",
+      ">>>",
+      "<>",
+      "..",
+      "...",
+      "??",
+      "?.",
+      "++",
+      "**",
+      "/*",
+      "*/",
+      "///",
+      "+=",
+      "-=",
+      "*=",
+      "/=",
+      ":::",
+      ":=",
+      "|||",
+      "->>",
+      "-->",
+      "--",
+      "---",
+      "+++",
+      "***",
+      "==>",
+      "..<",
+      "?:",
+      "::=",
+      "<!--",
+      "www",
+      "%%",
+      "<~~",
+      "~>",
+      "<~",
+      "||=",
+      "&&=",
+      "&&",
+      "<!---",
+      "<==",
+      "<~~>",
+      "<~>",
+      "~~>",
+      "%%%",
+      "&&&",
+      "||||",
+      "....",
+      "::::",
+      "====",
+      "----"
+    ],
+    "provenance": [
+      "[JetBrains Mono v2.304](https://github.com/JetBrains/JetBrainsMono/releases/tag/v2.304)",
+      "[Fira Code 6.2](https://github.com/tonsky/FiraCode/releases/tag/6.2)",
+      "[Cascadia Code v2407.24](https://github.com/microsoft/cascadia-code/releases/tag/v2407.24)",
+      "[Nerd Fonts v3.3.0](https://github.com/ryanoasis/nerd-fonts/releases/tag/v3.3.0)",
+      "[Google Fonts pinned commit d50d12f](https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317) for Geist Mono and IBM Plex Mono"
+    ],
+    "rendering": "FreeType coverage, no hinting; regular 400 and bold 700; confusables at 12 and 13 px",
+    "scoring": "pairwise win=1, tie=0.5, loss=0; unweighted metric means within categories; unweighted category mean",
+    "shared_web_charset_characters": 613,
+    "terminal_charset_characters": 1463
+  },
+  "nerd_font": {
+    "cmap_characters": 11743,
+    "path": "nerdfont/JetBrainsMonoNerdFont-Regular.ttf",
+    "sha256": "c8af9dfd91f01293a7e0fa6f3481c2827042c853d2d5a71dbf5f012fdee6925f",
+    "version": "Version 2.304; ttfautohint (v1.8.4.7-5d5b);Nerd Fonts 3.3.0"
+  },
+  "results": {
+    "Cascadia Code": {
+      "axes": {
+        "wght": [200.0, 400.0, 700.0]
+      },
+      "cmap_characters": 2426,
+      "features": [
+        "aalt",
+        "calt",
+        "case",
+        "ccmp",
+        "dnom",
+        "fina",
+        "frac",
+        "init",
+        "locl",
+        "mark",
+        "medi",
+        "mkmk",
+        "numr",
+        "ordn",
+        "rclt",
+        "rlig",
+        "rvrn",
+        "sinf",
+        "ss02",
+        "ss19",
+        "ss20",
+        "subs",
+        "sups",
+        "zero"
+      ],
+      "glyphs": 4319,
+      "metrics": {
+        "advance_safe_operator_sequences": 60,
+        "ascii_advance_cv": 0.0,
+        "ascii_cell_overflow": 0.02001953125,
+        "bold_ink_density": 0.3110823360742146,
+        "bold_ink_density_delta": 0.006871904928974326,
+        "bold_ink_density_median": 0.3179542410031889,
+        "box_horizontal_overshoot": 0.1015625,
+        "box_horizontal_seam_error": 0.0,
+        "confusable_difference": 0.3286250756315235,
+        "counter_openness_bold": 0.24824223553146285,
+        "counter_openness_regular": 0.4567361913799577,
+        "default_advance_safe_operator_sequences": 60,
+        "default_layout_active_operator_sequences": 60,
+        "full_regular_woff2_bytes": 135300,
+        "italic_available": 1,
+        "layout_active_operator_sequences": 60,
+        "nerd_font_icons": 0,
+        "one_glyph_per_character_sequences": 60,
+        "regular_ink_density": 0.24844315833860428,
+        "regular_ink_density_delta": 0.03744366592256029,
+        "regular_ink_density_median": 0.210999492416044,
+        "relevant_feature_count": 4,
+        "shared_charset_size": 613,
+        "shared_regular_woff2_bytes": 43660,
+        "small_size_ink_retention": 1.0050391865539277,
+        "terminal_charset_recall": 0.5222146274777854,
+        "terminal_range_recall": {
+          "U+0020-007E": 1.0,
+          "U+00A0-00FF": 1.0,
+          "U+0100-017F": 1.0,
+          "U+0370-03FF": 0.5347222222222222,
+          "U+0400-052F": 0.4144736842105263,
+          "U+2000-206F": 0.25,
+          "U+20A0-20CF": 0.5,
+          "U+2190-21FF": 0.08928571428571429,
+          "U+2200-22FF": 0.078125,
+          "U+2500-259F": 1.0,
+          "U+E0A0-E0A3": 0.0,
+          "U+E0B0-E0B3": 0.0
+        },
+        "variable_axis_count": 1,
+        "x_height_ratio": 0.517578125
+      },
+      "sources": [
+        {
+          "path": "refs/cascadia/ttf/CascadiaCode.ttf",
+          "sha256": "54eae6e26961e980eb3e1ec4ee30f6d3ba7a932a2028832baceb91cc65844a65"
+        },
+        {
+          "path": "refs/cascadia/ttf/CascadiaCodeItalic.ttf",
+          "sha256": "48e64f8d82acd86956df5f33076966eacf4d9c3ea620c9d88231fa94da117f2c"
+        }
+      ],
+      "units_per_em": 2048,
+      "version": "Version 2407.024"
+    },
+    "Cascivo Mono": {
+      "axes": {
+        "opsz": [8.0, 14.0, 48.0],
+        "wght": [100.0, 400.0, 900.0]
+      },
+      "cmap_characters": 1614,
+      "features": [
+        "calt",
+        "case",
+        "ccmp",
+        "cv01",
+        "cv02",
+        "cv03",
+        "cv04",
+        "cv05",
+        "dnom",
+        "frac",
+        "lnum",
+        "locl",
+        "mark",
+        "mkmk",
+        "numr",
+        "onum",
+        "ordn",
+        "pnum",
+        "sinf",
+        "ss01",
+        "ss02",
+        "ss03",
+        "ss04",
+        "subs",
+        "sups",
+        "tnum",
+        "zero"
+      ],
+      "glyphs": 1850,
+      "metrics": {
+        "advance_safe_operator_sequences": 56,
+        "ascii_advance_cv": 0.0,
+        "ascii_cell_overflow": 0.0,
+        "bold_ink_density": 0.28253912426865907,
+        "bold_ink_density_delta": 0.03541511673452985,
+        "bold_ink_density_median": 0.3179542410031889,
+        "box_horizontal_overshoot": 0.04,
+        "box_horizontal_seam_error": 0.0,
+        "confusable_difference": 0.38730673992289005,
+        "counter_openness_bold": 0.31101051190623386,
+        "counter_openness_regular": 0.6467858881214733,
+        "default_advance_safe_operator_sequences": 11,
+        "default_layout_active_operator_sequences": 11,
+        "full_regular_woff2_bytes": 38332,
+        "italic_available": 1,
+        "layout_active_operator_sequences": 56,
+        "nerd_font_icons": 113,
+        "one_glyph_per_character_sequences": 56,
+        "regular_ink_density": 0.2019720797425153,
+        "regular_ink_density_delta": 0.00902741267352869,
+        "regular_ink_density_median": 0.210999492416044,
+        "relevant_feature_count": 11,
+        "shared_charset_size": 613,
+        "shared_regular_woff2_bytes": 20576,
+        "small_size_ink_retention": 1.005006204580075,
+        "terminal_charset_recall": 0.5413533834586466,
+        "terminal_range_recall": {
+          "U+0020-007E": 1.0,
+          "U+00A0-00FF": 0.9895833333333334,
+          "U+0100-017F": 1.0,
+          "U+0370-03FF": 0.5069444444444444,
+          "U+0400-052F": 0.5460526315789473,
+          "U+2000-206F": 0.25,
+          "U+20A0-20CF": 0.25,
+          "U+2190-21FF": 0.125,
+          "U+2200-22FF": 0.05078125,
+          "U+2500-259F": 1.0,
+          "U+E0A0-E0A3": 1.0,
+          "U+E0B0-E0B3": 1.0
+        },
+        "variable_axis_count": 2,
+        "x_height_ratio": 0.55
+      },
+      "sources": [
+        {
+          "path": "fonts/cascivo-mono/fonts/CascivoMono[opsz,wght].ttf",
+          "sha256": "dcf837b1c2f978ba60cae74b67373039be54e3b9b78747ca365c7f86a0205e55"
+        },
+        {
+          "path": "fonts/cascivo-mono/fonts/CascivoMono-Italic[opsz,wght].ttf",
+          "sha256": "1d14feebe08b5ad148ccc29d1f1b828711ec02e04624dd9fe0866c078b006001"
+        }
+      ],
+      "units_per_em": 1000,
+      "version": "Version 0.6.1"
+    },
+    "Fira Code": {
+      "axes": {
+        "wght": [300.0, 300.0, 700.0]
+      },
+      "cmap_characters": 1586,
+      "features": [
+        "aalt",
+        "calt",
+        "case",
+        "ccmp",
+        "cv01",
+        "cv02",
+        "cv03",
+        "cv04",
+        "cv05",
+        "cv06",
+        "cv07",
+        "cv08",
+        "cv09",
+        "cv10",
+        "cv11",
+        "cv12",
+        "cv13",
+        "cv14",
+        "cv15",
+        "cv16",
+        "cv17",
+        "cv18",
+        "cv19",
+        "cv20",
+        "cv21",
+        "cv22",
+        "cv23",
+        "cv24",
+        "cv25",
+        "cv26",
+        "cv27",
+        "cv28",
+        "cv29",
+        "cv30",
+        "cv31",
+        "cv32",
+        "dnom",
+        "frac",
+        "hwid",
+        "locl",
+        "mark",
+        "mkmk",
+        "numr",
+        "onum",
+        "ordn",
+        "salt",
+        "sinf",
+        "ss01",
+        "ss02",
+        "ss03",
+        "ss04",
+        "ss05",
+        "ss06",
+        "ss07",
+        "ss08",
+        "ss09",
+        "ss10",
+        "subs",
+        "sups",
+        "tnum",
+        "zero"
+      ],
+      "glyphs": 2030,
+      "metrics": {
+        "advance_safe_operator_sequences": 60,
+        "ascii_advance_cv": 0.0,
+        "ascii_cell_overflow": 0.03487179487179487,
+        "bold_ink_density": 0.3467012756463473,
+        "bold_ink_density_delta": 0.028747034643158365,
+        "bold_ink_density_median": 0.3179542410031889,
+        "box_horizontal_overshoot": 0.010256410256410256,
+        "box_horizontal_seam_error": 0.0,
+        "confusable_difference": 0.3839137825981038,
+        "counter_openness_bold": 0.20377447854986244,
+        "counter_openness_regular": 0.6307648994249228,
+        "default_advance_safe_operator_sequences": 59,
+        "default_layout_active_operator_sequences": 59,
+        "full_regular_woff2_bytes": 76364,
+        "italic_available": 0,
+        "layout_active_operator_sequences": 60,
+        "nerd_font_icons": 23,
+        "one_glyph_per_character_sequences": 60,
+        "regular_ink_density": 0.20263811750128474,
+        "regular_ink_density_delta": 0.008361374914759245,
+        "regular_ink_density_median": 0.210999492416044,
+        "relevant_feature_count": 11,
+        "shared_charset_size": 613,
+        "shared_regular_woff2_bytes": 36584,
+        "small_size_ink_retention": 1.0019814243939027,
+        "terminal_charset_recall": 0.6971975393028025,
+        "terminal_range_recall": {
+          "U+0020-007E": 1.0,
+          "U+00A0-00FF": 1.0,
+          "U+0100-017F": 0.9921875,
+          "U+0370-03FF": 0.8402777777777778,
+          "U+0400-052F": 0.9473684210526315,
+          "U+2000-206F": 0.21428571428571427,
+          "U+20A0-20CF": 0.10416666666666667,
+          "U+2190-21FF": 0.22321428571428573,
+          "U+2200-22FF": 0.28125,
+          "U+2500-259F": 1.0,
+          "U+E0A0-E0A3": 0.75,
+          "U+E0B0-E0B3": 1.0
+        },
+        "variable_axis_count": 1,
+        "x_height_ratio": 0.5398719200721154
+      },
+      "sources": [
+        {
+          "path": "refs/fira/variable_ttf/FiraCode-VF.ttf",
+          "sha256": "04149681350f161aca538858b88d17443c586cacca83c165939a13423fe91a26"
+        }
+      ],
+      "units_per_em": 1950,
+      "version": "Version 6.002"
+    },
+    "Geist Mono": {
+      "axes": {
+        "wght": [100.0, 400.0, 900.0]
+      },
+      "cmap_characters": 889,
+      "features": [
+        "aalt",
+        "case",
+        "ccmp",
+        "dnom",
+        "frac",
+        "locl",
+        "mark",
+        "mkmk",
+        "numr",
+        "ordn",
+        "sinf",
+        "ss01",
+        "ss02",
+        "ss03",
+        "ss04",
+        "ss06",
+        "ss07",
+        "ss08",
+        "ss09",
+        "ss10",
+        "ss11",
+        "subs",
+        "sups"
+      ],
+      "glyphs": 1159,
+      "metrics": {
+        "advance_safe_operator_sequences": 0,
+        "ascii_advance_cv": 0.0,
+        "ascii_cell_overflow": 0.0,
+        "bold_ink_density": 0.32482614593216325,
+        "bold_ink_density_delta": 0.006871904928974326,
+        "bold_ink_density_median": 0.3179542410031889,
+        "box_horizontal_overshoot": 0.01,
+        "box_horizontal_seam_error": 0.0,
+        "confusable_difference": 0.3002734837522701,
+        "counter_openness_bold": 0.23538141039491828,
+        "counter_openness_regular": 0.5863037931421448,
+        "default_advance_safe_operator_sequences": 0,
+        "default_layout_active_operator_sequences": 0,
+        "full_regular_woff2_bytes": 35708,
+        "italic_available": 1,
+        "layout_active_operator_sequences": 0,
+        "nerd_font_icons": 0,
+        "one_glyph_per_character_sequences": 0,
+        "regular_ink_density": 0.2221343954248366,
+        "regular_ink_density_delta": 0.011134903008792607,
+        "regular_ink_density_median": 0.210999492416044,
+        "relevant_feature_count": 4,
+        "shared_charset_size": 613,
+        "shared_regular_woff2_bytes": 23392,
+        "small_size_ink_retention": 1.0021327561458246,
+        "terminal_charset_recall": 0.4538619275461381,
+        "terminal_range_recall": {
+          "U+0020-007E": 1.0,
+          "U+00A0-00FF": 0.9895833333333334,
+          "U+0100-017F": 0.8984375,
+          "U+0370-03FF": 0.034722222222222224,
+          "U+0400-052F": 0.4407894736842105,
+          "U+2000-206F": 0.17857142857142858,
+          "U+20A0-20CF": 0.125,
+          "U+2190-21FF": 0.1875,
+          "U+2200-22FF": 0.05078125,
+          "U+2500-259F": 1.0,
+          "U+E0A0-E0A3": 0.0,
+          "U+E0B0-E0B3": 0.0
+        },
+        "variable_axis_count": 1,
+        "x_height_ratio": 0.53
+      },
+      "sources": [
+        {
+          "path": "refs/GeistMono-VF.ttf",
+          "sha256": "d00e590b8eb3a59acc329b2d044fd143ae935090b7da33199ebee27cc7de8196"
+        },
+        {
+          "path": "refs/GeistMono-Italic-VF.ttf",
+          "sha256": "70c15be47d55f637197f7e38570dbca16b35777ea647dc3598f61bf3961d2b0d"
+        }
+      ],
+      "units_per_em": 1000,
+      "version": "Version 1.701"
+    },
+    "IBM Plex Mono": {
+      "axes": {},
+      "cmap_characters": 930,
+      "features": [
+        "aalt",
+        "ccmp",
+        "dnom",
+        "frac",
+        "mark",
+        "numr",
+        "ordn",
+        "salt",
+        "sinf",
+        "ss01",
+        "ss02",
+        "ss03",
+        "ss04",
+        "ss05",
+        "sups",
+        "zero"
+      ],
+      "glyphs": 1033,
+      "metrics": {
+        "advance_safe_operator_sequences": 0,
+        "ascii_advance_cv": 0.0,
+        "ascii_cell_overflow": 0.003,
+        "bold_ink_density": 0.3287422253847775,
+        "bold_ink_density_delta": 0.010787984381588567,
+        "bold_ink_density_median": 0.3179542410031889,
+        "box_horizontal_overshoot": 0.068,
+        "box_horizontal_seam_error": 0.0,
+        "confusable_difference": 0.2862040713421248,
+        "counter_openness_bold": 0.23788596554520414,
+        "counter_openness_regular": 0.6874454821644418,
+        "default_advance_safe_operator_sequences": 0,
+        "default_layout_active_operator_sequences": 0,
+        "full_regular_woff2_bytes": 39096,
+        "italic_available": 1,
+        "layout_active_operator_sequences": 0,
+        "nerd_font_icons": 0,
+        "one_glyph_per_character_sequences": 0,
+        "regular_ink_density": 0.19921132128926838,
+        "regular_ink_density_delta": 0.011788171126775604,
+        "regular_ink_density_median": 0.210999492416044,
+        "relevant_feature_count": 5,
+        "shared_charset_size": 613,
+        "shared_regular_woff2_bytes": 27116,
+        "small_size_ink_retention": 0.9963865223421147,
+        "terminal_charset_recall": 0.49213943950786054,
+        "terminal_range_recall": {
+          "U+0020-007E": 1.0,
+          "U+00A0-00FF": 1.0,
+          "U+0100-017F": 1.0,
+          "U+0370-03FF": 0.006944444444444444,
+          "U+0400-052F": 0.5526315789473685,
+          "U+2000-206F": 0.16071428571428573,
+          "U+20A0-20CF": 0.3958333333333333,
+          "U+2190-21FF": 0.19642857142857142,
+          "U+2200-22FF": 0.05078125,
+          "U+2500-259F": 1.0,
+          "U+E0A0-E0A3": 0.0,
+          "U+E0B0-E0B3": 0.0
+        },
+        "variable_axis_count": 0,
+        "x_height_ratio": 0.516
+      },
+      "sources": [
+        {
+          "path": "refs/IBMPlexMono-Regular.ttf",
+          "sha256": "6a3412f058c7d8dfd9170c41e85ade48e5156ecb89356110ca57a0a27734af46"
+        },
+        {
+          "path": "refs/IBMPlexMono-Italic.ttf",
+          "sha256": "3362fc791b0652193328b862c1c5f23a789bc7288b1617fa63302f88689a2a34"
+        },
+        {
+          "path": "refs/IBMPlexMono-Bold.ttf",
+          "sha256": "ac27abd6450a64dd94467580a02fe6235156d5b92f2926ebbc8e7489df64e0be"
+        },
+        {
+          "path": "refs/IBMPlexMono-BoldItalic.ttf",
+          "sha256": "af4e05a761e98c1adf064c48a6352c9bec1a6ad70982cd2a544149323391f98e"
+        }
+      ],
+      "units_per_em": 1000,
+      "version": "Version 2.3"
+    },
+    "JetBrains Mono": {
+      "axes": {
+        "wght": [100.0, 400.0, 800.0]
+      },
+      "cmap_characters": 1363,
+      "features": [
+        "aalt",
+        "calt",
+        "case",
+        "ccmp",
+        "cv01",
+        "cv02",
+        "cv03",
+        "cv04",
+        "cv05",
+        "cv06",
+        "cv07",
+        "cv08",
+        "cv09",
+        "cv10",
+        "cv11",
+        "cv12",
+        "cv14",
+        "cv15",
+        "cv16",
+        "cv17",
+        "cv18",
+        "cv19",
+        "cv20",
+        "cv99",
+        "frac",
+        "locl",
+        "mark",
+        "mkmk",
+        "ordn",
+        "sinf",
+        "ss01",
+        "ss02",
+        "ss19",
+        "ss20",
+        "subs",
+        "sups",
+        "zero"
+      ],
+      "glyphs": 1743,
+      "metrics": {
+        "advance_safe_operator_sequences": 55,
+        "ascii_advance_cv": 0.0,
+        "ascii_cell_overflow": 0.02411541748046875,
+        "bold_ink_density": 0.29162061195445915,
+        "bold_ink_density_delta": 0.026333629048729768,
+        "bold_ink_density_median": 0.3179542410031889,
+        "box_horizontal_overshoot": 0.04,
+        "box_horizontal_seam_error": 0.0,
+        "confusable_difference": 0.32484908679788765,
+        "counter_openness_bold": 0.3253227458082107,
+        "counter_openness_regular": 0.5920070660444555,
+        "default_advance_safe_operator_sequences": 55,
+        "default_layout_active_operator_sequences": 55,
+        "full_regular_woff2_bytes": 63964,
+        "italic_available": 1,
+        "layout_active_operator_sequences": 55,
+        "nerd_font_icons": 7,
+        "one_glyph_per_character_sequences": 55,
+        "regular_ink_density": 0.21936086733080326,
+        "regular_ink_density_delta": 0.008361374914759273,
+        "regular_ink_density_median": 0.210999492416044,
+        "relevant_feature_count": 9,
+        "shared_charset_size": 613,
+        "shared_regular_woff2_bytes": 31592,
+        "small_size_ink_retention": 1.0023900364444096,
+        "terminal_charset_recall": 0.5994531784005468,
+        "terminal_range_recall": {
+          "U+0020-007E": 1.0,
+          "U+00A0-00FF": 1.0,
+          "U+0100-017F": 0.984375,
+          "U+0370-03FF": 0.5486111111111112,
+          "U+0400-052F": 0.40131578947368424,
+          "U+2000-206F": 0.2857142857142857,
+          "U+20A0-20CF": 0.125,
+          "U+2190-21FF": 0.3125,
+          "U+2200-22FF": 0.46484375,
+          "U+2500-259F": 1.0,
+          "U+E0A0-E0A3": 0.75,
+          "U+E0B0-E0B3": 1.0
+        },
+        "variable_axis_count": 1,
+        "x_height_ratio": 0.55
+      },
+      "sources": [
+        {
+          "path": "refs/jetbrains/fonts/variable/JetBrainsMono[wght].ttf",
+          "sha256": "662a196d58f1183bf2d77428b6d5283fe3f45161ab021bea4036bc98e5cac016"
+        },
+        {
+          "path": "refs/jetbrains/fonts/variable/JetBrainsMono-Italic[wght].ttf",
+          "sha256": "f115aaa12113718c02ce72864fe6823b87241bc23d3e44cf1220155f861063f2"
+        }
+      ],
+      "units_per_em": 1000,
+      "version": "Version 2.304"
+    }
+  },
+  "scores": {
+    "category_scores": {
+      "Cascadia Code": {
+        "coverage": 0.30000000000000004,
+        "efficiency": 0.0,
+        "features": 0.62,
+        "grid": 0.4666666666666666,
+        "legibility": 0.6,
+        "shape": 0.375
+      },
+      "Cascivo Mono": {
+        "coverage": 0.8,
+        "efficiency": 1.0,
+        "features": 0.7,
+        "grid": 0.6333333333333333,
+        "legibility": 0.9,
+        "shape": 0.55
+      },
+      "Fira Code": {
+        "coverage": 0.9,
+        "efficiency": 0.2,
+        "features": 0.62,
+        "grid": 0.3333333333333333,
+        "legibility": 0.5333333333333333,
+        "shape": 0.425
+      },
+      "Geist Mono": {
+        "coverage": 0.1,
+        "efficiency": 0.8,
+        "features": 0.27999999999999997,
+        "grid": 0.6333333333333333,
+        "legibility": 0.3333333333333333,
+        "shape": 0.42500000000000004
+      },
+      "IBM Plex Mono": {
+        "coverage": 0.2,
+        "efficiency": 0.6,
+        "features": 0.24,
+        "grid": 0.5333333333333333,
+        "legibility": 0.0,
+        "shape": 0.55
+      },
+      "JetBrains Mono": {
+        "coverage": 0.7,
+        "efficiency": 0.4,
+        "features": 0.54,
+        "grid": 0.39999999999999997,
+        "legibility": 0.6333333333333333,
+        "shape": 0.675
+      }
+    },
+    "equal_category_scores": {
+      "Cascadia Code": 0.39361111111111113,
+      "Cascivo Mono": 0.7638888888888888,
+      "Fira Code": 0.5019444444444444,
+      "Geist Mono": 0.4286111111111111,
+      "IBM Plex Mono": 0.3538888888888889,
+      "JetBrains Mono": 0.5580555555555555
+    },
+    "equal_category_winner": ["Cascivo Mono"],
+    "leave_one_category_out": {
+      "coverage": {
+        "scores": {
+          "Cascadia Code": 0.41233333333333333,
+          "Cascivo Mono": 0.7566666666666666,
+          "Fira Code": 0.42233333333333334,
+          "Geist Mono": 0.49433333333333335,
+          "IBM Plex Mono": 0.38466666666666666,
+          "JetBrains Mono": 0.5296666666666667
+        },
+        "winner": ["Cascivo Mono"]
+      },
+      "efficiency": {
+        "scores": {
+          "Cascadia Code": 0.4723333333333334,
+          "Cascivo Mono": 0.7166666666666667,
+          "Fira Code": 0.5623333333333334,
+          "Geist Mono": 0.35433333333333333,
+          "IBM Plex Mono": 0.3046666666666667,
+          "JetBrains Mono": 0.5896666666666667
+        },
+        "winner": ["Cascivo Mono"]
+      },
+      "features": {
+        "scores": {
+          "Cascadia Code": 0.34833333333333333,
+          "Cascivo Mono": 0.7766666666666666,
+          "Fira Code": 0.47833333333333333,
+          "Geist Mono": 0.4583333333333333,
+          "IBM Plex Mono": 0.37666666666666665,
+          "JetBrains Mono": 0.5616666666666666
+        },
+        "winner": ["Cascivo Mono"]
+      },
+      "grid": {
+        "scores": {
+          "Cascadia Code": 0.379,
+          "Cascivo Mono": 0.79,
+          "Fira Code": 0.5356666666666666,
+          "Geist Mono": 0.3876666666666667,
+          "IBM Plex Mono": 0.318,
+          "JetBrains Mono": 0.5896666666666667
+        },
+        "winner": ["Cascivo Mono"]
+      },
+      "legibility": {
+        "scores": {
+          "Cascadia Code": 0.35233333333333333,
+          "Cascivo Mono": 0.7366666666666667,
+          "Fira Code": 0.4956666666666667,
+          "Geist Mono": 0.44766666666666666,
+          "IBM Plex Mono": 0.4246666666666667,
+          "JetBrains Mono": 0.5429999999999999
+        },
+        "winner": ["Cascivo Mono"]
+      },
+      "shape": {
+        "scores": {
+          "Cascadia Code": 0.3973333333333333,
+          "Cascivo Mono": 0.8066666666666666,
+          "Fira Code": 0.5173333333333334,
+          "Geist Mono": 0.4293333333333333,
+          "IBM Plex Mono": 0.31466666666666665,
+          "JetBrains Mono": 0.5346666666666666
+        },
+        "winner": ["Cascivo Mono"]
+      }
+    },
+    "metric_scores": {
+      "advance_safe_operator_sequences": {
+        "Cascadia Code": 0.9,
+        "Cascivo Mono": 0.6,
+        "Fira Code": 0.9,
+        "Geist Mono": 0.1,
+        "IBM Plex Mono": 0.1,
+        "JetBrains Mono": 0.4
+      },
+      "ascii_advance_cv": {
+        "Cascadia Code": 0.5,
+        "Cascivo Mono": 0.5,
+        "Fira Code": 0.5,
+        "Geist Mono": 0.5,
+        "IBM Plex Mono": 0.5,
+        "JetBrains Mono": 0.5
+      },
+      "ascii_cell_overflow": {
+        "Cascadia Code": 0.4,
+        "Cascivo Mono": 0.9,
+        "Fira Code": 0.0,
+        "Geist Mono": 0.9,
+        "IBM Plex Mono": 0.6,
+        "JetBrains Mono": 0.2
+      },
+      "bold_ink_density_delta": {
+        "Cascadia Code": 0.9,
+        "Cascivo Mono": 0.0,
+        "Fira Code": 0.2,
+        "Geist Mono": 0.9,
+        "IBM Plex Mono": 0.6,
+        "JetBrains Mono": 0.4
+      },
+      "box_horizontal_seam_error": {
+        "Cascadia Code": 0.5,
+        "Cascivo Mono": 0.5,
+        "Fira Code": 0.5,
+        "Geist Mono": 0.5,
+        "IBM Plex Mono": 0.5,
+        "JetBrains Mono": 0.5
+      },
+      "confusable_difference": {
+        "Cascadia Code": 0.6,
+        "Cascivo Mono": 1.0,
+        "Fira Code": 0.8,
+        "Geist Mono": 0.2,
+        "IBM Plex Mono": 0.0,
+        "JetBrains Mono": 0.4
+      },
+      "counter_openness_bold": {
+        "Cascadia Code": 0.6,
+        "Cascivo Mono": 0.8,
+        "Fira Code": 0.0,
+        "Geist Mono": 0.2,
+        "IBM Plex Mono": 0.4,
+        "JetBrains Mono": 1.0
+      },
+      "counter_openness_regular": {
+        "Cascadia Code": 0.0,
+        "Cascivo Mono": 0.8,
+        "Fira Code": 0.6,
+        "Geist Mono": 0.2,
+        "IBM Plex Mono": 1.0,
+        "JetBrains Mono": 0.4
+      },
+      "default_advance_safe_operator_sequences": {
+        "Cascadia Code": 1.0,
+        "Cascivo Mono": 0.4,
+        "Fira Code": 0.8,
+        "Geist Mono": 0.1,
+        "IBM Plex Mono": 0.1,
+        "JetBrains Mono": 0.6
+      },
+      "italic_available": {
+        "Cascadia Code": 0.6,
+        "Cascivo Mono": 0.6,
+        "Fira Code": 0.0,
+        "Geist Mono": 0.6,
+        "IBM Plex Mono": 0.6,
+        "JetBrains Mono": 0.6
+      },
+      "nerd_font_icons": {
+        "Cascadia Code": 0.2,
+        "Cascivo Mono": 1.0,
+        "Fira Code": 0.8,
+        "Geist Mono": 0.2,
+        "IBM Plex Mono": 0.2,
+        "JetBrains Mono": 0.6
+      },
+      "regular_ink_density_delta": {
+        "Cascadia Code": 0.0,
+        "Cascivo Mono": 0.6,
+        "Fira Code": 0.9,
+        "Geist Mono": 0.4,
+        "IBM Plex Mono": 0.2,
+        "JetBrains Mono": 0.9
+      },
+      "relevant_feature_count": {
+        "Cascadia Code": 0.1,
+        "Cascivo Mono": 0.9,
+        "Fira Code": 0.9,
+        "Geist Mono": 0.1,
+        "IBM Plex Mono": 0.4,
+        "JetBrains Mono": 0.6
+      },
+      "shared_regular_woff2_bytes": {
+        "Cascadia Code": 0.0,
+        "Cascivo Mono": 1.0,
+        "Fira Code": 0.2,
+        "Geist Mono": 0.8,
+        "IBM Plex Mono": 0.6,
+        "JetBrains Mono": 0.4
+      },
+      "small_size_ink_retention": {
+        "Cascadia Code": 1.0,
+        "Cascivo Mono": 0.8,
+        "Fira Code": 0.2,
+        "Geist Mono": 0.4,
+        "IBM Plex Mono": 0.0,
+        "JetBrains Mono": 0.6
+      },
+      "terminal_charset_recall": {
+        "Cascadia Code": 0.4,
+        "Cascivo Mono": 0.6,
+        "Fira Code": 1.0,
+        "Geist Mono": 0.0,
+        "IBM Plex Mono": 0.2,
+        "JetBrains Mono": 0.8
+      },
+      "variable_axis_count": {
+        "Cascadia Code": 0.5,
+        "Cascivo Mono": 1.0,
+        "Fira Code": 0.5,
+        "Geist Mono": 0.5,
+        "IBM Plex Mono": 0.0,
+        "JetBrains Mono": 0.5
+      },
+      "x_height_ratio": {
+        "Cascadia Code": 0.2,
+        "Cascivo Mono": 0.9,
+        "Fira Code": 0.6,
+        "Geist Mono": 0.4,
+        "IBM Plex Mono": 0.0,
+        "JetBrains Mono": 0.9
+      }
+    }
+  }
+}
