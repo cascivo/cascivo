@@ -192,7 +192,6 @@ jobs:
       - name: Font Bakery
         run: fontbakery check-universal "fonts/CascivoSerif[opsz,wght].ttf" "fonts/CascivoSerif-Italic[opsz,wght].ttf"
 
-  # Upright only
   cascivo-condensed:
     runs-on: ubuntu-latest
     defaults:
@@ -248,5 +247,6 @@ jobs:
       - name: Tests (round 22 marks and small figures, shared with Sans)
         run: (cd ../cascivo-sans && CASCIVO_FAMILY=condensed python3 -I -m unittest discover -s src -p test_r22_engine.py)
 
+      # Upright and italic together, as Serif's
       - name: Font Bakery
-        run: fontbakery check-universal "fonts/CascivoCondensed[opsz,wght].ttf"
+        run: fontbakery check-universal "fonts/CascivoCondensed[opsz,wght].ttf" "fonts/CascivoCondensed-Italic[opsz,wght].ttf"

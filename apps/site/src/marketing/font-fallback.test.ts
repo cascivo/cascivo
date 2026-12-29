@@ -64,7 +64,7 @@ describe.each(FAMILIES)('Cascivo $Name fallback', ({ Name, sheet }) => {
     for (const [, next] of uses) expect(next).toBe(`'Cascivo ${Name} Fallback'`)
   })
 
-  if (Name === 'Serif') {
+  if (Name === 'Serif' || Name === 'Condensed') {
     it('has an italic fallback', () => {
       expect(faces.some((face) => face.includes('font-style: italic'))).toBe(true)
     })

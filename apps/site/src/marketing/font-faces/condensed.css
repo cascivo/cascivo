@@ -13,10 +13,30 @@
 
 @font-face {
   font-family: 'Cascivo Condensed';
+  src: url('/fonts/cascivo-condensed/CascivoCondensed-Italic[opsz,wght].woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+100-1FFF, U+20A0-20BF;
+}
+
+@font-face {
+  font-family: 'Cascivo Condensed';
   src: url('/fonts/cascivo-condensed/CascivoCondensed-Latin[opsz,wght].woff2?v=55882ccb19')
     format('woff2');
   font-weight: 100 900;
   font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2000-209F, U+20AC, U+2100-2BFF, U+E0B0-E0B3;
+}
+
+@font-face {
+  font-family: 'Cascivo Condensed';
+  src: url('/fonts/cascivo-condensed/CascivoCondensed-Italic-Latin[opsz,wght].woff2')
+    format('woff2');
+  font-weight: 100 900;
+  font-style: italic;
   font-display: swap;
   unicode-range:
     U+0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2000-209F, U+20AC, U+2100-2BFF, U+E0B0-E0B3;
@@ -51,6 +71,32 @@
   line-gap-override: 0%;
 }
 
+@font-face {
+  font-family: 'Cascivo Condensed Fallback';
+  src:
+    local('Arial Narrow Italic'), local('ArialNarrow-Italic'),
+    local('Liberation Sans Narrow Italic'), local('LiberationSansNarrow-Italic');
+  font-weight: 100 500;
+  font-style: italic;
+  size-adjust: 103.06%;
+  ascent-override: 97.03%;
+  descent-override: 29.11%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Cascivo Condensed Fallback';
+  src:
+    local('Arial Narrow Bold Italic'), local('ArialNarrow-BoldItalic'),
+    local('Liberation Sans Narrow Bold Italic'), local('LiberationSansNarrow-BoldItalic');
+  font-weight: 600 900;
+  font-style: italic;
+  size-adjust: 96.77%;
+  ascent-override: 103.34%;
+  descent-override: 31%;
+  line-gap-override: 0%;
+}
+
 /* Where no narrow Arial is installed (most Linux): regular Arial, scaled down further. */
 @font-face {
   font-family: 'Cascivo Condensed Fallback Arial';
@@ -75,5 +121,32 @@
   size-adjust: 79.94%;
   ascent-override: 125.1%;
   descent-override: 37.53%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Cascivo Condensed Fallback Arial';
+  src:
+    local('Arial Italic'), local('Arial-ItalicMT'), local('Liberation Sans Italic'),
+    local('LiberationSans-Italic'), local('Helvetica Oblique'), local('Helvetica-Oblique');
+  font-weight: 100 500;
+  font-style: italic;
+  size-adjust: 84.52%;
+  ascent-override: 118.32%;
+  descent-override: 35.49%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Cascivo Condensed Fallback Arial';
+  src:
+    local('Arial Bold Italic'), local('Arial-BoldItalicMT'), local('Liberation Sans Bold Italic'),
+    local('LiberationSans-BoldItalic'), local('Helvetica Bold Oblique'),
+    local('Helvetica-BoldOblique');
+  font-weight: 600 900;
+  font-style: italic;
+  size-adjust: 79.35%;
+  ascent-override: 126.02%;
+  descent-override: 37.81%;
   line-gap-override: 0%;
 }

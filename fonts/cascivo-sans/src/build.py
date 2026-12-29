@@ -1852,11 +1852,12 @@ def save_family(upright, italic=None):
     for fn in os.listdir(DIST):
         if fn.endswith(('.ttf', '.woff2')):
             os.remove(os.path.join(DIST, fn))
-    for vf, stem in ((upright, PS), (italic, f'{PS}-Italic')):
-        if vf is None:
-            continue
+    faces = [(vf, stem) for vf, stem in ((upright, PS), (italic, f'{PS}-Italic')) if vf is not None]
+    for vf, _ in faces:
         family.vf(vf)
-        vf['OS/2'].usWinAscent, vf['OS/2'].usWinDescent = _win_extent(vf)
+    win = tuple(max(v) for v in zip(*(_win_extent(vf) for vf, _ in faces)))  # as save_all: one clipping extent for both styles
+    for vf, stem in faces:
+        vf['OS/2'].usWinAscent, vf['OS/2'].usWinDescent = win
         path = os.path.join(DIST, f'{stem}[opsz,wght].ttf')
         vf.flavor = None
         vf.save(path)

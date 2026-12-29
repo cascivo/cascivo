@@ -11,12 +11,13 @@ the rounds further (higher k).
 NAME = 'Cascivo Condensed'
 PS = 'CascivoCondensed'
 MAX_ERR = 1.0  # cu2qu tolerance (build.MAX_ERR, Sans 2.5): at 2.5 units the Black rounds showed flats and kinks in 136 px headlines
-ITALIC = False
+ITALIC = True  # round 24: Sans's italic shapes (one-storey a, descending f, cursive Cyrillic) on this family's widths
 
 WIDTH = (0.76, 0.70, 0.58)  # counter factor at Thin, Regular, Black
 SPACE = (0.86, 0.78, 0.76)  # sidebearing factor at Thin, Regular, Black (round 6: Black 0.72 -> 0.76, rt ly nd touched in 72 px headlines)
 STEM = (1.0, 0.95, 0.87)  # stem factor at Thin, Regular, Black (round 6: Black 0.92 -> 0.87, its a e s g crotches filled at 12 px and 900 sat a bigger step past 800 than Roboto Condensed's)
 FIG = (0.82, 0.82, 0.786)  # tabular figure advance at Thin, Regular, Black: Black's figure ink ran 13% wider than Roboto Condensed Black's (0 495 vs 427 units)
+SPACE_IT = (0.86, 0.78, 0.82)  # round 24, the italic's: slanted, Black's letters lean into each other, and at the upright's factor 27 pairs of letters stood under 14 units at opsz 48
 SFIG = (0.86, 0.78, 0.90)  # figure (and math sign, word space) sidebearing factor: Black's 0123 sat 30 units apart (RC 40) and its figures read as one bar
 SQUARE = 0.08  # superellipse factor added: condensed rounds read straighter-sided
 BLACK_H = 0.08  # share of the horizontals Black loses
@@ -26,6 +27,7 @@ BLACK_H = 0.08  # share of the horizontals Black loses
 # linearly in the stem between Regular and Black, so a factor that itself ran linearly would bend them (a product of two lines)
 # and the Bold master would leave the Regular-Black line (a width kink at 700, score wstep). by_weight keeps the product linear.
 R_COUNTER, R_STEM, R_SPACE = 0.55, 190 / 84, 0.6
+R_SPACE_IT = 0.56  # Sans Italic's sidebearing tightens a little more
 R_FIG, R_SFIG = 635 / 577, 48.1 / 70.2  # Sans's fig_adv and Sfig, Black over Regular
 
 
@@ -40,7 +42,8 @@ def by_weight(p, f, r):
 def tune(p):
     h = p.heavy  # read before the stem changes: p.heavy derives from p.V
     p.sans_heavy = h  # round 10: the thinner stems below hold p.heavy to 0.75 at Black; _t_full_heavy draws the t with this
-    w, sp = by_weight(p, WIDTH, R_COUNTER), by_weight(p, SPACE, R_SPACE)
+    w = by_weight(p, WIDTH, R_COUNTER)
+    sp = by_weight(p, SPACE_IT, R_SPACE_IT) if p.italic else by_weight(p, SPACE, R_SPACE)
     p.cn *= w
     p.cH *= w
     p.cHd *= w
@@ -73,6 +76,26 @@ _GL.Y_DRAWN_JOIN = True
 # inner faces at the top
 _GL.M_FLUSH_JOIN = True
 
+# Round 24, the italic. Its slanted pen draws a horizontal thicker than the upright's, and its slanted strokes wider; the engine takes that back in
+# step with p.heavy, which this family's thinner stems hold at 0.75 at Black. The bars and bowls of B D E F P R stood 2 units over the capitals'
+# stems and under the baseline, a step at each corner. Both corrections now follow Sans's heaviness. The upright has nothing to take back.
+_flat_pen, _exact_shift = _GL.flat_pen, _GL.exact_shift
+
+
+def _flat_pen_full(p, H=None):
+    H = p.H if H is None else H
+    if not p.italic:
+        return _flat_pen(p, H)
+    c = _GL.pen_thickness((1.0, 0.0), 1.0, 0.0, p.slant)
+    return (p.V, _GL.lerp(H, (H - p.V * c) / (1 - c), p.sans_heavy))
+
+
+def _exact_shift_full(g, dx, dy, ws):
+    return (g.hw(dx, dy, ws, exact=True) - g.hw(dx, dy, ws)) * g.p.sans_heavy if g.p.italic else _exact_shift(g, dx, dy, ws)
+
+
+_GL.flat_pen, _GL.exact_shift = _flat_pen_full, _exact_shift_full
+
 # The ! keeps white over its dot (glyphs.EXCLAM_GAP, as the ?): with DOT_UP the Black dot rose into the stem
 _GL.EXCLAM_GAP = 0.07
 
@@ -81,6 +104,7 @@ _GL.QUOTE_GAP_HEAVY = QUOTE_GAP_HEAVY = -0.22
 
 T_OPEN = 0.2  # round 6: extra right sidebearing on t (in S units): its crossbar met the next letter at 12 px Black ("t able", "ts")
 R_OPEN = 0.25  # extra right sidebearing on r (in S units): condensed rn otherwise reads as m at 11-12 px
+R_OPEN_IT = 0.2  # round 24: and on the italic's Black r (by p.heavy), whose arm leans over the letter after it: ro kept 4 units at opsz 48
 C_OPEN = 0.35  # extra right sidebearing on c at Thin (in S units, fading out by Regular): close-set hairline cl read as d at 11 px
 T_LEFT = 0.46  # round 10: 0.4 -> 0.46, the t drawn with Sans's heaviness sits 1-2 units further left. Round 8: extra left sidebearing on t at Black (in S units, by p.heavy): its crossbar's left arm sat 11 units off the stem's left edge, and st, ct, rt touched at 12-16 px Bold and Black ("Get started", "Activity")
 CE_OPEN = 0.2  # round 8: extra right sidebearing on c and e at Black (in S units, by p.heavy): c 14 and e 16 units against o's 30, so "cc", "ce", "ee" clumped at 12-14 px Black
@@ -88,7 +112,7 @@ CE_OPEN = 0.2  # round 8: extra right sidebearing on c and e at Black (in S unit
 
 def glyph(g, p, name):
     if name == 'r':
-        g.sb = (g.sb[0], g.sb[1] + R_OPEN)
+        g.sb = (g.sb[0], g.sb[1] + R_OPEN + (R_OPEN_IT * p.heavy if p.italic else 0))
     elif name == 't':
         g.sb = (g.sb[0] + T_LEFT * p.heavy, g.sb[1] + T_OPEN)
     elif name == 'c':
@@ -260,6 +284,7 @@ def _hyphen(g, p):
 # Regular and 0.99 at Black, the guillemets 0.96 and 0.93, the braces 0.93 and 0.88, against the letters' 0.79: "Read/Write",
 # "Home / Projects", "«Oui»" and "{name}" set loose, and the slash leaned flatter than the condensed letters' diagonals.
 SLASH_RUN = 0.83  # the slash's and backslash's horizontal run (Sans 0.42 cap) at this share: steeper, the stroke keeps its width
+BACKSLASH_IT = (38, 68)  # units added to the italic backslash's run, from Regular down and more at Black
 GUIL_RUN = 0.8  # the chevrons' run back from the tip (Sans 200 units) and the white inside a pair, at this share
 BRACE_W = 0.8  # the braces' curls (their reach from the stem's centre) at this share, as PAREN_BOW
 
@@ -268,6 +293,8 @@ for _n, _a, _b in (('slash', 0, 1), ('backslash', 1, 0)):
 
     def _sl(g, p, a=_a, b=_b):
         w = p.cap * 0.42 * SLASH_RUN
+        if p.italic and a:  # the slant took the backslash's lean back: Regular's all but stood, Black's leaned forward
+            w += BACKSLASH_IT[0] + BACKSLASH_IT[1] * p.sans_heavy
         y = (p.desc * 0.6, p.cap)
         g.diag(0, y[a], w, y[b], 'l', 'r', ws=0.8)
         g.sb = (0.15, 0.15)
@@ -340,8 +367,49 @@ def _six_level(g, p, w):
 _GL._six_strokes = _six_level
 
 # Round 13: the R's leg and bowl stand 28 units off the T's bar at Bold and Black, and the measure still closed them (Regular's -23 eases to Sans's -10).
-KERN_OVERRIDES = {'upright': {'RT': (None, -10, 14)}}
+# Round 24, the italic: signs that met its descending f, a slash's foot under a T's bar or a diagonal, and E's arms over the next capital's foot,
+# at Bold and Black. (Thin, Regular, Black[, more at opsz 48]), units.
+import kern as _kern  # noqa: E402
 
+_kern.CHAR_GLYPH.update({'\\': 'backslash', '_': 'underscore', '~': 'asciitilde'})  # the engine's table has no names for them
+KERN_OVERRIDES = {
+    'upright': {'RT': (None, -10, 14)},
+    'italic': {
+        '\\f': (0, 0, 12), '_f': (0, 4, 18), '*f': (0, 0, 14), '&f': (0, 0, 6, 12), 'f}': (None, None, -8), 'f\\': (0, 0, 16),
+        '/T': (0, 0, 14), '/W': (0, 0, 6), '/Y': (0, 0, 6), 'X\\': (0, 0, 13), 'V\\': (0, 0, 9), 'W\\': (0, 0, 8), 'Y\\': (0, 0, 5),
+        'EX': (0, 0, 9), 'EA': (0, 0, 6), '&–': (0, 0, 20), '&—': (0, 0, 20), '~–': (0, 0, 14), '~—': (0, 0, 14), '\\_': (0, 0, 16),
+        'αλ': (0, 0, 16), 'ιλ': (0, 8, None),  # άλλο, φίλος
+    },
+}
+
+
+# The engine opens these to 18 units, but at Bold and Black it reckons the optical size opens them more than it does, as with Tř
+# (kern.PAIR_BLACK_MORE): at opsz 48 the italic's Τᾶ and Γᾶ touched (and lì kept 11 at Bold). (Bold, Black), units more.
+IT_MORE = {('Τ', 'ᾶ'): (14, 18), ('Γ', 'ᾶ'): (16, 24)}
+IT_GRAVE_MORE = 3
+_pair_fixes, _acute_fix = _kern.pair_fixes, _kern.acute_fix
+
+
+def _italic_heavy(o):
+    loc = getattr(o, 'loc', {})
+    return o.p.italic and loc.get('opsz', 14) == 14 and loc.get('wght', 400) > 400
+
+
+def _pair_fixes_italic(o, have):
+    out = _pair_fixes(o, have)
+    if not _italic_heavy(o):
+        return out
+    more = {(o.cmap[ord(a)], o.cmap[ord(b)]): v[o.loc['wght'] == 900] for (a, b), v in IT_MORE.items()}
+    return [(a, b, v + more.get((a, b), 0)) for a, b, v in out]
+
+
+def _acute_fix_italic(o, tailed):
+    out = _acute_fix(o, tailed)
+    # the engine gives l and ì no room of their own here: they are clear at Black, and short only between
+    return out + [(tailed, [o.cmap[ord('ì')]], IT_GRAVE_MORE if _italic_heavy(o) else 0)] if o.p.italic else out
+
+
+_kern.pair_fixes, _kern.acute_fix = _pair_fixes_italic, _acute_fix_italic
 
 # Round 18: the ampersand's leg. The engine starts it on the loop's lower left where an ellipse runs tangent to it; this family's loop is
 # squarer (SQUARE), so that point lay inside the loop's line and a corner of the leg's end stood in the counter as a tooth, at every weight.
@@ -380,13 +448,16 @@ def _eszett_capital(g, p):
     w = p.Hw * (1.0 + 0.08 * p.heavy + 0.04 * b)
     V, H = p.V * (1 - ESZETT_PEN * b), p.H * (1 - ESZETT_PEN * b)
     pen = (V, H)
+    if p.italic:  # as flat_pen, at every weight: its bars stood 3 units over the capitals and under the baseline
+        c = _GL.pen_thickness((1.0, 0.0), 1.0, 0.0, p.slant)
+        pen = (V, (H - V * c) / (1 - c))
     a, yt = V / 2, p.cap - H / 2
     rc = w * 0.3
     xr = w * 0.88
     g.stroke([_GL.L((a, 0), (a, yt - rc))] + g.arc(a + rc, yt - rc, rc, rc, 180, 90) + [_GL.L((a + rc, yt), (xr, yt))], caps=('b', 'b'), pen=pen)
     ym = p.cap * (0.56 - 0.04 * p.heavy)
     x = w * (0.42 + ESZETT_ARM * b)
-    g.diag(xr, yt, x, ym - H / 2, 'r', 'c', ws=0.95 * (1 - ESZETT_PEN * b), caps=('h', 'h'))
+    g.diag(xr, yt, x, ym - H / 2, 'r', 'c', ws=0.95 * (1 - ESZETT_PEN * b), caps=('h', 'h'), exact=(True, False))  # exact: the italic's end stood out past the bar's
     ry = (ym - H / 2) / 2
     rx = min(ry * 1.1, (w - V / 2 - w * 0.38) * 0.85)
     cx = w - V / 2 - rx
