@@ -11,10 +11,10 @@ Specimen (Regular and Black, plus Black at 12/14/16 px): `python3 -I fonts/casci
 
 Compared by eye and by ink with Roboto Condensed (RC). All in `src/family.py`, gates in `src/test_r23_condensed.py`. At opsz 14, 400 / 700 / 900:
 
-| | before | after | RC |
-| --- | --- | --- | --- |
-| … dot (units) | 124 / 166 / 195 | 114 / 148 / 172 | 109 / 152 / 165 |
-| • diameter | 278 / 332 / 372 | 244 / 270 / 290 | 212 / 243 / 252 |
+|                       | before             | after              | RC                 |
+| --------------------- | ------------------ | ------------------ | ------------------ |
+| … dot (units)         | 124 / 166 / 195    | 114 / 148 / 172    | 109 / 152 / 165    |
+| • diameter            | 278 / 332 / 372    | 244 / 270 / 290    | 212 / 243 / 252    |
 | ™ ink against the 5's | 0.63 / 0.66 / 0.67 | 0.52 / 0.44 / 0.42 | 0.40 / 0.39 / 0.39 |
 | ª ink against the 5's | 0.45 / 0.43 / 0.43 | 0.48 / 0.40 / 0.37 | 0.53 / 0.39 / 0.35 |
 

@@ -1,5 +1,10 @@
 # Cascivo Condensed changelog
 
+## Round 23 (…, •, ™, ª º)
+
+- `…` has the full stop's dot and `•` is smaller; both were too heavy. `™` is smaller with its own pen, so its advance shrinks (622 to 536 at Regular).
+- `ª º` no longer clump in bold. Gates: `src/test_r23_condensed.py`.
+
 ## Round 22 (✓, ®, small figures)
 
 - From the engine: `¹ ² ³`, superiors, inferiors and fractions are drawn for their size, no longer thin; `✓` is wider and `®` has a lighter ring (Cascivo Sans CHANGELOG, round 22).
