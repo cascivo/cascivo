@@ -1,5 +1,11 @@
 # Cascivo Condensed changelog
 
+## Round 24 (a drawn italic)
+
+- New: Cascivo Condensed Italic, variable like the upright (`wght` 100-900, `opsz` 8-48), as a full and a Latin web file. Browsers slanted the
+  upright until now.
+- The upright's glyphs do not change; its usWinAscent is now the italic's too (1267 to 1311). Gates: `src/test_r24_italic.py`.
+
 ## Round 23 (…, •, ™, ª º)
 
 - `…` has the full stop's dot and `•` is smaller; both were too heavy. `™` is smaller with its own pen, so its advance shrinks (622 to 536 at Regular).
