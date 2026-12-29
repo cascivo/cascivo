@@ -5,6 +5,7 @@ import { Footer } from '../../sections/Footer'
 import { LinkButton } from '../../sections/LinkButton'
 import { TypeTester } from '../cascivo-sans/TypeTester'
 import { WeightWaterfall } from '../cascivo-sans/WeightWaterfall'
+import { MonoTerminal } from './MonoTerminal'
 import { formatKb } from '../cascivo-sans/data'
 import {
   FAMILIES,
@@ -53,6 +54,11 @@ export function FamilyPage({ family }: { family: FontFamily }) {
               <LinkButton href="#cs-try" variant="secondary">
                 Try it
               </LinkButton>
+              {family.id === 'mono' ? (
+                <LinkButton href="#cs-terminal" variant="secondary">
+                  Terminal demo
+                </LinkButton>
+              ) : null}
               <LinkButton href="/fonts" variant="secondary">
                 All fonts
               </LinkButton>
@@ -88,6 +94,13 @@ export function FamilyPage({ family }: { family: FontFamily }) {
             <h2 id="cs-try-title">Try it</h2>
             <TypeTester italic={italic} />
           </section>
+
+          {family.id === 'mono' ? (
+            <section id="cs-terminal" className="cs-section" aria-labelledby="cs-terminal-title">
+              <h2 id="cs-terminal-title">In a terminal</h2>
+              <MonoTerminal />
+            </section>
+          ) : null}
 
           <section id="cs-get" className="cs-section" aria-labelledby="cs-get-title">
             <h2 id="cs-get-title">Get the font</h2>

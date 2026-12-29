@@ -13,6 +13,7 @@
     "build": "vp run -r build",
     "build:landing-demos": "vp run @cascivo/site#build && node scripts/assemble-demos.mjs --build",
     "screenshots:generate": "node scripts/gen-demo-screenshots.mjs",
+    "screenshots:mono": "node scripts/gen-mono-terminal-screenshots.mjs",
     "test": "vp run -r test",
     "compiler:check": "pnpm --filter @cascivo/example-react-vite test:compiler",
     "check": "vp check",

@@ -21,6 +21,7 @@ vi.mock('../cascivo-sans/WeightWaterfall', () => ({
     <div data-testid="waterfall" data-compare={String(p.compare)} />
   ),
 }))
+vi.mock('./MonoTerminal', () => ({ MonoTerminal: () => <div data-testid="mono-terminal" /> }))
 vi.mock('../cascivo-sans/font.css', () => ({}))
 vi.mock('./fonts.css', () => ({}))
 vi.mock('../../font-faces/mono.css', () => ({}))
@@ -49,6 +50,10 @@ describe('FamilyPage', () => {
     expect(el.querySelector('[data-testid=tester]')?.getAttribute('data-italic')).toBe('true')
     expect(el.querySelector('.cs-italic')).not.toBeNull()
     expect(el.querySelector('[data-testid=waterfall]')?.getAttribute('data-compare')).toBe('false')
+    expect(el.querySelector('[data-testid=mono-terminal]') !== null).toBe(family.id === 'mono')
+    expect(el.querySelector('.cs-hero-actions a[href="#cs-terminal"]') !== null).toBe(
+      family.id === 'mono',
+    )
     const hrefs = [...el.querySelectorAll<HTMLAnchorElement>('.cs-downloads a')].map((a) =>
       a.getAttribute('href'),
     )
