@@ -1,6 +1,6 @@
 # Cascivo Mono objective benchmark
 
-Font commit: `de4fd7a9afbe32fba53e6d00769ff39168b3f669`. Benchmark format: v1.
+Font commit: `023e9658d6ee408567809536f856933db1acf1b6`. Benchmark format: v1.
 
 This is a measurement report, not a claim that every font is better at everything. All six categories have equal weight. Each metric is converted to a pairwise win rate (win 1, tie 0.5, loss 0); category and overall scores are unweighted means. Raw values remain below so the composite cannot conceal a loss. Missing values lose to present values.
 
@@ -18,8 +18,8 @@ The external reference files and their SHA256 hashes are recorded below and in `
 
 | Font                    | Version                                                     | Source file                                                    | SHA256                                                             |
 | ----------------------- | ----------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Cascivo Mono            | Version 0.6.1                                               | `fonts/cascivo-mono/fonts/CascivoMono[opsz,wght].ttf`          | `dcf837b1c2f978ba60cae74b67373039be54e3b9b78747ca365c7f86a0205e55` |
-| Cascivo Mono            | Version 0.6.1                                               | `fonts/cascivo-mono/fonts/CascivoMono-Italic[opsz,wght].ttf`   | `1d14feebe08b5ad148ccc29d1f1b828711ec02e04624dd9fe0866c078b006001` |
+| Cascivo Mono            | Version 0.6.1                                               | `fonts/cascivo-mono/fonts/CascivoMono[opsz,wght].ttf`          | `94d17ad12355439fad3ad0b02cae8a13b77805cd207e2845fc2329e28fff98a0` |
+| Cascivo Mono            | Version 0.6.1                                               | `fonts/cascivo-mono/fonts/CascivoMono-Italic[opsz,wght].ttf`   | `e5e879b60bc2ff895ee58d59872b31a9ef664625f4b8539ad7ec73f663c47a2c` |
 | JetBrains Mono          | Version 2.304                                               | `refs/jetbrains/fonts/variable/JetBrainsMono[wght].ttf`        | `662a196d58f1183bf2d77428b6d5283fe3f45161ab021bea4036bc98e5cac016` |
 | JetBrains Mono          | Version 2.304                                               | `refs/jetbrains/fonts/variable/JetBrainsMono-Italic[wght].ttf` | `f115aaa12113718c02ce72864fe6823b87241bc23d3e44cf1220155f861063f2` |
 | Fira Code               | Version 6.002                                               | `refs/fira/variable_ttf/FiraCode-VF.ttf`                       | `04149681350f161aca538858b88d17443c586cacca83c165939a13423fe91a26` |
@@ -48,7 +48,7 @@ The external reference files and their SHA256 hashes are recorded below and in `
 | Metric                  | Direction | Cascivo Mono | JetBrains Mono | Fira Code | Geist Mono | IBM Plex Mono | Cascadia Code |
 | ----------------------- | --------- | ------------ | -------------- | --------- | ---------- | ------------- | ------------- |
 | Terminal charset recall | higher    | 0.5414       | 0.5995         | 0.6972    | 0.4539     | 0.4921        | 0.5222        |
-| Nerd Fonts PUA mappings | higher    | 113          | 7              | 23        | 0          | 0             | 0             |
+| Nerd Fonts PUA mappings | higher    | 46           | 7              | 23        | 0          | 0             | 0             |
 
 #### Terminal range recall (unscored detail)
 
@@ -106,21 +106,21 @@ The external reference files and their SHA256 hashes are recorded below and in `
 
 | Metric                             | Direction | Cascivo Mono | JetBrains Mono | Fira Code | Geist Mono | IBM Plex Mono | Cascadia Code |
 | ---------------------------------- | --------- | ------------ | -------------- | --------- | ---------- | ------------- | ------------- |
-| Shared-charset regular WOFF2 bytes | lower     | 20576        | 31592          | 36584     | 23392      | 27116         | 43660         |
+| Shared-charset regular WOFF2 bytes | lower     | 20620        | 31592          | 36584     | 23392      | 27116         | 43660         |
 
 ### Additional unscored context
 
 | Measurement                                           | Cascivo Mono | JetBrains Mono | Fira Code | Geist Mono | IBM Plex Mono | Cascadia Code |
 | ----------------------------------------------------- | ------------ | -------------- | --------- | ---------- | ------------- | ------------- |
-| Mapped characters                                     | 1614         | 1363           | 1586      | 889        | 930           | 2426          |
-| Glyphs                                                | 1850         | 1743           | 2030      | 1159       | 1033          | 4319          |
+| Mapped characters                                     | 1547         | 1363           | 1586      | 889        | 930           | 2426          |
+| Glyphs                                                | 1763         | 1743           | 2030      | 1159       | 1033          | 4319          |
 | Layout-active operator sequences (all probes enabled) | 56           | 55             | 60        | 0          | 0             | 60            |
 | Default-feature active operator sequences             | 11           | 55             | 59        | 0          | 0             | 60            |
 | One-output-glyph-per-input-character sequences        | 56           | 55             | 60        | 0          | 0             | 60            |
 | Box horizontal overshoot / em (unscored)              | 0.0400       | 0.0400         | 0.0103    | 0.0100     | 0.0680        | 0.1016        |
 | Regular ink density (unscored)                        | 0.2020       | 0.2194         | 0.2026    | 0.2221     | 0.1992        | 0.2484        |
 | Bold ink density (unscored)                           | 0.2825       | 0.2916         | 0.3467    | 0.3248     | 0.3287        | 0.3111        |
-| Full Regular WOFF2 bytes (unscored)                   | 38332        | 63964          | 76364     | 35708      | 39096         | 135300        |
+| Full Regular WOFF2 bytes (unscored)                   | 35428        | 63964          | 76364     | 35708      | 39096         | 135300        |
 | Shared subset characters                              | 613          | 613            | 613       | 613        | 613           | 613           |
 
 ## Category winners and equal-category score
