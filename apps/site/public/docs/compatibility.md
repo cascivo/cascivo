@@ -1,7 +1,7 @@
 <!--
   Generated from docs/ — do not edit here; run `pnpm regen`.
   Canonical: https://cascivo.com/docs/compatibility.md
-  registry v1.15.1 · generated 2026-12-18
+  registry v1.16.0 · generated 2026-12-24
 -->
 
 # Compatibility & support matrix
@@ -118,18 +118,18 @@ CI's drift check — it cannot go stale. (It once sat thirteen minors behind, cl
 
 | Package            | Version | Peer requirements                                                                                             |
 | ------------------ | ------- | ------------------------------------------------------------------------------------------------------------- |
-| `@cascivo/core`    | 1.15.x  | `@preact/signals-react >=3.0.0`, `@types/react >=18.0.0` _(optional)_, `react >=18.0.0`, `react-dom >=18.0.0` |
+| `@cascivo/core`    | 1.16.x  | `@preact/signals-react >=3.0.0`, `@types/react >=18.0.0` _(optional)_, `react >=18.0.0`, `react-dom >=18.0.0` |
 | `@cascivo/tokens`  | 1.6.x   | none (CSS only)                                                                                               |
 | `@cascivo/themes`  | 1.2.x   | `@cascivo/tokens` (direct dep) — themes `@import` it                                                          |
-| `@cascivo/react`   | 1.15.x  | `@preact/signals-react >=3.0.0`, `@types/react >=18.0.0` _(optional)_, `react >=18.0.0`, `react-dom >=18.0.0` |
-| `@cascivo/astro`   | 1.15.x  | `@cascivo/themes >=1.0.0`, `astro >=7.0.0`                                                                    |
+| `@cascivo/react`   | 1.16.x  | `@preact/signals-react >=3.0.0`, `@types/react >=18.0.0` _(optional)_, `react >=18.0.0`, `react-dom >=18.0.0` |
+| `@cascivo/astro`   | 1.16.x  | `@cascivo/themes >=1.0.0`, `astro >=7.0.0`                                                                    |
 | `@cascivo/icons`   | 1.1.x   | `@types/react >=18.0.0` _(optional)_, `react >=18.0.0`                                                        |
-| `@cascivo/charts`  | 1.15.x  | `@preact/signals-react >=3.0.0`, `@types/react >=18.0.0` _(optional)_, `react >=18.0.0`, `react-dom >=18.0.0` |
-| `@cascivo/i18n`    | 1.15.x  | `@preact/signals-react >=3.0.0`                                                                               |
-| `@cascivo/storage` | 1.15.x  | `@preact/signals-react >=3.0.0`                                                                               |
-| `@cascivo/data`    | 0.1.x   | none                                                                                                          |
-| `@cascivo/app`     | 1.15.x  | `@preact/signals-react >=3.0.0`, `@types/react >=18.0.0` _(optional)_, `react >=18.0.0`                       |
-| `@cascivo/mcp`     | 0.14.x  | (server; run via `npx`)                                                                                       |
+| `@cascivo/charts`  | 1.16.x  | `@preact/signals-react >=3.0.0`, `@types/react >=18.0.0` _(optional)_, `react >=18.0.0`, `react-dom >=18.0.0` |
+| `@cascivo/i18n`    | 1.16.x  | `@preact/signals-react >=3.0.0`                                                                               |
+| `@cascivo/storage` | 1.16.x  | `@preact/signals-react >=3.0.0`                                                                               |
+| `@cascivo/data`    | 0.2.x   | none                                                                                                          |
+| `@cascivo/app`     | 1.16.x  | `@preact/signals-react >=3.0.0`, `@types/react >=18.0.0` _(optional)_, `react >=18.0.0`                       |
+| `@cascivo/mcp`     | 0.15.x  | (server; run via `npx`)                                                                                       |
 
 <!-- END GENERATED: package-compatibility -->
 

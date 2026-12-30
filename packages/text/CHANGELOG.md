@@ -1,5 +1,11 @@
 # @cascivo/text
 
+## 1.16.0
+
+### Patch Changes
+
+- @cascivo/core@1.16.0
+
 ## 1.15.1
 
 ### Patch Changes

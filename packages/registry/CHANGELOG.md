@@ -1,5 +1,11 @@
 # @cascivo/registry
 
+## 0.4.0
+
+### Minor Changes
+
+- 98e1d78: Parse ViewConfig, registry, CLI, and MCP payloads at untrusted boundaries with actionable path-specific errors. Wire validation into both JSON playgrounds, add registry index parsing, and reject malformed envelopes, unsafe URLs, excessive depth, and oversized node collections before they reach state.
+
 ## 0.3.0
 
 ### Minor Changes

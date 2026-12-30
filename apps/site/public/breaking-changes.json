@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-18",
+  "generatedAt": "2026-12-24",
   "description": "Major and minor releases per published package, parsed from changesets CHANGELOGs. Compare against your installed versions to detect API drift; patch releases are excluded.",
   "packages": [
     {
       "name": "@cascivo/ai",
-      "version": "1.15.1",
+      "version": "1.16.0",
       "releases": [
         {
           "version": "1.7.0",
@@ -32,7 +32,7 @@
     },
     {
       "name": "@cascivo/app",
-      "version": "1.15.1",
+      "version": "1.16.0",
       "releases": [
         {
           "version": "1.8.0",
@@ -97,7 +97,7 @@
     },
     {
       "name": "@cascivo/astro",
-      "version": "1.15.1",
+      "version": "1.16.0",
       "releases": [
         {
           "version": "1.10.0",
@@ -110,7 +110,7 @@
     },
     {
       "name": "@cascivo/charts",
-      "version": "1.15.1",
+      "version": "1.16.0",
       "releases": [
         {
           "version": "1.14.0",
@@ -210,7 +210,7 @@
     },
     {
       "name": "cascivo",
-      "version": "1.11.1",
+      "version": "1.11.2",
       "releases": [
         {
           "version": "1.11.0",
@@ -401,7 +401,7 @@
     },
     {
       "name": "@cascivo/core",
-      "version": "1.15.1",
+      "version": "1.16.0",
       "releases": [
         {
           "version": "1.14.0",
@@ -572,8 +572,15 @@
     },
     {
       "name": "@cascivo/data",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "releases": [
+        {
+          "version": "0.2.0",
+          "level": "minor",
+          "notes": [
+            "Add versioned A2UI v1.0 catalogs and a signal-driven renderer with mixed catalogs, composition checks, bidirectional function RPC, and bounded JSONL/SSE streaming. Add offline MCP catalog/validation tools and agent guidance while preserving A2UI v0.9. Document the remaining nested-async and regex conformance limits."
+          ]
+        },
         {
           "version": "0.1.0",
           "level": "minor",
@@ -585,7 +592,7 @@
     },
     {
       "name": "@cascivo/design",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "releases": [
         {
           "version": "0.2.0",
@@ -609,7 +616,7 @@
     },
     {
       "name": "@cascivo/docs",
-      "version": "0.2.31",
+      "version": "0.2.32",
       "releases": [
         {
           "version": "0.2.0",
@@ -622,7 +629,7 @@
     },
     {
       "name": "@cascivo/docspack",
-      "version": "0.3.18",
+      "version": "0.3.19",
       "releases": [
         {
           "version": "0.3.0",
@@ -642,7 +649,7 @@
     },
     {
       "name": "@cascivo/editor",
-      "version": "1.15.1",
+      "version": "1.16.0",
       "releases": [
         {
           "version": "1.3.0",
@@ -688,7 +695,7 @@
     },
     {
       "name": "@cascivo/elements",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "releases": [
         {
           "version": "0.3.0",
@@ -852,7 +859,7 @@
     },
     {
       "name": "@cascivo/flow",
-      "version": "1.15.1",
+      "version": "1.16.0",
       "releases": [
         {
           "version": "1.0.0",
@@ -884,7 +891,7 @@
     },
     {
       "name": "@cascivo/i18n",
-      "version": "1.15.1",
+      "version": "1.16.0",
       "releases": [
         {
           "version": "1.14.0",
@@ -992,8 +999,15 @@
     },
     {
       "name": "@cascivo/mcp",
-      "version": "0.14.0",
+      "version": "0.15.0",
       "releases": [
+        {
+          "version": "0.15.0",
+          "level": "minor",
+          "notes": [
+            "Add versioned A2UI v1.0 catalogs and a signal-driven renderer with mixed catalogs, composition checks, bidirectional function RPC, and bounded JSONL/SSE streaming. Add offline MCP catalog/validation tools and agent guidance while preserving A2UI v0.9. Document the remaining nested-async and regex conformance limits."
+          ]
+        },
         {
           "version": "0.14.0",
           "level": "minor",
@@ -1116,12 +1130,12 @@
     },
     {
       "name": "@cascivo/platform",
-      "version": "0.0.6",
+      "version": "0.0.7",
       "releases": []
     },
     {
       "name": "@cascivo/react",
-      "version": "1.15.1",
+      "version": "1.16.0",
       "releases": [
         {
           "version": "1.15.0",
@@ -1346,8 +1360,15 @@
     },
     {
       "name": "@cascivo/registry",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "releases": [
+        {
+          "version": "0.4.0",
+          "level": "minor",
+          "notes": [
+            "Parse ViewConfig, registry, CLI, and MCP payloads at untrusted boundaries with actionable path-specific errors. Wire validation into both JSON playgrounds, add registry index parsing, and reject malformed envelopes, unsafe URLs, excessive depth, and oversized node collections before they reach state."
+          ]
+        },
         {
           "version": "0.3.0",
           "level": "minor",
@@ -1369,8 +1390,15 @@
     },
     {
       "name": "@cascivo/render",
-      "version": "1.15.1",
+      "version": "1.16.0",
       "releases": [
+        {
+          "version": "1.16.0",
+          "level": "minor",
+          "notes": [
+            "Add versioned A2UI v1.0 catalogs and a signal-driven renderer with mixed catalogs, composition checks, bidirectional function RPC, and bounded JSONL/SSE streaming. Add offline MCP catalog/validation tools and agent guidance while preserving A2UI v0.9. Document the remaining nested-async and regex conformance limits."
+          ]
+        },
         {
           "version": "1.10.0",
           "level": "minor",
@@ -1419,7 +1447,7 @@
     },
     {
       "name": "@cascivo/storage",
-      "version": "1.15.1",
+      "version": "1.16.0",
       "releases": [
         {
           "version": "1.0.0",
@@ -1442,7 +1470,7 @@
     },
     {
       "name": "@cascivo/text",
-      "version": "1.15.1",
+      "version": "1.16.0",
       "releases": [
         {
           "version": "1.4.0",
@@ -1453,7 +1481,7 @@
     },
     {
       "name": "@cascivo/themes",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "releases": [
         {
           "version": "1.2.0",
@@ -1498,7 +1526,7 @@
     },
     {
       "name": "@cascivo/tokens",
-      "version": "1.6.0",
+      "version": "1.6.1",
       "releases": [
         {
           "version": "1.6.0",

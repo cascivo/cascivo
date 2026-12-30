@@ -1,7 +1,7 @@
 <!--
   Generated from docs/ — do not edit here; run `pnpm regen`.
   Canonical: https://cascivo.com/docs/anti-slop-ui-research.md
-  registry v1.15.1 · generated 2026-12-18
+  registry v1.16.0 · generated 2026-12-24
 -->
 
 # Why the anti-slop UI rules say what they say

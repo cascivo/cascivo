@@ -126,4 +126,4 @@ date, calendar, picker, input, form
 
 ---
 
-_Generated from registry v1.15.1 on 2026-12-18. Docs track `main`; compare with https://cascivo.com/registry.json `.version`._
+_Generated from registry v1.16.0 on 2026-12-24. Docs track `main`; compare with https://cascivo.com/registry.json `.version`._
