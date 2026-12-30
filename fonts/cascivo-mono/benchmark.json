@@ -1,6 +1,6 @@
 {
   "benchmark_version": 1,
-  "font_commit": "de4fd7a9afbe32fba53e6d00769ff39168b3f669",
+  "font_commit": "023e9658d6ee408567809536f856933db1acf1b6",
   "method": {
     "categories": {
       "coverage": [
@@ -300,7 +300,7 @@
         "opsz": [8.0, 14.0, 48.0],
         "wght": [100.0, 400.0, 900.0]
       },
-      "cmap_characters": 1614,
+      "cmap_characters": 1547,
       "features": [
         "calt",
         "case",
@@ -330,7 +330,7 @@
         "tnum",
         "zero"
       ],
-      "glyphs": 1850,
+      "glyphs": 1763,
       "metrics": {
         "advance_safe_operator_sequences": 56,
         "ascii_advance_cv": 0.0,
@@ -345,17 +345,17 @@
         "counter_openness_regular": 0.6467858881214733,
         "default_advance_safe_operator_sequences": 11,
         "default_layout_active_operator_sequences": 11,
-        "full_regular_woff2_bytes": 38332,
+        "full_regular_woff2_bytes": 35428,
         "italic_available": 1,
         "layout_active_operator_sequences": 56,
-        "nerd_font_icons": 113,
+        "nerd_font_icons": 46,
         "one_glyph_per_character_sequences": 56,
         "regular_ink_density": 0.2019720797425153,
         "regular_ink_density_delta": 0.00902741267352869,
         "regular_ink_density_median": 0.210999492416044,
         "relevant_feature_count": 11,
         "shared_charset_size": 613,
-        "shared_regular_woff2_bytes": 20576,
+        "shared_regular_woff2_bytes": 20620,
         "small_size_ink_retention": 1.005006204580075,
         "terminal_charset_recall": 0.5413533834586466,
         "terminal_range_recall": {
@@ -378,11 +378,11 @@
       "sources": [
         {
           "path": "fonts/cascivo-mono/fonts/CascivoMono[opsz,wght].ttf",
-          "sha256": "dcf837b1c2f978ba60cae74b67373039be54e3b9b78747ca365c7f86a0205e55"
+          "sha256": "94d17ad12355439fad3ad0b02cae8a13b77805cd207e2845fc2329e28fff98a0"
         },
         {
           "path": "fonts/cascivo-mono/fonts/CascivoMono-Italic[opsz,wght].ttf",
-          "sha256": "1d14feebe08b5ad148ccc29d1f1b828711ec02e04624dd9fe0866c078b006001"
+          "sha256": "e5e879b60bc2ff895ee58d59872b31a9ef664625f4b8539ad7ec73f663c47a2c"
         }
       ],
       "units_per_em": 1000,
