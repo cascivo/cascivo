@@ -1,5 +1,11 @@
 # cascivo-blitz
 
+## 0.1.3
+
+### Patch Changes
+
+- Updated internal dependencies.
+
 ## 0.1.2
 
 ### Patch Changes

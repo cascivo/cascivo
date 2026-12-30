@@ -1,5 +1,11 @@
 # cascivo-html
 
+## 0.7.1
+
+### Patch Changes
+
+- The bundled cv-dialog, cv-tabs and cv-toaster scripts use @preact/signals-core 1.15.
+
 ## 0.7.0
 
 ### Minor Changes

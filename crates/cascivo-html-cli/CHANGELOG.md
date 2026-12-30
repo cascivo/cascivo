@@ -1,5 +1,11 @@
 # cascivo-html-cli
 
+## 0.7.1
+
+### Patch Changes
+
+- Released in lockstep with cascivo-html (fixed group).
+
 ## 0.7.0
 
 ### Minor Changes
