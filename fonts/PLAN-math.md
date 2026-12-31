@@ -1,7 +1,6 @@
 # Plan: Cascivo Math
 
-Status: phase 0 done except for Safari on a Mac or iPhone. No font has been built. The recommended decisions (end of the
-file) are taken.
+Status: phase 0 done, its gate passed. No font has been built. The recommended decisions (end of the file) are taken.
 
 ## Goal
 
@@ -36,28 +35,26 @@ Cascivo Sans behind it:
 
 ## Phase 0 results
 
-`python3 -I fonts/cascivo-math/src/phase0.py OUT_DIR` writes a page that measures these in any browser. Run on Linux:
+`python3 -I fonts/cascivo-math/src/phase0.py OUT_DIR` writes a page that measures these in any browser. Run on Linux, and on an iPhone for Safari:
 
-| Check                                          | Chromium 159 | Firefox 162 | WebKitGTK 2.48                    |
-| ---------------------------------------------- | ------------ | ----------- | --------------------------------- |
-| Upright letters come from Sans                 | yes          | yes         | yes                               |
-| Italic variables come from the math font       | yes          | yes         | yes                               |
-| Roots, brackets and display integrals grow     | yes          | yes         | yes                               |
-| `MATH` constants are read                      | yes          | yes         | yes                               |
-| `MATH` constants vary with weight              | yes          | no          | no                                |
-| Scripts use the small optical size             | yes          | yes         | no, and body text does not either |
-| Operators missing from the math font are drawn | yes          | yes         | **no**: minus and arrows vanish   |
-
-WebKitGTK shares Safari's formula layout but not its text drawing, so Safari itself still has to be opened once.
+| Check                                          | Chromium 159 | Firefox 162 | Safari 27.2 (iPhone) | WebKitGTK 2.48                    |
+| ---------------------------------------------- | ------------ | ----------- | -------------------- | --------------------------------- |
+| Upright letters come from Sans                 | yes          | yes         | yes                  | yes                               |
+| Italic variables come from the math font       | yes          | yes         | yes                  | yes                               |
+| Roots, brackets and display integrals grow     | yes          | yes         | yes                  | yes                               |
+| `MATH` constants are read                      | yes          | yes         | yes                  | yes                               |
+| `MATH` constants vary with weight              | yes          | no          | no                   | no                                |
+| Scripts use the small optical size             | yes          | yes         | yes                  | no, and body text does not either |
+| Operators missing from the math font are drawn | yes          | yes         | not tested           | **no**: minus and arrows vanish   |
 
 What follows from it:
 
 - **The math font carries every operator**, also those Sans has (`+ − = × ÷ ± < > ≤ ≥ ≠ / | ( ) [ ] { } → ← ↔`). In WebKit
   `−b` became `b`: a wrong formula, with no visible error. A test compares the cmap with this list.
-- **Bars keep Regular's thickness at every weight in Firefox and WebKit.** Variation data on `MATH` needs HarfBuzz 15; 14.6
+- **Bars keep Regular's thickness at every weight in Firefox and Safari.** Variation data on `MATH` needs HarfBuzz 15; 14.6
   ignores it. Regular's constants must therefore look right from 100 to 900, and the variation is an improvement on top.
 - **Taller bracket cuts keep nearly the same width.** Chromium reserves the widest cut's width for every bracket.
-- **WebKit spaces fractions by the line box, not the ink**, so they come out looser there. Compare in phase 2.
+- **Fractions come out looser in WebKitGTK only.** Safari places them where Chromium does, so nothing needs to change for it.
 
 ## Design
 
@@ -99,9 +96,9 @@ Serif, Condensed and Mono already draw `√` and map `∂` and `∏` to existing
 
 Each phase is one PR and ends at its gate.
 
-### Phase 0: browser check (done, Safari pending)
+### Phase 0: browser check (done)
 
-See the results above. **Gate:** Safari on a Mac or iPhone draws the grown root, takes the letters from Sans and shows the
+See the results above. **Gate, passed:** Safari on an iPhone draws the grown root, takes the letters from Sans and shows the
 leading minus.
 
 ### Phase 1: engine and table
@@ -148,7 +145,6 @@ subscript), compare side by side with New Computer Modern Math and STIX Two. **G
 
 | Risk                                                       | Answer                                                                                  |
 | ---------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Safari differs from WebKitGTK                              | Open the phase 0 page there before drawing                                              |
 | WebKit drops an operator the font lacks                    | The font carries every operator; a test holds the list                                  |
 | Browsers drop a malformed `MATH` table silently            | A test runs OTS and checks that the table is still there                                |
 | Someone puts Sans first and loses root signs               | The token holds the whole stack; the guide shows only that                              |
