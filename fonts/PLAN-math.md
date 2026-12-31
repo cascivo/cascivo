@@ -1,6 +1,7 @@
 # Plan: Cascivo Math
 
-Status: proposed, nothing built. Decisions for the owner are at the end.
+Status: phase 0 done except for Safari on a Mac or iPhone. No font has been built. The recommended decisions (end of the
+file) are taken.
 
 ## Goal
 
@@ -33,13 +34,36 @@ Cascivo Sans behind it:
 | Does fontTools merge `MATH` across masters?               | No: `varLib` ignores the table, so the build writes it after the merge                |
 | What makes browsers drop the table?                       | The sanitizer (OTS) discards a `MATH` table with no glyph info, with no visible error |
 
-Not tested: Firefox and Safari. Neither is available where this was written.
+## Phase 0 results
+
+`python3 -I fonts/cascivo-math/src/phase0.py OUT_DIR` writes a page that measures these in any browser. Run on Linux:
+
+| Check                                          | Chromium 159 | Firefox 162 | WebKitGTK 2.48                    |
+| ---------------------------------------------- | ------------ | ----------- | --------------------------------- |
+| Upright letters come from Sans                 | yes          | yes         | yes                               |
+| Italic variables come from the math font       | yes          | yes         | yes                               |
+| Roots, brackets and display integrals grow     | yes          | yes         | yes                               |
+| `MATH` constants are read                      | yes          | yes         | yes                               |
+| `MATH` constants vary with weight              | yes          | no          | no                                |
+| Scripts use the small optical size             | yes          | yes         | no, and body text does not either |
+| Operators missing from the math font are drawn | yes          | yes         | **no**: minus and arrows vanish   |
+
+WebKitGTK shares Safari's formula layout but not its text drawing, so Safari itself still has to be opened once.
+
+What follows from it:
+
+- **The math font carries every operator**, also those Sans has (`+ − = × ÷ ± < > ≤ ≥ ≠ / | ( ) [ ] { } → ← ↔`). In WebKit
+  `−b` became `b`: a wrong formula, with no visible error. A test compares the cmap with this list.
+- **Bars keep Regular's thickness at every weight in Firefox and WebKit.** Variation data on `MATH` needs HarfBuzz 15; 14.6
+  ignores it. Regular's constants must therefore look right from 100 to 900, and the variation is an improvement on top.
+- **Taller bracket cuts keep nearly the same width.** Chromium reserves the widest cut's width for every bracket.
+- **WebKit spaces fractions by the line box, not the ink**, so they come out looser there. Compare in phase 2.
 
 ## Design
 
 - **Family:** `fonts/cascivo-math/`, the fifth on the shared engine (`CASCIVO_FAMILY=math`), upright
   only. Strokes come from `_mathy(p)`, so `∈` weighs what `+` weighs.
-- **Files:** `CascivoMath[opsz,wght].woff2` for the web (signs, italic letters, space) and a TTF for
+- **Files:** `CascivoMath[opsz,wght].woff2` for the web (signs, every operator, italic letters, space) and a TTF for
   desktop that also carries Sans's Latin, Greek and figures, because Word has no fallback stack.
 - **Letters:** math italic Latin and Greek (U+1D434 and on, and `ℎ`) reuse Cascivo Sans Italic's
   outlines. Upright letters and figures fall back to Sans.
@@ -75,12 +99,10 @@ Serif, Condensed and Mono already draw `√` and map `∂` and `∏` to existing
 
 Each phase is one PR and ends at its gate.
 
-### Phase 0: browser check (small)
+### Phase 0: browser check (done, Safari pending)
 
-Build the test font from a script in `fonts/cascivo-math/src/`, and open one page in Firefox and
-Safari. **Gate:** both draw the stretched root and take the letters from Sans. If one ignores the
-variable constants, bars there keep Regular's thickness; that is acceptable. If one ignores the
-fallback stack, the web file must carry the letters too, and the size target changes.
+See the results above. **Gate:** Safari on a Mac or iPhone draws the grown root, takes the letters from Sans and shows the
+leading minus.
 
 ### Phase 1: engine and table
 
@@ -89,8 +111,8 @@ fallback stack, the web file must carry the letters too, and the size target cha
 - `cascivo-math/src/math_table.py`: constants from `params.P` (axis height is `_mathy`'s centre, the rule
   is its stroke), one value per master, written as variation data. Italic corrections, accent
   positions, cuts and assemblies come from the drawings.
-- **Gate:** the four existing families build byte-identical; `MATH` survives OTS; HarfBuzz returns
-  each master's rule thickness at that master.
+- **Gate:** the four existing families build byte-identical; `MATH` survives OTS; its variation
+  data gives each master's rule thickness at that master (read through fontTools: the pinned HarfBuzz is 14.6).
 
 ### Phase 2: core signs, fences and roots
 
@@ -126,13 +148,14 @@ subscript), compare side by side with New Computer Modern Math and STIX Two. **G
 
 | Risk                                                       | Answer                                                                                  |
 | ---------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Firefox or Safari differ                                   | Phase 0 comes first, before any drawing                                                 |
+| Safari differs from WebKitGTK                              | Open the phase 0 page there before drawing                                              |
+| WebKit drops an operator the font lacks                    | The font carries every operator; a test holds the list                                  |
 | Browsers drop a malformed `MATH` table silently            | A test runs OTS and checks that the table is still there                                |
 | Someone puts Sans first and loses root signs               | The token holds the whole stack; the guide shows only that                              |
 | Letter fit in formulas takes several rounds, as Sans's did | v1 is judged at 16 to 32 px only; display sizes come later                              |
 | Copied shapes                                              | All signs are drawn by the engine. New Computer Modern and STIX are for comparison only |
 
-## Decisions for the owner
+## Decisions (the recommended ones are taken)
 
 1. **Scope of v1:** core signs and italic letters (recommended), or the full 361 characters.
 2. **Axes:** `opsz` and `wght` like the siblings (recommended: small scripts then get the sturdier
