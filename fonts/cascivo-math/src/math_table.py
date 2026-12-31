@@ -102,11 +102,12 @@ def add(font, masters):
 
     o, glyf = masters[default], font['glyf']
     letters = {o.cmap[cp] for cp in [*range(0x41, 0x5B), *range(0x61, 0x7B), *range(0x391, 0x3CA)] if cp in o.cmap}
-    root = o.cmap[0x221A]
-    # Phase 2 adds the taller cuts. Even now neither half may be missing: a browser's sanitizer throws the whole table away over a MATH
+    root, arrows = o.cmap[0x221A], [o.cmap[cp] for cp in (0x2190, 0x2192, 0x2194)]
+    # Phase 2 adds the taller and wider cuts. Even now neither half may be missing: a browser's sanitizer throws the whole table away over a MATH
     # without glyph info or without variants, and the page has no way to tell.
     buildMathTable(font, constants=per_master[default], topAccentAttachments={n: round(o.anchors[n]['top'][0]) for n in sorted(letters) if n in o.anchors},
-                   vertGlyphVariants={root: [(root, glyf[root].yMax - glyf[root].yMin)]}, extendedShapes={root}, minConnectorOverlap=20)
+                   vertGlyphVariants={root: [(root, glyf[root].yMax - glyf[root].yMin)]},
+                   horizGlyphVariants={n: [(n, glyf[n].xMax - glyf[n].xMin)] for n in arrows}, extendedShapes={root}, minConnectorOverlap=20)
     vary(font)
 
 
