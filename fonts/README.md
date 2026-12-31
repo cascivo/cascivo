@@ -14,6 +14,8 @@ One parametric engine (`cascivo-sans/src`), four families. Siblings load through
 To use Cascivo Mono as a terminal font, see
 [Using Cascivo Mono in the terminal](../docs/USING-CASCIVO-MONO-IN-THE-TERMINAL.md).
 
+Cascivo Math (`cascivo-math/`), Sans with the signs of formulas, is in progress and not shipped: [PLAN-math.md](./PLAN-math.md).
+
 `/fonts` on the site lists all four, and the header "Aa" menu sets any of them site-wide.
 
 ## Build and test

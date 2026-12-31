@@ -1,6 +1,6 @@
 # Plan: Cascivo Math
 
-Status: phase 0 done, its gate passed. No font has been built. The recommended decisions (end of the file) are taken.
+Status: phases 0 and 1 done. The font builds with Sans's signs and `√`, and is not shipped. The recommended decisions (end of the file) are taken.
 
 ## Goal
 
@@ -58,7 +58,7 @@ What follows from it:
 
 ## Design
 
-- **Family:** `fonts/cascivo-math/`, the fifth on the shared engine (`CASCIVO_FAMILY=math`), upright
+- **Family:** `fonts/cascivo-math/`, Sans extended on the shared engine (`CASCIVO_FAMILY=math`), upright
   only. Strokes come from `_mathy(p)`, so `∈` weighs what `+` weighs.
 - **Files:** `CascivoMath[opsz,wght].woff2` for the web (signs, every operator, italic letters, space) and a TTF for
   desktop that also carries Sans's Latin, Greek and figures, because Word has no fallback stack.
@@ -101,15 +101,20 @@ Each phase is one PR and ends at its gate.
 See the results above. **Gate, passed:** Safari on an iPhone draws the grown root, takes the letters from Sans and shows the
 leading minus.
 
-### Phase 1: engine and table
+### Phase 1: engine and table (done)
 
-- `family.py` hooks: a glyph allowlist for the web file (`save_family` cuts only Latin today), and
-  `math(vf, masters)` after the merge.
-- `cascivo-math/src/math_table.py`: constants from `params.P` (axis height is `_mathy`'s centre, the rule
-  is its stroke), one value per master, written as variation data. Italic corrections, accent
-  positions, cuts and assemblies come from the drawings.
-- **Gate:** the four existing families build byte-identical; `MATH` survives OTS; its variation
-  data gives each master's rule thickness at that master (read through fontTools: the pinned HarfBuzz is 14.6).
+- `CASCIVO_FAMILY=math` is Sans with more glyphs, not a design of its own (`family.EXTENDS`). A sibling family gets the engine's
+  older drawings (`glyphs.R7` to `R10` are Sans only), so a `+` built that way would not be the `+` beside it.
+- `family.WEB`: a family names the code points of its one web file, in place of the full and the Latin one.
+- `cascivo-math/src/math_table.py`: constants from `params.P`, one value per master, written as variation data. It runs again on
+  the web file, because the subsetter drops variation data that only `MATH` uses.
+- **Gate, passed:** the four existing families build byte-identical; every glyph shared with Sans is the same at six places in the
+  design space; `MATH` survives OTS; the bars are as thick as the drawn minus, and HarfBuzz 15 reads the same values.
+
+Learned for later phases:
+
+- Browsers reset `font-weight` on `<math>`, so formulas in bold text stay Regular. The `Prose` rule needs `font-weight: inherit`.
+- Gaps must not be multiples of the pen, as TeX has them: at Black they pushed a subscript away from its letter.
 
 ### Phase 2: core signs, fences and roots
 
@@ -127,7 +132,7 @@ subscript), compare side by side with New Computer Modern Math and STIX Two. **G
 - `fonts.yml` job, `families.ts`, `pnpm fonts:site:sync`, a `/cascivo-math` page with live formulas,
   `fonts/README.md`, licence and changelog.
 - Token `--cascivo-font-math`, defaulting to `math` so nobody downloads anything, and one rule in
-  `Prose`: `math { font-family: var(--cascivo-font-math) }`.
+  `Prose`: `math { font-family: var(--cascivo-font-math); font-weight: inherit }`.
 - A guide for writing formulas:
   - JavaScript: [Temml](https://temml.org) (MIT, 169 KB minified) turns LaTeX into MathML at build time.
     No runtime code and no new dependency for cascivo.

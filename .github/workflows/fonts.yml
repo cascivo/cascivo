@@ -11,6 +11,7 @@ on:
       - 'fonts/cascivo-mono/**'
       - 'fonts/cascivo-serif/**'
       - 'fonts/cascivo-condensed/**'
+      - 'fonts/cascivo-math/**'
       - 'apps/site/public/fonts/cascivo-sans/**'
       - 'apps/site/public/fonts/cascivo-mono/**'
       - 'apps/site/public/fonts/cascivo-serif/**'
@@ -26,6 +27,7 @@ on:
       - 'fonts/cascivo-mono/**'
       - 'fonts/cascivo-serif/**'
       - 'fonts/cascivo-condensed/**'
+      - 'fonts/cascivo-math/**'
       - 'apps/site/public/fonts/cascivo-sans/**'
       - 'apps/site/public/fonts/cascivo-mono/**'
       - 'apps/site/public/fonts/cascivo-serif/**'
@@ -250,3 +252,30 @@ jobs:
       # Upright and italic together, as Serif's
       - name: Font Bakery
         run: fontbakery check-universal "fonts/CascivoCondensed[opsz,wght].ttf" "fonts/CascivoCondensed-Italic[opsz,wght].ttf"
+
+  # Sans with the signs of formulas (fonts/PLAN-math.md). Not shipped yet, so there are no committed files to compare with
+  cascivo-math:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: fonts/cascivo-math
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: fonts/cascivo-sans/requirements.txt
+
+      - name: Install
+        run: pip install -r ../cascivo-sans/requirements.txt
+
+      - name: Build
+        run: (cd ../cascivo-sans && CASCIVO_FAMILY=math python3 -I src/build.py)
+
+      - name: Tests (MATH table, operators, same drawings as Sans)
+        run: python3 -I -m unittest discover -s src
+
+      - name: Font Bakery
+        run: fontbakery check-universal "fonts/CascivoMath[opsz,wght].ttf"

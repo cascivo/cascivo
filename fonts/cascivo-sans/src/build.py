@@ -61,7 +61,7 @@ family.load()  # sibling families override drawings once glyphs.py is loaded; a 
 FAMILY = family.get('NAME', 'Cascivo Sans')
 PS = family.get('PS', 'CascivoSans')
 VERSION = family.get('VERSION', '0.6.1')
-DIST = os.path.join(family.ROOT, 'fonts') if family.ACTIVE else os.path.join(HERE, '..', 'fonts')  # not dist/: the repo ignores dist/, and these files ship
+DIST = os.path.join(family.ROOT, 'fonts') if family.SAVED else os.path.join(HERE, '..', 'fonts')  # not dist/: the repo ignores dist/, and these files ship
 # Glyphs the gates pin to their round-7 outlines keep the old 1.5: ae's Black counter tip and two's neck (test_quality),
 # O D B's ink widths at the Regular optical sizes (test_font, against a855b5e0), r g's clearance at 900/48 (kern), and
 # q and alpha's bowl joins (test_r7_cyrgreek; on q the measure jumps between two joins on a one-unit change).
@@ -1861,6 +1861,11 @@ def save_family(upright, italic=None):
         path = os.path.join(DIST, f'{stem}[opsz,wght].ttf')
         vf.flavor = None
         vf.save(path)
+        if family.get('WEB'):
+            web = _subset_latin(TTFont(path), ','.join(f'U+{c:04X}' for c in sorted(family.get('WEB'))))
+            family.web(web)
+            _save_woff2(web, f'{stem}[opsz,wght].woff2')
+            continue
         _save_woff2(TTFont(path), f'{stem}[opsz,wght].woff2')
         _save_woff2(_subset_latin(TTFont(path)), f'{stem}-Latin[opsz,wght].woff2')
     for style, wght in family.get('STATICS', ()):
@@ -1875,7 +1880,7 @@ def save_family(upright, italic=None):
 
 
 if __name__ == '__main__':
-    if family.ACTIVE:
+    if family.SAVED:
         save_family(build(), build(italic=True) if family.get('ITALIC', False) else None)
     else:
         save_all(build(), build(italic=True))
