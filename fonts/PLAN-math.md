@@ -1,0 +1,141 @@
+# Plan: Cascivo Math
+
+Status: proposed, nothing built. Decisions for the owner are at the end.
+
+## Goal
+
+Formulas on a page set in Cascivo look like Cascivo, scale with its weights, copy and read aloud as
+math, and cost nothing on pages without them. The browser lays them out (MathML); the font supplies
+the signs and the OpenType `MATH` table.
+
+Not goals: typesetting LaTeX inside the font as [TexFont](https://github.com/theblazehen/texfont)
+does (1.7 MB, 60,803 of 65,535 glyphs, widths frozen in substitution rules, so no weight axis), and
+matching TeX's coverage in v1.
+
+## Why a separate font
+
+- The browser reads `MATH` from the first font in the stack, so a formula needs its own first font.
+- Sans ships 95,244 bytes against a budget of 95,300. The signs do not fit there.
+- Today a root sign in MathML set in Cascivo Sans is dropped without a warning, so the formula is wrong.
+
+## What was tested
+
+A throwaway font (space, `√` with three taller cuts, `∫`, a `MATH` table) in Chromium 159, with
+Cascivo Sans behind it:
+
+| Question                                                  | Result                                                                                |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Can the font hold signs only, letters coming from Sans?   | Yes, with `font-family: 'Cascivo Math', 'Cascivo Sans'`                               |
+| Does Sans first, Math second work?                        | No: no root sign, and `MATH` is ignored                                               |
+| Can fraction and root bars thicken with `wght`?           | Yes: variation data on the `MATH` constants works in HarfBuzz and Chromium            |
+| Does `unicode-range` work?                                | Only if it includes U+0020. Without the space, the browser does not treat it as first |
+| Where do the default italic variables (`<mi>`) come from? | U+1D44E and on. Cascivo has none, so the test machine used FreeSans                   |
+| Does fontTools merge `MATH` across masters?               | No: `varLib` ignores the table, so the build writes it after the merge                |
+| What makes browsers drop the table?                       | The sanitizer (OTS) discards a `MATH` table with no glyph info, with no visible error |
+
+Not tested: Firefox and Safari. Neither is available where this was written.
+
+## Design
+
+- **Family:** `fonts/cascivo-math/`, the fifth on the shared engine (`CASCIVO_FAMILY=math`), upright
+  only. Strokes come from `_mathy(p)`, so `∈` weighs what `+` weighs.
+- **Files:** `CascivoMath[opsz,wght].woff2` for the web (signs, italic letters, space) and a TTF for
+  desktop that also carries Sans's Latin, Greek and figures, because Word has no fallback stack.
+- **Letters:** math italic Latin and Greek (U+1D434 and on, and `ℎ`) reuse Cascivo Sans Italic's
+  outlines. Upright letters and figures fall back to Sans.
+- **Size:** aim for 45 KB for the web file. That is an estimate from Sans's 78 to 95 bytes per
+  character plus the taller cuts; set the real budget from the first full build. If it is missed,
+  drop `opsz` before dropping signs.
+
+### Characters
+
+| Set         | Content                                                                                     | Count                        |
+| ----------- | ------------------------------------------------------------------------------------------- | ---------------------------- |
+| Core (v1)   | calculus, sets, logic, relations, arrows, fences, dots, `ℝℕℤℚℂ`, super- and subscript signs | 125, 109 of them new to Sans |
+| Italic (v1) | `𝐴`–`𝑧`, `𝛼`–`𝜔` and variants                                                               | about 110                    |
+| Later       | the other signs TexFont's commands use; bold, script and Fraktur alphabets                  | 184 signs, plus alphabets    |
+
+Core, new to Sans:
+
+```text
+∂∇√∛∜∏∐∫∬∭∮∀∃∄∅∈∉∋∌∧∨∩∪⊂⊃⊆⊇⊄⊅⊈⊉⊊⊋∓∘∙⋅∗∖⊕⊖⊗⊙∼≃≅≡≢≪≫∝∥∣∴∵⊢⊨⊥⊤⟂
+⇒⇐⇔⟶⟵⟹⟸⟺↦↘↙↖⇌⟨⟩⌈⌉⌊⌋‖⋯⋮⋱ℓℏℵ∠△□ℝℕℤℚℂ⁺⁻⁼⁽⁾ⁿ₊₋₌₍₎⋃⋂≔≜
+```
+
+Serif, Condensed and Mono already draw `√` and map `∂` and `∏` to existing letters
+(`symbols.py`, `composites.py`). Math redraws `∑ ∏ ∂`: as operators they are not `Σ П б`.
+
+### Stretching
+
+- Taller cuts plus an assembly for `( ) [ ] { } | ‖ ⟨ ⟩ ⌈ ⌉ ⌊ ⌋ √`. Angle brackets get cuts only.
+- One display cut for `∑ ∏ ∐ ∫ ∬ ∭ ∮ ⋃ ⋂`.
+- Horizontal: arrows, overline, over- and underbrace, wide hat and tilde.
+
+## Work
+
+Each phase is one PR and ends at its gate.
+
+### Phase 0: browser check (small)
+
+Build the test font from a script in `fonts/cascivo-math/src/`, and open one page in Firefox and
+Safari. **Gate:** both draw the stretched root and take the letters from Sans. If one ignores the
+variable constants, bars there keep Regular's thickness; that is acceptable. If one ignores the
+fallback stack, the web file must carry the letters too, and the size target changes.
+
+### Phase 1: engine and table
+
+- `family.py` hooks: a glyph allowlist for the web file (`save_family` cuts only Latin today), and
+  `math(vf, masters)` after the merge.
+- `cascivo-math/src/math_table.py`: constants from `params.P` (axis height is `_mathy`'s centre, the rule
+  is its stroke), one value per master, written as variation data. Italic corrections, accent
+  positions, cuts and assemblies come from the drawings.
+- **Gate:** the four existing families build byte-identical; `MATH` survives OTS; HarfBuzz returns
+  each master's rule thickness at that master.
+
+### Phase 2: core signs, fences and roots
+
+Draw the core set with cuts and assemblies. **Gate:** no missing character in a list of about 40
+formulas, rendered by Chromium at 400 and 700, light and dark; masters compatible; Font Bakery clean.
+
+### Phase 3: italic letters, spacing, budget
+
+Map the italic letters, fit italic corrections and script kerning (`f` before `)`, `V` with a
+subscript), compare side by side with New Computer Modern Math and STIX Two. **Gate:** size budget set in
+`test_family.py`; the owner judges the specimen.
+
+### Phase 4: ship
+
+- `fonts.yml` job, `families.ts`, `pnpm fonts:site:sync`, a `/cascivo-math` page with live formulas,
+  `fonts/README.md`, licence and changelog.
+- Token `--cascivo-font-math`, defaulting to `math` so nobody downloads anything, and one rule in
+  `Prose`: `math { font-family: var(--cascivo-font-math) }`.
+- A guide for writing formulas:
+  - JavaScript: [Temml](https://temml.org) (MIT, 169 KB minified) turns LaTeX into MathML at build time.
+    No runtime code and no new dependency for cascivo.
+  - `cascivo-web`: `pulldown-cmark` can parse `$...$`. The LaTeX to MathML step needs a crate;
+    `math-core` and `pulldown-latex` were both updated in 2026. Separate PR, off by default.
+
+### Left out until someone asks
+
+- A `Math` component: `<math>` in `Prose` already works.
+- The `\alpha` to `α` ligatures (102 rules, 672 bytes on Sans in a prototype). Independent of this plan. In Mono
+  they break column alignment.
+- Math in Serif or Condensed.
+
+## Risks
+
+| Risk                                                       | Answer                                                                                  |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Firefox or Safari differ                                   | Phase 0 comes first, before any drawing                                                 |
+| Browsers drop a malformed `MATH` table silently            | A test runs OTS and checks that the table is still there                                |
+| Someone puts Sans first and loses root signs               | The token holds the whole stack; the guide shows only that                              |
+| Letter fit in formulas takes several rounds, as Sans's did | v1 is judged at 16 to 32 px only; display sizes come later                              |
+| Copied shapes                                              | All signs are drawn by the engine. New Computer Modern and STIX are for comparison only |
+
+## Decisions for the owner
+
+1. **Scope of v1:** core signs and italic letters (recommended), or the full 361 characters.
+2. **Axes:** `opsz` and `wght` like the siblings (recommended: small scripts then get the sturdier
+   small-size drawing), or `wght` only for a smaller file.
+3. **Look:** plain sans signs that match `+` and `=` (recommended), or `∫` and `∑` with contrast
+   closer to textbook math.
