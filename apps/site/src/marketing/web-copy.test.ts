@@ -26,6 +26,7 @@ const PORTS: Record<string, string[]> = {
   'PosterThemes.tsx': ['themes.html'],
   'PosterAiLayer.tsx': ['ai.html'],
   'PosterBreadth.tsx': ['beyond.html'],
+  'PosterFormulas.tsx': ['formulas.html'],
   'PosterTerminal.tsx': ['terminal.html'],
   'PosterQuickStart.tsx': ['quickstart.html'],
   'PosterAppBuilder.tsx': ['ship.html'],

@@ -179,6 +179,7 @@ describe('@font-face cache busting', () => {
   // loaded round 2's Serif kept its slab-footed period after round 3 shipped round dots.
   const sheets = [
     'apps/site/src/marketing/pages/cascivo-sans/font.css',
+    'apps/site/src/marketing/font-faces/formulas.css',
     ...SERVED_FAMILIES.map((f) => `apps/site/src/marketing/font-faces/${f.id}.css`),
   ]
   for (const sheet of sheets) {

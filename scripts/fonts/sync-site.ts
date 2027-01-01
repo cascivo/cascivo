@@ -28,6 +28,7 @@ const COMPARISON = join(ROOT, 'apps/site/src/marketing/pages/cascivo-sans/compar
 /** The stylesheets whose @font-face rules load the site's copies. */
 export const FONT_FACE_CSS = [
   'apps/site/src/marketing/pages/cascivo-sans/font.css',
+  'apps/site/src/marketing/font-faces/formulas.css',
   ...SERVED_FAMILIES.map((f) => `apps/site/src/marketing/font-faces/${f.id}.css`),
 ]
 export const FONT_URL = /url\('(\/fonts\/[^'?]+\.woff2)(?:\?v=[0-9a-f]*)?'\)/g

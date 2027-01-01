@@ -20,6 +20,16 @@ const bench = JSON.parse(
 }
 
 describe('webData', () => {
+  it('formulas: MathML for every cell of the landing section, each shown once', () => {
+    const { lead, grid, weights } = data.formulas
+    const all = [lead, ...grid, weights.formula]
+    for (const f of all) expect(f.mathml, f.name).toMatch(/^<math[^]*<\/math>$/)
+    expect(new Set(all.map((f) => f.name)).size).toBe(all.length)
+    // the tile grid has two columns and the weight row four
+    expect(grid.length % 2).toBe(0)
+    expect(weights.steps).toHaveLength(4)
+  })
+
   it('counts match registry.json and the theme sheets', () => {
     expect(data.counts.components).toBe(registry.components.length)
     expect(data.counts.charts).toBe(registry.components.filter((c) => c.type === 'chart').length)

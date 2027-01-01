@@ -30,6 +30,9 @@ const PosterAiLayer = lazyReload(() =>
 const PosterBreadth = lazyReload(() =>
   import('./poster/PosterBreadth').then((m) => ({ default: m.PosterBreadth })),
 )
+const PosterFormulas = lazyReload(() =>
+  import('./poster/PosterFormulas').then((m) => ({ default: m.PosterFormulas })),
+)
 const PosterTerminal = lazyReload(() =>
   import('./poster/PosterTerminal').then((m) => ({ default: m.PosterTerminal })),
 )
@@ -238,6 +241,12 @@ function HomePage() {
           <Suspense fallback={<SectionFallback height={520} />}>
             <PosterBreadth />
           </Suspense>
+          {/* Held back so that its two font files are not part of the first load. */}
+          <WhenNearViewport height={720}>
+            <Suspense fallback={<SectionFallback height={720} />}>
+              <PosterFormulas />
+            </Suspense>
+          </WhenNearViewport>
           <Suspense fallback={<SectionFallback height={420} />}>
             <PosterTerminal />
           </Suspense>

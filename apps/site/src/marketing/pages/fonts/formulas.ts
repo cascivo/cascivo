@@ -71,3 +71,23 @@ export const FORMULAS: readonly Formula[] = [
       '<math display="block"><mroot><mrow><mi>x</mi><mo>+</mo><msqrt><mrow><mn>1</mn><mo>+</mo><mfrac><mn>1</mn><mi>y</mi></mfrac></mrow></msqrt></mrow><mn>3</mn></mroot></math>',
   },
 ]
+
+const named = (name: string): Formula => {
+  const found = FORMULAS.find((f) => f.name === name)
+  if (!found) throw new Error(`no formula "${name}"`)
+  return found
+}
+
+/** What the landing page shows: PosterFormulas.tsx, and web/layouts/sections/formulas.html through web-data.json. */
+export const LANDING_FORMULAS = {
+  lead: named('The quadratic formula'),
+  grid: [
+    'The Gaussian integral',
+    'The inverse of a matrix',
+    'Ampère’s law with Maxwell’s term',
+    'The Schrödinger equation',
+    'Bayes’ theorem',
+    'Nested roots',
+  ].map(named),
+  weights: { formula: named('The Basel problem'), steps: [200, 400, 700, 900] },
+}

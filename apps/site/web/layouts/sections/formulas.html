@@ -1,0 +1,27 @@
+{% macro rendered(f, label) %}<div class="pg-formula" tabindex="0" role="group" aria-label="{{ label }}">{{ f.mathml | safe }}</div>{% endmacro %}
+{% set f = data.web.formulas %}
+<section class="pg-section" id="formulas" aria-label="Formulas in Cascivo Math">
+  <div class="pg-pad pg-head">
+    <h2 class="pg-display pg-display--section">Formulas that match the type</h2>
+    <p class="pg-eyebrow">cascivo math</p>
+  </div>
+  <div class="pg-cols pg-cols--5-7 pg-formulas">
+    <div class="pg-pad pg-acid pg-formulas-lead">
+      {{ rendered(f.lead, f.lead.name) }}
+      <p class="pg-body">Cascivo Math sets MathML in the look of Cascivo Sans. Everything here is live text that you can select and copy: roots and brackets grow with their content, and the browser does the layout without a script.</p>
+      <a class="pg-formulas-link" href="/cascivo-math">See the font and download it →</a>
+    </div>
+    <div class="pg-tiles">
+      {% for x in f.grid %}<div class="pg-pad pg-formula-cell">
+        {{ rendered(x, x.name) }}
+        <p class="pg-mono">{{ x.name }}</p>
+      </div>{% endfor %}
+    </div>
+  </div>
+  <div class="pg-tiles pg-tiles--4 pg-formulas-weights">
+    {% for w in f.weights.steps %}<div class="pg-pad pg-formula-cell" style="font-weight: {{ w }}">
+      {{ rendered(f.weights.formula, f.weights.formula.name ~ ", weight " ~ w) }}
+      <p class="pg-mono">{{ w }}</p>
+    </div>{% endfor %}
+  </div>
+</section>

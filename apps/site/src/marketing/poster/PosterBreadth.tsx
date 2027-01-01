@@ -7,7 +7,7 @@ interface Tile {
   href: string
 }
 
-// Eleven tiles, each ending in a mono receipt link to the page that proves it. This band
+// Ten tiles, each ending in a mono receipt link to the page that proves it. This band
 // replaced four full sections (email, machine mode, templates, the five differences):
 // each still has its own page, and the landing only needs to show that it exists.
 const TILES: Tile[] = [
@@ -28,12 +28,6 @@ const TILES: Tile[] = [
     body: 'Node graphs with pan, zoom and a minimap, and a code editor built on a native textarea. Same tokens, same themes.',
     tag: 'flow · editor',
     href: '/docs/flow',
-  },
-  {
-    title: 'Formulas',
-    body: 'Cascivo Math is a font for MathML that matches Cascivo Sans. Roots and brackets grow with the formula, and the browser does the layout without a script.',
-    tag: 'cascivo math',
-    href: '/cascivo-math',
   },
   {
     title: 'Uses the browser',
@@ -86,7 +80,7 @@ export function PosterBreadth() {
         <h2 className="pg-display pg-display--section">More than components</h2>
         <p className="pg-eyebrow">07 / beyond components</p>
       </div>
-      <div className="pg-tiles pg-tiles--lead">
+      <div className="pg-tiles pg-tiles--5">
         {TILES.map((t, i) => (
           <div key={t.title} className="pg-pad pg-diff">
             <p className="pg-diff-num">{String(i + 1).padStart(2, '0')}</p>
