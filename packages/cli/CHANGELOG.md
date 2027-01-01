@@ -1,5 +1,11 @@
 # cascivo
 
+## 1.11.3
+
+### Patch Changes
+
+- 75409ba: `--cascivo-font-math` sets the font of formulas, `math` (the browser's own) by default. `Prose` sets `<math>` in it, at the weight of the text around it.
+
 ## 1.11.2
 
 ### Patch Changes

@@ -1,5 +1,13 @@
 # @cascivo/mcp
 
+## 0.15.1
+
+### Patch Changes
+
+- 75409ba: `--cascivo-font-math` sets the font of formulas, `math` (the browser's own) by default. `Prose` sets `<math>` in it, at the weight of the text around it.
+- Updated dependencies [75409ba]
+  - @cascivo/docs@0.2.33
+
 ## 0.15.0
 
 ### Minor Changes

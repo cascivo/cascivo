@@ -1,7 +1,7 @@
 <!--
   Generated from docs/ — do not edit here; run `pnpm regen`.
   Canonical: https://cascivo.com/docs/using-htmx-solid.md
-  registry v1.16.0 · generated 2026-12-24
+  registry v1.17.0 · generated 2027-01-01
 -->
 
 # Using cascivo with htmx and Solid (no React)

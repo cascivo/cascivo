@@ -1,5 +1,11 @@
 # @cascivo/app
 
+## 1.17.0
+
+### Patch Changes
+
+- @cascivo/core@1.17.0
+
 ## 1.16.0
 
 ### Patch Changes

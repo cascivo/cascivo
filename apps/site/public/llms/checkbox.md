@@ -84,4 +84,4 @@ form, toggle, boolean
 
 ---
 
-_Generated from registry v1.16.0 on 2026-12-24. Docs track `main`; compare with https://cascivo.com/registry.json `.version`._
+_Generated from registry v1.17.0 on 2027-01-01. Docs track `main`; compare with https://cascivo.com/registry.json `.version`._
