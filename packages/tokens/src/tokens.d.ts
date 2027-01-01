@@ -148,6 +148,7 @@ export type CascivoToken =
   | '--cascivo-focus-ring'
   | '--cascivo-font-bold'
   | '--cascivo-font-display'
+  | '--cascivo-font-math'
   | '--cascivo-font-medium'
   | '--cascivo-font-mono'
   | '--cascivo-font-normal'

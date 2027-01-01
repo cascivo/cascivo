@@ -11,7 +11,7 @@ import '../font-faces/condensed.css'
 import '../font-faces/math.css'
 
 const SAMPLE = 'Signals move fast; the cascade decides.'
-const MATH_SAMPLE = '∫ 𝑓(𝑥) 𝑑𝑥 ≤ ∑ 𝑎ₙ'
+const MATH_SAMPLE = '∫ 𝑓(𝑥) 𝑑𝑥 ≤ ∑ 𝑎²'
 
 /** The five cards, Sans first. Sans keeps its own page and faces (cascivo-sans/font.css). */
 export const HUB_CARDS = [

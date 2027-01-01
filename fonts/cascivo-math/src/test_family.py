@@ -158,6 +158,19 @@ class MathTest(unittest.TestCase):
                 for a, b in zip(parts, parts[1:]):
                     self.assertGreaterEqual(min(a.EndConnectorLength, b.StartConnectorLength), v.MinConnectorOverlap)
 
+    def test_a_subscript_tucks_in_under_every_integral(self):
+        """∬ and ∭ lacked the correction ∫ has, so their subscripts stood a hook's width too far out."""
+        for kind, font in self.files.items():
+            info = font['MATH'].table.MathGlyphInfo.MathItalicsCorrectionInfo
+            value = {n: v.Value for n, v in zip(info.Coverage.glyphs, info.ItalicsCorrection, strict=True)}
+            v, cmap = font['MATH'].table.MathVariants, font.getBestCmap()
+            made = dict(zip(v.VertGlyphCoverage.glyphs, v.VertGlyphConstruction, strict=True))
+            cuts = {ch: [r.VariantGlyph for r in made[cmap[ord(ch)]].MathGlyphVariantRecord] for ch in '∫∬∭∮'}
+            for ch in '∬∭∮':
+                for single, n in zip(cuts['∫'], cuts[ch], strict=True):
+                    with self.subTest(file=kind, ch=ch, glyph=n):
+                        self.assertEqual(value.get(n), value[single])
+
     def test_the_root_meets_its_bar(self):
         """The sign ends in a piece of the bar: as thick as the bar, at its own top, reaching its advance."""
         font = self.files['ttf']

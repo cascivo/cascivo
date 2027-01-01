@@ -172,8 +172,16 @@ body {
 }`
 }
 
-/** Cascivo Sans's own rules are on its page; the token is what `Prose` sets `<math>` in. */
-export const MATH_SNIPPET = `${fontFaceRules(MATH.name, MATH.files)}
+/**
+ * The token is what `Prose` sets `<math>` in. Not `fontFaceRules`: its unicode-range leaves out the space,
+ * and a browser then does not treat the font as the first one and ignores its MATH table.
+ */
+export const MATH_SNIPPET = `@font-face {
+  font-family: '${MATH.name}';
+  src: url('CascivoMath[opsz,wght].woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
 
 :root {
   --cascivo-font-math: '${MATH.name}', ${MATH.fallback};

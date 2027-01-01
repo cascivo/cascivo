@@ -131,8 +131,8 @@ subscript), compare side by side with New Computer Modern Math and STIX Two. **G
 `test_family.py`; the owner judges the specimen.
 
 Result: 45 KB without hints, which the sibling families do not ship either; the budget is 47,000 bytes. No browser adds an italic
-correction behind a letter, so the letters' sidebearings leave the room and script kerning was dropped. The side-by-side comparison
-with New Computer Modern Math and STIX Two was not made.
+correction behind a letter, so the letters' sidebearings leave the room and script kerning was dropped. Next to STIX Two Math, spacing and sizes
+agree; `∬` and `∭` lacked the correction that tucks a subscript in, now fixed. New Computer Modern Math was not compared.
 
 ### Phase 4: ship (done, except the LaTeX step in `cascivo-web`)
 

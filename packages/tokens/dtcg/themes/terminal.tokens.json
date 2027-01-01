@@ -745,6 +745,10 @@
       "$type": "fontFamily",
       "$value": ["ui-monospace", "SFMono-Regular", "SF Mono", "Menlo", "Consolas", "monospace"]
     },
+    "font-math": {
+      "$type": "fontFamily",
+      "$value": ["math"]
+    },
     "font-medium": {
       "$type": "fontWeight",
       "$value": 500

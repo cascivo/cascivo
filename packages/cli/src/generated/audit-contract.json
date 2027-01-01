@@ -80,6 +80,7 @@
       "name": "--cascivo-font-mono",
       "resolvedDefault": "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace"
     },
+    { "name": "--cascivo-font-math", "resolvedDefault": "math" },
     {
       "name": "--cascivo-font-display",
       "resolvedDefault": "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"

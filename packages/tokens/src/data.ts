@@ -284,6 +284,7 @@ export const themes: Record<ThemeName, Theme> = {
       },
       fontFamilies: {
         display: 'Press Start 2P, Courier New, ui-monospace, monospace',
+        math: 'math',
         mono: 'ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace',
         sans: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif',
       },
@@ -512,6 +513,7 @@ export const themes: Record<ThemeName, Theme> = {
       },
       fontFamilies: {
         display: 'Arial Black, Helvetica Neue, ui-sans-serif, sans-serif',
+        math: 'math',
         mono: 'ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace',
         sans: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif',
       },
@@ -748,6 +750,7 @@ export const themes: Record<ThemeName, Theme> = {
       fontFamilies: {
         display:
           'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif',
+        math: 'math',
         mono: 'ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace',
         sans: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif',
       },
@@ -977,6 +980,7 @@ export const themes: Record<ThemeName, Theme> = {
       fontFamilies: {
         display:
           'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif',
+        math: 'math',
         mono: 'ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace',
         sans: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif',
       },
@@ -1212,6 +1216,7 @@ export const themes: Record<ThemeName, Theme> = {
       fontFamilies: {
         display:
           'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif',
+        math: 'math',
         mono: 'ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace',
         sans: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif',
       },
@@ -1441,6 +1446,7 @@ export const themes: Record<ThemeName, Theme> = {
       fontFamilies: {
         display:
           'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif',
+        math: 'math',
         mono: 'ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace',
         sans: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif',
       },
@@ -1681,6 +1687,7 @@ export const themes: Record<ThemeName, Theme> = {
       fontFamilies: {
         display:
           'Inter, Inter Variable, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif',
+        math: 'math',
         mono: 'ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace',
         sans: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif',
       },
@@ -1920,6 +1927,7 @@ export const themes: Record<ThemeName, Theme> = {
       fontFamilies: {
         display:
           'Inter, Inter Variable, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif',
+        math: 'math',
         mono: 'ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace',
         sans: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif',
       },
@@ -2155,6 +2163,7 @@ export const themes: Record<ThemeName, Theme> = {
       fontFamilies: {
         display:
           'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif',
+        math: 'math',
         mono: 'ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace',
         sans: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif',
       },
@@ -2390,6 +2399,7 @@ export const themes: Record<ThemeName, Theme> = {
       fontFamilies: {
         display:
           'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif',
+        math: 'math',
         mono: 'ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace',
         sans: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif',
       },
@@ -2630,6 +2640,7 @@ export const themes: Record<ThemeName, Theme> = {
       fontFamilies: {
         display:
           'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif',
+        math: 'math',
         mono: 'ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace',
         sans: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif',
       },
@@ -2865,6 +2876,7 @@ export const themes: Record<ThemeName, Theme> = {
       fontFamilies: {
         display:
           'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif',
+        math: 'math',
         mono: 'ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace',
         sans: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif',
       },
@@ -3100,6 +3112,7 @@ export const themes: Record<ThemeName, Theme> = {
       fontFamilies: {
         display:
           'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif',
+        math: 'math',
         mono: 'ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace',
         sans: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif',
       },
@@ -3327,6 +3340,7 @@ export const themes: Record<ThemeName, Theme> = {
       },
       fontFamilies: {
         display: 'ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace',
+        math: 'math',
         mono: 'ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace',
         sans: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif',
       },
@@ -3562,6 +3576,7 @@ export const themes: Record<ThemeName, Theme> = {
       fontFamilies: {
         display:
           'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif',
+        math: 'math',
         mono: 'ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace',
         sans: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif',
       },

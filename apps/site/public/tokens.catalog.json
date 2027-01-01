@@ -10,7 +10,7 @@
   ],
   "resolutionTheme": "light",
   "generatedAt": "2026-12-24",
-  "count": 375,
+  "count": 376,
   "tokens": [
     {
       "name": "--cascivo-gray-0",
@@ -666,6 +666,15 @@
       "layer": "primitive",
       "group": "font",
       "resolvedDefault": "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace",
+      "resolvesPerTheme": false,
+      "canonical": true
+    },
+    {
+      "name": "--cascivo-font-math",
+      "value": "math",
+      "layer": "primitive",
+      "group": "font",
+      "resolvedDefault": "math",
       "resolvesPerTheme": false,
       "canonical": true
     },

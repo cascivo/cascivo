@@ -140,6 +140,16 @@ describe('Cascivo Math', () => {
     const css = readFileSync(join(ROOT, 'apps/site/src/marketing/pages/fonts/fonts.css'), 'utf8')
     assert.ok(css.includes(`font-family: ${first};`))
   })
+
+  it('no @font-face gives it a unicode-range: without the space it is not the first font', () => {
+    const face = readFileSync(join(ROOT, 'apps/site/src/marketing/font-faces/math.css'), 'utf8')
+    const guide = readFileSync(join(ROOT, 'docs/USING-CASCIVO-MATH.md'), 'utf8')
+    for (const css of [MATH_SNIPPET, face, guide]) {
+      const rule = css.match(/@font-face \{[^}]*Cascivo Math[^}]*\}/)?.[0] ?? ''
+      assert.match(rule, /CascivoMath\[opsz,wght\]\.woff2/)
+      assert.doesNotMatch(rule, /unicode-range/)
+    }
+  })
 })
 
 describe('fonts CI', () => {

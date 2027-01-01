@@ -660,6 +660,11 @@
       "$value": ["ui-monospace", "SFMono-Regular", "SF Mono", "Menlo", "Consolas", "monospace"],
       "$description": "CSS: --cascivo-font-mono (primitive)"
     },
+    "font-math": {
+      "$type": "fontFamily",
+      "$value": ["math"],
+      "$description": "CSS: --cascivo-font-math (primitive)"
+    },
     "font-normal": {
       "$type": "fontWeight",
       "$value": 400,

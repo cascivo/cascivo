@@ -161,7 +161,8 @@ def add(font, masters):
     for n in ('uni23DE', 'uni23DF'):
         wide[n], wide_parts[n] = [n], [(f'{n}.left', 0, 0, 200), (f'{n}.ext', 1, draw.CURL, draw.CURL), (f'{n}.mid', 0, 60, 60), (f'{n}.ext', 1, draw.CURL, draw.CURL), (f'{n}.right', 0, 200, 0)]
 
-    overhang = {n: round(size(n, True) * 0.3) for n in tall if 'integral' in n for n in (n, n + '.v1')}
+    # a subscript tucks in under the top hook of ∫; ∬ and ∭ end in the same hook
+    overhang = {n + cut: round(size('integral' + cut, True) * 0.3) for n in ('integral', 'contourintegral', 'uni222C', 'uni222D') for cut in ('', '.v1')}
     accents = {n: round(o.anchors[n]['top'][0]) for n in sorted({*o.cmap.values()} | set(draw.ADDED)) if n in font.getReverseGlyphMap() and _is_letter(n, cmap, o) and n in o.anchors}
     # A browser's sanitizer throws the whole table away over a MATH without glyph info or without variants, and the page has no way to tell
     buildMathTable(

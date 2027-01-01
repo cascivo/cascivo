@@ -23,7 +23,16 @@ const SIGNS = [
 
 /** The markup is a constant of this package (formulas.ts), never user input. */
 function MathMarkup({ formula }: { formula: Formula }) {
-  return <div className="cs-formula" dangerouslySetInnerHTML={{ __html: formula.mathml }} />
+  // Focusable, because a long formula scrolls inside its card on a phone.
+  return (
+    <div
+      className="cs-formula"
+      tabIndex={0}
+      role="group"
+      aria-label={formula.name}
+      dangerouslySetInnerHTML={{ __html: formula.mathml }}
+    />
+  )
 }
 
 /** /cascivo-math: what the font does, shown with MathML the browser lays out. */

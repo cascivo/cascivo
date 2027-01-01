@@ -733,6 +733,10 @@
       "$type": "fontFamily",
       "$value": ["Arial Black", "Helvetica Neue", "ui-sans-serif", "sans-serif"]
     },
+    "font-math": {
+      "$type": "fontFamily",
+      "$value": ["math"]
+    },
     "font-medium": {
       "$type": "fontWeight",
       "$value": 500

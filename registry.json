@@ -19330,8 +19330,8 @@
       "fileHashes": {
         "prose.tsx": "sha256-ef323751d8e379be4084e50490b69ad2a84adf47a8492be06cb84069e9f22cae",
         "index.ts": "sha256-899110db1ed6609ee8c1ee9ad8558969c75c1b0a71ecbfe3661b0d99e78df5e2",
-        "prose.module.css": "sha256-9c24ee67e3d05bf22d498c12ed55ae33de2146763e2381974a26208aebeabfb8",
-        "prose.meta.ts": "sha256-acb8c037462ce8b2023810a129ca11e60fd08ea078851c3b5a500951f670dada"
+        "prose.module.css": "sha256-4318caca1d992c53ca0da37d4f3d1bb0906c14748d43c14d97c9f425be35b6ec",
+        "prose.meta.ts": "sha256-12053c0095acabbfeeb6126068b7cc3a4a344d97f966f938d10893a6bc1630e4"
       },
       "dependencies": ["@cascivo/core"],
       "peerVersions": {
@@ -19379,6 +19379,7 @@
           "--cascivo-color-accent-text-hover",
           "--cascivo-font-sans",
           "--cascivo-font-mono",
+          "--cascivo-font-math",
           "--cascivo-font-semibold",
           "--cascivo-leading-tight",
           "--cascivo-leading-relaxed",
