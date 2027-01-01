@@ -1,5 +1,12 @@
 # @cascivo/eslint-config
 
+## 0.4.6
+
+### Patch Changes
+
+- Updated dependencies [75409ba]
+  - @cascivo/eslint-plugin@0.5.2
+
 ## 0.4.5
 
 ### Patch Changes

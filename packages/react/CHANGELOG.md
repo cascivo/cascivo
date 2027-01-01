@@ -1,5 +1,16 @@
 # @cascivo/react
 
+## 1.17.0
+
+### Minor Changes
+
+- 75409ba: `--cascivo-font-math` sets the font of formulas, `math` (the browser's own) by default. `Prose` sets `<math>` in it, at the weight of the text around it.
+
+### Patch Changes
+
+- @cascivo/core@1.17.0
+- @cascivo/i18n@1.17.0
+
 ## 1.16.0
 
 ### Patch Changes
