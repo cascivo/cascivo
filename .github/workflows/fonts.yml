@@ -16,6 +16,7 @@ on:
       - 'apps/site/public/fonts/cascivo-mono/**'
       - 'apps/site/public/fonts/cascivo-serif/**'
       - 'apps/site/public/fonts/cascivo-condensed/**'
+      - 'apps/site/public/fonts/cascivo-math/**'
       - 'apps/site/src/marketing/pages/cascivo-sans/**'
       - 'apps/site/src/marketing/pages/fonts/**'
       - 'apps/site/src/marketing/font-faces/**'
@@ -32,6 +33,7 @@ on:
       - 'apps/site/public/fonts/cascivo-mono/**'
       - 'apps/site/public/fonts/cascivo-serif/**'
       - 'apps/site/public/fonts/cascivo-condensed/**'
+      - 'apps/site/public/fonts/cascivo-math/**'
       - '.github/workflows/fonts.yml'
 
 concurrency:
@@ -253,7 +255,7 @@ jobs:
       - name: Font Bakery
         run: fontbakery check-universal "fonts/CascivoCondensed[opsz,wght].ttf" "fonts/CascivoCondensed-Italic[opsz,wght].ttf"
 
-  # Sans with the signs of formulas (fonts/PLAN-math.md). Not shipped yet, so there are no committed files to compare with
+  # Sans with the signs of formulas (fonts/PLAN-math.md), so a change to Sans rebuilds and re-gates it too
   cascivo-math:
     runs-on: ubuntu-latest
     defaults:
@@ -271,10 +273,12 @@ jobs:
       - name: Install
         run: pip install -r ../cascivo-sans/requirements.txt
 
-      - name: Build
-        run: (cd ../cascivo-sans && CASCIVO_FAMILY=math python3 -I src/build.py)
+      - name: Build, and check the committed fonts match the source
+        run: |
+          (cd ../cascivo-sans && CASCIVO_FAMILY=math python3 -I src/build.py)
+          git diff --exit-code --stat -- fonts/
 
-      - name: Tests (MATH table, operators, same drawings as Sans)
+      - name: Tests (MATH table, operators, same drawings as Sans, formulas)
         run: python3 -I -m unittest discover -s src
 
       - name: Font Bakery

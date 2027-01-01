@@ -18,4 +18,6 @@ export const FAMILY_SIZES: Record<string, number> = {
   'condensed/CascivoCondensed-Italic[opsz,wght].woff2': 93680,
   'condensed/CascivoCondensed[opsz,wght].ttf': 290448,
   'condensed/CascivoCondensed-Italic[opsz,wght].ttf': 310652,
+  'math/CascivoMath[opsz,wght].woff2': 45064,
+  'math/CascivoMath[opsz,wght].ttf': 428396,
 }

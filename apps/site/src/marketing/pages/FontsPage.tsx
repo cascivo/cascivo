@@ -2,16 +2,18 @@ import { SkipNavLink, SkipNavTarget } from '@cascivo/components/skip-nav'
 import { Header } from '../sections/Header'
 import { Footer } from '../sections/Footer'
 import { LinkButton } from '../sections/LinkButton'
-import { FAMILIES, familyCssFamily } from './fonts/families'
+import { familyCssFamily, SERVED_FAMILIES } from './fonts/families'
 import './cascivo-sans/font.css'
 import './fonts/fonts.css'
 import '../font-faces/mono.css'
 import '../font-faces/serif.css'
 import '../font-faces/condensed.css'
+import '../font-faces/math.css'
 
 const SAMPLE = 'Signals move fast; the cascade decides.'
+const MATH_SAMPLE = '∫ 𝑓(𝑥) 𝑑𝑥 ≤ ∑ 𝑎ₙ'
 
-/** The four cards, Sans first. Sans keeps its own page and faces (cascivo-sans/font.css). */
+/** The five cards, Sans first. Sans keeps its own page and faces (cascivo-sans/font.css). */
 export const HUB_CARDS = [
   {
     name: 'Cascivo Sans',
@@ -20,7 +22,7 @@ export const HUB_CARDS = [
     summary:
       'The interface sans. Weight 100–900, optical size 8–48, upright and italic, Latin, Cyrillic and Greek.',
   },
-  ...FAMILIES.map((f) => ({
+  ...SERVED_FAMILIES.map((f) => ({
     name: f.name,
     route: f.route,
     css: familyCssFamily(f),
@@ -42,8 +44,9 @@ export function FontsPage() {
               Cascivo fonts
             </h1>
             <p className="proof-hero-sub">
-              Four open variable fonts drawn by the same engine: Sans, Mono, Serif and Condensed.
-              Pick one for the whole site from the “Aa” menu in the header.
+              Five open variable fonts drawn by the same engine: Sans, Mono, Serif and Condensed for
+              text, and Math for formulas. Pick a text font for the whole site from the “Aa” menu in
+              the header.
             </p>
           </section>
           <section className="cs-section" aria-label="Font families">
@@ -56,7 +59,7 @@ export function FontsPage() {
                     style={{ fontFamily: card.css }}
                     aria-hidden="true"
                   >
-                    {SAMPLE}
+                    {card.route === '/cascivo-math' ? MATH_SAMPLE : SAMPLE}
                   </p>
                   <p>{card.summary}</p>
                   <div className="cs-hero-actions">

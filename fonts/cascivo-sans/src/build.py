@@ -232,12 +232,17 @@ def draw_master(p, only=None):
     return o
 
 
+family.draw_master = draw_master  # for a family that takes drawings from another master
+
+
 FIGS = ('zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine')
 # Round 22: the superior, inferior and fraction figures were the figures scaled to 0.6, their strokes too: 45 units beside a 76 stem at
 # Regular (Inter's 70 beside 85). They are drawn at a heavier weight (master's weight -> theirs) and scaled a little less. Black's are
 # lighter than Black: its fractions were 1.2-1.3x Inter's ink
 SMALL_K = {'mono': 0.6}.get(family.NAME, 0.64)  # Mono's fractions have one cell
 SMALL_WGHT = [(100, 170), (400, 500), (900, 880)] if family.NAME == 'serif' else [(100, 170), (400, 470), (900, 820)]  # Serif's hairlines need more
+
+family.small = SMALL_K, SMALL_WGHT
 
 
 def small_figures(o):
@@ -754,6 +759,8 @@ def add_composites(o):
             parts.append((m, x, y, a))
         comp(n, parts, o.adv[base])
         o.anchors[n] = o.anchors[base]
+
+    family.composites(o, comp)
 
     # flatten: a composite of composites is resolved to outline components only (some
     # rasterizers and validators reject nesting, and it saves an indirection per glyph)

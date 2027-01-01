@@ -100,15 +100,80 @@ def add(font, masters):
     if fixed:
         raise ValueError(f'these constants cannot vary: {fixed}')
 
-    o, glyf = masters[default], font['glyf']
-    letters = {o.cmap[cp] for cp in [*range(0x41, 0x5B), *range(0x61, 0x7B), *range(0x391, 0x3CA)] if cp in o.cmap}
-    root, arrows = o.cmap[0x221A], [o.cmap[cp] for cp in (0x2190, 0x2192, 0x2194)]
-    # Phase 2 adds the taller and wider cuts. Even now neither half may be missing: a browser's sanitizer throws the whole table away over a MATH
-    # without glyph info or without variants, and the page has no way to tell.
-    buildMathTable(font, constants=per_master[default], topAccentAttachments={n: round(o.anchors[n]['top'][0]) for n in sorted(letters) if n in o.anchors},
-                   vertGlyphVariants={root: [(root, glyf[root].yMax - glyf[root].yMin)]},
-                   horizGlyphVariants={n: [(n, glyf[n].xMax - glyf[n].xMin)] for n in arrows}, extendedShapes={root}, minConnectorOverlap=20)
+    import draw
+
+    o, glyf, hmtx, cmap = masters[default], font['glyf'], font['hmtx'], font.getBestCmap()
+
+    def size(name, across):
+        box = glyf[name]
+        box.recalcBounds(glyf)
+        return box.xMax - box.xMin if across else box.yMax - box.yMin
+
+    def variants(names, across=False):
+        return [(n, size(n, across)) for n in names]
+
+    def assembly(parts, across=False):
+        """(glyph, repeats, how far its start and its end are straight). Two parts may overlap by as much as both are straight there."""
+        return [(n, int(rep), start, end, hmtx[n][0] if across else size(n, False)) for n, rep, start, end in parts], 0
+
+    E, tall, wide = draw.EXT, {}, {}
+    tall_parts, wide_parts = {}, {}
+    for side in ('left', 'right'):
+        for stem in ('paren', 'bracket', 'brace'):
+            n = stem + side
+            tall[n] = [n, *(f'{n}.v{i}' for i in (1, 2, 3) if stem == 'paren')]
+        straight = int(draw.HOOK * 0.2)
+        tall_parts[f'paren{side}'] = [(f'paren{side}.bot', 0, 0, straight), (f'paren{side}.ext', 1, E, E), (f'paren{side}.top', 0, straight, 0)]
+        tall_parts[f'bracket{side}'] = [(f'bracket{side}.bot', 0, 0, 300), (f'bracket{side}.ext', 1, E, E), (f'bracket{side}.top', 0, 300, 0)]
+        tall_parts[f'brace{side}'] = [(f'brace{side}.bot', 0, 0, 150), (f'brace{side}.ext', 1, E, E), (f'brace{side}.mid', 0, 60, 60),
+                                      (f'brace{side}.ext', 1, E, E), (f'brace{side}.top', 0, 150, 0)]
+        for cp, top in ((0x2308, True), (0x230A, False)):
+            n = f'uni{cp + (side == "right"):04X}'
+            tall[n] = [n]
+            ends = ((f'bracket{side}.ext', 1, E, E), (f'bracket{side}.top', 0, 300, 0))
+            tall_parts[n] = list(ends) if top else [(f'bracket{side}.bot', 0, 0, 300), ends[0]]
+        n = f'uni{0x27E8 + (side == "right"):04X}'
+        tall[n] = [n, *(f'{n}.v{i}' for i in (1, 2, 3, 4))]
+    for n, ext in (('bar', 'bar.ext'), ('uni2223', 'bar.ext'), ('uni2016', 'uni2016.ext'), ('parallel', 'uni2016.ext')):
+        tall[n], tall_parts[n] = [n], [(ext, 0, 0, E), (ext, 1, E, E)]
+    tall['radical'] = ['radical', *(f'radical.v{i}' for i in (1, 2, 3, 4))]
+    tall_parts['radical'] = [('radical.bot', 0, 0, 500), ('radical.ext', 1, E, E), ('radical.top', 0, 300, 0)]
+    large = [n for n in draw.ADDED if f'{n}.v1' in draw.ADDED and n.startswith(('summation', 'product', 'uni2210', 'uni22C', 'integral', 'contour'))]
+    for n in [*large, 'uni222C', 'uni222D']:
+        tall[n] = [n, n + '.v1']
+
+    # Every arrow reaches any length. ⟵ and the like are only longer to begin with
+    W, c = draw.PART, 150
+    for base, left, right, parts in (
+        ('→⟶', 0, 1, 'arrow'), ('←⟵', 1, 0, 'arrow'), ('↔', 1, 1, 'arrow'), ('⇒⟹', 0, 1, 'arrowdbl'), ('⇐⟸', 1, 0, 'arrowdbl'), ('⇔⟺', 1, 1, 'arrowdbl'),
+        ('↦', 2, 1, 'arrow'), ('⇌', 1, 1, 'harpoon'),
+    ):
+        for ch in base:
+            n = cmap[ord(ch)]
+            wide[n] = [n]
+            wide_parts[n] = [*([(parts + ('.bar' if left == 2 else '.left'), 0, 0, c)] if left else []), (parts + '.ext', 1, W, W),
+                             *([(parts + '.right', 0, c, 0)] if right else [])]
+    for ch, n in (('^', 'asciicircum'), ('ˆ', 'asciicircum'), ('~', 'asciitilde'), ('˜', 'asciitilde')):
+        wide[cmap[ord(ch)]] = [cmap[ord(ch)], *(f'{n}.v{i}' for i in (1, 2, 3, 4))]
+    for n in ('overline', 'underscore'):
+        wide[n], wide_parts[n] = [n], [(n, 0, 0, 500), (n, 1, 500, 500)]
+    wide['macron'], wide_parts['macron'] = ['macron'], wide_parts['overline']
+    for n in ('uni23DE', 'uni23DF'):
+        wide[n], wide_parts[n] = [n], [(f'{n}.left', 0, 0, 200), (f'{n}.ext', 1, draw.CURL, draw.CURL), (f'{n}.mid', 0, 60, 60), (f'{n}.ext', 1, draw.CURL, draw.CURL), (f'{n}.right', 0, 200, 0)]
+
+    overhang = {n: round(size(n, True) * 0.3) for n in tall if 'integral' in n for n in (n, n + '.v1')}
+    accents = {n: round(o.anchors[n]['top'][0]) for n in sorted({*o.cmap.values()} | set(draw.ADDED)) if n in font.getReverseGlyphMap() and _is_letter(n, cmap, o) and n in o.anchors}
+    # A browser's sanitizer throws the whole table away over a MATH without glyph info or without variants, and the page has no way to tell
+    buildMathTable(
+        font, constants=per_master[default], topAccentAttachments=accents, italicsCorrections=overhang,
+        vertGlyphVariants={n: variants(v) for n, v in tall.items()}, vertGlyphAssembly={n: assembly(v) for n, v in tall_parts.items()},
+        horizGlyphVariants={n: variants(v, True) for n, v in wide.items()}, horizGlyphAssembly={n: assembly(v, True) for n, v in wide_parts.items()},
+        extendedShapes={n for v in tall.values() for n in v[1:]}, minConnectorOverlap=20)
     vary(font)
+
+
+def _is_letter(name, cmap, o):
+    return any(chr(cp).isalpha() for cp, n in o.cmap.items() if n == name and (0x41 <= cp < 0x7B or 0x391 <= cp < 0x3CA or cp > 0x1D400))
 
 
 def _design(o):

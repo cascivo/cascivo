@@ -11,6 +11,7 @@ A family module may define (all optional):
   ITALIC = False          build the italic too
   tune(p)                 after params.P.__init__: move any master number (V, cn, S, xh, ...)
   glyph(g, p, name)       after a glyph is drawn, before spacing: add strokes, set g.sb / g.adv_fixed
+  composites(o, comp)     add composites of its own, for every master: comp(name, [(glyph, dx, dy, scale)], advance, cp)
   master(o)               after a master is drawn and composed: e.g. force one advance (mono)
   fea(text) -> text       filter the feature source (e.g. drop kerning)
   vf(font)                after the variable font is finished, before any file is saved: e.g. monospace metadata
@@ -65,6 +66,12 @@ def master(o):
     f = get('master')
     if f:
         f(o)
+
+
+def composites(o, comp):
+    f = get('composites')
+    if f:
+        f(o, comp)
 
 
 def fea(text):

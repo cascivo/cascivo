@@ -27,9 +27,12 @@ vi.mock('./fonts.css', () => ({}))
 vi.mock('../../font-faces/mono.css', () => ({}))
 vi.mock('../../font-faces/serif.css', () => ({}))
 vi.mock('../../font-faces/condensed.css', () => ({}))
+vi.mock('../../font-faces/math.css', () => ({}))
 
 import { FamilyPage } from './FamilyPage'
-import { FAMILIES } from './families'
+import { MathPage } from './MathPage'
+import { FAMILIES, MATH } from './families'
+import { FORMULAS } from './formulas'
 import { FontsPage, HUB_CARDS } from '../FontsPage'
 
 let host: HTMLElement
@@ -63,8 +66,22 @@ describe('FamilyPage', () => {
   })
 })
 
+describe('MathPage', () => {
+  it('shows every formula as MathML, unstyled by its source, and both downloads', () => {
+    const el = mount(<MathPage />)
+    expect(el.querySelector('h1')?.textContent).toBe('Cascivo Math')
+    expect(el.querySelectorAll('.cs-formula > math').length).toBeGreaterThan(FORMULAS.length)
+    expect(el.querySelector('math [class], math [style]')).toBeNull()
+    expect(el.querySelectorAll('.cs-downloads a')).toHaveLength(MATH.files.length)
+    // the math font has to be the first of its stack, or roots and brackets do not grow
+    expect(el.querySelector('.cs-snippet code')?.textContent).toContain(
+      "--cascivo-font-math: 'Cascivo Math', 'Cascivo Sans', math;",
+    )
+  })
+})
+
 describe('FontsPage', () => {
-  it('lists all four families, each linking to its page', () => {
+  it('lists all five families, each linking to its page', () => {
     const el = mount(<FontsPage />)
     const links = [...el.querySelectorAll<HTMLAnchorElement>('.cs-family-card a')].map((a) =>
       a.getAttribute('href'),
@@ -74,15 +91,17 @@ describe('FontsPage', () => {
       '/cascivo-mono',
       '/cascivo-serif',
       '/cascivo-condensed',
+      '/cascivo-math',
     ])
     expect(HUB_CARDS.map((c) => c.name)).toEqual([
       'Cascivo Sans',
       'Cascivo Mono',
       'Cascivo Serif',
       'Cascivo Condensed',
+      'Cascivo Math',
     ])
     const samples = [...el.querySelectorAll<HTMLElement>('.cs-family-sample')]
-    expect(samples).toHaveLength(4)
+    expect(samples).toHaveLength(5)
     expect(samples[1]?.style.fontFamily).toContain('Cascivo Mono')
   })
 })

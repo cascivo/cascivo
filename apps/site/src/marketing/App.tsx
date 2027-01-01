@@ -108,6 +108,9 @@ const CascivoSerifPage = lazyReload(() =>
 const CascivoCondensedPage = lazyReload(() =>
   import('./pages/fonts/FamilyPage').then((m) => ({ default: m.CascivoCondensedPage })),
 )
+const CascivoMathPage = lazyReload(() =>
+  import('./pages/fonts/MathPage').then((m) => ({ default: m.MathPage })),
+)
 const CascivoSansSpecimenPage = lazyReload(() =>
   import('./pages/CascivoSansSpecimenPage').then((m) => ({ default: m.CascivoSansSpecimenPage })),
 )
@@ -315,6 +318,10 @@ const ROUTES: Record<string, Route> = {
   '/cascivo-condensed': {
     Page: CascivoCondensedPage,
     title: ROUTE_HEAD['/cascivo-condensed']?.title ?? 'cascivo',
+  },
+  '/cascivo-math': {
+    Page: CascivoMathPage,
+    title: ROUTE_HEAD['/cascivo-math']?.title ?? 'cascivo',
   },
   '/cascivo-sans/specimen': {
     Page: CascivoSansSpecimenPage,

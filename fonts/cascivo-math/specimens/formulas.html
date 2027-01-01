@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<title>Cascivo Math: formulas</title>
+<!-- Written in LaTeX (each figure's title) and turned into MathML by Temml 0.14. src/test_family.py reads the characters. -->
+<style>
+@font-face { font-family: 'Cascivo Math'; src: url('../fonts/CascivoMath[opsz,wght].woff2'); font-weight: 100 900 }
+@font-face { font-family: 'Cascivo Sans'; src: url('../../cascivo-sans/fonts/CascivoSans[opsz,wght].woff2'); font-weight: 100 900 }
+:root { color-scheme: light dark }
+body { margin: 2rem; font: 1.25rem 'Cascivo Sans' }
+math { font-family: 'Cascivo Math', 'Cascivo Sans', math; font-weight: inherit }
+section { display: flex; flex-wrap: wrap; gap: 1.5rem 3rem; align-items: center; margin-block-end: 3rem }
+figure { margin: 0 }
+</style>
+<section style="font-weight: 400">
+<figure title="x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}">
+<math display="block"><mrow><mi>x</mi><mo>=</mo><mfrac><mrow><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo><mi>b</mi><mo>±</mo><msqrt><mrow><msup><mi>b</mi><mn>2</mn></msup><mo>−</mo><mn>4</mn><mi>a</mi><mi>c</mi></mrow></msqrt></mrow><mrow><mn>2</mn><mi>a</mi></mrow></mfrac></mrow></math>
+</figure>
+<figure title="\int_{-\infty}^{\infty}e^{-x^2}\,dx=\sqrt{\pi}">
+<math display="block"><mrow><msubsup><mo movablelimits="false">∫</mo><mrow><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo><mi>∞</mi></mrow><mi>∞</mi></msubsup><msup><mi>e</mi><mrow><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></msup><mspace width="0.1667em"></mspace><mi>d</mi><mi>x</mi><mo>=</mo><msqrt><mrow><mi>π</mi><mspace width="0pt" height="0.5em"></mspace></mrow></msqrt></mrow></math>
+</figure>
+<figure title="\sum_{n=1}^{\infty}\frac{1}{n^2}=\frac{\pi^2}{6}">
+<math display="block"><mrow><mrow><munderover><mo movablelimits="false">∑</mo><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow><mi>∞</mi></munderover></mrow><mfrac><mn>1</mn><msup><mi>n</mi><mn>2</mn></msup></mfrac><mo>=</mo><mfrac><msup><mi>π</mi><mn>2</mn></msup><mn>6</mn></mfrac></mrow></math>
+</figure>
+<figure title="e^{i\pi}+1=0">
+<math display="block"><mrow><msup><mi>e</mi><mrow><mi>i</mi><mi>π</mi></mrow></msup><mo>+</mo><mn>1</mn><mo>=</mo><mn>0</mn></mrow></math>
+</figure>
+<figure title="\nabla\times\vec{B}=\mu_0\vec{J}+\mu_0\varepsilon_0\frac{\partial\vec{E}}{\partial t}">
+<math display="block"><mrow><mo form="prefix" stretchy="false">∇</mo><mo form="prefix" stretchy="false">×</mo><mover><mi>B</mi><mo stretchy="false">→</mo></mover><mo>=</mo><msub><mi>μ</mi><mn>0</mn></msub><mover><mi>J</mi><mo stretchy="false">→</mo></mover><mo>+</mo><msub><mi>μ</mi><mn>0</mn></msub><msub><mi>ε</mi><mn>0</mn></msub><mfrac><mrow><mi>∂</mi><mover><mi>E</mi><mo stretchy="false">→</mo></mover></mrow><mrow><mi>∂</mi><mi>t</mi></mrow></mfrac></mrow></math>
+</figure>
+<figure title="f(x)=\begin{cases}x^2&amp;x\ge 0\\-x&amp;x&lt;0\end{cases}">
+<math display="block"><mrow><mi>f</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>x</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="true">{</mo><mtable><mtr><mtd><msup><mi>x</mi><mn>2</mn></msup></mtd><mtd><mrow><mi>x</mi><mo>≥</mo><mn>0</mn></mrow></mtd></mtr><mtr><mtd><mrow><mo form="prefix" stretchy="false">−</mo><mi>x</mi></mrow></mtd><mtd><mrow><mi>x</mi><mo>&lt;</mo><mn>0</mn></mrow></mtd></mtr></mtable><mo fence="true" form="postfix" stretchy="true"></mo></mrow></mrow></math>
+</figure>
+<figure title="\begin{pmatrix}a&amp;b\\c&amp;d\end{pmatrix}^{-1}=\frac{1}{ad-bc}\begin{pmatrix}d&amp;-b\\-c&amp;a\end{pmatrix}">
+<math display="block"><mrow><msup><mrow><mo fence="true" form="prefix" stretchy="true">(</mo><mtable><mtr><mtd><mi>a</mi></mtd><mtd><mi>b</mi></mtd></mtr><mtr><mtd><mi>c</mi></mtd><mtd><mi>d</mi></mtd></mtr></mtable><mo fence="true" form="postfix" stretchy="true">)</mo></mrow><mrow><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo><mn>1</mn></mrow></msup><mo>=</mo><mfrac><mn>1</mn><mrow><mi>a</mi><mi>d</mi><mo>−</mo><mi>b</mi><mi>c</mi></mrow></mfrac><mrow><mo fence="true" form="prefix" stretchy="true">(</mo><mtable><mtr><mtd><mi>d</mi></mtd><mtd><mrow><mo form="prefix" stretchy="false">−</mo><mi>b</mi></mrow></mtd></mtr><mtr><mtd><mrow><mo form="prefix" stretchy="false">−</mo><mi>c</mi></mrow></mtd><mtd><mi>a</mi></mtd></mtr></mtable><mo fence="true" form="postfix" stretchy="true">)</mo></mrow></mrow></math>
+</figure>
+<figure title="\forall\varepsilon>0\;\exists\delta>0:|x-a|&lt;\delta\Rightarrow|f(x)-L|&lt;\varepsilon">
+<math display="block"><mrow><mi>∀</mi><mi>ε</mi><mo>&gt;</mo><mn>0</mn><mspace width="0.2778em"></mspace><mi>∃</mi><mi>δ</mi><mo>&gt;</mo><mn>0</mn><mo lspace="0.2222em" rspace="0.2222em">:</mo><mi>|</mi><mi>x</mi><mo>−</mo><mi>a</mi><mi>|</mi><mo>&lt;</mo><mi>δ</mi><mo stretchy="false">⇒</mo><mi>|</mi><mi>f</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>x</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>−</mo><mi>L</mi><mi>|</mi><mo>&lt;</mo><mi>ε</mi></mrow></math>
+</figure>
+<figure title="A\cup(B\cap C)=(A\cup B)\cap(A\cup C)">
+<math display="block"><mrow><mi>A</mi><mo>∪</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>B</mi><mo>∩</mo><mi>C</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>A</mi><mo>∪</mo><mi>B</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>∩</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>A</mi><mo>∪</mo><mi>C</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>
+</figure>
+<figure title="x\in\mathbb{R}\setminus\mathbb{Q}">
+<math display="block"><mrow><mi>x</mi><mo>∈</mo><mi>ℝ</mi><mo>∖</mo><mi>ℚ</mi></mrow></math>
+</figure>
+<figure title="\mathbb{N}\subset\mathbb{Z}\subset\mathbb{Q}\subset\mathbb{R}\subset\mathbb{C}">
+<math display="block"><mrow><mi>ℕ</mi><mo>⊂</mo><mi>ℤ</mi><mo>⊂</mo><mi>ℚ</mi><mo>⊂</mo><mi>ℝ</mi><mo>⊂</mo><mi>ℂ</mi></mrow></math>
+</figure>
+<figure title="\lim_{x\to 0}\frac{\sin x}{x}=1">
+<math display="block"><mrow><munder><mi>lim</mi><mrow><mi>x</mi><mo>→</mo><mn>0</mn></mrow></munder><mo>⁡</mo><mspace width="0.1667em"></mspace><mfrac><mrow><mrow><mi>sin</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><mi>x</mi></mrow><mi>x</mi></mfrac><mo>=</mo><mn>1</mn></mrow></math>
+</figure>
+<figure title="\left(\frac{\partial f}{\partial x}\right)_{y}">
+<math display="block"><msub><mrow><mo fence="true" form="prefix" stretchy="true">(</mo><mfrac><mrow><mi>∂</mi><mi>f</mi></mrow><mrow><mi>∂</mi><mi>x</mi></mrow></mfrac><mo fence="true" form="postfix" stretchy="true">)</mo></mrow><mi>y</mi></msub></math>
+</figure>
+<figure title="\oint_{C}\vec{F}\cdot d\vec{r}=\iint_{S}(\nabla\times\vec{F})\cdot d\vec{S}">
+<math display="block"><mrow><msub><mo movablelimits="false">∮</mo><mi>C</mi></msub><mover><mi>F</mi><mo stretchy="false">→</mo></mover><mo>⋅</mo><mi>d</mi><mover><mi>r</mi><mo stretchy="false">→</mo></mover><mo>=</mo><msub><mo movablelimits="false">∬</mo><mi>S</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mo form="prefix" stretchy="false">∇</mo><mo form="prefix" stretchy="false">×</mo><mover><mi>F</mi><mo stretchy="false">→</mo></mover><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>⋅</mo><mi>d</mi><mover><mi>S</mi><mo stretchy="false">→</mo></mover></mrow></math>
+</figure>
+<figure title="\prod_{p}\frac{1}{1-p^{-s}}=\zeta(s)">
+<math display="block"><mrow><mrow><munder><mo movablelimits="false">∏</mo><mi>p</mi></munder></mrow><mfrac><mn>1</mn><mrow><mn>1</mn><mo>−</mo><msup><mi>p</mi><mrow><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo><mi>s</mi></mrow></msup></mrow></mfrac><mo>=</mo><mi>ζ</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>s</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>
+</figure>
+<figure title="\hat{H}\psi=i\hbar\frac{\partial\psi}{\partial t}">
+<math display="block"><mrow><mover><mi>H</mi><mo stretchy="false">ˆ</mo></mover><mi>ψ</mi><mo>=</mo><mi>i</mi><mi>ℏ</mi><mfrac><mrow><mi>∂</mi><mi>ψ</mi></mrow><mrow><mi>∂</mi><mi>t</mi></mrow></mfrac></mrow></math>
+</figure>
+<figure title="\langle\phi|\psi\rangle=\int\phi^*(x)\psi(x)\,dx">
+<math display="block"><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⟨</mo><mi>ϕ</mi><mi>|</mi><mi>ψ</mi><mo fence="true" form="postfix" stretchy="false">⟩</mo></mrow><mo>=</mo><mo movablelimits="false">∫</mo><msup><mi>ϕ</mi><mo form="prefix" stretchy="false">∗</mo></msup><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>x</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mi>ψ</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>x</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mspace width="0.1667em"></mspace><mi>d</mi><mi>x</mi></mrow></math>
+</figure>
+<figure title="\binom{n}{k}=\frac{n!}{k!(n-k)!}">
+<math display="block"><mrow><mrow><mo fence="true">(</mo><mfrac linethickness="0px"><mi>n</mi><mi>k</mi></mfrac><mo fence="true">)</mo></mrow><mo>=</mo><mfrac><mrow><mi>n</mi><mo form="postfix" stretchy="false" lspace="0em" rspace="0em">!</mo></mrow><mrow><mi>k</mi><mo form="postfix" stretchy="false">!</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>n</mi><mo>−</mo><mi>k</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo form="postfix" stretchy="false" lspace="0em" rspace="0em">!</mo></mrow></mfrac></mrow></math>
+</figure>
+<figure title="\sqrt[3]{x+\sqrt{1+\frac{1}{y}}}">
+<math display="block"><mroot><mrow><mi>x</mi><mo>+</mo><msqrt><mrow><mn>1</mn><mo>+</mo><mfrac><mn>1</mn><mi>y</mi></mfrac></mrow></msqrt></mrow><mn>3</mn></mroot></math>
+</figure>
+<figure title="\overline{z_1+z_2}=\overline{z_1}+\overline{z_2}">
+<math display="block"><mrow><mrow><mover accent="true"><mrow><msub><mi>z</mi><mn>1</mn></msub><mo>+</mo><msub><mi>z</mi><mn>2</mn></msub></mrow><mo stretchy="true">‾</mo></mover></mrow><mo>=</mo><mrow><mover accent="true"><msub><mi>z</mi><mn>1</mn></msub><mo stretchy="true">‾</mo></mover></mrow><mo>+</mo><mrow><mover accent="true"><msub><mi>z</mi><mn>2</mn></msub><mo stretchy="true">‾</mo></mover></mrow></mrow></math>
+</figure>
+<figure title="\underbrace{1+2+\cdots+n}_{n\text{ terms}}=\frac{n(n+1)}{2}">
+<math display="block"><mrow><mrow><munder><munder><mrow><mn>1</mn><mo>+</mo><mn>2</mn><mo>+</mo><mi>⋯</mi><mo>+</mo><mi>n</mi></mrow><mo stretchy="true">⏟</mo></munder><mrow><mi>n</mi><mtext> terms</mtext></mrow></munder></mrow><mo>=</mo><mfrac><mrow><mi>n</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>n</mi><mo>+</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow><mn>2</mn></mfrac></mrow></math>
+</figure>
+<figure title="\overbrace{a+b+c}^{3}">
+<math display="block"><mrow><mover><mover><mrow><mi>a</mi><mo>+</mo><mi>b</mi><mo>+</mo><mi>c</mi></mrow><mo stretchy="true">⏞</mo></mover><mn>3</mn></mover></mrow></math>
+</figure>
+<figure title="\left\lfloor\frac{n}{2}\right\rfloor+\left\lceil\frac{n}{2}\right\rceil=n">
+<math display="block"><mrow><mrow><mo fence="true" form="prefix" stretchy="true">⌊</mo><mfrac><mi>n</mi><mn>2</mn></mfrac><mo fence="true" form="postfix" stretchy="true">⌋</mo></mrow><mo>+</mo><mrow><mo fence="true" form="prefix" stretchy="true">⌈</mo><mfrac><mi>n</mi><mn>2</mn></mfrac><mo fence="true" form="postfix" stretchy="true">⌉</mo></mrow><mo>=</mo><mi>n</mi></mrow></math>
+</figure>
+<figure title="A\xrightarrow{f}B\xrightarrow{\;g\circ h\;}C">
+<math display="block"><mrow><mi>A</mi><mrow><mspace width="0.2778em"></mspace><mover accent="false"><mo stretchy="true" lspace="0" rspace="0">→</mo><mover><mrow><mspace width="0.4286em"></mspace><mi>f</mi><mspace width="0.4286em"></mspace></mrow><mspace width="3.5000em"></mspace></mover></mover><mspace width="0.2778em"></mspace></mrow><mi>B</mi><mrow><mspace width="0.2778em"></mspace><mover accent="false"><mo stretchy="true" lspace="0" rspace="0">→</mo><mover><mrow><mspace width="0.4286em"></mspace><mrow><mspace width="0.2778em"></mspace><mi>g</mi><mo>∘</mo><mi>h</mi><mspace width="0.2778em"></mspace></mrow><mspace width="0.4286em"></mspace></mrow><mspace width="3.5000em"></mspace></mover></mover><mspace width="0.2778em"></mspace></mrow><mi>C</mi></mrow></math>
+</figure>
+<figure title="\|x+y\|\le\|x\|+\|y\|">
+<math display="block"><mrow><mi>‖</mi><mi>x</mi><mo>+</mo><mi>y</mi><mi>‖</mi><mo>≤</mo><mi>‖</mi><mi>x</mi><mi>‖</mi><mo>+</mo><mi>‖</mi><mi>y</mi><mi>‖</mi></mrow></math>
+</figure>
+<figure title="\sigma(z)=\frac{1}{1+e^{-z}}">
+<math display="block"><mrow><mi>σ</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>z</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><msup><mi>e</mi><mrow><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo><mi>z</mi></mrow></msup></mrow></mfrac></mrow></math>
+</figure>
+<figure title="P(A\mid B)=\frac{P(B\mid A)P(A)}{P(B)}">
+<math display="block"><mrow><mi>P</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>A</mi><mo lspace="0.22em" rspace="0.22em" stretchy="false">|</mo><mi>B</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mfrac><mrow><mi>P</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>B</mi><mo lspace="0.22em" rspace="0.22em" stretchy="false">|</mo><mi>A</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mi>P</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>A</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow><mrow><mi>P</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>B</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></mfrac></mrow></math>
+</figure>
+<figure title="\neg(p\land q)\iff\neg p\lor\neg q">
+<math display="block"><mrow><mo form="prefix" stretchy="false">¬</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>p</mi><mo>∧</mo><mi>q</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mspace width="0.2778em"></mspace><mo stretchy="false">⟺</mo><mspace width="0.2778em"></mspace><mo form="prefix" stretchy="false">¬</mo><mi>p</mi><mo>∨</mo><mo form="prefix" stretchy="false">¬</mo><mi>q</mi></mrow></math>
+</figure>
+<figure title="\Gamma\vdash\phi,\quad M\models\varphi">
+<math display="block"><mrow><mrow><mi mathvariant="normal">Γ</mi><mspace></mspace></mrow><mo>⊢</mo><mi>ϕ</mi><mo separator="true">,</mo><mspace width="1em"></mspace><mi>M</mi><mo>⊨</mo><mi>φ</mi></mrow></math>
+</figure>
+<figure title="a\equiv b\pmod{n}">
+<math display="block"><mrow><mi>a</mi><mo>≡</mo><mi>b</mi><mo></mo><mspace width="1em"></mspace><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mpadded lspace="0"><mi>mod</mi></mpadded><mspace width="0.3333em"></mspace><mi>n</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>
+</figure>
+<figure title="\bigcup_{i\in I}A_i\supseteq\bigcap_{i\in I}A_i">
+<math display="block"><mrow><mrow><munder><mo movablelimits="false">⋃</mo><mrow><mi>i</mi><mo>∈</mo><mi>I</mi></mrow></munder></mrow><msub><mi>A</mi><mi>i</mi></msub><mo>⊇</mo><mrow><munder><mo movablelimits="false">⋂</mo><mrow><mi>i</mi><mo>∈</mo><mi>I</mi></mrow></munder></mrow><msub><mi>A</mi><mi>i</mi></msub></mrow></math>
+</figure>
+<figure title="\left[\frac{\frac{a}{b}}{\frac{c}{d}}\right]">
+<math display="block"><mrow><mo fence="true" form="prefix" stretchy="true">[</mo><mfrac><mfrac><mi>a</mi><mi>b</mi></mfrac><mfrac><mi>c</mi><mi>d</mi></mfrac></mfrac><mo fence="true" form="postfix" stretchy="true">]</mo></mrow></math>
+</figure>
+<figure title="\widehat{abc}+\widetilde{xyz}">
+<math display="block"><mrow><mover><mrow><mi>a</mi><mi>b</mi><mi>c</mi></mrow><mo stretchy="true">ˆ</mo></mover><mo>+</mo><mover><mrow><mi>x</mi><mi>y</mi><mi>z</mi></mrow><mo stretchy="true">~</mo></mover></mrow></math>
+</figure>
+<figure title="\aleph_0&lt;2^{\aleph_0}">
+<math display="block"><mrow><msub><mi>ℵ</mi><mn>0</mn></msub><mo>&lt;</mo><msup><mn>2</mn><msub><mi>ℵ</mi><mn>0</mn></msub></msup></mrow></math>
+</figure>
+<figure title="f\colon X\to Y,\;x\mapsto x^2">
+<math display="block"><mrow><mi>f</mi><mo lspace="0em" rspace="0.1667em">:</mo><mi>X</mi><mo>→</mo><mi>Y</mi><mo separator="true">,</mo><mspace width="0.2778em"></mspace><mi>x</mi><mo>↦</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></math>
+</figure>
+<figure title="\left\{x\;\middle|\;\frac{x}{2}\notin\emptyset\right\}">
+<math display="block"><mrow><mo fence="true" form="prefix" stretchy="true">{</mo><mi>x</mi><mspace width="0.2778em"></mspace><mo stretchy="true" form="infix" lspace="0.05em" rspace="0.05em">|</mo><mspace width="0.2778em"></mspace><mfrac><mi>x</mi><mn>2</mn></mfrac><mo>∉</mo><mi>∅</mi><mo fence="true" form="postfix" stretchy="true">}</mo></mrow></math>
+</figure>
+<figure title="x_{i_j}^{2^k}+V_i+f'(x)+f)">
+<math display="block"><mrow><msubsup><mi>x</mi><msub><mi>i</mi><mi>j</mi></msub><msup><mn>2</mn><mi>k</mi></msup></msubsup><mo>+</mo><msub><mi>V</mi><mi>i</mi></msub><mo>+</mo><msup><mi>f</mi><mo lspace="0em" rspace="0em">′</mo></msup><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>x</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><mi>f</mi><mo form="postfix" stretchy="false">)</mo></mrow></math>
+</figure>
+<figure title="2H_2+O_2\rightleftharpoons 2H_2O">
+<math display="block"><mrow><mn>2</mn><msub><mi>H</mi><mn>2</mn></msub><mo>+</mo><msub><mi>O</mi><mn>2</mn></msub><mo stretchy="false">⇌</mo><mn>2</mn><msub><mi>H</mi><mn>2</mn></msub><mi>O</mi></mrow></math>
+</figure>
+<figure title="A\oplus B\otimes C\cong D">
+<math display="block"><mrow><mi>A</mi><mo>⊕︎</mo><mi>B</mi><mo>⊗</mo><mi>C</mi><mo>≅</mo><mi>D</mi></mrow></math>
+</figure>
+<figure title="\sqrt{\frac{\frac{1}{x}+\frac{1}{y}}{\frac{1}{1+\frac{1}{z}}}}">
+<math display="block"><msqrt><mfrac><mrow><mfrac><mn>1</mn><mi>x</mi></mfrac><mo>+</mo><mfrac><mn>1</mn><mi>y</mi></mfrac></mrow><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><mfrac><mn scriptlevel="2">1</mn><mi scriptlevel="2">z</mi></mfrac></mrow></mfrac></mfrac></msqrt></math>
+</figure>
+</section>
+<section style="font-weight: 700">
+<figure title="x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}">
+<math display="block"><mrow><mi>x</mi><mo>=</mo><mfrac><mrow><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo><mi>b</mi><mo>±</mo><msqrt><mrow><msup><mi>b</mi><mn>2</mn></msup><mo>−</mo><mn>4</mn><mi>a</mi><mi>c</mi></mrow></msqrt></mrow><mrow><mn>2</mn><mi>a</mi></mrow></mfrac></mrow></math>
+</figure>
+<figure title="\int_{-\infty}^{\infty}e^{-x^2}\,dx=\sqrt{\pi}">
+<math display="block"><mrow><msubsup><mo movablelimits="false">∫</mo><mrow><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo><mi>∞</mi></mrow><mi>∞</mi></msubsup><msup><mi>e</mi><mrow><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></msup><mspace width="0.1667em"></mspace><mi>d</mi><mi>x</mi><mo>=</mo><msqrt><mrow><mi>π</mi><mspace width="0pt" height="0.5em"></mspace></mrow></msqrt></mrow></math>
+</figure>
+<figure title="\sum_{n=1}^{\infty}\frac{1}{n^2}=\frac{\pi^2}{6}">
+<math display="block"><mrow><mrow><munderover><mo movablelimits="false">∑</mo><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow><mi>∞</mi></munderover></mrow><mfrac><mn>1</mn><msup><mi>n</mi><mn>2</mn></msup></mfrac><mo>=</mo><mfrac><msup><mi>π</mi><mn>2</mn></msup><mn>6</mn></mfrac></mrow></math>
+</figure>
+<figure title="e^{i\pi}+1=0">
+<math display="block"><mrow><msup><mi>e</mi><mrow><mi>i</mi><mi>π</mi></mrow></msup><mo>+</mo><mn>1</mn><mo>=</mo><mn>0</mn></mrow></math>
+</figure>
+<figure title="\nabla\times\vec{B}=\mu_0\vec{J}+\mu_0\varepsilon_0\frac{\partial\vec{E}}{\partial t}">
+<math display="block"><mrow><mo form="prefix" stretchy="false">∇</mo><mo form="prefix" stretchy="false">×</mo><mover><mi>B</mi><mo stretchy="false">→</mo></mover><mo>=</mo><msub><mi>μ</mi><mn>0</mn></msub><mover><mi>J</mi><mo stretchy="false">→</mo></mover><mo>+</mo><msub><mi>μ</mi><mn>0</mn></msub><msub><mi>ε</mi><mn>0</mn></msub><mfrac><mrow><mi>∂</mi><mover><mi>E</mi><mo stretchy="false">→</mo></mover></mrow><mrow><mi>∂</mi><mi>t</mi></mrow></mfrac></mrow></math>
+</figure>
+<figure title="f(x)=\begin{cases}x^2&amp;x\ge 0\\-x&amp;x&lt;0\end{cases}">
+<math display="block"><mrow><mi>f</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>x</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="true">{</mo><mtable><mtr><mtd><msup><mi>x</mi><mn>2</mn></msup></mtd><mtd><mrow><mi>x</mi><mo>≥</mo><mn>0</mn></mrow></mtd></mtr><mtr><mtd><mrow><mo form="prefix" stretchy="false">−</mo><mi>x</mi></mrow></mtd><mtd><mrow><mi>x</mi><mo>&lt;</mo><mn>0</mn></mrow></mtd></mtr></mtable><mo fence="true" form="postfix" stretchy="true"></mo></mrow></mrow></math>
+</figure>
+<figure title="\begin{pmatrix}a&amp;b\\c&amp;d\end{pmatrix}^{-1}=\frac{1}{ad-bc}\begin{pmatrix}d&amp;-b\\-c&amp;a\end{pmatrix}">
+<math display="block"><mrow><msup><mrow><mo fence="true" form="prefix" stretchy="true">(</mo><mtable><mtr><mtd><mi>a</mi></mtd><mtd><mi>b</mi></mtd></mtr><mtr><mtd><mi>c</mi></mtd><mtd><mi>d</mi></mtd></mtr></mtable><mo fence="true" form="postfix" stretchy="true">)</mo></mrow><mrow><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo><mn>1</mn></mrow></msup><mo>=</mo><mfrac><mn>1</mn><mrow><mi>a</mi><mi>d</mi><mo>−</mo><mi>b</mi><mi>c</mi></mrow></mfrac><mrow><mo fence="true" form="prefix" stretchy="true">(</mo><mtable><mtr><mtd><mi>d</mi></mtd><mtd><mrow><mo form="prefix" stretchy="false">−</mo><mi>b</mi></mrow></mtd></mtr><mtr><mtd><mrow><mo form="prefix" stretchy="false">−</mo><mi>c</mi></mrow></mtd><mtd><mi>a</mi></mtd></mtr></mtable><mo fence="true" form="postfix" stretchy="true">)</mo></mrow></mrow></math>
+</figure>
+<figure title="\forall\varepsilon>0\;\exists\delta>0:|x-a|&lt;\delta\Rightarrow|f(x)-L|&lt;\varepsilon">
+<math display="block"><mrow><mi>∀</mi><mi>ε</mi><mo>&gt;</mo><mn>0</mn><mspace width="0.2778em"></mspace><mi>∃</mi><mi>δ</mi><mo>&gt;</mo><mn>0</mn><mo lspace="0.2222em" rspace="0.2222em">:</mo><mi>|</mi><mi>x</mi><mo>−</mo><mi>a</mi><mi>|</mi><mo>&lt;</mo><mi>δ</mi><mo stretchy="false">⇒</mo><mi>|</mi><mi>f</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>x</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>−</mo><mi>L</mi><mi>|</mi><mo>&lt;</mo><mi>ε</mi></mrow></math>
+</figure>
+<figure title="A\cup(B\cap C)=(A\cup B)\cap(A\cup C)">
+<math display="block"><mrow><mi>A</mi><mo>∪</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>B</mi><mo>∩</mo><mi>C</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>A</mi><mo>∪</mo><mi>B</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>∩</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>A</mi><mo>∪</mo><mi>C</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>
+</figure>
+<figure title="x\in\mathbb{R}\setminus\mathbb{Q}">
+<math display="block"><mrow><mi>x</mi><mo>∈</mo><mi>ℝ</mi><mo>∖</mo><mi>ℚ</mi></mrow></math>
+</figure>
+<figure title="\mathbb{N}\subset\mathbb{Z}\subset\mathbb{Q}\subset\mathbb{R}\subset\mathbb{C}">
+<math display="block"><mrow><mi>ℕ</mi><mo>⊂</mo><mi>ℤ</mi><mo>⊂</mo><mi>ℚ</mi><mo>⊂</mo><mi>ℝ</mi><mo>⊂</mo><mi>ℂ</mi></mrow></math>
+</figure>
+<figure title="\lim_{x\to 0}\frac{\sin x}{x}=1">
+<math display="block"><mrow><munder><mi>lim</mi><mrow><mi>x</mi><mo>→</mo><mn>0</mn></mrow></munder><mo>⁡</mo><mspace width="0.1667em"></mspace><mfrac><mrow><mrow><mi>sin</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><mi>x</mi></mrow><mi>x</mi></mfrac><mo>=</mo><mn>1</mn></mrow></math>
+</figure>
+<figure title="\left(\frac{\partial f}{\partial x}\right)_{y}">
+<math display="block"><msub><mrow><mo fence="true" form="prefix" stretchy="true">(</mo><mfrac><mrow><mi>∂</mi><mi>f</mi></mrow><mrow><mi>∂</mi><mi>x</mi></mrow></mfrac><mo fence="true" form="postfix" stretchy="true">)</mo></mrow><mi>y</mi></msub></math>
+</figure>
+<figure title="\oint_{C}\vec{F}\cdot d\vec{r}=\iint_{S}(\nabla\times\vec{F})\cdot d\vec{S}">
+<math display="block"><mrow><msub><mo movablelimits="false">∮</mo><mi>C</mi></msub><mover><mi>F</mi><mo stretchy="false">→</mo></mover><mo>⋅</mo><mi>d</mi><mover><mi>r</mi><mo stretchy="false">→</mo></mover><mo>=</mo><msub><mo movablelimits="false">∬</mo><mi>S</mi></msub><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mo form="prefix" stretchy="false">∇</mo><mo form="prefix" stretchy="false">×</mo><mover><mi>F</mi><mo stretchy="false">→</mo></mover><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>⋅</mo><mi>d</mi><mover><mi>S</mi><mo stretchy="false">→</mo></mover></mrow></math>
+</figure>
+<figure title="\prod_{p}\frac{1}{1-p^{-s}}=\zeta(s)">
+<math display="block"><mrow><mrow><munder><mo movablelimits="false">∏</mo><mi>p</mi></munder></mrow><mfrac><mn>1</mn><mrow><mn>1</mn><mo>−</mo><msup><mi>p</mi><mrow><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo><mi>s</mi></mrow></msup></mrow></mfrac><mo>=</mo><mi>ζ</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>s</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>
+</figure>
+<figure title="\hat{H}\psi=i\hbar\frac{\partial\psi}{\partial t}">
+<math display="block"><mrow><mover><mi>H</mi><mo stretchy="false">ˆ</mo></mover><mi>ψ</mi><mo>=</mo><mi>i</mi><mi>ℏ</mi><mfrac><mrow><mi>∂</mi><mi>ψ</mi></mrow><mrow><mi>∂</mi><mi>t</mi></mrow></mfrac></mrow></math>
+</figure>
+<figure title="\langle\phi|\psi\rangle=\int\phi^*(x)\psi(x)\,dx">
+<math display="block"><mrow><mrow><mo fence="true" form="prefix" stretchy="false">⟨</mo><mi>ϕ</mi><mi>|</mi><mi>ψ</mi><mo fence="true" form="postfix" stretchy="false">⟩</mo></mrow><mo>=</mo><mo movablelimits="false">∫</mo><msup><mi>ϕ</mi><mo form="prefix" stretchy="false">∗</mo></msup><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>x</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mi>ψ</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>x</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mspace width="0.1667em"></mspace><mi>d</mi><mi>x</mi></mrow></math>
+</figure>
+<figure title="\binom{n}{k}=\frac{n!}{k!(n-k)!}">
+<math display="block"><mrow><mrow><mo fence="true">(</mo><mfrac linethickness="0px"><mi>n</mi><mi>k</mi></mfrac><mo fence="true">)</mo></mrow><mo>=</mo><mfrac><mrow><mi>n</mi><mo form="postfix" stretchy="false" lspace="0em" rspace="0em">!</mo></mrow><mrow><mi>k</mi><mo form="postfix" stretchy="false">!</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>n</mi><mo>−</mo><mi>k</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo form="postfix" stretchy="false" lspace="0em" rspace="0em">!</mo></mrow></mfrac></mrow></math>
+</figure>
+<figure title="\sqrt[3]{x+\sqrt{1+\frac{1}{y}}}">
+<math display="block"><mroot><mrow><mi>x</mi><mo>+</mo><msqrt><mrow><mn>1</mn><mo>+</mo><mfrac><mn>1</mn><mi>y</mi></mfrac></mrow></msqrt></mrow><mn>3</mn></mroot></math>
+</figure>
+<figure title="\overline{z_1+z_2}=\overline{z_1}+\overline{z_2}">
+<math display="block"><mrow><mrow><mover accent="true"><mrow><msub><mi>z</mi><mn>1</mn></msub><mo>+</mo><msub><mi>z</mi><mn>2</mn></msub></mrow><mo stretchy="true">‾</mo></mover></mrow><mo>=</mo><mrow><mover accent="true"><msub><mi>z</mi><mn>1</mn></msub><mo stretchy="true">‾</mo></mover></mrow><mo>+</mo><mrow><mover accent="true"><msub><mi>z</mi><mn>2</mn></msub><mo stretchy="true">‾</mo></mover></mrow></mrow></math>
+</figure>
+<figure title="\underbrace{1+2+\cdots+n}_{n\text{ terms}}=\frac{n(n+1)}{2}">
+<math display="block"><mrow><mrow><munder><munder><mrow><mn>1</mn><mo>+</mo><mn>2</mn><mo>+</mo><mi>⋯</mi><mo>+</mo><mi>n</mi></mrow><mo stretchy="true">⏟</mo></munder><mrow><mi>n</mi><mtext> terms</mtext></mrow></munder></mrow><mo>=</mo><mfrac><mrow><mi>n</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>n</mi><mo>+</mo><mn>1</mn><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow><mn>2</mn></mfrac></mrow></math>
+</figure>
+<figure title="\overbrace{a+b+c}^{3}">
+<math display="block"><mrow><mover><mover><mrow><mi>a</mi><mo>+</mo><mi>b</mi><mo>+</mo><mi>c</mi></mrow><mo stretchy="true">⏞</mo></mover><mn>3</mn></mover></mrow></math>
+</figure>
+<figure title="\left\lfloor\frac{n}{2}\right\rfloor+\left\lceil\frac{n}{2}\right\rceil=n">
+<math display="block"><mrow><mrow><mo fence="true" form="prefix" stretchy="true">⌊</mo><mfrac><mi>n</mi><mn>2</mn></mfrac><mo fence="true" form="postfix" stretchy="true">⌋</mo></mrow><mo>+</mo><mrow><mo fence="true" form="prefix" stretchy="true">⌈</mo><mfrac><mi>n</mi><mn>2</mn></mfrac><mo fence="true" form="postfix" stretchy="true">⌉</mo></mrow><mo>=</mo><mi>n</mi></mrow></math>
+</figure>
+<figure title="A\xrightarrow{f}B\xrightarrow{\;g\circ h\;}C">
+<math display="block"><mrow><mi>A</mi><mrow><mspace width="0.2778em"></mspace><mover accent="false"><mo stretchy="true" lspace="0" rspace="0">→</mo><mover><mrow><mspace width="0.4286em"></mspace><mi>f</mi><mspace width="0.4286em"></mspace></mrow><mspace width="3.5000em"></mspace></mover></mover><mspace width="0.2778em"></mspace></mrow><mi>B</mi><mrow><mspace width="0.2778em"></mspace><mover accent="false"><mo stretchy="true" lspace="0" rspace="0">→</mo><mover><mrow><mspace width="0.4286em"></mspace><mrow><mspace width="0.2778em"></mspace><mi>g</mi><mo>∘</mo><mi>h</mi><mspace width="0.2778em"></mspace></mrow><mspace width="0.4286em"></mspace></mrow><mspace width="3.5000em"></mspace></mover></mover><mspace width="0.2778em"></mspace></mrow><mi>C</mi></mrow></math>
+</figure>
+<figure title="\|x+y\|\le\|x\|+\|y\|">
+<math display="block"><mrow><mi>‖</mi><mi>x</mi><mo>+</mo><mi>y</mi><mi>‖</mi><mo>≤</mo><mi>‖</mi><mi>x</mi><mi>‖</mi><mo>+</mo><mi>‖</mi><mi>y</mi><mi>‖</mi></mrow></math>
+</figure>
+<figure title="\sigma(z)=\frac{1}{1+e^{-z}}">
+<math display="block"><mrow><mi>σ</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>z</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><msup><mi>e</mi><mrow><mo form="prefix" stretchy="false" lspace="0em" rspace="0em">−</mo><mi>z</mi></mrow></msup></mrow></mfrac></mrow></math>
+</figure>
+<figure title="P(A\mid B)=\frac{P(B\mid A)P(A)}{P(B)}">
+<math display="block"><mrow><mi>P</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>A</mi><mo lspace="0.22em" rspace="0.22em" stretchy="false">|</mo><mi>B</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>=</mo><mfrac><mrow><mi>P</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>B</mi><mo lspace="0.22em" rspace="0.22em" stretchy="false">|</mo><mi>A</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mi>P</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>A</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow><mrow><mi>P</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>B</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></mfrac></mrow></math>
+</figure>
+<figure title="\neg(p\land q)\iff\neg p\lor\neg q">
+<math display="block"><mrow><mo form="prefix" stretchy="false">¬</mo><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>p</mi><mo>∧</mo><mi>q</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mspace width="0.2778em"></mspace><mo stretchy="false">⟺</mo><mspace width="0.2778em"></mspace><mo form="prefix" stretchy="false">¬</mo><mi>p</mi><mo>∨</mo><mo form="prefix" stretchy="false">¬</mo><mi>q</mi></mrow></math>
+</figure>
+<figure title="\Gamma\vdash\phi,\quad M\models\varphi">
+<math display="block"><mrow><mrow><mi mathvariant="normal">Γ</mi><mspace></mspace></mrow><mo>⊢</mo><mi>ϕ</mi><mo separator="true">,</mo><mspace width="1em"></mspace><mi>M</mi><mo>⊨</mo><mi>φ</mi></mrow></math>
+</figure>
+<figure title="a\equiv b\pmod{n}">
+<math display="block"><mrow><mi>a</mi><mo>≡</mo><mi>b</mi><mo></mo><mspace width="1em"></mspace><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mpadded lspace="0"><mi>mod</mi></mpadded><mspace width="0.3333em"></mspace><mi>n</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math>
+</figure>
+<figure title="\bigcup_{i\in I}A_i\supseteq\bigcap_{i\in I}A_i">
+<math display="block"><mrow><mrow><munder><mo movablelimits="false">⋃</mo><mrow><mi>i</mi><mo>∈</mo><mi>I</mi></mrow></munder></mrow><msub><mi>A</mi><mi>i</mi></msub><mo>⊇</mo><mrow><munder><mo movablelimits="false">⋂</mo><mrow><mi>i</mi><mo>∈</mo><mi>I</mi></mrow></munder></mrow><msub><mi>A</mi><mi>i</mi></msub></mrow></math>
+</figure>
+<figure title="\left[\frac{\frac{a}{b}}{\frac{c}{d}}\right]">
+<math display="block"><mrow><mo fence="true" form="prefix" stretchy="true">[</mo><mfrac><mfrac><mi>a</mi><mi>b</mi></mfrac><mfrac><mi>c</mi><mi>d</mi></mfrac></mfrac><mo fence="true" form="postfix" stretchy="true">]</mo></mrow></math>
+</figure>
+<figure title="\widehat{abc}+\widetilde{xyz}">
+<math display="block"><mrow><mover><mrow><mi>a</mi><mi>b</mi><mi>c</mi></mrow><mo stretchy="true">ˆ</mo></mover><mo>+</mo><mover><mrow><mi>x</mi><mi>y</mi><mi>z</mi></mrow><mo stretchy="true">~</mo></mover></mrow></math>
+</figure>
+<figure title="\aleph_0&lt;2^{\aleph_0}">
+<math display="block"><mrow><msub><mi>ℵ</mi><mn>0</mn></msub><mo>&lt;</mo><msup><mn>2</mn><msub><mi>ℵ</mi><mn>0</mn></msub></msup></mrow></math>
+</figure>
+<figure title="f\colon X\to Y,\;x\mapsto x^2">
+<math display="block"><mrow><mi>f</mi><mo lspace="0em" rspace="0.1667em">:</mo><mi>X</mi><mo>→</mo><mi>Y</mi><mo separator="true">,</mo><mspace width="0.2778em"></mspace><mi>x</mi><mo>↦</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></math>
+</figure>
+<figure title="\left\{x\;\middle|\;\frac{x}{2}\notin\emptyset\right\}">
+<math display="block"><mrow><mo fence="true" form="prefix" stretchy="true">{</mo><mi>x</mi><mspace width="0.2778em"></mspace><mo stretchy="true" form="infix" lspace="0.05em" rspace="0.05em">|</mo><mspace width="0.2778em"></mspace><mfrac><mi>x</mi><mn>2</mn></mfrac><mo>∉</mo><mi>∅</mi><mo fence="true" form="postfix" stretchy="true">}</mo></mrow></math>
+</figure>
+<figure title="x_{i_j}^{2^k}+V_i+f'(x)+f)">
+<math display="block"><mrow><msubsup><mi>x</mi><msub><mi>i</mi><mi>j</mi></msub><msup><mn>2</mn><mi>k</mi></msup></msubsup><mo>+</mo><msub><mi>V</mi><mi>i</mi></msub><mo>+</mo><msup><mi>f</mi><mo lspace="0em" rspace="0em">′</mo></msup><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>x</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow><mo>+</mo><mi>f</mi><mo form="postfix" stretchy="false">)</mo></mrow></math>
+</figure>
+<figure title="2H_2+O_2\rightleftharpoons 2H_2O">
+<math display="block"><mrow><mn>2</mn><msub><mi>H</mi><mn>2</mn></msub><mo>+</mo><msub><mi>O</mi><mn>2</mn></msub><mo stretchy="false">⇌</mo><mn>2</mn><msub><mi>H</mi><mn>2</mn></msub><mi>O</mi></mrow></math>
+</figure>
+<figure title="A\oplus B\otimes C\cong D">
+<math display="block"><mrow><mi>A</mi><mo>⊕︎</mo><mi>B</mi><mo>⊗</mo><mi>C</mi><mo>≅</mo><mi>D</mi></mrow></math>
+</figure>
+<figure title="\sqrt{\frac{\frac{1}{x}+\frac{1}{y}}{\frac{1}{1+\frac{1}{z}}}}">
+<math display="block"><msqrt><mfrac><mrow><mfrac><mn>1</mn><mi>x</mi></mfrac><mo>+</mo><mfrac><mn>1</mn><mi>y</mi></mfrac></mrow><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><mfrac><mn scriptlevel="2">1</mn><mi scriptlevel="2">z</mi></mfrac></mrow></mfrac></mfrac></msqrt></math>
+</figure>
+</section>
+</html>

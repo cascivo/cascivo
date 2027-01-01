@@ -101,7 +101,7 @@ const PAGE_SECTIONS: SearchItem[] = [
     section: 'Landing',
     href: '/fonts',
     type: 'page',
-    description: 'All Cascivo typefaces: Sans, Mono, Serif and Condensed',
+    description: 'All Cascivo typefaces: Sans, Mono, Serif, Condensed and Math',
   },
   {
     id: 'page-cascivo-mono',
@@ -126,6 +126,14 @@ const PAGE_SECTIONS: SearchItem[] = [
     href: '/cascivo-condensed',
     type: 'page',
     description: 'Condensed variable font — try it and download it',
+  },
+  {
+    id: 'page-cascivo-math',
+    title: 'Cascivo Math',
+    section: 'Landing',
+    href: '/cascivo-math',
+    type: 'page',
+    description: 'Math font for MathML formulas — see it and download it',
   },
   {
     id: 'page-cascivo-sans-specimen',

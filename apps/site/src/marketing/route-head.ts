@@ -116,7 +116,7 @@ export const ROUTE_HEAD: Record<string, RouteHead> = {
   '/fonts': {
     title: 'Cascivo fonts — cascivo',
     description:
-      'Four open variable fonts from one engine: Cascivo Sans, Mono, Serif and Condensed. Preview each, try it, download it, or set the whole site in it.',
+      'Five open variable fonts from one engine: Cascivo Sans, Mono, Serif, Condensed and Math. Preview each and download it.',
     ogTitle: 'Cascivo fonts — cascivo',
   },
   '/cascivo-mono': {
@@ -136,6 +136,12 @@ export const ROUTE_HEAD: Record<string, RouteHead> = {
     description:
       'A condensed sans variable font for dense tables and labels. Weight 100–900, optical size 8–48. Try it and download it.',
     ogTitle: 'Cascivo Condensed — cascivo',
+  },
+  '/cascivo-math': {
+    title: 'Cascivo Math — cascivo',
+    description:
+      'A variable math font for MathML formulas that match Cascivo Sans. Weight 100–900, free under the OFL. See it and download it.',
+    ogTitle: 'Cascivo Math — cascivo',
   },
   '/cascivo-sans/specimen': {
     title: 'Cascivo Sans specimen — cascivo',
@@ -234,6 +240,7 @@ export const PRERENDER_ROUTES = [
   'cascivo-mono',
   'cascivo-serif',
   'cascivo-condensed',
+  'cascivo-math',
   'highlights',
   'examples',
   'showcase',

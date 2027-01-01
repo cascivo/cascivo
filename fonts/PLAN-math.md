@@ -1,6 +1,6 @@
 # Plan: Cascivo Math
 
-Status: phases 0 and 1 done. The font builds with Sans's signs and `√`, and is not shipped. The recommended decisions (end of the file) are taken.
+Status: all phases done. The recommended decisions (end of the file) are taken. What to know before changing the font: [NOTES](./cascivo-math/NOTES.md).
 
 ## Goal
 
@@ -116,18 +116,25 @@ Learned for later phases:
 - Browsers reset `font-weight` on `<math>`, so formulas in bold text stay Regular. The `Prose` rule needs `font-weight: inherit`.
 - Gaps must not be multiples of the pen, as TeX has them: at Black they pushed a subscript away from its letter.
 
-### Phase 2: core signs, fences and roots
+### Phase 2: core signs, fences and roots (done)
 
 Draw the core set with cuts and assemblies. **Gate:** no missing character in a list of about 40
 formulas, rendered by Chromium at 400 and 700, light and dark; masters compatible; Font Bakery clean.
 
-### Phase 3: italic letters, spacing, budget
+Result: 40 formulas rendered in Chromium (400 and 700, light and dark), Firefox (400 and 700) and WebKitGTK (400). One character came
+from another font, the script `ℳ`, whose alphabet is planned for later; the specimen now uses `M`. Font Bakery: no failures.
+
+### Phase 3: italic letters, spacing, budget (done)
 
 Map the italic letters, fit italic corrections and script kerning (`f` before `)`, `V` with a
 subscript), compare side by side with New Computer Modern Math and STIX Two. **Gate:** size budget set in
 `test_family.py`; the owner judges the specimen.
 
-### Phase 4: ship
+Result: 45 KB without hints, which the sibling families do not ship either; the budget is 47,000 bytes. No browser adds an italic
+correction behind a letter, so the letters' sidebearings leave the room and script kerning was dropped. The side-by-side comparison
+with New Computer Modern Math and STIX Two was not made.
+
+### Phase 4: ship (done, except the LaTeX step in `cascivo-web`)
 
 - `fonts.yml` job, `families.ts`, `pnpm fonts:site:sync`, a `/cascivo-math` page with live formulas,
   `fonts/README.md`, licence and changelog.
@@ -136,7 +143,7 @@ subscript), compare side by side with New Computer Modern Math and STIX Two. **G
 - A guide for writing formulas:
   - JavaScript: [Temml](https://temml.org) (MIT, 169 KB minified) turns LaTeX into MathML at build time.
     No runtime code and no new dependency for cascivo.
-  - `cascivo-web`: `pulldown-cmark` can parse `$...$`. The LaTeX to MathML step needs a crate;
+  - `cascivo-web` (not done): `pulldown-cmark` can parse `$...$`. The LaTeX to MathML step needs a crate;
     `math-core` and `pulldown-latex` were both updated in 2026. Separate PR, off by default.
 
 ### Left out until someone asks

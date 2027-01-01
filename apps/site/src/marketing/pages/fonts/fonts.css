@@ -34,7 +34,46 @@
     overflow-wrap: anywhere;
   }
 
+  /* Cascivo Math first: the browser reads the MATH table from the first font only. */
+  & math,
+  & .cs-signs {
+    font-family: 'Cascivo Math', 'Cascivo Sans', math;
+  }
+
+  & math {
+    font-weight: inherit;
+  }
+
+  & .cs-formulas {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--cascivo-space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    & > li {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--cascivo-space-3);
+      min-inline-size: 0;
+      padding: var(--cascivo-space-5);
+      border: 1px solid var(--cascivo-color-border);
+      border-radius: var(--cascivo-radius-lg);
+    }
+  }
+
+  /* A formula does not wrap, so a long one scrolls inside its card. */
+  & .cs-formula {
+    overflow-x: auto;
+    padding-block: var(--cascivo-space-2);
+    font-size: var(--cascivo-text-xl);
+    color: var(--cascivo-color-text);
+  }
+
   @container (min-width: 40rem) {
+    & .cs-formulas,
     & .cs-family-cards {
       grid-template-columns: 1fr 1fr;
     }
