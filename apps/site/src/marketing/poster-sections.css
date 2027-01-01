@@ -1015,8 +1015,8 @@
 }
 
 @media (min-width: 40rem) {
-  .pg-tiles--lead > :first-child,
-  .pg-tiles--lead > :last-child {
+  /* With eleven tiles, one double cell fills both the two- and the three-column grid. */
+  .pg-tiles--lead > :first-child {
     grid-column: span 2;
   }
 
