@@ -157,6 +157,7 @@ export const PALETTES = {
     '--cascivo-font-bold': '700',
     '--cascivo-font-display':
       "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    '--cascivo-font-math': 'math',
     '--cascivo-font-medium': '500',
     '--cascivo-font-mono': "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace",
     '--cascivo-font-normal': '400',
@@ -461,6 +462,7 @@ export const PALETTES = {
     '--cascivo-font-bold': '700',
     '--cascivo-font-display':
       "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    '--cascivo-font-math': 'math',
     '--cascivo-font-medium': '500',
     '--cascivo-font-mono': "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace",
     '--cascivo-font-normal': '400',
@@ -766,6 +768,7 @@ export const PALETTES = {
     '--cascivo-font-bold': '700',
     '--cascivo-font-display':
       "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    '--cascivo-font-math': 'math',
     '--cascivo-font-medium': '500',
     '--cascivo-font-mono': "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace",
     '--cascivo-font-normal': '400',
@@ -1070,6 +1073,7 @@ export const PALETTES = {
     '--cascivo-font-bold': '700',
     '--cascivo-font-display':
       "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    '--cascivo-font-math': 'math',
     '--cascivo-font-medium': '500',
     '--cascivo-font-mono': "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace",
     '--cascivo-font-normal': '400',
@@ -1374,6 +1378,7 @@ export const PALETTES = {
     '--cascivo-font-bold': '700',
     '--cascivo-font-display':
       "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    '--cascivo-font-math': 'math',
     '--cascivo-font-medium': '500',
     '--cascivo-font-mono': "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace",
     '--cascivo-font-normal': '400',
@@ -1678,6 +1683,7 @@ export const PALETTES = {
     '--cascivo-font-bold': '700',
     '--cascivo-font-display':
       "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    '--cascivo-font-math': 'math',
     '--cascivo-font-medium': '500',
     '--cascivo-font-mono': "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace",
     '--cascivo-font-normal': '400',
@@ -1983,6 +1989,7 @@ export const PALETTES = {
     '--cascivo-font-bold': '700',
     '--cascivo-font-display':
       "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    '--cascivo-font-math': 'math',
     '--cascivo-font-medium': '500',
     '--cascivo-font-mono': "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace",
     '--cascivo-font-normal': '400',
@@ -2289,6 +2296,7 @@ export const PALETTES = {
     '--cascivo-focus-ring': '0 0 0 3px #030303',
     '--cascivo-font-bold': '700',
     '--cascivo-font-display': "'Arial Black', 'Helvetica Neue', ui-sans-serif, sans-serif",
+    '--cascivo-font-math': 'math',
     '--cascivo-font-medium': '500',
     '--cascivo-font-mono': "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace",
     '--cascivo-font-normal': '400',
@@ -2593,6 +2601,7 @@ export const PALETTES = {
     '--cascivo-font-bold': '700',
     '--cascivo-font-display':
       "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    '--cascivo-font-math': 'math',
     '--cascivo-font-medium': '500',
     '--cascivo-font-mono': "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace",
     '--cascivo-font-normal': '400',
@@ -2896,6 +2905,7 @@ export const PALETTES = {
     '--cascivo-focus-ring': '0 0 0 2px rgba(96, 229, 107, 0.6)',
     '--cascivo-font-bold': '700',
     '--cascivo-font-display': "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace",
+    '--cascivo-font-math': 'math',
     '--cascivo-font-medium': '500',
     '--cascivo-font-mono': "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace",
     '--cascivo-font-normal': '400',
@@ -3200,6 +3210,7 @@ export const PALETTES = {
     '--cascivo-font-bold': '700',
     '--cascivo-font-display':
       "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    '--cascivo-font-math': 'math',
     '--cascivo-font-medium': '500',
     '--cascivo-font-mono': "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace",
     '--cascivo-font-normal': '400',
@@ -3503,6 +3514,7 @@ export const PALETTES = {
     '--cascivo-focus-ring': '0 0 0 3px #0065b4',
     '--cascivo-font-bold': '700',
     '--cascivo-font-display': "'Press Start 2P', 'Courier New', ui-monospace, monospace",
+    '--cascivo-font-math': 'math',
     '--cascivo-font-medium': '500',
     '--cascivo-font-mono': "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace",
     '--cascivo-font-normal': '400',

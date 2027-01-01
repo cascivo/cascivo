@@ -78,6 +78,12 @@
       margin-block-start: var(--cascivo-space-1);
     }
 
+    /* Browsers reset the weight of <math>, so a formula in a heading would stay regular. */
+    & math {
+      font-family: var(--cascivo-font-math);
+      font-weight: inherit;
+    }
+
     & code {
       font-family: var(--cascivo-font-mono);
       font-size: 0.875em;

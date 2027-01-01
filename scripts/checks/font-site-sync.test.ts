@@ -26,6 +26,9 @@ import {
   FAMILIES,
   familySnippet,
   hasItalic,
+  MATH,
+  MATH_SNIPPET,
+  SERVED_FAMILIES,
 } from '../../apps/site/src/marketing/pages/fonts/families.ts'
 import { PRERENDER_ROUTES, ROUTE_HEAD } from '../../apps/site/src/marketing/route-head.ts'
 
@@ -60,7 +63,7 @@ describe('site copy of Cascivo Sans', () => {
 })
 
 describe('site copy of the family fonts', () => {
-  for (const family of FAMILIES) {
+  for (const family of SERVED_FAMILIES) {
     it(`cascivo-${family.id} serves exactly its files, byte-identical to the build`, () => {
       const dir = join(ROOT, 'apps/site/public/fonts', `cascivo-${family.id}`)
       assert.deepEqual(
@@ -109,7 +112,7 @@ describe('site copy of the family fonts', () => {
   })
 
   it('every family page is routed, prerendered and has a head', () => {
-    for (const route of ['/fonts', ...FAMILIES.map((f) => f.route)]) {
+    for (const route of ['/fonts', ...SERVED_FAMILIES.map((f) => f.route)]) {
       assert.ok(ROUTE_HEAD[route], `no ROUTE_HEAD for ${route}`)
       assert.ok(PRERENDER_ROUTES.includes(route.slice(1)), `${route} is not prerendered`)
       assert.ok(
@@ -130,6 +133,25 @@ describe('site copy of the family fonts', () => {
   })
 })
 
+describe('Cascivo Math', () => {
+  it('is first in the stack its snippet and the site use: browsers read MATH from the first font', () => {
+    const first = `'${MATH.name}', 'Cascivo Sans', math`
+    assert.ok(MATH_SNIPPET.includes(`--cascivo-font-math: ${first};`))
+    const css = readFileSync(join(ROOT, 'apps/site/src/marketing/pages/fonts/fonts.css'), 'utf8')
+    assert.ok(css.includes(`font-family: ${first};`))
+  })
+
+  it('no @font-face gives it a unicode-range: without the space it is not the first font', () => {
+    const face = readFileSync(join(ROOT, 'apps/site/src/marketing/font-faces/math.css'), 'utf8')
+    const guide = readFileSync(join(ROOT, 'docs/USING-CASCIVO-MATH.md'), 'utf8')
+    for (const css of [MATH_SNIPPET, face, guide]) {
+      const rule = css.match(/@font-face \{[^}]*Cascivo Math[^}]*\}/)?.[0] ?? ''
+      assert.match(rule, /CascivoMath\[opsz,wght\]\.woff2/)
+      assert.doesNotMatch(rule, /unicode-range/)
+    }
+  })
+})
+
 describe('fonts CI', () => {
   // The fonts are built by Python, so ci.yml never sees them: a family left out of fonts.yml
   // can ship committed files that no longer match its source.
@@ -137,7 +159,7 @@ describe('fonts CI', () => {
   const [triggers = '', jobs = ''] = workflow.split('\njobs:\n')
   const filters = triggers.split(/^ {2}push:$/m)
 
-  for (const id of ['sans', 'mono', 'serif', 'condensed']) {
+  for (const id of ['sans', 'mono', 'serif', 'condensed', 'math']) {
     it(`cascivo-${id} has a job and triggers it from its sources and site copy`, () => {
       assert.ok(jobs.includes(`\n  cascivo-${id}:\n`) || jobs.startsWith(`  cascivo-${id}:\n`))
       assert.equal(filters.length, 2)
@@ -157,7 +179,8 @@ describe('@font-face cache busting', () => {
   // loaded round 2's Serif kept its slab-footed period after round 3 shipped round dots.
   const sheets = [
     'apps/site/src/marketing/pages/cascivo-sans/font.css',
-    ...FAMILIES.map((f) => `apps/site/src/marketing/font-faces/${f.id}.css`),
+    'apps/site/src/marketing/font-faces/formulas.css',
+    ...SERVED_FAMILIES.map((f) => `apps/site/src/marketing/font-faces/${f.id}.css`),
   ]
   for (const sheet of sheets) {
     it(`${sheet} versions every url() with the served file's hash`, () => {

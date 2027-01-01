@@ -736,6 +736,10 @@
       "$type": "fontFamily",
       "$value": ["Press Start 2P", "Courier New", "ui-monospace", "monospace"]
     },
+    "font-math": {
+      "$type": "fontFamily",
+      "$value": ["math"]
+    },
     "font-medium": {
       "$type": "fontWeight",
       "$value": 500

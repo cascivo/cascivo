@@ -27905,6 +27905,7 @@
           "--cascivo-color-accent-text-hover",
           "--cascivo-font-sans",
           "--cascivo-font-mono",
+          "--cascivo-font-math",
           "--cascivo-font-semibold",
           "--cascivo-leading-tight",
           "--cascivo-leading-relaxed",

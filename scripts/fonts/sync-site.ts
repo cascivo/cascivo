@@ -16,7 +16,7 @@ import {
 } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { join } from 'node:path'
-import { FAMILIES } from '../../apps/site/src/marketing/pages/fonts/families.ts'
+import { SERVED_FAMILIES } from '../../apps/site/src/marketing/pages/fonts/families.ts'
 import { FONT_FILES } from '../../apps/site/src/marketing/pages/cascivo-sans/data.ts'
 
 const ROOT = join(import.meta.dirname, '../..')
@@ -28,7 +28,8 @@ const COMPARISON = join(ROOT, 'apps/site/src/marketing/pages/cascivo-sans/compar
 /** The stylesheets whose @font-face rules load the site's copies. */
 export const FONT_FACE_CSS = [
   'apps/site/src/marketing/pages/cascivo-sans/font.css',
-  ...FAMILIES.map((f) => `apps/site/src/marketing/font-faces/${f.id}.css`),
+  'apps/site/src/marketing/font-faces/formulas.css',
+  ...SERVED_FAMILIES.map((f) => `apps/site/src/marketing/font-faces/${f.id}.css`),
 ]
 export const FONT_URL = /url\('(\/fonts\/[^'?]+\.woff2)(?:\?v=[0-9a-f]*)?'\)/g
 /** First 10 hex digits of the served file's sha256: changes whenever the bytes do. */
@@ -44,11 +45,11 @@ for (const name of readdirSync(TARGET)) {
   if (!wanted.has(name)) rmSync(join(TARGET, name))
 }
 
-// Families with their own pages (/cascivo-mono, -serif, -condensed): their download files, which
+// Families with their own pages (/cascivo-mono, -serif, -condensed, -math): their download files, which
 // include the Latin web file the header "Aa" picker loads. Sizes feed each page's download list.
 const FAMILY_SIZES = join(ROOT, 'apps/site/src/marketing/pages/fonts/sizes.generated.ts')
 const familyLines: string[] = []
-for (const family of FAMILIES) {
+for (const family of SERVED_FAMILIES) {
   const dir = join(ROOT, 'apps/site/public/fonts', `cascivo-${family.id}`)
   mkdirSync(dir, { recursive: true })
   const keep = new Set(family.files.map((f) => f.name))

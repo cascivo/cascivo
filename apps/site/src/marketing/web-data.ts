@@ -19,12 +19,14 @@
  *   showcase          first four SHOWCASE items + `host`       PosterShowcase FEATURED
  *   starters          starter-cards.json                       PosterAppBuilder
  *   appBuilder        app-builder.json                         PosterAppBuilder
+ *   formulas          LANDING_FORMULAS { lead, grid, weights }  PosterFormulas
  */
 import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { FOOTER_COLUMNS, PRIMARY_LINKS, RESOURCE_LINKS } from './nav-data'
 import { SHOWCASE, displayHost } from './pages/showcase/data'
 import { LIB_COLOR } from './lib-colors'
+import { LANDING_FORMULAS } from './pages/fonts/formulas'
 import { niceTicks } from '../../../../packages/charts/src/engine/scale'
 
 type RegistryComponent = { type?: string }
@@ -102,6 +104,7 @@ export interface WebData {
   }[]
   starters: unknown
   appBuilder: unknown
+  formulas: typeof LANDING_FORMULAS
 }
 
 /** BarChart's default value-axis tick count (`resolvedXTicks ?? 5`). */
@@ -214,5 +217,6 @@ export function webData(root: string): WebData {
     showcase: SHOWCASE.slice(0, 4).map((s) => ({ ...s, host: displayHost(s.url) })),
     starters: readJson(resolve(siteRoot, 'src/marketing/starter-cards.json')),
     appBuilder: readJson(resolve(siteRoot, 'src/marketing/app-builder.json')),
+    formulas: LANDING_FORMULAS,
   }
 }

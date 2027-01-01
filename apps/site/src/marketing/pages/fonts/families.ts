@@ -5,7 +5,7 @@ import { fontFaceRules, type FontFile } from '../cascivo-sans/data.ts'
 export type FamilyId = 'mono' | 'serif' | 'condensed'
 
 export interface FontFamily {
-  id: FamilyId
+  id: FamilyId | 'math'
   /** "Cascivo Mono" — the CSS family name and the page title. */
   name: string
   route: string
@@ -104,6 +104,44 @@ export const FAMILIES: readonly FontFamily[] = [
   },
 ]
 
+/**
+ * Cascivo Math, apart from FAMILIES: it is set on `<math>` only, so the header picker, the type tester
+ * and the Latin/all-scripts pair of web files do not apply to it. Page: MathPage.tsx.
+ */
+export const MATH: FontFamily = {
+  id: 'math',
+  name: 'Cascivo Math',
+  route: '/cascivo-math',
+  // Letters and figures come from Sans; `math` is the browser's own formula font.
+  fallback: "'Cascivo Sans', math",
+  tagline: 'Formulas',
+  summary:
+    'The signs of formulas for MathML, drawn to match Cascivo Sans. Weight 100–900, optical size 8–48.',
+  points: [
+    'The browser lays the formula out. No script runs, and the text stays selectable and readable by screen readers.',
+    'Roots, brackets, arrows and braces grow with what they hold, and ∑ and ∫ have a larger display form.',
+    'Upright letters and figures come from Cascivo Sans, so a formula matches the text around it.',
+    'The file is downloaded only by pages that show a formula.',
+  ],
+  files: [
+    {
+      name: 'CascivoMath[opsz,wght].woff2',
+      source: 'fonts/cascivo-math/fonts/CascivoMath[opsz,wght].woff2',
+      kind: 'web',
+      label: 'Variable WOFF2, signs and italic letters',
+    },
+    {
+      name: 'CascivoMath[opsz,wght].ttf',
+      source: 'fonts/cascivo-math/fonts/CascivoMath[opsz,wght].ttf',
+      kind: 'desktop',
+      label: 'Variable TTF, with the letters of Cascivo Sans',
+    },
+  ],
+}
+
+/** Every family the site serves files for, besides Sans. */
+export const SERVED_FAMILIES: readonly FontFamily[] = [...FAMILIES, MATH]
+
 export function familyById(id: FamilyId): FontFamily {
   const family = FAMILIES.find((f) => f.id === id)
   if (!family) throw new Error(`no font family ${id}`)
@@ -133,3 +171,23 @@ body {
   font-optical-sizing: auto; /* the default: opsz follows font-size in px (8-48) */
 }`
 }
+
+/**
+ * The token is what `Prose` sets `<math>` in. Not `fontFaceRules`: its unicode-range leaves out the space,
+ * and a browser then does not treat the font as the first one and ignores its MATH table.
+ */
+export const MATH_SNIPPET = `@font-face {
+  font-family: '${MATH.name}';
+  src: url('CascivoMath[opsz,wght].woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --cascivo-font-math: '${MATH.name}', ${MATH.fallback};
+}
+
+math {
+  font-family: var(--cascivo-font-math); /* Cascivo Math has to come first */
+  font-weight: inherit; /* browsers reset it, so a formula in bold text stays regular */
+}`

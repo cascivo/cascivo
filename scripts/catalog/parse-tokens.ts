@@ -138,8 +138,8 @@ function classifyLayer(name: string): 'primitive' | 'semantic' | 'component' {
     // radius-xl). A 3+-segment token that merely ends in a size (text-heading-lg,
     // text-body-sm) is a semantic *role*, not a primitive scale step.
     if (NAMED_SIZES.has(last) && segments.length === 2) return 'primitive'
-    // Font-stack tokens: --cascivo-font-sans, --cascivo-font-mono
-    if (group === 'font' && (last === 'sans' || last === 'mono')) return 'primitive'
+    // Font-stack tokens: --cascivo-font-sans, --cascivo-font-mono, --cascivo-font-math
+    if (group === 'font' && ['sans', 'mono', 'math'].includes(last)) return 'primitive'
     // Single-segment ease tokens: --cascivo-ease-in, --cascivo-ease-out, --cascivo-ease-in-out
     if (group === 'ease') return 'primitive'
   }

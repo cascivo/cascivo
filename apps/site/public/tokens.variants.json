@@ -2998,6 +2998,30 @@
       }
     },
     {
+      "name": "--cascivo-font-math",
+      "layer": "semantic",
+      "group": "font",
+      "byTheme": {
+        "arcade": "math",
+        "brutalist": "math",
+        "corporate": "math",
+        "cyberpunk": "math",
+        "dark": "math",
+        "flat": "math",
+        "graphite-dark": "math",
+        "graphite": "math",
+        "light-dark": "math",
+        "light": "math",
+        "midnight": "math",
+        "minimal": "math",
+        "night": "math",
+        "pastel": "math",
+        "tailwind": "math",
+        "terminal": "math",
+        "warm": "math"
+      }
+    },
+    {
       "name": "--cascivo-font-medium",
       "layer": "semantic",
       "group": "font",

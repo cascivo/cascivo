@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Cascivo Math browser check</title>
+    <meta
+      name="claude:search"
+      content="A browser check for the Cascivo Math font plan. It draws MathML formulas with a rough probe font and Cascivo Sans, measures them, and says for each question whether this browser passes. Black and white with one mint field; also a MathML MATH table variable font test page."
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <style>
+      @font-face {
+        font-family: Probe;
+        src: url(@PROBE@) format('woff2');
+        font-weight: 100 900;
+      }
+      @font-face {
+        font-family: Look;
+        src: url(@LOOK@) format('woff2');
+        font-weight: 100 900;
+      }
+      @font-face {
+        font-family: Sans;
+        src: url(@SANS@) format('woff2');
+        font-weight: 100 900;
+      }
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#fff, #0b0c0b);
+        --ink: light-dark(#0b0c0b, #f3f5f3);
+        --line: light-dark(#0b0c0b33, #f3f5f344);
+        --field: light-dark(#b8f5d0, #12382a);
+        --bad: light-dark(#b3001b, #ff8a94);
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.5 Sans,
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      header,
+      main {
+        padding: clamp(24px, 4vw, 48px) max(5vw, 16px);
+      }
+      header {
+        background: var(--field);
+      }
+      h1 {
+        font-size: clamp(30px, 5vw, 44px);
+        line-height: 1.05;
+        margin: 0 0 12px;
+        max-width: 20ch;
+      }
+      h2 {
+        font-size: 20px;
+        margin: 32px 0 8px;
+      }
+      p {
+        max-width: 65ch;
+        margin: 0 0 12px;
+      }
+      #pics {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px 56px;
+        align-items: end;
+        margin-top: 28px;
+      }
+      figure {
+        margin: 0;
+      }
+      figcaption {
+        font-size: 14px;
+        margin-top: 10px;
+      }
+      math {
+        font-family: Look, Sans;
+        font-size: 30px;
+      }
+      ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      li {
+        display: grid;
+        grid-template-columns: 5em minmax(0, 1fr);
+        gap: 4px 16px;
+        padding: 12px 0;
+        border-top: 1px solid var(--line);
+      }
+      li b.no {
+        color: var(--bad);
+      }
+      li small {
+        grid-column: 2;
+        font-size: 14px;
+        overflow-wrap: anywhere;
+      }
+      #lab {
+        position: absolute;
+        inset-inline-start: 0;
+        top: 0;
+        visibility: hidden;
+        font-size: 100px;
+        line-height: 1;
+        white-space: nowrap;
+      }
+      #lab math {
+        font-family: Probe, Sans;
+        font-size: 100px;
+      }
+      textarea {
+        width: 100%;
+        height: 9em;
+        font:
+          14px/1.4 ui-monospace,
+          Menlo,
+          monospace;
+        padding: 12px;
+        background: transparent;
+        color: inherit;
+        border: 1px solid var(--line);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1 id="verdict">Checking this browser</h1>
+      <p>
+        The root should reach over the whole fraction under it, the brackets should grow, and the
+        bars should get thicker from left to right. The signs are rough on purpose.
+      </p>
+      <div id="pics"></div>
+    </header>
+    <main>
+      <ul id="list"></ul>
+      <h2>Result to send back</h2>
+      <textarea id="report" readonly aria-label="Result to send back"></textarea>
+    </main>
+    <div id="lab" aria-hidden="true"></div>
+    <script>
+      {
+        const $ = (id) => document.getElementById(id)
+        const frac = (a, b) => `<mfrac>${a}${b}</mfrac>`
+        const up = (c) => `<mi mathvariant="normal">${c}</mi>`
+        const formula = `<mrow><mi>x</mi><mo>=</mo>${frac(`<mrow><mo>−</mo>${up('b')}<mo>±</mo><msqrt>${frac(`<msup>${up('b')}<mn>2</mn></msup>`, '<mn>4</mn>')}</msqrt></mrow>`, `<mrow><mn>2</mn>${up('a')}</mrow>`)}<mo>+</mo><mrow><mo>(</mo>${frac(up('a'), up('b'))}<mo>)</mo></mrow></mrow>`
+        $('pics').innerHTML = [100, 400, 900]
+          .map(
+            (w) =>
+              `<figure><math display="block" style="font-weight:${w}">${formula}</math><figcaption>Weight ${w}</figcaption></figure>`,
+          )
+          .join('')
+
+        // Every measurement is one element at 100px, so its numbers read as hundredths of an em.
+        const size = (inner, { style = '', pick = 'math', display = 'inline' } = {}) => {
+          $('lab').innerHTML = `<math display="${display}" style="${style}">${inner}</math>`
+          const r = $('lab').querySelector(pick).getBoundingClientRect()
+          return { w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10 }
+        }
+        // Distance from the numerator to the denominator. Browsers disagree on the height of the box around a fraction, not on this.
+        const spread = (style = '') => {
+          $('lab').innerHTML = `<math style="${style}">${frac('<mn>1</mn>', '<mn>2</mn>')}</math>`
+          const [a, b] = [...$('lab').querySelectorAll('mn')].map(
+            (e) => e.getBoundingClientRect().top,
+          )
+          return Math.round((b - a) * 10) / 10
+        }
+        const text = (c, style) => {
+          $('lab').innerHTML = `<span style="${style}">${c}</span>`
+          return Math.round($('lab').firstChild.getBoundingClientRect().width * 10) / 10
+        }
+        const near = (a, b, tol = 2) => Math.abs(a - b) <= tol
+        const SANS_FIRST = 'font-family:Sans,Probe'
+        const tall = (h) => `<mspace width="10px" height="${h}px"/>`
+
+        const tests = [
+          [
+            'Formulas are laid out',
+            () => {
+              const d = spread()
+              return [d > 40, `numerator to denominator ${d}`]
+            },
+          ],
+          [
+            'Upright letters come from Cascivo Sans',
+            () => {
+              const m = size(up('b'), { pick: 'mi' }).w,
+                s = text('b', 'font-family:Sans;font-optical-sizing:auto')
+              return [near(m, s), `in the formula ${m}, in Sans ${s}`]
+            },
+          ],
+          [
+            'Italic variables use the math font',
+            () => {
+              const m = size('<mi>x</mi>', { pick: 'mi' }).w
+              return [near(m, 110), `width ${m}, the probe's x is 110`]
+            },
+          ],
+          [
+            'Brackets grow in steps',
+            () => {
+              // Height, not width: browsers may reserve the widest cut's width whichever cut they draw
+              const m = [40, 90, 130].map((h) =>
+                size(`<mrow><mo>(</mo>${tall(h)}</mrow>`, { pick: 'mo' }),
+              )
+              return [
+                m[2].h > m[0].h + 40,
+                `heights ${m.map((x) => x.h).join(', ')} and widths ${m.map((x) => x.w).join(', ')} as the content gets taller`,
+              ]
+            },
+          ],
+          [
+            'A leading minus is drawn',
+            () => {
+              const w = size('<mo form="prefix" lspace="0" rspace="0">−</mo><mn>1</mn>', {
+                pick: 'mo',
+              }).w
+              return [w > 30, `width ${w}`]
+            },
+          ],
+          [
+            'The root is drawn by the math font',
+            () => {
+              const m = size('<msqrt><mspace width="100px" height="50px"/></msqrt>', {
+                pick: 'msqrt',
+              }).w
+              return [near(m, 160), `width ${m}, 160 expected (60 root and 100 content)`]
+            },
+          ],
+          [
+            'Fractions follow the MATH table',
+            () => {
+              const a = spread(),
+                b = spread(SANS_FIRST)
+              return [
+                near(a, 154, 20),
+                `numerator to denominator ${a}, about 154 from the table; ${b} with Sans first`,
+              ]
+            },
+          ],
+          [
+            'The MATH table varies with weight',
+            () => {
+              const d = [400, 900].map((w) => spread(`font-weight:${w}`))
+              return [
+                near(d[1] - d[0], 80, 6),
+                `numerator to denominator ${d[0]} at 400, ${d[1]} at 900; 80 more expected`,
+              ]
+            },
+          ],
+          [
+            'Small scripts get the small optical size',
+            () => {
+              const at = (px) => text('\uE000', `font-family:Probe;font-size:${px}px`) / px
+              const script =
+                size('<msup><mn>1</mn><mtext>\uE000</mtext></msup>', {
+                  pick: 'mtext',
+                  style: 'font-size:14px',
+                }).w / 14
+              return [
+                at(8) < at(14) - 0.1 && script < 0.4,
+                `width ${at(8).toFixed(2)} em at 8px, ${at(14).toFixed(2)} at 14px, ${at(48).toFixed(2)} at 48px; script ${script.toFixed(2)} of its parent's size`,
+              ]
+            },
+          ],
+          [
+            'Large integral in display formulas',
+            () => {
+              const w = ['inline', 'block'].map(
+                (display) => size('<mo>∫</mo><mn>1</mn>', { pick: 'mo', display }).w,
+              )
+              return [w[1] > w[0] + 20, `width ${w[0]} in a line, ${w[1]} on its own`]
+            },
+          ],
+        ]
+        const run = async () => {
+          await Promise.all(
+            [100, 400, 900].flatMap((w) => [
+              document.fonts.load(`${w} 20px Probe`, '√'),
+              document.fonts.load(`${w} 20px Look`, '√'),
+              document.fonts.load(`${w} 20px Sans`, 'b'),
+            ]),
+          )
+          const rows = tests.map(([name, fn]) => {
+            try {
+              const [ok, note] = fn()
+              return { name, ok, note }
+            } catch (e) {
+              return { name, ok: false, note: String(e) }
+            }
+          })
+          $('lab').textContent = ''
+          const bad = rows.filter((r) => !r.ok).length
+          $('verdict').textContent = bad
+            ? `${bad} of ${rows.length} checks fail in this browser`
+            : `All ${rows.length} checks pass in this browser`
+          for (const r of rows) {
+            const li = document.createElement('li'),
+              b = document.createElement('b'),
+              s = document.createElement('span'),
+              n = document.createElement('small')
+            b.textContent = r.ok ? 'Pass' : 'Fail'
+            b.className = r.ok ? '' : 'no'
+            s.textContent = r.name
+            n.textContent = r.note
+            li.append(b, s, n)
+            $('list').append(li)
+          }
+          $('report').value = [
+            navigator.userAgent,
+            ...rows.map((r) => `${r.ok ? 'pass' : 'FAIL'}  ${r.name}: ${r.note}`),
+          ].join('\n')
+          document.documentElement.dataset.done = '1'
+        }
+        run()
+      }
+    </script>
+  </body>
+</html>

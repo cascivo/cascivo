@@ -1061,3 +1061,61 @@
 .pg-invert .pg-diff-tag:hover {
   color: var(--cascivo-landing-link-invert);
 }
+
+/* ── Formulas ───────────────────────────────────────────────────────────── */
+
+/* The formula is sized by its cell: the widest one (the matrix) is 13.6em. Below the minimum it scrolls. */
+.pg-formula {
+  container-type: inline-size;
+  overflow-x: auto;
+  padding-block: 1rem;
+}
+
+/* Cascivo Math first: the browser reads the MATH table from the first font only. */
+.pg-formula math {
+  font-family: 'Cascivo Math', 'Cascivo Sans', math;
+  font-size: clamp(0.875rem, 7.2cqi, 1.5rem);
+  font-weight: inherit;
+}
+
+.pg-formula-cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  font-weight: 400;
+}
+
+.pg-formula-cell > .pg-mono {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--cascivo-color-text-subtle);
+}
+
+.pg-formulas-lead {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2rem;
+}
+
+.pg-formulas-lead > .pg-formula {
+  font-weight: 700;
+}
+
+.pg-formulas-weights math {
+  font-size: clamp(1.25rem, 14cqi, 2.25rem);
+}
+
+.pg-formulas-lead math {
+  font-size: clamp(1.25rem, 11cqi, 3.25rem);
+}
+
+.pg-formulas-link {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--cascivo-target-min-coarse, 2.75rem);
+  font-weight: 700;
+  color: inherit;
+}

@@ -745,6 +745,10 @@
         "sans-serif"
       ]
     },
+    "font-math": {
+      "$type": "fontFamily",
+      "$value": ["math"]
+    },
     "font-medium": {
       "$type": "fontWeight",
       "$value": 500
