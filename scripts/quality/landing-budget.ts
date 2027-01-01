@@ -40,7 +40,7 @@ import {
   COMPARE_FONT_FILES,
   FONT_FILES,
 } from '../../apps/site/src/marketing/pages/cascivo-sans/data.ts'
-import { FAMILIES } from '../../apps/site/src/marketing/pages/fonts/families.ts'
+import { SERVED_FAMILIES } from '../../apps/site/src/marketing/pages/fonts/families.ts'
 
 const root = fileURLToPath(new URL('../..', import.meta.url))
 const distDir = join(root, 'apps/site/dist')
@@ -208,12 +208,12 @@ const total = totals(perFile.keys())
 
 // Fonts stay a dist-wide invariant: cascivo self-hosts none, and one appearing anywhere in
 // the build is a regression regardless of which route pulls it. The one exception is the
-// Cascivo Sans downloads, by exact name: /cascivo-sans offers them, its CSS is the only one
-// that loads a face, and no other route requests them (scripts/quality/cascivo-sans-page.ts).
+// Cascivo fonts, by exact name: their own pages offer them as downloads, and the landing page
+// requests two of them, but only when its formulas section comes near.
 // The same holds for its compare switch's reference faces, fetched only once it is switched on.
 const sanctionedFonts = new Set([
   ...FONT_FILES.map((f) => join(distDir, 'fonts/cascivo-sans', f.name)),
-  ...FAMILIES.flatMap((family) =>
+  ...SERVED_FAMILIES.flatMap((family) =>
     family.files.map((f) => join(distDir, `fonts/cascivo-${family.id}`, f.name)),
   ),
   ...COMPARE_FONT_FILES.map((name) => join(distDir, 'fonts/compare', name)),
