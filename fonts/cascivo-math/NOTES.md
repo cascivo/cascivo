@@ -26,9 +26,22 @@ Specimen: open `specimens/formulas.html` (40 formulas at 400 and 700; the tests 
 - **Chromium reserves the widest cut's width for every bracket**, so taller cuts stay nearly as wide as the small ones.
 - **Chromium starts a root's bar up to a pixel late.** The sign therefore ends in a short piece of the bar (`SEAM`).
 
+## What differs from Sans
+
+- `→ ← ↔ ⇒ ⇐ ⇔` are about 800 units long, with Sans's head. Sans's have a figure's width (513), for tables and running text, and beside
+  a `+` of 479 they read as one more operator. `↦ ⇌ ⇋ ⇀ ⇁ ↩ ↪` are as long. `⟶` and its family are about 1170.
+- `∞` is 1.3 times Sans's, with the same stroke.
+- `∑ ∏ ∂ ∙ □` are operators here and letters or a bullet in Sans. `√` matches its own taller cuts.
+- `⊆ ⊑` and the signs made from them have a cup as tall as `∈`, over a bar. `∖` is as tall as a capital and a descender.
+- Large operators have two cuts, 960 and 1400 units tall: `∑ ∏ ∐ ⋃ ⋂ ⋀ ⋁ ⨁ ⨂ ⨀ ⨆ ⨄`. The circled ones and `⨄` are a little lighter at Black.
+- The web file has no `⁺ ⁻ ⁼ ⁽ ⁾ ⁿ ₊ ₋ ₌ ₍ ₎`: Sans has them, and a formula uses `<msup>` and `<msub>`. The TTF keeps them.
+
 ## Known limits
 
+- The web file is about 200 bytes under its budget. A new sign needs room made for it.
+- Chromium can cut a long assembled arrow off at the edge of a 256 px tile in headless screenshots. Round 29's font shows it too.
+  Start it with `--default-tile-width=4096 --default-tile-height=4096`.
 - Firefox and Safari ignore variation data on `MATH`: fraction and root bars keep Regular's thickness.
 - In Chromium, pixel rounding can leave faint steps in the stem of a very tall bracket at 1x density.
 - `ℝ ℕ ℤ ℚ ℂ` gain little weight towards Black; a double stroke leaves no room for it.
-- No script, Fraktur or bold alphabets, no `ϰ` and `ϴ`. `⟦ ⟧`, `↩ ↪` and `⟷` do not grow.
+- No script, Fraktur or bold alphabets, no `ϰ` and `ϴ`. `⟦ ⟧`, `⇀ ⇁ ⇋`, `↩ ↪` and `⟷` do not grow.

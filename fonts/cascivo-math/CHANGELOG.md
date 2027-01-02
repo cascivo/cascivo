@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Large forms of `⨁ ⨂ ⨀ ⋀ ⋁ ⨆ ⨄`, which came from another font or stayed small.
+- Arrows are longer than a plus, and `⊆ ⊇ ∖ ∞` are larger.
+- The web file leaves `⁺ ⁻ ⁼ ⁽ ⁾ ⁿ ₊ ₋ ₌ ₍ ₎` to Cascivo Sans; the desktop file keeps them. It is 50.3 KB.
 - 41 signs more: `⊏ ⊐ ⊑ ⊒ ⊓ ⊔ ⊎ ⊘ ⊞ ⊟ ⊠ ⊡ ⊣ ⊩ ∦ ≺ ≻ ≼ ≽ ≲ ≳ ⩽ ⩾ ≐ ≕ ∶ ∷ ⋄ ◇ ⋆ ⋈ ⊲ ⊳ ⇀ ⇁ ⇋ ⟷ ⟦ ⟧ ↩ ↪`. The web file is 49.5 KB, was 45 KB.
 - The desktop file has every sign Sans has again (`●`, `⅖`, `↕`), and the signs, `S` and `~` of Sans's rounds 25 to 29.
 

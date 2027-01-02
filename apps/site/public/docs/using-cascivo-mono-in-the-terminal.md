@@ -239,6 +239,8 @@ them:
 - the basic Powerline symbols: branch, line number, lock, and the solid and thin triangle separators
   (U+E0A0 to U+E0A2, U+E0B0 to U+E0B3);
 - common prompt, status and spinner signs, such as `❯ ➜ ✓ ✗ ✔ ✖ ● ○ ◆ ▶ ⏺ ⎿ ✻`;
+- the signs of status lines and lists: Git's ahead and behind `⇡ ⇣ ⇕`, `ℹ ⚠ ⚡ ♥ ≡ ☰ ⧉ ␣`, progress
+  `◐ ◓ ◑ ◒ ◌ ◎ ▰ ▱`, and markers such as `✦ ⬢ ⬡ ▪ ▫ ◢ ◣`;
 - 39 more Nerd Fonts signs on the standard codepoints: the column number, rounded Powerline separators,
   files and folders, Git, arrows, and common tools such as search, lock, terminal and database. These are
   in the full desktop fonts, not the Latin web slices. Logos of languages, products and operating systems

@@ -687,14 +687,23 @@ def _seat_j(g, p):
     g.sb = (stem + left - g.anchors['top_x']) / p.S, g.sb[1]
 
 
-_kern.CHAR_GLYPH.update({'\\': 'backslash', '_': 'underscore', '|': 'bar'})  # the engine's table has no names for them
+_kern.CHAR_GLYPH.update({'\\': 'backslash', '_': 'underscore', '|': 'bar', '‚': 'quotesinglbase', '„': 'quotedblbase'})  # the engine's table has no names for them
+# Round 30: the quotes stand nearer, and ï's dots, wider than their advance, met the ones the engine's rule leaves out (Swedish opens with ”,
+# Latvian closes with “)
+_kern.YI_SIBLING[2:4] = [('ï', '?)]!”’“‘'), ('“”(’‘\'', 'ï'), ('îĩīĭ', '“‘')]
 
 # The ball meets what reaches as low before it. (Thin, Regular, Black), units; the pairs inside words that the advance already clears stay out.
 # Round 23: \j _j |j (C:\jobs, user_json, | jq) and the italic's \f _f, whose f hangs below the line too
+# Round 30: . and , go under a closing quote (and a quote over them; “ closes in German and Czech), ’ closes on s, ‚ „ go under T V W Y.
+# One value at every weight, so one class.
+QUOTE_KERN = {**{a + b: (-85,) * 3 for q in '’”“' for low in ',.' for a, b in ((low, q), (q, low))}, '’s': (-35,) * 3,
+              **{q + c: (-85,) * 3 for q in '‚„' for c in 'TVWY'}}
 KERN_OVERRIDES = {
-    'upright': {'(j': (0, 30, 52), '{j': (0, 20, 38), 'qj': (0, 20, 72), 'jj': (0, 0, 22),
+    'upright': {**QUOTE_KERN,
+                '(j': (0, 30, 52), '{j': (0, 20, 38), 'qj': (0, 20, 72), 'jj': (0, 0, 22),
                 '\\j': (0, 60, 88), '_j': (0, 80, 95), '|j': (0, 14, 28)},
-    'italic': {'(j': (0, 10, 18), '{j': (0, 8, 24), 'qj': (0, 12, 54), 'jj': (0, 0, 6),
+    'italic': {**QUOTE_KERN,
+               '(j': (0, 10, 18), '{j': (0, 8, 24), 'qj': (0, 12, 54), 'jj': (0, 0, 6),
                '\\j': (0, 36, 54), '_j': (0, 64, 68), '|j': (0, 6, 30), '\\f': (0, 0, 28), '_f': (0, 16, 38)},
 }
 
@@ -1341,13 +1350,55 @@ def _comma_below(g, p):
     r = p.dot / 2 * ROUND_DOT * _pw(p.V, COMMA_BELOW_HEAD)
     cx, cy = r * 0.1, top - r  # off the anchor by the tail's share, so head and tail together centre on it
     end = min(tip, max(top - 2 * r * COMMA_BELOW_H, COMMA_BELOW_FLOOR))
-    depth, xt = cy - end, cx - r * 0.85
+    g.strokes = g.strokes[:i] + g.strokes[i + 1:]
+    g.raw += _disc_comma(cx, cy, r, cx - r * 0.85, end)
+
+
+def _disc_comma(cx, cy, r, xt, end, bow=0.35):
+    """A disc and the tail drawn under it, its tip at (xt, end): the mark below and the quotes. `bow`: how far right the tail hangs, in radii."""
+    depth = cy - end
     cut = r * 0.14  # the tip is blunt: a point would vanish at text sizes
     a, b, t0, t1 = (cx + r, cy), (cx - r * 0.2, cy - r * 0.7), (xt + cut, end), (xt - cut, end + cut * 1.6)
-    g.strokes = g.strokes[:i] + g.strokes[i + 1:]
-    g.raw.append(orient([C(a, (cx + r, cy - depth * 0.5), (cx + r * 0.35, end + depth * 0.2), t0), L(t0, t1),
-                         C(t1, (cx - r * 0.35, end + depth * 0.3), (cx - r * 0.05, cy - depth * 0.45), b), L(b, a)], outer=True))
-    g.raw.append(orient(arc(cx, cy, r, r, 90, 450), outer=True))
+    return [orient([C(a, (cx + r, cy - depth * 0.5), (cx + r * bow, end + depth * 0.2), t0), L(t0, t1),
+                    C(t1, (cx - r * bow, end + depth * 0.3), (cx - r * 0.05, cy - depth * 0.45), b), L(b, a)], outer=True),
+            orient(arc(cx, cy, r, r, 90, 450), outer=True)]
+
+
+# Round 30: the quotes are drawn apart from the comma. Built from it they were as wide as it, head and lean (’ 284 units, “ at Bold 588;
+# Source Serif 4 225 and 483), so don’t and “yes” stood apart in holes. Keyed by the stem.
+QUOTE_HEAD = [(24, 1.0), (92, 0.92), (158, 0.84), (190, 0.82)]  # the head over the full stop's
+QUOTE_H = [(24, 3.5), (92, 2.35), (158, 1.95), (190, 1.9)]  # the height, in heads
+QUOTE_PITCH = [(24, 1.5), (92, 1.34), (190, 1.28)]  # from one mark of “ to the next, in widths
+QUOTE_SB = 0.62  # the white either side, in S; the comma's is 0.9 and more
+QUOTE_DISPLAY = 0.94  # its size at opsz 48
+
+
+@_G.glyph('quote.s')
+def _quote(g, p):
+    r = p.dot / 2 * ROUND_DOT * _pw(p.V, QUOTE_HEAD) * (QUOTE_DISPLAY if p.opsz == 48 else 1)
+    g.raw += _disc_comma(r, p.cap - r, r, -r * 0.2, p.cap - 2 * r * _pw(p.V, QUOTE_H))
+    g.sb = QUOTE_SB, QUOTE_SB
+
+
+TITTLE_LIFT = 25  # units the i's and j's dot rises at Regular in text: at 62 over the stem it was one mark with it below 16 px
+
+
+def composites(o, comp):
+    p, adv = o.p, o.adv['quote.s']
+    x0, low, x1, _ = o.bounds['quote.s']
+    pitch, turned, base = (x1 - x0) * _pw(p.V, QUOTE_PITCH), p.cap + low, o.bounds['comma'][3] - p.cap
+    for name, parts in (('quoteright', (0, 0, 1)), ('quoteleft', (adv, turned, -1)), ('quotesinglbase', (0, base, 1))):
+        comp(name, [('quote.s', *parts)], adv)
+    for name, (x, y, k) in (('quotedblright', (0, 0, 1)), ('quotedblleft', (adv, turned, -1)), ('quotedblbase', (0, base, 1))):
+        comp(name, [('quote.s', x, y, k), ('quote.s', x + pitch, y, k)], adv + pitch)
+    comp('uni02BC', o.comps['uni02BC'], adv)
+    comp('uni02BB', o.comps['uni02BB'], adv)
+    n = adv - p.S * 0.4
+    comp('napostrophe', [('quoteright', 0, 0, 1), ('n', n, 0, 1)], n + o.adv['n'])
+    if p.opsz < 48 and not (p.opsz == 8 and not p.italic):  # the upright Caption's is up already (glyphs.I_DOT_CAP8)
+        for name in 'ij':
+            stem, (dot, x, y, k) = o.comps[name]
+            o.comps[name] = [stem, (dot, x, y + TITTLE_LIFT * (1 - p.heavy), k)]
 
 
 def _comma_heads(g, p):
@@ -1715,6 +1766,17 @@ LC_ROUND_SB_K = ([(20, 0), (170, 0), (194, 14)], [(20, 0), (92, 0), (151, 12), (
 
 # ------------------------------------------------------------------------------------------------
 # build.py, adjusted from here (the engine stays untouched on disk)
+
+# Round 30: the files are packed as Condensed's, the outlines the same: the best of build.BROTLI_TRIES, and WOFF2's hmtx transform (a left
+# sidebearing that equals the glyph's xMin is not stored, the decoder rebuilds it). That makes room for the quotes' kerning.
+BROTLI_TRIES = True
+
+
+def woff2(font):
+    from fontTools.ttLib.woff2 import WOFF2FlavorData
+
+    font.flavorData = WOFF2FlavorData(transformedTables={'glyf', 'loca', 'hmtx'})
+
 
 _VFS = []
 _patched = False

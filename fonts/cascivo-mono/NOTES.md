@@ -188,7 +188,7 @@ crossbar is short on the left; no italic.
 
 Round 12, QA and build gates (fonts/COMPARISON-openmono.md cluster C; design untouched, VF outlines identical).
 
-- Coverage: 1,744 characters, 1,976 glyphs. Generated at build into `coverage.json` (per Unicode block, from the cmap);
+- Coverage: 1,773 characters, 2,009 glyphs. Generated at build into `coverage.json` (per Unicode block, from the cmap);
   `test_qa.Coverage` fails when this line or the file drifts from the font (C4).
 - Shipped features pinned (C1): `GSUB_FEATURES` / `GPOS_FEATURES` at the top of `test_family.py` must equal the font's feature
   tags. cv01-cv04 and calt (round 13) are listed; `kern` never joins GPOS.
@@ -290,5 +290,18 @@ Round 22, ss04, icons and marks (`src/{ligatures,icons,joined,family}.py`).
 - ✓ ✔ read as √: 0.72 of the cap height instead of 1.02, 530 wide. `test_check_and_ballot_marks` had held it at the capital's height.
 - ≈ was two of the font's ~ (95 thick at Regular beside ='s 70). Drawn with 1.08 of ='s pen.
 - Tests: `test_r22_mono.py` looks at the picture (tips, crossed bars, holes, twins), all 13 fail on round 21's fonts.
+
+Round 30, terminal signs (`src/{family,box,joined,icons}.py`).
+
+- 29 signs command-line tools print and the font lacked, so that a fallback font shifted their columns: ℹ U+FFFD ⇡ ⇣ ⇕ ≡ ◎ ◌ ◐ ◑ ◒ ◓ ✦ ⬢ ⬡ ♥ ⚡ ␣ ↲
+  ▪ ▫ ◢ ◣ ◤ ◥ ▰ ▱ ⧉ ☰. `box.status` and `box.BUILT` are the same at every weight; `family._status_signs` follows it. ⚡ is the bolt icon, ↲ is ↵.
+- `_sign`: a sign that stands in the italic is the upright's drawing there, one for every optical size. Before, the ends of its level strokes leaned
+  back in the italic (= + − still do: they are the engine's). That also pays for the new signs: the Symbols web file has a limit of 18,000 bytes.
+- Logic and set signs (∀ ∈ ∧ ℕ ⟨ ...) are drawn but left out: with them the Symbols files are 20,400 and 21,800 bytes. They need a web file of their own.
+- ✗ ✘ ✖ are ✕'s square cross with heavier pens, on the capitals' middle. Drawn as diagonals cut on the baseline, `✖ fail` read as `x fail`.
+- `calt`: the hyphen of `->` and `<-` grows to its partner instead of moving; it had left 322 units of white after the r of `ptr->next` (218 without).
+- `ss03` and `ss04`: the bars of `=>` and `<=>` are those of `=`; they met 9-10 units apart.
+- The dot of i and j stands 25 units higher up to opsz 14. ⚠ is a filled triangle with its ! cut out.
+- Tests: `test_r30_mono.py`.
 
 Licence: SIL OFL 1.1, see [OFL.txt](./OFL.txt).

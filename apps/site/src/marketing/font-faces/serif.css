@@ -3,7 +3,7 @@
    last rule wins (LATIN_RANGE in pages/cascivo-sans/data.ts). */
 @font-face {
   font-family: 'Cascivo Serif';
-  src: url('/fonts/cascivo-serif/CascivoSerif[opsz,wght].woff2?v=cf5580b07d') format('woff2');
+  src: url('/fonts/cascivo-serif/CascivoSerif[opsz,wght].woff2?v=55f5199764') format('woff2');
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
@@ -12,7 +12,7 @@
 
 @font-face {
   font-family: 'Cascivo Serif';
-  src: url('/fonts/cascivo-serif/CascivoSerif-Italic[opsz,wght].woff2?v=a3dc4e4732') format('woff2');
+  src: url('/fonts/cascivo-serif/CascivoSerif-Italic[opsz,wght].woff2?v=8b51144d62') format('woff2');
   font-weight: 100 900;
   font-style: italic;
   font-display: swap;
@@ -21,7 +21,7 @@
 
 @font-face {
   font-family: 'Cascivo Serif';
-  src: url('/fonts/cascivo-serif/CascivoSerif-Latin[opsz,wght].woff2?v=0b6bfb5a86') format('woff2');
+  src: url('/fonts/cascivo-serif/CascivoSerif-Latin[opsz,wght].woff2?v=09a58d5192') format('woff2');
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
@@ -31,7 +31,7 @@
 
 @font-face {
   font-family: 'Cascivo Serif';
-  src: url('/fonts/cascivo-serif/CascivoSerif-Italic-Latin[opsz,wght].woff2?v=ad3fedc868')
+  src: url('/fonts/cascivo-serif/CascivoSerif-Italic-Latin[opsz,wght].woff2?v=dd0a655901')
     format('woff2');
   font-weight: 100 900;
   font-style: italic;
@@ -42,7 +42,7 @@
 
 @font-face {
   font-family: 'Cascivo Serif';
-  src: url('/fonts/cascivo-serif/CascivoSerif-Symbols[opsz,wght].woff2?v=f01cefedb1')
+  src: url('/fonts/cascivo-serif/CascivoSerif-Symbols[opsz,wght].woff2?v=42b40bd2c6')
     format('woff2');
   font-weight: 100 900;
   font-style: normal;
@@ -56,7 +56,7 @@
 
 @font-face {
   font-family: 'Cascivo Serif';
-  src: url('/fonts/cascivo-serif/CascivoSerif-Italic-Symbols[opsz,wght].woff2?v=6163c27bc9')
+  src: url('/fonts/cascivo-serif/CascivoSerif-Italic-Symbols[opsz,wght].woff2?v=79ab4084bd')
     format('woff2');
   font-weight: 100 900;
   font-style: italic;

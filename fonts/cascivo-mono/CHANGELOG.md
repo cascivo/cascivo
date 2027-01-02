@@ -1,5 +1,13 @@
 # Cascivo Mono changelog
 
+## Font round 30 (terminal signs, crosses)
+
+- 29 signs command-line tools print: `ℹ � ⇡ ⇣ ⇕ ≡ ◎ ◌ ◐ ◑ ◒ ◓ ✦ ⬢ ⬡ ♥ ⚡ ␣ ↲ ▪ ▫ ◢ ◣ ◤ ◥ ▰ ▱ ⧉ ☰`.
+- `✗ ✘ ✖` are square crosses like `✕`, no longer the letter x. `⚠` is filled, its ! cut out.
+- The hyphen of `->` and `<-` grows to its partner instead of leaving the word before it. `ss03` and `ss04`: `=>` and `<=>` take the bars of `=`.
+- The dot of `i j` stands 25 units higher up to opsz 14. From the engine: see the Cascivo Sans CHANGELOG, round 30.
+- Coverage: 1,773 characters, 2,009 glyphs. Gates: `src/test_r30_mono.py`.
+
 ## Font rounds 25 to 29 (characters, signs, operators, S)
 
 - Round 28: `+ - = < > ≤ ≥ ≠ ~` and the ligatures built on them are 6 to 16% heavier; from Regular up they had 0.80 to 0.88 of JetBrains Mono's
