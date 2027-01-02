@@ -90,7 +90,9 @@ export function formatDate(
   locale: string,
   options?: Intl.DateTimeFormatOptions,
 ): string {
-  return new Intl.DateTimeFormat(locale, options ?? { timeZone: 'UTC' }).format(date)
+  // The date is midnight UTC: a caller's own format without a zone would show the day before
+  // to everybody west of Greenwich.
+  return new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...options }).format(date)
 }
 
 /**
