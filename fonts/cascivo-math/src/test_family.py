@@ -27,7 +27,7 @@ TTF = os.path.join(HERE, '..', 'fonts', 'CascivoMath[opsz,wght].ttf')
 WOFF2 = os.path.join(HERE, '..', 'fonts', 'CascivoMath[opsz,wght].woff2')
 SANS = os.path.join(HERE, '..', '..', 'cascivo-sans', 'fonts', 'CascivoSans[opsz,wght].ttf')
 SPECIMEN = os.path.join(HERE, '..', 'specimens', 'formulas.html')
-WEB_BUDGET = 50_500  # bytes; the first full build was 45 KB, without hints; round 29's 41 signs took it to 49.7
+WEB_BUDGET = 50_500  # bytes; the first full build was 45 KB, without hints; round 29's 41 signs took it to 49.7, round 30's large operators to 50.3
 PLACES = [(100, 14), (400, 14), (700, 14), (900, 14), (400, 8), (400, 48)]
 
 
@@ -118,14 +118,15 @@ class MathTest(unittest.TestCase):
     def test_shared_glyphs_are_sans(self):
         """The page mixes this file's operators with Sans's letters and figures, so they are one drawing at every master. But ∑ ∏ ∂ ∙ □:
         Sans's are its letters Σ П б, its · and a bullet, Math's are operators. And
-        √ ⇒ ⇐ ⇔ grow: they match their own longer cuts, which are one drawing at every optical size."""
+        √ ⇒ ⇐ ⇔ grow: they match their own longer cuts, which are one drawing at every optical size. → ← ↔ ∞ are larger than Sans's: theirs
+        have a figure's width and stand in a column or a line of text, where a formula's stand between letters (round 30)."""
         ours, theirs = self.files['ttf'], self.sans
         a, b = ours.getBestCmap(), theirs.getBestCmap()
         self.assertEqual(set(b) - set(a), set())
         self.assertLessEqual(set(a) - set(b), signs.WEB)
         for wght, opsz in PLACES:
             m, s = (instancer.instantiateVariableFont(TTFont(p), {'wght': wght, 'opsz': opsz}) for p in (TTF, SANS))
-            differ = [chr(c) for c in b if chr(c) not in '∑∏∂∙□√⇒⇐⇔' and (m['hmtx'][a[c]], m['glyf'][a[c]].getCoordinates(m['glyf'])[0]) != (s['hmtx'][b[c]], s['glyf'][b[c]].getCoordinates(s['glyf'])[0])]
+            differ = [chr(c) for c in b if chr(c) not in '∑∏∂∙□√⇒⇐⇔→←↔∞' and (m['hmtx'][a[c]], m['glyf'][a[c]].getCoordinates(m['glyf'])[0]) != (s['hmtx'][b[c]], s['glyf'][b[c]].getCoordinates(s['glyf'])[0])]
             with self.subTest(wght=wght, opsz=opsz):
                 self.assertEqual(differ, [])
 
@@ -152,13 +153,13 @@ class MathTest(unittest.TestCase):
             vertical = dict(zip(v.VertGlyphCoverage.glyphs, v.VertGlyphConstruction, strict=True))
             wide = dict(zip(v.HorizGlyphCoverage.glyphs, v.HorizGlyphConstruction, strict=True))
             cmap = font.getBestCmap()
-            for ch in '()[]{}|‖⟨⟩⌈⌉⌊⌋√∑∏∐∫∬∭∮⋃⋂':
+            for ch in '()[]{}|‖⟨⟩⌈⌉⌊⌋√∑∏∐∫∬∭∮⋃⋂⨁⨂⨀⋀⋁⨆⨄':
                 made = vertical[cmap[ord(ch)]]
                 sizes = [r.AdvanceMeasurement for r in made.MathGlyphVariantRecord]
                 with self.subTest(file=kind, ch=ch):
                     self.assertEqual(sizes, sorted(set(sizes)))
                     self.assertTrue(made.GlyphAssembly or len(sizes) > 1)
-                    if ch in '∑∏∐∫∬∭∮⋃⋂':
+                    if ch in '∑∏∐∫∬∭∮⋃⋂⨁⨂⨀⋀⋁⨆⨄':
                         self.assertLess(sizes[0], need)
                         self.assertGreaterEqual(sizes[-1], need)
             for ch in '→←↔⇒⇐⇔⟶⟵⟹⟸⟺↦⇌‾¯_⏞⏟^~ˆ˜':
