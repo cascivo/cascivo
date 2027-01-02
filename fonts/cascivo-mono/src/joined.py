@@ -51,8 +51,7 @@ def pieces(p, mathy):
     out['one.head'] = head(w * 0.4, w * 0.42, (0,), t)
     # ->> (ss04 only): the two heads drawn together, each in its own cell
     out['one.through'], out['one.last'] = head(w * 0.4, w * 0.42, (0,), t, dx=25, through=True), head(w * 0.4, w * 0.42, (0,), t, dx=-185)
-    d2 = gap * (0.92 + 0.08 * p.heavy)
-    out['two.head'] = head(w * 0.46, w * 0.54, (d2, -d2), t * (1 - 0.12 * p.heavy))
+    out['two.head'] = head(w * 0.46, w * 0.54, (gap, -gap), t)  # the bars of =, which run on into it (round 30: they met 10 units apart)
     out['one.tail'], out['two.tail'] = flip(out['one.head']), flip(out['two.head'])
 
     # the stroke through != and !==, level cuts at both ends

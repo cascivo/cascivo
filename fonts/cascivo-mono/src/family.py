@@ -70,12 +70,12 @@ def _freeze(p):
     return h
 
 
-_style = {'italic': False, 'left_out': []}
+_style = {'italic': False, 'left_out': [], 'hold': False}
 
 
 def _for_style(italic):
     """build.py draws the upright's masters and then the italic's: start the second without what was collected for the first."""
-    if italic == _style['italic']:
+    if italic == _style['italic'] or _style['hold']:
         return
     _style['italic'] = italic
     _OVER.clear()
@@ -89,6 +89,17 @@ def _for_style(italic):
         for i, n, drawing in _style['left_out']:
             _GL.ORDER.insert(i, n)
             _GL.GLYPHS[n] = drawing
+
+
+def _at_14(wght):
+    """The upright's parameters at opsz 14, for a sign drawn alike at every optical size; asking for them amid the italic changes no style."""
+    from params import P
+
+    _style['hold'] = True
+    try:
+        return P(wght, 14)
+    finally:
+        _style['hold'] = False
 
 
 def tune(p):
@@ -631,9 +642,10 @@ def _load(name):
 _box, _italic, _joined = _load('box'), _load('italic'), _load('joined')
 BOX = {f'uni{cp:04X}': cs for cp, cs in _box.glyphs().items()}
 BRAILLE = {f'uni{cp:04X}': [('uni2801', float(x), float(y), 1) for x, y in at] for cp, at in _box.braille().items()}  # one dot, 254 composites
+BRAILLE |= {f'uni{cp:04X}': [(f'uni{g:04X}' if isinstance(g, int) else g, float(x), float(y), 1) for g, x, y in at] for cp, at in _box.BUILT.items()}
 _icons = _load('icons')
 ICONS = {f'uni{cp:04X}': cs for cp, cs in _icons.glyphs().items()}
-CELL_FIXED = {**ICONS, **BOX}
+CELL_FIXED = {**ICONS, **BOX, **_box.parts()}
 LIG = _load('ligatures')
 LIG_VARIANTS = set(LIG.VARIANTS)
 LIG_SEQUENCES = {**{s: [f'op.{n}' for n in v.split()] for s, v in _joined.SEQS.items()}, **LIG.SEQUENCES}
@@ -643,13 +655,13 @@ def _register_box():
     import glyphs as GL
 
     for name, cs in CELL_FIXED.items():
-        cp = int(name[3:], 16)
+        cps = (int(name[3:], 16),) if name.startswith('uni') else ()
 
         def draw(g, p, cs=cs):
             g.raw += cs
             g.tab = True
 
-        GL.glyph(name, cp)(draw)
+        GL.glyph(name, *cps)(draw)
 
     @GL.glyph('uni2800', 0x2800)
     def blank(g, p):
@@ -701,8 +713,57 @@ def _math_ops():
 _math_ops()
 
 CHECK_W, CHECK_TOP, CHECK_Y = 530, 0.72, 40  # ✓'s ink width, its long arm's height (of the cap height) and foot. Round 22: 1.02 and 500 read as √
-BALLOT_W = 500
-BALLOT_H = 600  # ✗'s height: above the x-height (570), under the cap height (730)
+
+
+def _raw(g, pts, hole=False):
+    from geom import L, orient
+
+    g.raw.append(orient([L(a, b) for a, b in zip(pts, pts[1:] + pts[:1])], outer=not hole))
+
+
+def _cross(w, pen, black, tilt=0):
+    """✗ ✘ ✖ (round 30): ✕'s cross of two square-ended bars, w wide before its tilt, on the capitals' middle. They were drawn as diagonals cut
+    level on the baseline, taller than wide, and `✖ fail` read as `x fail`. `pen`: of the stem; `black`: what Black gives up of it."""
+    def draw(g, p):
+        t = p.V * (pen - black * p.heavy)
+        h, d = w / 2, t * math.sqrt(0.5)
+        e = h - d / 2
+        c, s = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
+        quarter = [(d, 0), (e + d / 2, e - d / 2), (e - d / 2, e + d / 2)]
+        pts = [(a * x + b * y, c2 * x + d2 * y) for a, b, c2, d2 in ((1, 0, 0, 1), (0, -1, 1, 0), (-1, 0, 0, -1), (0, 1, -1, 0)) for x, y in quarter]
+        _raw(g, [(h + x * c + y * s, p.cap / 2 - x * s + y * c) for x, y in pts])
+        g.tab = True
+    return draw
+
+
+@_hooks.override('uni26A0')
+def _warning(g, p):
+    """⚠ filled, its ! cut out, the same at every weight (round 30): as an outline it was a grey smudge at 14 px, the ! closed in its frame."""
+    w, top, x = 530, 640, 265
+    _raw(g, [(0, 0), (x, top), (w, 0)])
+    _raw(g, [(x - 31, 196), (x - 43, 432), (x + 43, 432), (x + 31, 196)], hole=True)
+    _raw(g, [(x - 44, 62), (x - 44, 148), (x + 44, 148), (x + 44, 62)], hole=True)
+    g.tab = True
+
+
+STEADY = set()  # the signs that do not lean in the italic
+
+
+def _sign(cp):
+    """Register a sign that stands in the italic, drawn alike at every optical size: the Symbols web file holds no more. The italic has the
+    upright's outlines: its own pen stands a bar's ends upright before the slant is taken off, and they leaned back."""
+    import glyphs as GL
+
+    name = f'uni{cp:04X}'
+    STEADY.add(name)
+
+    def deco(fn):
+        def draw(g, p):
+            g.raw += _r13_draw(_at_14(p.wght), fn)
+            g.tab = True
+        GL.glyph(name, cp)(draw)
+        return fn
+    return deco
 
 
 def _marks():
@@ -716,32 +777,17 @@ def _marks():
         g.diag(w, top, xv, CHECK_Y, 'r', 'c', ws=ws)
         g.ht = 'c'
 
-    def ballot(g, p):
-        # tilted and smaller than the capital, between the x-height and the cap height (JetBrains Mono's sits there too): a
-        # cap-height cross read as X in `// fail ✗`
-        # round 17: wider with a lighter pen at Black, whose arms filled all but two nicks
-        w, top, ws = BALLOT_W * (0.8 + 0.22 * p.heavy), BALLOT_H, 0.9 - 0.2 * p.heavy
-        g.diag(w * 0.06, top * 0.96, w, 0, 'l', 'r', ws=ws)
-        g.diag(w, top * 1.04, 0, top * 0.04, 'r', 'l', ws=ws)
-        g.ht = 'c'
-
-    # round 17: ✔ ✖, the heavy pair test runners print
+    # round 17: ✔ beside ✖, the heavy pair test runners print
     def heavy_check(g, p):
         top, w, ws = CHECK_Y + p.cap * CHECK_TOP, CHECK_W, 1.55 - 0.55 * p.heavy
         g.diag(0, CHECK_Y + p.cap * 0.36, w * 0.36, CHECK_Y, 'l', 'c', ws=ws)
         g.diag(w, top, w * 0.36, CHECK_Y, 'r', 'c', ws=ws)
         g.ht = 'c'
 
-    def heavy_ballot(g, p):
-        w, y, ws = BALLOT_W + 20, 30, 1.5 - 0.65 * p.heavy  # square and off the baseline: taller, it read as a bold X
-        g.diag(0, y + w, w, y, 'l', 'r', ws=ws)
-        g.diag(w, y + w, 0, y, 'r', 'l', ws=ws)
-        g.ht = 'c'
-
-    GL.glyph('uni2713', 0x2713)(check)
-    GL.glyph('uni2717', 0x2717)(ballot)
-    GL.glyph('uni2714', 0x2714)(heavy_check)
-    GL.glyph('uni2716', 0x2716)(heavy_ballot)
+    _sign(0x2713)(check)
+    _sign(0x2717)(_cross(490, 1.1, 0.25))
+    _sign(0x2714)(heavy_check)
+    _sign(0x2716)(_cross(510, 1.9, 0.85))
 
 
 _marks()
@@ -749,9 +795,23 @@ _marks()
 ANGLE_RUN, ANGLE_H = 200, 290  # ❯ ❮: how far an arm runs in, and its height each side of the axis
 
 
+def _light(p, black):
+    """The operators' pen for a sign with more strokes in the same room."""
+    return _GL._mathy(p)[2] * (1 - black * p.heavy)
+
+
+def _head(g, p, tip, d, h, t):
+    """An arrow's head at `tip`, pointing along the unit vector d."""
+    x, y = tip
+    ends = [(x - d[0] * h + d[1] * h * s, y - d[1] * h + d[0] * h * s) for s in (1, -1)]
+    g.line(ends[0], tip, w=t).line(tip, ends[1], w=t)
+    _GL._tip(g, p, tip, ends, d, t)
+
+
 def _pointers():
     """Round 17: ❯ ❮ (prompts, menus), ⇒ ⇐ and ▸, on the operators' axis."""
     import glyphs as GL
+    import symbols
     from geom import L, orient
 
     def poly(g, pts):
@@ -792,18 +852,12 @@ def _pointers():
             poly(g, [(h, cy + w / 2), (h, cy - w / 2), (0, cy)] if left else [(0, cy - h / 2), (w / 2, cy + h / 2), (w, cy - h / 2)])
         return draw
 
-    def head(g, p, tip, d, h, t):
-        x, y = tip
-        ends = [(x - d[0] * h + d[1] * h * s, y - d[1] * h + d[0] * h * s) for s in (1, -1)]
-        g.line(ends[0], tip, w=t).line(tip, ends[1], w=t)
-        GL._tip(g, p, tip, ends, d, t)
-
     def updown(g, p):
         cy, t, w, h = GL._arrow_size(p)
         h, r = h * 0.8, w * 0.62
         g.line((0, cy - r), (0, cy + r), w=t)
-        head(g, p, (0, cy + r), (0, 1), h, t)
-        head(g, p, (0, cy - r), (0, -1), h, t)
+        _head(g, p, (0, cy + r), (0, 1), h, t)
+        _head(g, p, (0, cy - r), (0, -1), h, t)
         g.tab = True
 
     def downright(g, p):
@@ -811,7 +865,7 @@ def _pointers():
         y = cy - w * 0.12
         g.vstem(0, y - t / 2, y + w * 0.75, w=t)
         g.line((t / 2, y), (w, y), w=t)
-        head(g, p, (w, y), (1, 0), h * 0.85, t)
+        _head(g, p, (w, y), (1, 0), h * 0.85, t)
         g.tab = True
 
     def tabbed(sign):
@@ -819,16 +873,10 @@ def _pointers():
             cy, t, w, h = GL._arrow_size(p)
             reach = w - t * 1.5
             g.line((0, cy), (sign * reach, cy), w=t)
-            head(g, p, (sign * reach, cy), (sign, 0), h, t)
+            _head(g, p, (sign * reach, cy), (sign, 0), h, t)
             g.line((sign * w, cy - h * 1.15), (sign * w, cy + h * 1.15), w=t)
             g.tab = True
         return draw
-
-    def tilted_ballot(g, p):
-        w, top, ws = BALLOT_W * (0.86 + 0.16 * p.heavy), BALLOT_H, 1.5 - 0.62 * p.heavy
-        g.diag(w * 0.08, top * 0.95, w * 0.97, 0, 'l', 'r', ws=ws)
-        g.diag(w, top * 1.05, 0, top * 0.05, 'r', 'l', ws=ws)
-        g.ht = 'c'
 
     def corner(bracket, high):
         def draw(g, p):
@@ -838,23 +886,70 @@ def _pointers():
             g.strokes.remove(min(arms, key=lambda st: st.segs[0][1][1] * (1 if high else -1)))
         return draw
 
-    GL.glyph('uni25C2', 0x25C2)(small(True))
-    GL.glyph('uni25B4', 0x25B4)(small(False))
-    GL.glyph('uni2195', 0x2195)(updown)
-    GL.glyph('uni21B3', 0x21B3)(downright)
-    GL.glyph('uni21E5', 0x21E5)(tabbed(1))
-    GL.glyph('uni21E4', 0x21E4)(tabbed(-1))
-    GL.glyph('uni2718', 0x2718)(tilted_ballot)
+    _sign(0x25C2)(small(True))
+    _sign(0x25B4)(small(False))
+    _sign(0x2195)(updown)
+    _sign(0x21B3)(downright)
+    _sign(0x21E5)(tabbed(1))
+    _sign(0x21E4)(tabbed(-1))
+    _sign(0x2718)(_cross(440, 1.75, 0.75, 10))
     for i, (bracket, high) in enumerate((b, h) for h in (True, False) for b in ('bracketleft', 'bracketright')):
-        GL.glyph(f'uni{0x2308 + i:04X}', 0x2308 + i)(corner(bracket, high))
-    GL.glyph('uni276F', 0x276F)(angle(1))
-    GL.glyph('uni276E', 0x276E)(angle(-1))
-    GL.glyph('uni21D2', 0x21D2)(double(1))
-    GL.glyph('uni21D0', 0x21D0)(double(-1))
-    GL.glyph('uni25B8', 0x25B8)(small_right)
+        GL.glyph(f'uni{0x2308 + i:04X}', 0x2308 + i)(symbols._one_size(corner(bracket, high)))
+    _sign(0x276F)(angle(1))
+    _sign(0x276E)(angle(-1))
+    _sign(0x21D2)(double(1))
+    _sign(0x21D0)(double(-1))
+    _sign(0x25B8)(small_right)
 
 
 _pointers()
+
+
+def _status_signs():
+    """Round 30: ⇡ ⇣ ⇕ ≡ ℹ, which prompts and command-line tools print; box.status has those that are the same at every weight. In a fallback
+    font they shifted their line's columns."""
+    import glyphs as GL
+
+    def dashed(s):
+        def draw(g, p):
+            cy, t, w, h = GL._arrow_size(p)
+            at = lambda k: cy + s * w * (k - 0.5) * 1.08  # noqa: E731
+            for a, b in ((0, 0.19), (0.34, 0.53), (0.68, 1)):
+                g.line((0, at(a)), (0, at(b)), w=t)
+            _head(g, p, (0, at(1)), (0, s), h * 0.95, t)
+        return draw
+
+    _sign(0x21E1)(dashed(1))
+    _sign(0x21E3)(dashed(-1))
+
+    @_sign(0x21D5)
+    def two_way(g, p):
+        cy, t, w, h = GL._arrow_size(p)
+        ts = t * (0.9 - 0.3 * p.heavy)
+        d = ts / 2 + 40 - 12 * p.heavy
+        r, h = w * 0.6, max(h * 1.05, d + ts / 2 + 62)
+        for x in (d, -d):  # each shaft ends on the middle of the heads' arms
+            g.line((x, cy + d - r), (x, cy + r - d), w=ts)
+        for s in (1, -1):
+            _head(g, p, (0, cy + s * r), (0, s), h, t * (1 - 0.1 * p.heavy))
+
+    @_sign(0x2261)
+    def identical(g, p):
+        w, cy, _ = GL._mathy(p)
+        t = _light(p, 0.36)
+        for k in (1, 0, -1):
+            g.hbar(0, w, cy + w * 0.31 * k - t / 2, h=t)
+
+    @_sign(0x2139)
+    def info(g, p):  # a bold serif i, taller than the letter: in its circle it closed at 14 px
+        V, h = p.V * (1.55 - 0.5 * p.heavy), p.H * (1.25 - 0.35 * p.heavy)
+        x, d, top = 215, max(p.dot * 1.05, V * 1.2), p.xh - 30
+        g.line((x, 0), (x, top), w=V)
+        g.hbar(0, 2 * x, 0, h=h).hbar(30, x, top - h, h=h)
+        g.dot(x, p.cap + 50 - d, d)
+
+
+_status_signs()
 
 
 def fea(text):
@@ -1148,6 +1243,17 @@ def _lslash_bar(o):
     o.comps['lslash'] = [base, (g, x + stem - (x0 + o.p.V), y, a)]  # lslash.comp's middle is V / 2 right of its origin
 
 
+DOT_UP = 25  # round 30: units the dot of i and j stands higher up to opsz 14 (gap 75 at Regular, JetBrains Mono's 99: under a pixel at 13 px)
+
+
+def _clear_dot(o):
+    if o.p.opsz > 14:
+        return
+    for n, parts in o.comps.items():
+        if parts[0][0] in ('dotlessi', 'dotlessj'):
+            o.comps[n] = [(g, x, y + DOT_UP if g == 'dotaccentcomb' and y >= 0 else y, a) for g, x, y, a in parts]
+
+
 def _ligatures(o):
     """ss04's moved characters, as composites of the plain ones (as _nudge)."""
     B = sys.modules['__main__']
@@ -1163,7 +1269,7 @@ def _fixed(o):
     """The glyphs that do not lean in the italic."""
     if not o.p.slant:
         return set()
-    still = _italic.steady(o, CELL_SIGNS)
+    still = _italic.steady(o, CELL_SIGNS | STEADY)
     return still | {f'{n}{s}' for n in still for s in ('.nr', '.nl') if n in _CALT_STILL} | {n for n, (base, _) in LIG.VARIANTS.items() if base in still}
 
 
@@ -1172,6 +1278,7 @@ def master(o):
     _italic.stand(o)
     _turned_quotes(o)
     _lslash_bar(o)
+    _clear_dot(o)
     _delims(o)
     mono(o, keep=CELL_SIGNS)
     cell(o)
@@ -1179,7 +1286,7 @@ def master(o):
         o.comps[n], o.adv[n], o.cmap[int(n[3:], 16)] = list(parts), W, n
     for cp, same in {**_box.SAME, **_icons.SAME}.items():
         o.cmap[cp] = f'uni{same:04X}'
-    o.cmap[0x23CE] = 'uni21B5'
+    o.cmap[0x23CE] = o.cmap[0x21B2] = 'uni21B5'
     _cv_comps(o)
     _OVER.update(n for n in o.comps if _overflows(o, n))
     _nudge(o)
@@ -1783,7 +1890,8 @@ def _cv_fea():
 # B3, reposition-only contextual alternates, on by default (calt): in the sequences below the first glyph's ink slides right
 # to CALT_EDGE units from its cell's edge (`.nr`) and the last one's slides left (`.nl`), so `==` `->` `::` read as one sign
 # while every glyph keeps its own 600 cell: cursor, selection and column counts are those of plain text. A middle glyph stays.
-# Each nudge is a composite of the plain glyph (no new outlines). A sequence inside a longer run of these characters
+# The hyphen stays and grows to that edge (round 30). Each nudge is a composite of the plain glyph (no new outlines). A sequence inside a
+# longer run of these characters
 # (==== --> ///) is left alone. Not `||` (round 17): 50 units apart, under a pixel at 14 px, two bars read as one. Off with `font-feature-settings: "calt" 0`.
 CALT_EDGE = 25  # the pair's gap is then 2 CALT_EDGE at every weight (the overflow check, _overflows, allows MARGIN / 2)
 CALT_GLYPHS = {'=': 'equal', '<': 'less', '>': 'greater', '-': 'hyphen', '/': 'slash', '&': 'ampersand'}
@@ -1803,7 +1911,8 @@ def _nudge(o):
         # fails Font Bakery's found-nested-components and trips some rasterizers
         parts = o.comps[n] if n in o.comps and n not in o.contours else [(n, 0.0, 0.0, 1)]
         for suffix, dx in (('.nr', max(0.0, W - CALT_EDGE - x1)), ('.nl', -max(0.0, x0 - CALT_EDGE))):
-            o.comps[n + suffix] = [(g, gx + dx, gy, a) for g, gx, gy, a in parts]
+            # round 30: the hyphen grows toward its partner instead of moving (a second one over it), or `ptr ->next` left a hole after the r
+            o.comps[n + suffix] = (parts if n == 'hyphen' else []) + [(g, gx + dx, gy, a) for g, gx, gy, a in parts]
         o.adv[n + '.nr'] = o.adv[n + '.nl'] = W
 
 

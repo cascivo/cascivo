@@ -300,6 +300,62 @@ def tools():
     }
 
 
+def hole(pts):
+    return orient([L(a, b) for a, b in zip(pts, pts[1:] + pts[:1])], outer=False)
+
+
+def half(a0, r=175):
+    """Half a disc inside ○'s ring, from the angle a0 on, its flat side through the middle."""
+    a = arc(CX, AXIS, r, r, a0, a0 + 180, 0.5523)
+    return orient([*a, L(a[-1][-1], a[0][1])], outer=True)
+
+
+def replacement():
+    """U+FFFD: a diamond with the ? cut out of it, in one outline (two that overlap would fill again)."""
+    y, r, q, t = 400, 112, 42, 35  # the hook's middle, its radii, half the pen
+    a = math.degrees(math.acos(t / r))
+    outer, inner = arc(CX, y, r, r, 175, -a, 0.5523), arc(CX, y, q, q, -90, 175, 0.5523)
+    foot, neck = 205, outer[-1][-1]
+    hook = [*outer, L(neck, (CX + t, foot)), L((CX + t, foot), (CX - t, foot)), L((CX - t, foot), (CX - t, y - q)), L((CX - t, y - q), inner[0][1]),
+            *inner, L(inner[-1][-1], outer[0][1])]
+    return [poly([(0, 330), (CX, 760), (W, 330), (CX, -100)]), orient(hook, outer=False), hole([(CX - 40, 75), (CX - 40, 155), (CX + 40, 155), (CX + 40, 75)])]
+
+
+def parts():
+    """Shapes of BUILT that are no character."""
+    return {'ring.small': ring(120, 52), 'dot.small': [disc(38)], 'half.left': [half(90)], 'half.right': [half(-90)], 'half.low': [half(180)], 'half.top': [half(0)]}
+
+
+# {codepoint: [(glyph, dx, dy)]}: ○ with something in it, and a ring of dots
+BUILT = {0x25CE: [(0x25CB, 0, 0), ('ring.small', 0, 0)],
+         0x25CC: [('dot.small', round(210 * math.cos(math.radians(45 * i))), round(210 * math.sin(math.radians(45 * i)))) for i in range(8)],
+         **{0x25D0 + i: [(0x25CB, 0, 0), (f'half.{side}', 0, 0)] for i, side in enumerate(('left', 'right', 'low', 'top'))}}
+
+
+def status():
+    """Round 30: the signs status lines, progress bars and lists print that shifted their columns in a fallback font."""
+    hexagon = [(round(CX + 285 * math.sin(math.radians(60 * i))), round(AXIS + 285 * math.cos(math.radians(60 * i)))) for i in range(6)]
+    small = lambda h: [(CX - h, AXIS - h), (CX - h, AXIS + h), (CX + h, AXIS + h), (CX + h, AXIS - h)]  # noqa: E731
+    a, b, c, d = (20, 0), (20, 560), (580, 560), (580, 0)
+    gauge = [(20, AXIS - 150), (170, AXIS + 150), (580, AXIS + 150), (430, AXIS - 150)]
+    y = 590  # the heart's shoulders
+    heart = [L((CX, 30), (62, 320)), ('C', (62, 320), (-10, 400), (30, y), (172, y)), ('C', (172, y), (232, y), (278, 556), (CX, 500)),
+             ('C', (CX, 500), (322, 556), (368, y), (428, y)), ('C', (428, y), (570, y), (610, 400), (538, 320)), L((538, 320), (CX, 30))]
+    back = [(215, 455), (215, 605), (560, 605), (560, 260), (410, 260), (410, 320), (500, 320), (500, 545), (275, 545), (275, 455)]
+    return {
+        0xFFFD: replacement(),
+        0x2726: [poly([(CX + round(r * math.sin(math.radians(45 * i))), AXIS + round(r * math.cos(math.radians(45 * i)))) for i, r in zip(range(8), (290, 105) * 4)])],
+        0x2B22: [poly(hexagon)], 0x2B21: frame(hexagon, RING),
+        0x2665: [orient(heart, outer=True)],
+        0x2423: [path([(70, 90), (70, -70), (530, -70), (530, 90)], 76)],
+        0x25AA: [poly(small(120))], 0x25AB: frame(small(125), 52),
+        0x25E2: [poly([a, c, d])], 0x25E3: [poly([a, b, d])], 0x25E4: [poly([a, b, c])], 0x25E5: [poly([b, c, d])],
+        0x25B0: [poly(gauge)], 0x25B1: frame(gauge, 52),
+        0x29C9: [*frame([(40, -15), (40, 400), (355, 400), (355, -15)], RING), poly(back)],
+        0x2630: [rect(50, AXIS + k - 42, 550, AXIS + k + 42) for k in (200, 0, -200)],
+    }
+
+
 SAME = {0x23F5: 0x25B6, 0x23F4: 0x25C0, 0x23F9: 0x25A0, 0x25FC: 0x25A0, 0x25FB: 0x25A1}  # one drawing, two characters
 
 
@@ -342,4 +398,5 @@ def glyphs():
     g.update(powerline())
     g.update(signs())
     g.update(tools())
+    g.update(status())
     return g
