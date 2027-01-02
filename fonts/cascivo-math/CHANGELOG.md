@@ -1,5 +1,10 @@
 # Cascivo Math changelog
 
+## Unreleased
+
+- 41 signs more: `⊏ ⊐ ⊑ ⊒ ⊓ ⊔ ⊎ ⊘ ⊞ ⊟ ⊠ ⊡ ⊣ ⊩ ∦ ≺ ≻ ≼ ≽ ≲ ≳ ⩽ ⩾ ≐ ≕ ∶ ∷ ⋄ ◇ ⋆ ⋈ ⊲ ⊳ ⇀ ⇁ ⇋ ⟷ ⟦ ⟧ ↩ ↪`. The web file is 49.5 KB, was 45 KB.
+- The desktop file has every sign Sans has again (`●`, `⅖`, `↕`), and the signs, `S` and `~` of Sans's rounds 25 to 29.
+
 ## 0.1.0
 
 First release: Cascivo Sans with the signs of formulas and an OpenType `MATH` table, for MathML.

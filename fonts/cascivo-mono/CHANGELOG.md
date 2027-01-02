@@ -1,5 +1,14 @@
 # Cascivo Mono changelog
 
+## Font rounds 25 to 29 (characters, signs, operators, S)
+
+- Round 28: `+ - = < > ≤ ≥ ≠ ~` and the ligatures built on them are 6 to 16% heavier; from Regular up they had 0.80 to 0.88 of JetBrains Mono's
+  stroke. `^` keeps its weight. Gates: `src/test_r28_mono.py`.
+- Round 26: `“ ” , ° @ ™` are heavier, `~` is one clean wave, `\` weighs what `/` does. Round 27: `#` and `¥` stay open at Black.
+  Round 29: `S` is 9% heavier at Regular.
+- Round 25: 197 characters more (transliteration letters, arrows, fractions, raised and lowered signs) and a `Symbols` web file per style.
+- Coverage: 1,744 characters, 1,976 glyphs. From the engine: see the Cascivo Sans CHANGELOG, rounds 25 to 29.
+
 ## Font round 22 (ss04, icons, ✓)
 
 - `ss04`: arrows point the right way, `<= >=` and `!= !==` are drawn as in `ss03`; the other 45 sequences are the plain characters set closer.

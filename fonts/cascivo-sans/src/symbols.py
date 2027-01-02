@@ -675,14 +675,14 @@ def composites(o, comp, fraction_places):
     # ↔ is ← and → laid over each other, the two tips as far out as each arrow's own
     d = GL._arrow_size(p)[1] * math.sqrt(0.125) / (4 if p.italic else 2)  # the italic's right tip reached its advance
     comp('uni2194', [('arrowleft', -d, 0, 1), ('arrowright', d, 0, 1)], o.adv['arrowright'], 0x2194)
-    if not family.EXTENDS and not MONO:  # ↕, a sortable column (round 19): ↑ and ↓ as ↔ is ← and →. Mono draws its own
+    if not MONO:  # ↕, a sortable column (round 19): ↑ and ↓ as ↔ is ← and →. Mono draws its own
         comp('uni2195', [('arrowup', 0, d, 1), ('arrowdown', 0, -d, 1)], o.adv['arrowup'], 0x2195)
 
     comp('second', [('minute', 0, 0, 1), ('minute', gap, 0, 1)], o.adv['minute'] + gap, 0x2033)
 
     # ≈: the distance keeps white between the waves where they rise, which brings them closer than their middles are
     w, cy, t = GL._mathy(p)
-    d = t * 1.3 + w * 0.2
+    d = t * 1.3 + w * (0.23 if family.NAME == 'serif' else 0.2)  # Serif's wave is the taller one (round 26)
     comp('approxequal', [('asciitilde', 0, d / 2, 1), ('asciitilde', 0, -d / 2, 1)], o.adv['asciitilde'], 0x2248)
 
     pb, rb = o.bounds['percent'], o.bounds['percent.ring']

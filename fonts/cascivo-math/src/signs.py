@@ -7,6 +7,8 @@ OPERATORS = '+−-=×÷±¬<>≤≥≠≈/\\|()[]{}→←↔↑↓√∑,;:.!?%�
 CORE = (
     '∂∇√∛∜∏∐∫∬∭∮∀∃∄∅∈∉∋∌∧∨∩∪⊂⊃⊆⊇⊄⊅⊈⊉⊊⊋∓∘∙⋅∗∖⊕⊖⊗⊙∼≃≅≡≢≪≫∝∥∣∴∵⊢⊨⊥⊤⟂'
     '⇒⇐⇔⟶⟵⟹⟸⟺↦↗↘↙↖⇌⟨⟩⌈⌉⌊⌋‖⋯⋮⋱ℓℏℵ∠△□ℝℕℤℚℂ⁺⁻⁼⁽⁾ⁿ₊₋₌₍₎⋃⋂≔≜ϵϑϕϱϖ'
+    # round 29: orders, lattices, boxes, categories and semantics
+    '⊏⊐⊑⊒⊓⊔⊎⊘⊞⊟⊠⊡⊣⊩∦≺≻≼≽≲≳⩽⩾≐≕∶∷⋄◇⋆⋈⊲⊳⇀⇁⇋⟷⟦⟧↩↪'
 )
 
 # The letters an <mi> shows: U+1D434 on. Not ϴ (U+1D6F3) and ϰ (U+1D718), which Cascivo does not draw

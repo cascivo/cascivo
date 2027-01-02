@@ -31,4 +31,4 @@ Specimen: open `specimens/formulas.html` (40 formulas at 400 and 700; the tests 
 - Firefox and Safari ignore variation data on `MATH`: fraction and root bars keep Regular's thickness.
 - In Chromium, pixel rounding can leave faint steps in the stem of a very tall bracket at 1x density.
 - `ℝ ℕ ℤ ℚ ℂ` gain little weight towards Black; a double stroke leaves no room for it.
-- No script, Fraktur or bold alphabets, no `ϰ` and `ϴ`.
+- No script, Fraktur or bold alphabets, no `ϰ` and `ϴ`. `⟦ ⟧`, `↩ ↪` and `⟷` do not grow.

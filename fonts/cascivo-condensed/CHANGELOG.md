@@ -1,5 +1,12 @@
 # Cascivo Condensed changelog
 
+## Rounds 25 to 29 (characters, signs, S)
+
+- Round 27: Black's `| # « » " ' ©` are lighter and `# ¥` keep their whites open. Over Roboto Condensed's stroke: `|` 1.57 to 1.17, `#` 1.43 to
+  1.17, `«` 1.36 to under 1.14, `"` 1.26 to 1.15, `©` 1.73 to 1.50. Left: `“ ”` (1.31) and `( )` (1.25) hardly moved.
+- Round 26: `™ / \ ~ @ ¶ ,` weigh what the letters do. Round 29: `S` is 6% heavier at Regular.
+- Round 25: 200 characters more and a `Symbols` web file per style. From the engine: see the Cascivo Sans CHANGELOG, rounds 25 to 29.
+
 ## Round 24 (a drawn italic)
 
 - New: Cascivo Condensed Italic, variable like the upright (`wght` 100-900, `opsz` 8-48), as a full and a Latin web file. Browsers slanted the

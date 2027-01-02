@@ -110,7 +110,7 @@ class CondensedTest(unittest.TestCase):
             import ots
         except ImportError:
             self.skipTest('ots not installed')
-        for name in os.listdir(FONTS):
+        for name in sorted(f for f in os.listdir(FONTS) if not f.endswith('.json')):
             r = ots.sanitize(os.path.join(FONTS, name), os.devnull, capture_output=True)
             self.assertEqual(r.returncode, 0, f'{name}: {r.stderr}')
 

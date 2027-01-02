@@ -22,7 +22,8 @@ LETTERS = frozenset([*range(0x1CD, 0x1DD), *range(0x1DE, 0x1E2), *range(0x1E6, 0
                      *range(0x1E4C, 0x1E70), *range(0x1E78, 0x1E80), *range(0x1E86, 0x1E9A)])
 
 MONO = family.NAME == 'mono'  # draws its own ⇒ ⇐ and shapes, for the cell
-ON = not family.EXTENDS  # Math has these from its own draw.py
+ON = not family.EXTENDS  # Math has its arrows from its own draw.py
+MATH_OWN = {0x25A1, 0x2202, 0x220F, 0x2219} if family.EXTENDS else frozenset()  # and these signs; the rest of Sans's are in its desktop file
 
 # ---------------------------------------------------------------------------------------------
 # arrows
@@ -123,7 +124,7 @@ def _shape(name, cp):
             fn(g, p, p.cap / 2)
             g.sb = (SIDE / p.S,) * 2
             g.upright = True  # a bullet or a legend's square does not lean
-        if ON and not MONO:
+        if cp not in MATH_OWN and not MONO:
             GL.glyph(name, cp)(draw)
         return fn
     return deco
@@ -193,9 +194,8 @@ def _open_star(g, p, cy):
 def composites(o, comp, fraction):
     """Called by symbols.composites. fraction(cp, a, b) composes a/b."""
     small_signs(o, comp, -o.p.cap * (1 - family.small[0]) - o.p.cap * 0.14)  # as ₀ to ₉
-    if not ON:
-        return
-    comp('uni2199', turned_ne(o), o.adv['uni2197'], 0x2199)
+    if ON:
+        comp('uni2199', turned_ne(o), o.adv['uni2197'], 0x2199)
     for cp, a, b in ((0x2155, 'one', 'five'), (0x2156, 'two', 'five'), (0x2157, 'three', 'five'), (0x2158, 'four', 'five'),
                      (0x2159, 'one', 'six'), (0x215A, 'five', 'six'), (0x215C, 'three', 'eight'), (0x215D, 'five', 'eight'), (0x215E, 'seven', 'eight')):
         fraction(cp, a, b)

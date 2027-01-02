@@ -10,11 +10,12 @@ import unittest
 
 from fontTools.pens.areaPen import AreaPen
 from fontTools.pens.boundsPen import BoundsPen
+from fontTools.subset import parse_unicodes
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 
 import extras
-from build import DIST
+from build import DIST, LATIN, LATIN_ITALIC
 
 FONTS = sorted(glob.glob(os.path.join(glob.escape(DIST), '*wght].ttf')))
 MONO = os.environ.get('CASCIVO_FAMILY') == 'mono'
@@ -109,14 +110,16 @@ class WebFiles(unittest.TestCase):
             stem = os.path.basename(path).replace('[opsz,wght].ttf', '')
             name = f'{stem}-Symbols[opsz,wght].woff2'
             whole = {c for c in TTFont(path).getBestCmap() if c >= 0x20 and c not in (0x200B, 0xFEFF)}  # nothing to draw
-            latin = set(TTFont(os.path.join(DIST, f'{stem}-Latin[opsz,wght].woff2')).getBestCmap())
+            # the range the page's rule gives the Latin file; the file may hold more, which no browser would look for there
+            latin = set(parse_unicodes(LATIN_ITALIC if stem == 'CascivoSans-Italic' else LATIN))
+            self.assertLessEqual(latin & whole, set(TTFont(os.path.join(DIST, f'{stem}-Latin[opsz,wght].woff2')).getBestCmap()))
             symbols = set(TTFont(os.path.join(DIST, name)).getBestCmap())
             listed = codes(ranges[name])
             with self.subTest(font=stem):
                 letters = {c for c in whole if 0x100 <= c < 0x2000 or 0x20A0 <= c <= 0x20BF or c in (0xFB01, 0xFB02)}
                 self.assertEqual({hex(c) for c in whole - latin - letters - listed}, set(), 'no web file carries them')
                 self.assertEqual(listed - symbols, set(), 'the range promises what the file lacks')
-                self.assertEqual(listed & latin, set(), 'the Latin file has them already')
+                self.assertEqual(listed & latin, set(), 'the Latin rule loads them already')
 
     def test_symbols_files_stay_small(self):
         for path in glob.glob(os.path.join(glob.escape(DIST), '*-Symbols*.woff2')):

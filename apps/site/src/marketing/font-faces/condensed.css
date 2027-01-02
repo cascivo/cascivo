@@ -3,7 +3,7 @@
    last rule wins (LATIN_RANGE in pages/cascivo-sans/data.ts). */
 @font-face {
   font-family: 'Cascivo Condensed';
-  src: url('/fonts/cascivo-condensed/CascivoCondensed[opsz,wght].woff2?v=a35149e6bf')
+  src: url('/fonts/cascivo-condensed/CascivoCondensed[opsz,wght].woff2?v=c92dab1c30')
     format('woff2');
   font-weight: 100 900;
   font-style: normal;
@@ -13,7 +13,7 @@
 
 @font-face {
   font-family: 'Cascivo Condensed';
-  src: url('/fonts/cascivo-condensed/CascivoCondensed-Italic[opsz,wght].woff2?v=2f5ac2bec9')
+  src: url('/fonts/cascivo-condensed/CascivoCondensed-Italic[opsz,wght].woff2?v=8cf02ab5ea')
     format('woff2');
   font-weight: 100 900;
   font-style: italic;
@@ -23,7 +23,7 @@
 
 @font-face {
   font-family: 'Cascivo Condensed';
-  src: url('/fonts/cascivo-condensed/CascivoCondensed-Latin[opsz,wght].woff2?v=2d95622220')
+  src: url('/fonts/cascivo-condensed/CascivoCondensed-Latin[opsz,wght].woff2?v=1c4e659772')
     format('woff2');
   font-weight: 100 900;
   font-style: normal;
@@ -34,7 +34,7 @@
 
 @font-face {
   font-family: 'Cascivo Condensed';
-  src: url('/fonts/cascivo-condensed/CascivoCondensed-Italic-Latin[opsz,wght].woff2?v=7a4281adf5')
+  src: url('/fonts/cascivo-condensed/CascivoCondensed-Italic-Latin[opsz,wght].woff2?v=16770af88a')
     format('woff2');
   font-weight: 100 900;
   font-style: italic;
@@ -45,7 +45,7 @@
 
 @font-face {
   font-family: 'Cascivo Condensed';
-  src: url('/fonts/cascivo-condensed/CascivoCondensed-Symbols[opsz,wght].woff2?v=df2c16fd23')
+  src: url('/fonts/cascivo-condensed/CascivoCondensed-Symbols[opsz,wght].woff2?v=b2148fe165')
     format('woff2');
   font-weight: 100 900;
   font-style: normal;
@@ -59,7 +59,7 @@
 
 @font-face {
   font-family: 'Cascivo Condensed';
-  src: url('/fonts/cascivo-condensed/CascivoCondensed-Italic-Symbols[opsz,wght].woff2?v=9656b23420')
+  src: url('/fonts/cascivo-condensed/CascivoCondensed-Italic-Symbols[opsz,wght].woff2?v=3e4e370d8c')
     format('woff2');
   font-weight: 100 900;
   font-style: italic;

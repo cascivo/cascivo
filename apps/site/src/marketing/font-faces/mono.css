@@ -3,7 +3,7 @@
    last rule wins (LATIN_RANGE in pages/cascivo-sans/data.ts). */
 @font-face {
   font-family: 'Cascivo Mono';
-  src: url('/fonts/cascivo-mono/CascivoMono[opsz,wght].woff2?v=70a583598e') format('woff2');
+  src: url('/fonts/cascivo-mono/CascivoMono[opsz,wght].woff2?v=14789f2fc0') format('woff2');
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
@@ -12,7 +12,7 @@
 
 @font-face {
   font-family: 'Cascivo Mono';
-  src: url('/fonts/cascivo-mono/CascivoMono-Italic[opsz,wght].woff2?v=e867ce125d') format('woff2');
+  src: url('/fonts/cascivo-mono/CascivoMono-Italic[opsz,wght].woff2?v=0f6edca6f3') format('woff2');
   font-weight: 100 900;
   font-style: italic;
   font-display: swap;
@@ -21,7 +21,7 @@
 
 @font-face {
   font-family: 'Cascivo Mono';
-  src: url('/fonts/cascivo-mono/CascivoMono-Latin[opsz,wght].woff2?v=12a434f063') format('woff2');
+  src: url('/fonts/cascivo-mono/CascivoMono-Latin[opsz,wght].woff2?v=9b77035555') format('woff2');
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
@@ -31,7 +31,7 @@
 
 @font-face {
   font-family: 'Cascivo Mono';
-  src: url('/fonts/cascivo-mono/CascivoMono-Italic-Latin[opsz,wght].woff2?v=ca69548e46')
+  src: url('/fonts/cascivo-mono/CascivoMono-Italic-Latin[opsz,wght].woff2?v=e96d6dcfc2')
     format('woff2');
   font-weight: 100 900;
   font-style: italic;
@@ -42,7 +42,7 @@
 
 @font-face {
   font-family: 'Cascivo Mono';
-  src: url('/fonts/cascivo-mono/CascivoMono-Symbols[opsz,wght].woff2?v=ff3d56f6f0') format('woff2');
+  src: url('/fonts/cascivo-mono/CascivoMono-Symbols[opsz,wght].woff2?v=409fd59db0') format('woff2');
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
@@ -60,7 +60,7 @@
 
 @font-face {
   font-family: 'Cascivo Mono';
-  src: url('/fonts/cascivo-mono/CascivoMono-Italic-Symbols[opsz,wght].woff2?v=d92fbfff8b')
+  src: url('/fonts/cascivo-mono/CascivoMono-Italic-Symbols[opsz,wght].woff2?v=9d88650ef9')
     format('woff2');
   font-weight: 100 900;
   font-style: italic;

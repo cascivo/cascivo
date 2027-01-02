@@ -381,13 +381,36 @@ def _M(g, p):
     g.ht = 'c'
 
 
+# Round 28: the operators were Sans's, drawn with its crossbar: + = < > ~ at 0.80-0.88 of JetBrains Mono's stroke from Regular up, pale between
+# the names they join. OPS_PEN over Sans's weight. The ligatures and ≤ ≥ ≠ are built on the same numbers and follow.
+OPS_PEN = [(100, 1.06), (400, 1.14), (700, 1.16), (900, 1.15)]
+
+
+def _heavier_ops():
+    import glyphs as GL
+
+    sans = GL._mathy
+
+    def mathy(p):
+        w, cy, t = sans(p)
+        pts = OPS_PEN
+        for (a, x), (b, y) in zip(pts, pts[1:]):
+            if p.wght <= b:
+                return w, cy, t * (x + (y - x) * (p.wght - a) / (b - a))
+        return w, cy, t * pts[-1][1]
+
+    GL._mathy = mathy
+
+
+_heavier_ops()
+
 # Round 8: the 1 l I j / # read lost or blotted in the cell beside JetBrains Mono (ink at Regular: I 299 units wide, theirs 390;
 # 1 265, theirs 450; j 256, theirs 366; / 0.63 of their ink, # at Black 1.52 of theirs)
 # Round 10: ~ was 0.69-0.73x JetBrains Mono's ink at every weight (0.46x at Thin): a thin wave beside heavier operators in `~z`,
 # `~/.config`. TILDE_PEN x the pen (less TILDE_BLACK at Black). The straight quotes were 0.75x at Regular and 0.44x at Thin (Black already 0.96x): QUOTE_PEN x
 # the pen, fading to none at Black.
-TILDE_PEN = 1.3
-TILDE_BLACK = 0.15  # Black's wave at the full 1.3 swelled into a bow tie with spiked ends
+TILDE_PEN = 1.0
+TILDE_BLACK = 0.0  # Black's wave at the full 1.3 swelled into a bow tie with spiked ends
 QUOTE_PEN = 1.2
 
 
@@ -404,6 +427,7 @@ def _heavier(name, k):
 
 _heavier('section', lambda p: 1 - 0.14 * p.heavy)  # round 20: Black keeps about the pen it had, a heavier one folds in the hooks
 _heavier('asciitilde', lambda p: TILDE_PEN - TILDE_BLACK * p.heavy)
+_heavier('asciicircum', lambda p: 0.88)  # the one operator that was heavy enough
 for _n in ('quotesingle', 'quotedbl'):
     _heavier(_n, lambda p: 1 + (QUOTE_PEN - 1) * (1 - p.heavy))
 
@@ -531,7 +555,7 @@ def _backslash(g, p):
     g.diag(0, SLASH_Y1, SLASH_W, SLASH_Y0, 'l', 'r', ws=SLASH_WS)
 
 
-SLASH_W, SLASH_Y0, SLASH_Y1, SLASH_WS = 430, -150, 800, 0.8  # round 8: 0.66 -> 0.8, / was 0.63 of JetBrains Mono's ink
+SLASH_W, SLASH_Y0, SLASH_Y1, SLASH_WS = 430, -150, 800, 0.95  # round 26: 0.8 -> 0.95, still 0.77 of JetBrains Mono's stroke; round 8: 0.66 -> 0.8, / was 0.63 of its ink
 
 
 # ------------------------------------------------------------------------------------------------

@@ -1634,6 +1634,7 @@ class Font(unittest.TestCase):
         opened |= {0x390}  # round 16: ΐ's dots hang out of its advance nearly as ϊ's do, where they left a hole on both sides
         opened |= {0xB2, 0xB3, 0xB9}  # round 22: ² ³ ¹ are drawn larger (0.64 of the figures, 0.6 before)
         opened |= {0x3B4}  # round 18: δ is the o under a neck, at o's advance; it was ∂, the Serbian б
+        opened |= {0x2122}  # round 26: ™ is a T and an M drawn for their size, 5 units wider than the scaled letters
         allowed = {'upright': sized | opened | set(reopened['upright']), 'italic': sized | opened | set(reopened['italic'])}
         for kind, path in (('upright', VF), ('italic', VFI)):
             f = instantiateVariableFont(TTFont(path), {'wght': 400, 'opsz': 14})

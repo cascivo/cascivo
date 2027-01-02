@@ -249,6 +249,28 @@ SMALL_WGHT = [(100, 170), (400, 500), (900, 880)] if family.NAME == 'serif' else
 family.small = SMALL_K, SMALL_WGHT
 
 
+# Round 26: ™ was T and M at half size, strokes too: 0.48 of Inter's weight at Thin (a pale scratch), 1.28 at Black. (weight, drawn from)
+RING_LETTER_WGHT = [(100, 300), (400, 400), (900, 900)]  # Serif's letter in ®
+TM_WGHT = [(100, 215), (400, 450), (900, 700)]
+
+
+def raised(o, name, letters, k, wghts, height, tail, side=0):
+    """A small raised sign of full-size letters, each master drawn at a weight of its own (`wghts`): scaled, their strokes scaled too."""
+    p = o.p
+    d = draw_master(P(wght=params_pw(p.wght, wghts), opsz=p.opsz, italic=p.italic), only=letters)
+    x, cs, boxes = side, [], []
+    for n in letters:
+        dy = p.cap - height(d.p) * k
+        cs += [transform_contour(c, lambda q, x=x: (q[0] * k + x, q[1] * k + dy)) for c in d.contours[n]]
+        x0, y0, x1, y1 = d.bounds[n]
+        boxes.append((x0 * k + x, y0 * k + dy, x1 * k + x, y1 * k + dy))
+        x += d.adv[n] * k
+    o.comps.pop(name, None)
+    o.contours[name] = cs
+    o.bounds[name] = (boxes[0][0], min(b[1] for b in boxes), boxes[-1][2], max(b[3] for b in boxes))
+    o.adv[name], o.topleft[name], o.kind[name], o.anchors[name] = round(x + side + tail), boxes[0][0], 'lerp', {}
+
+
 def small_figures(o):
     """zero.sups to nine.sups as outlines; .sinf, .numr and .dnom are the same ones moved (add_composites)."""
     p, k = o.p, SMALL_K
@@ -647,8 +669,9 @@ def add_composites(o):
     oy = p.cap - p.xh * ko
     comp('ordfeminine', [('a', 0, oy, ko)], o.adv['a'] * ko + S * 0.3, 0xAA)
     comp('ordmasculine', [('o', 0, oy, ko)], o.adv['o'] * ko + S * 0.3, 0xBA)
-    tk = 0.5
-    comp('trademark', [('T', 0, p.cap * (1 - tk), tk), ('M', o.adv['T'] * tk, p.cap * (1 - tk), tk)], (o.adv['T'] + o.adv['M']) * tk + S, 0x2122)
+    if family.NAME != 'condensed':  # which raises its own (family.TM_K)
+        raised(o, 'trademark', ('T', 'M'), 0.5, TM_WGHT, lambda q: q.cap, S)
+        o.cmap[0x2122] = 'trademark'
     # (R) is a raised mark, about two thirds of (C), as in Inter and Geist: drawn as large as
     # (C), it stood 1.44x their size and sat below the cap height's middle
     for name, cp, letter, ring in (('copyright', 0xA9, 'C', 'ring.circle'), ('registered', 0xAE, 'R', 'ring.circle.small')):
@@ -661,7 +684,16 @@ def add_composites(o):
         lw = o.bounds[letter][2] - o.bounds[letter][0]
         lx = (rb[0] + rb[2]) / 2 - (o.bounds[letter][0] + lw / 2) * s
         ly = (rb[1] + rb[3]) / 2 - p.cap * s / 2
-        comp(name, [(ring, 0, 0, 1), (letter, lx, ly, s)], o.adv[ring], cp)
+        if letter == 'C':
+            comp(name, [(ring, 0, 0, 1), (letter, lx, ly, s)], o.adv[ring], cp)
+            continue
+        # Round 29: scaled, a Thin R's hairlines were 3 units, and the screen dropped its stem. Drawn from a heavier master there.
+        d = draw_master(P(wght=params_pw(p.wght, RING_LETTER_WGHT), opsz=p.opsz, italic=p.italic), only=(letter,))
+        db = d.bounds[letter]
+        lx += ((o.bounds[letter][0] + o.bounds[letter][2]) - (db[0] + db[2])) / 2 * s
+        o.contours[name] = list(o.contours[ring]) + [transform_contour(c, lambda q: (q[0] * s + lx, q[1] * s + ly)) for c in d.contours[letter]]
+        o.bounds[name], o.adv[name], o.topleft[name], o.kind[name], o.anchors[name] = rb, o.adv[ring], rb[0], 'lerp', {}
+        o.cmap[cp] = name
 
     # case-sensitive forms: punctuation centred on capitals instead of lowercase
     lift = (p.cap - p.xh) / 2
@@ -681,7 +713,9 @@ def add_composites(o):
         o.anchors[n] = o.anchors.get(latin) or o.anchors.get({'hbar': 'h'}.get(latin, latin), {})  # ; and · carry none
         if latin + '.ss02' in o.adv:
             comp(n + '.ss02', [(latin + '.ss02', 0, 0, 1)], o.adv[latin + '.ss02'])
-    for cp, n in ({} if family.EXTENDS else SIGN_ALIAS).items():
+    for cp, n in SIGN_ALIAS.items():
+        if cp in extras.MATH_OWN:
+            continue
         comp('uni%04X' % cp, [(n, 0, 0, 1)], o.adv[n], cp)
     for cp, latin in (armenian.ALIAS if ARMENIAN else {}).items():  # ։ and ֊: the colon and hyphen
         comp('uni%04X' % cp, [(latin, 0, 0, 1)], o.adv[latin], cp)
@@ -1604,6 +1638,7 @@ def _ranges(cps):
 def _save_symbols(path, stem, latin):
     """The Symbols WOFF2; returns its name and its unicode-range."""
     have = set(TTFont(path).getBestCmap())
+    # by the Latin file's published range, not its contents: Mono's ligatures take ✗ along there, where no rule would load it for a ✗
     signs = have - LETTERS - set(subset.parse_unicodes(latin)) - {0x200B}  # nothing to draw
     name = f'{stem}-Symbols[opsz,wght].woff2'
     _save_woff2(_subset_latin(TTFont(path), ','.join(f'U+{c:04X}' for c in sorted(signs))), name)
@@ -1677,6 +1712,7 @@ def _without_ui(font):
     s.populate(unicodes=set(font.getBestCmap()) - {int(n[3:], 16) for n in symbols.SANS_UI} - extras.SIGNS - extras.SANS_SIGNS - extras.LETTERS)
     font = _roundtrip(font)
     s.subset(font)
+    _os2_ranges(font)
     return font
 
 
