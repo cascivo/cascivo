@@ -293,3 +293,15 @@ Measured as mean stroke (area over half the perimeter, over n's) against Source 
   below it. The R in ® comes from a heavier master at Thin, where its hairlines were 3 units and the screen dropped its stem.
 - `MATH_K` keeps its old value from 76 units of stem up (the third point): without it Regular's Display ≤ left its advance by a unit.
 - Gates: `cascivo-sans/src/test_r25_engine.py`, `test_r26_engine.py`.
+
+## Round 30
+
+- The quotes are a drawing of their own (`quote.s`, a smaller disc with a drawn tail), no longer the comma: ’ 284 -> 225 units at Regular
+  and 315 -> 239 at Bold, “ 473 -> 410 and 588 -> 474 (Source Serif 4: 225, 248, 440, 483). `‚ „ ʼ ʻ ŉ` take it too; `, ;` stay.
+- `. ,` go under a closing quote (’ ” and German “), before or after it (-85), `’s` closes by 35 and ‚ „ go under T V W Y (-85), at every weight
+  (`QUOTE_KERN`). ï î ĩ ī ĭ keep off the quotes, whose sides are tighter now.
+- The dot of i and j is 25 units higher at Regular in text sizes (62 -> 87 over the stem, level with ï's), 5 at Bold, none at Black, whose dot
+  already stands at Source Serif's distance. Headlines (opsz 48) stay. The upright Caption's is as it was up to Regular and comes down by up
+  to 25 at Black.
+- The web files are packed as Condensed's (`BROTLI_TRIES`, `woff2`): the same outlines, up to 1 KB less, which pays for all of this.
+- Gates: `test_r30_serif.py`.
