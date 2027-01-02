@@ -232,6 +232,7 @@ def woff2(font):
 # Black, the brackets the same, the straight double quote 0.90 and 0.89 and the hyphen 0.95, against the letters' 0.79: "(Mobile)",
 # "[Beta]" and "\"Draft\"" set loose, and "2026-11-25" read as long bars between narrow figures. Each is narrowed in its drawing,
 # not scaled, so its stroke keeps its weight.
+PAREN_PEN = 0.8  # round 30: the parentheses' pen at Black (1.3 of Roboto Condensed's). Round 27 gave them a BLACK_PEN, which never reached a stroke drawn with the master's pen
 PAREN_BOW = 0.75  # the parentheses' bow depth (Sans 123 units, the arc's horizontal reach) at this share, about the stroke's ends
 BRACKET_ARM = 0.85  # the brackets' arms (from the stem's centre) at this share
 QUOTEDBL_GAP = 0.82  # the straight double quote's mark pitch at this share
@@ -249,6 +250,10 @@ def _narrowed(name, f, about):
         draw(g, p)
         c = about(p) * (-1 if flip else 1)
         g.strokes[n:] = [s.transformed(lambda q: (c + (q[0] - c) * f, q[1])) for s in g.strokes[n:]]
+        if name.startswith('paren'):
+            k = 1 + (PAREN_PEN - 1) * _GL.black_share(p)
+            for s in g.strokes[n:]:
+                s.pen = (p.V * k, p.H * k)
 
 
 def _scaled(name, attr, k):
@@ -268,10 +273,10 @@ def _scaled(name, attr, k):
             g.p = real
 
 
-# Round 27: at Black these signs kept Sans's pen on letters whose stems and counters are narrower: © 1.7, | 1.6, # 1.4, « » 1.36, ( ) " ' 1.2-1.3 of
+# Round 27: at Black these signs kept Sans's pen on letters whose stems and counters are narrower: © 1.7, | 1.6, # 1.4, « » 1.36, " ' 1.2-1.3 of
 # Roboto Condensed's stroke, the darkest marks of a headline. Each keeps this share of its pen there; Regular and lighter are as they were.
 BLACK_PEN = {'ring.circle': 0.72, 'ring.circle.small': 0.84, 'copyright.c': 0.86, 'bar': 0.72, 'brokenbar': 0.72, 'numbersign': 0.88,
-             'quotesingle': 0.86, 'quotedbl': 0.86, 'parenleft': 0.84, 'parenright': 0.84}
+             'quotesingle': 0.86, 'quotedbl': 0.86}
 GUIL_BLACK = 0.78  # « » ‹ ›, which are outlines
 
 
@@ -417,7 +422,7 @@ KERN_OVERRIDES = {
 
 # The engine opens these to 18 units, but at Bold and Black it reckons the optical size opens them more than it does, as with Tř
 # (kern.PAIR_BLACK_MORE): at opsz 48 the italic's Τᾶ and Γᾶ touched (and lì kept 11 at Bold). (Bold, Black), units more.
-IT_MORE = {('Τ', 'ᾶ'): (14, 18), ('Γ', 'ᾶ'): (16, 24)}
+IT_MORE = {('Τ', 'ᾶ'): (14, 18), ('Γ', 'ᾶ'): (16, 24), ('“', 'ї'): (3, 3), ('“', 'ï'): (3, 3)}
 IT_GRAVE_MORE = 3
 _pair_fixes, _acute_fix = _kern.pair_fixes, _kern.acute_fix
 
@@ -584,3 +589,102 @@ def master(o):
     _master(o)
     _raised_signs(o)
     _keep_raised()
+
+
+# Round 30: the curly quotes, drawn apart from the comma. As the comma raised they were 1.5 times as wide as Roboto Condensed's at Black, in a
+# stroke 1.5 times as heavy, and "it's" and "don't" opened around them. Each mark is a head about a stem wide whose tail bends left to a cut tip.
+# (Thin, Regular, Black):
+QUOTE_STEM = (1.15, 1.1, 0.8)  # the head's width, in stems
+QUOTE_LEN = (200, 244, 266)  # top to tip, units
+QUOTE_SWING = (30, 34, 30)  # units the tip stands left of the head's own left edge
+QUOTE_TIP = (0.5, 0.33, 0.3)  # where the tip's cut ends, in head widths from the head's left edge
+QUOTE_SB = (0.64, 0.64, 1.04)  # each sidebearing, in S (the comma's 0.9)
+QUOTE_PITCH = (96, 148, 196)  # from one mark of a pair to the next, units
+QUOTE_RISE = 8  # the turned quotes stand this much over the cap height: their thin tips look lower
+DOT_LIFT = 18  # the white under the i and j dots, units more: 68 against Roboto Condensed's 89 closed below 16 px
+
+
+def _at(p, f):
+    return f[1] + (f[0] - f[1]) * max(0.0, (400 - p.wght) / 300) + (f[2] - f[1]) * _GL.black_share(p)
+
+
+@_GL.glyph('quoteright')
+def _quote(g, p):
+    w, ln, top = p.V * _at(p, QUOTE_STEM), _at(p, QUOTE_LEN), p.cap
+    L, out, foot = _GL.L, -_at(p, QUOTE_SWING), top - ln
+    cut, left = (w * _at(p, QUOTE_TIP), foot), (out, foot + (w * _at(p, QUOTE_TIP) - out) * 0.45)
+    n0, n1 = top - ln * 0.42, top - ln * 0.36  # where the left and right edges leave the vertical
+    g.raw.append(_GL.orient([L((w, top), (0, top)), L((0, top), (0, n0)), ('C', (0, n0), (0, n0 - (n0 - left[1]) * 0.5), (out * 0.45, left[1] + (n0 - left[1]) * 0.22), left),
+                             L(left, cut), ('C', cut, (w * 0.72, foot + ln * 0.14), (w, n1 - (n1 - foot) * 0.5), (w, n1)), L((w, n1), (w, top))], outer=True))
+    g.sb = (_at(p, QUOTE_SB),) * 2
+    g.ht = 'c'
+
+
+def _quotes(o, adv):
+    """The quotes built from the mark, in place of the engine's commas."""
+    p, Q = o.p, 'quoteright'
+    o.comps.pop(Q, None)
+    o.adv[Q] = adv
+    pitch = round(_at(p, QUOTE_PITCH))
+    _, tip, _, top = o.bounds[Q]
+    turned, low = p.cap + tip + QUOTE_RISE, p.dot - top
+    for name, parts, more in (('quoteleft', [(adv, turned, -1)], 0), ('quotedblleft', [(adv, turned, -1), (adv + pitch, turned, -1)], pitch),
+                              ('quotedblright', [(0, 0, 1), (pitch, 0, 1)], pitch), ('quotesinglbase', [(0, low, 1)], 0),
+                              ('quotedblbase', [(0, low, 1), (pitch, low, 1)], pitch)):
+        o.comps[name] = [(Q, *at) for at in parts]
+        o.adv[name] = adv + more
+    for name, of, part in (('uni02BB', 'quoteleft', (Q, adv, turned, -1)), ('uni02BC', Q, (Q, 0, 0, 1))):  # the engine has made them commas
+        o.comps[name], o.adv[name] = [part], o.adv[of]
+    x = adv - round(p.S * 0.4)
+    o.comps['napostrophe'] = [(Q, 0, 0, 1), ('n', x, 0, 1)]
+    o.adv['napostrophe'] = x + o.adv['n']
+
+
+def _own_composites():
+    # before the first master is composed (glyph() asks), as build.mid_master composes Bold a second time, without master()
+    import sys
+
+    B = sys.modules['__main__']
+    if getattr(B, 'condensed_quotes', False):  # kept on the module: _keep_raised wraps this wrapper, and a second one would lift the dots twice
+        return
+    B.condensed_quotes, compose = True, B.add_composites
+
+    def add_composites(o):
+        adv, lift = o.adv['quoteright'], _GL.lift_dots
+        up = 0 if o.p.opsz == 8 and not o.p.italic else DOT_LIFT  # the engine lifts the upright's Caption dot already
+        _GL.lift_dots = lambda p: lift(p) - up  # compose takes this off the accent's height: the i dot rises, ż's stays
+        try:
+            compose(o)
+        finally:
+            _GL.lift_dots = lift
+        _quotes(o, adv)
+
+    B.add_composites = add_composites
+
+
+_glyph_sb = glyph
+
+
+def glyph(g, p, name):
+    if name == 'quoteright':
+        _own_composites()
+    _glyph_sb(g, p, name)
+
+
+# Round 30: the quotes' pairs, against Roboto Condensed's white (Thin, Regular, Black), both styles. The engine measures few of them: .” and ,”
+# had none, ’s neither, while ’a ’o and “J closed until they all but met.
+def _quote_kerns():
+    out = {a + q: v for a in ',.…' for q, v in {'’': (-65, -62, -80), '”': (-65, -62, -80), "'": (-65, -58, -72), '"': (-65, -58, -72)}.items()}
+    out.update({a + '’': (-30, -25, -26) for a in 'nmh'})
+    out.update({a + "'": (-30, -22, -18) for a in 'nmh'})
+    out.update({'’' + b: (-14, -12, -14) for b in 'dcegq'})
+    out.update({'’s': (-25, -26, -30), "'s": (-22, -18, -16), 'e’': (-18, -15, -12), '’a': (-20, -14, -12), '’o': (-35, -28, -24),
+                '“g': (-18, -18, -8), '“s': (-22, -22, -14), '“a': (-16, -12, -6), '“J': (-20, -15, -8), '‘J': (-20, -15, -8)})
+    # the narrower quotes stand further from a dash than they did
+    out.update({k: (20, 25, 20) for k in ('—”', '“—', '”—', '—’', '’—')})
+    return out
+
+
+_kern.CHAR_GLYPH['…'] = 'ellipsis'
+for _style in KERN_OVERRIDES.values():
+    _style.update(_quote_kerns())

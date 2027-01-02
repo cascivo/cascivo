@@ -7,6 +7,24 @@ Test: `python3 -I -m unittest discover -s fonts/cascivo-condensed/src` (loads, L
 of Sans at 100, 400 and 900, o e a B d g b p q & 6 8 9 0 counters open at 900 / opsz 14 and 48, OTS, woff2 budget).
 Specimen (Regular and Black, plus Black at 12/14/16 px): `python3 -I fonts/cascivo-condensed/src/specimen.py` -> `specimen.png`.
 
+## Round 30 (quotes, apostrophes, i dots)
+
+Against Roboto Condensed (RC). All in `src/family.py`, gates in `src/test_r30_condensed.py`. At opsz 14, 400 / 700 / 900:
+
+|                       | before          | after           | RC                |
+| --------------------- | --------------- | --------------- | ----------------- |
+| ’ advance             | 250 / 284 / 308 | 192 / 215 / 232 | 194 / 224 / 237   |
+| “ advance             | 431 / 507 / 551 | 340 / 391 / 428 | 333 / 385 / 407   |
+| ,” and .” kerning     | 0               | -62 / -73 / -80 | -83 / -137 / -139 |
+| white between ’ and s | 80 / 62 / 53    | 39 / 26 / 21    | 36 / -34 / -41    |
+| white under the i dot | 68              | 86              | 89                |
+
+- ’ is an outline of its own (`_quote`), no longer the comma raised; ‘ “ ” ‚ „ ʻ ʼ ŉ are built from it (`_quotes`). The comma is as it was.
+- The pairs are in `_quote_kerns`, both styles. ’a ’o and “J closed until they all but met (8 to 23 units); they are opened.
+- The i and j dots rise by `DOT_LIFT` at every optical size but the upright's Caption, which the engine lifts already. ż ė ċ stay.
+- `_own_composites` wraps `build.add_composites` once per build. Wrapped again for each master, it raised the italic's dots by 200 units.
+- ( ) take a lighter pen at Black (`PAREN_PEN`). Round 27's `BLACK_PEN` entry for them never reached the stroke, so it is gone.
+
 ## Round 24 (Condensed Italic)
 
 `ITALIC = True`: Sans's italic shapes (one-storey a, f and ß below the line, cursive Cyrillic) on this family's widths. All in
