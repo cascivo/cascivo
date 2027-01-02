@@ -1,5 +1,11 @@
 # Cascivo Condensed changelog
 
+## Round 30 (quotes, dots)
+
+- Quotes and apostrophes are narrower and lighter, with a shape of their own; words like don’t and it’s no longer open up. `”` and `’` sit over `.` and `,`.
+- More white under the `i` and `j` dots, so they hold below 16 px. Lighter parentheses in the bold weights.
+- From the engine: see the Cascivo Sans CHANGELOG, round 30. Gates: `src/test_r30_condensed.py`.
+
 ## Rounds 25 to 29 (characters, signs, S)
 
 - Round 27: Black's `| # « » " ' ©` are lighter and `# ¥` keep their whites open. Over Roboto Condensed's stroke: `|` 1.57 to 1.17, `#` 1.43 to

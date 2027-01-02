@@ -86,11 +86,12 @@ class Characters(unittest.TestCase):
 
     def test_counters_stay_open(self):
         for kind, path in built().items():
+            warn = (1, 2) if kind == 'Mono' else (3, 1)  # ⚠ in parts and holes: Mono's is filled, its ! cut out
             for wght in WEIGHTS:
-                for c, least in (('⌘', 5), ('⚠', 1)):
+                for c, least in (('⌘', 5), ('⚠', warn[1])):
                     with self.subTest(font=kind, wght=wght, sign=c):
                         self.assertGreaterEqual(holes(path, c, wght), least)
-                for c, n in (('★', 1), ('▾', 1), ('⚠', 3), ('⌘', 1)):
+                for c, n in (('★', 1), ('▾', 1), ('⚠', warn[0]), ('⌘', 1)):
                     with self.subTest(font=kind, wght=wght, sign=c, parts=n):
                         self.assertEqual(parts(path, c, wght), n)
 
