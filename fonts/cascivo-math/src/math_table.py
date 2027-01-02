@@ -138,7 +138,7 @@ def add(font, masters):
         tall[n], tall_parts[n] = [n], [(ext, 0, 0, E), (ext, 1, E, E)]
     tall['radical'] = ['radical', *(f'radical.v{i}' for i in (1, 2, 3, 4))]
     tall_parts['radical'] = [('radical.bot', 0, 0, 500), ('radical.ext', 1, E, E), ('radical.top', 0, 300, 0)]
-    large = [n for n in draw.ADDED if f'{n}.v1' in draw.ADDED and n.startswith(('summation', 'product', 'uni2210', 'uni22C', 'integral', 'contour'))]
+    large = [n for n in draw.ADDED if f'{n}.v1' in draw.ADDED and n.startswith(('summation', 'product', 'uni2210', 'uni22C', 'uni2A0', 'integral', 'contour'))]
     for n in [*large, 'uni222C', 'uni222D']:
         tall[n] = [n, n + '.v1']
 

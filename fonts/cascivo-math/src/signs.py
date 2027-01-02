@@ -6,10 +6,13 @@ OPERATORS = '+−-=×÷±¬<>≤≥≠≈/\\|()[]{}→←↔↑↓√∑,;:.!?%�
 
 CORE = (
     '∂∇√∛∜∏∐∫∬∭∮∀∃∄∅∈∉∋∌∧∨∩∪⊂⊃⊆⊇⊄⊅⊈⊉⊊⊋∓∘∙⋅∗∖⊕⊖⊗⊙∼≃≅≡≢≪≫∝∥∣∴∵⊢⊨⊥⊤⟂'
-    '⇒⇐⇔⟶⟵⟹⟸⟺↦↗↘↙↖⇌⟨⟩⌈⌉⌊⌋‖⋯⋮⋱ℓℏℵ∠△□ℝℕℤℚℂ⁺⁻⁼⁽⁾ⁿ₊₋₌₍₎⋃⋂≔≜ϵϑϕϱϖ'
+    '⇒⇐⇔⟶⟵⟹⟸⟺↦↗↘↙↖⇌⟨⟩⌈⌉⌊⌋‖⋯⋮⋱ℓℏℵ∠△□ℝℕℤℚℂ⋃⋂≔≜ϵϑϕϱϖ'
     # round 29: orders, lattices, boxes, categories and semantics
     '⊏⊐⊑⊒⊓⊔⊎⊘⊞⊟⊠⊡⊣⊩∦≺≻≼≽≲≳⩽⩾≐≕∶∷⋄◇⋆⋈⊲⊳⇀⇁⇋⟷⟦⟧↩↪'
+    # round 30: large operators
+    '⨁⨂⨀⋀⋁⨆⨄'
 )
+# Not ⁺⁻⁼⁽⁾ⁿ₊₋₌₍₎ (since round 30): MathML writes <msup>, and Sans, the next font in the stack, has all eleven. They were 612 bytes here
 
 # The letters an <mi> shows: U+1D434 on. Not ϴ (U+1D6F3) and ϰ (U+1D718), which Cascivo does not draw
 ITALIC = {0x210E, 0x1D6A4, 0x1D6A5} | (set(range(0x1D434, 0x1D468)) - {0x1D455}) | (set(range(0x1D6E2, 0x1D71C)) - {0x1D6F3, 0x1D718})

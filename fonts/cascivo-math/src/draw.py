@@ -34,6 +34,12 @@ def sign(name, *cps, fixed=None):
     return deco
 
 
+def _sans(name):
+    """Redraw a sign of Sans's for formulas."""
+    ADDED.append(name)
+    return family.override(name)
+
+
 def one_size(fn):
     def draw(g, p):
         g.p = q = P(p.wght, 14)
@@ -97,26 +103,37 @@ def _slash(g, p, k=0.6, t=None):
     g.line((w / 2 - r * 0.42, cy - r), (w / 2 + r * 0.42, cy + r), w=t, caps=('b', 'b'))
 
 
+# Round 30: a cup over a bar takes ∈'s height for the cup and white under it. Both had been pressed into ⊂'s height
+UNDER_CUP, UNDER_GAP = 0.92, 0.16
+
+
+def _over_bar(p, t):
+    """(height of the cup, its middle, the bar's middle) of ⊆ and ⊑: cup and bar together are centred on the axis."""
+    w, cy, _ = M(p)
+    h, gap = w * UNDER_CUP, w * UNDER_GAP
+    y0 = cy - (h + gap + t) / 2
+    return h, y0 + t + gap + h / 2, y0 + t / 2
+
+
 def _subset(flip=False, bar=False, under=0, struck=False, cut=False):
     def draw(g, p):
         w, cy, _ = M(p)
         t = light(p, 0.3 if bar or under else 0.15)
-        h = w * (0.92 if bar else 0.84)
-        y = cy + (w * 0.11 + t * 0.3 if under else 0)
+        h, y = w * (0.92 if bar else 0.84), cy
         if under:
-            h = w * 0.72
+            h, y, yb = _over_bar(p, t)
         _bowl(g, p, w, h, t, y, bar)
         if flip:
             turned(g, lambda q: (w - q[0], q[1]))
         if under:
-            yb = y - h / 2 - w * 0.13 - t / 2
             if cut:  # ⊊: the bar itself is struck through
                 g.hbar(0, w, yb - t / 2, h=t)
-                g.line((w / 2 - w * 0.11, yb - w * 0.17), (w / 2 + w * 0.11, yb + w * 0.17), w=t * 0.9, caps=('b', 'b'))
+                up, low = w * 0.15, w * (0.15 + 0.15 * p.heavy)  # Black's has no room above the bar and goes on below it
+                g.line((w / 2 - low * 0.67, yb - low), (w / 2 + up * 0.67, yb + up), w=light(p, 0.5), caps=('b', 'b'))
             else:
                 g.hbar(0, w, yb - t / 2, h=t)
         if struck:
-            _slash(g, p, 0.62, t * 0.9)
+            _slash(g, p, 0.72 - 0.06 * p.heavy if under else 0.62, t * 0.9)
         g.tab = True
     return draw
 
@@ -143,10 +160,10 @@ def _cup(g, p, w, h, t, cy, down=False):
         turned(g, lambda q: (q[0], 2 * cy - q[1]), n)
 
 
-def _wedge(g, p, w, h, t, cy, down=False):
-    """∧"""
+def _wedge(g, p, w, h, t, cy, down=False, inset=0.35):
+    """∧. `inset`: how far under the top the arms meet, in pens; the flat tip stands over that."""
     s = -1 if down else 1
-    tip, a, b = (w / 2, cy + s * (h / 2 - t * 0.35)), (t * 0.45, cy - s * h / 2), (w - t * 0.45, cy - s * h / 2)
+    tip, a, b = (w / 2, cy + s * (h / 2 - t * inset)), (t * 0.45, cy - s * h / 2), (w - t * 0.45, cy - s * h / 2)
     g.line(a, tip, w=t, caps=('h', 'b')).line(tip, b, w=t, caps=('b', 'h'))
     GL._tip(g, p, tip, (a, b), (0, s), t)
 
@@ -227,25 +244,27 @@ def _empty(g, p):
     side(g, 0.5)
 
 
+def _circle(g, cy, d, t, inner, dot):
+    c, r = d / 2, d / 2 - t / 2
+    g.oval(0, cy - c, d, cy + c, V=t, H=t, k=0.5523)
+    if inner == '.':
+        g.dot(c, cy - dot / 2, dot)
+    if inner in '+-':
+        g.line((c - r, cy), (c + r, cy), w=t)
+    if inner == '+':
+        g.line((c, cy - r), (c, cy + r), w=t)
+    if inner in 'x/':
+        q = r * math.sqrt(0.5)
+        g.line((c - q, cy - q), (c + q, cy + q), w=t)
+        if inner == 'x':
+            g.line((c - q, cy + q), (c + q, cy - q), w=t)
+
+
 def _circled(inner):
     def draw(g, p):
-        w, cy, t = M(p)
+        w, cy, _ = M(p)
         t = light(p, 0.42)
-        d = w * (1.2 + 0.08 * p.heavy)
-        c, r = d / 2, d / 2 - t / 2
-        g.oval(0, cy - c, d, cy + c, V=t, H=t, k=0.5523)
-        if inner == '.':
-            e = max(p.dot * (1 - 0.15 * p.heavy), t * 1.5)
-            g.dot(c, cy - e / 2, e)
-        if inner in '+-':
-            g.line((c - r, cy), (c + r, cy), w=t)
-        if inner == '+':
-            g.line((c, cy - r), (c, cy + r), w=t)
-        if inner in 'x/':
-            q = r * math.sqrt(0.5)
-            g.line((c - q, cy - q), (c + q, cy + q), w=t)
-            if inner == 'x':
-                g.line((c - q, cy + q), (c + q, cy - q), w=t)
+        _circle(g, cy, w * (1.2 + 0.08 * p.heavy), t, inner, max(p.dot * (1 - 0.15 * p.heavy), t * 1.5))
         side(g, 0.6)
     return draw
 
@@ -274,8 +293,16 @@ def _bullet(g, p):
 @sign('uni2216', 0x2216)
 def _setminus(g, p):
     w, cy, t = M(p)
-    g.line((w * 0.16, cy + w * 0.56), (w * 0.84, cy - w * 0.56), w=t, caps=('h', 'h'))
+    g.line((0, cy + w * 0.84), (w * 0.84, cy - w * 0.84), w=t, caps=('h', 'h'))  # round 30: as tall as A and B, between which it stands
     side(g, 0.6)
+
+
+@_sans('infinity')
+def _infinity(g, p):
+    """Sans's ∞ at 1.3 times its size with the pen it has. As low as Sans's, it was lost under a lim."""
+    q = copy.copy(p)
+    q.fig_adv += M(p)[0] * 0.3  # the operators' width, which the drawing is measured in
+    symbols._infinity(g, q)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -693,34 +720,41 @@ def _varpi(g, p):
 # ---------------------------------------------------------------------------------------------
 
 
-def arrow(name, cp, k=1.0, double=False, left=False, right=True, bar=False):
-    @sign(name, cp)
+# Round 30: of a figure's width, as Sans's are, an arrow was as short as a + and read as one more operator. Lengths are in Sans's
+ARROW, LONG = 1.56, 2.35
+
+
+def arrow(name, cp, k=ARROW, double=False, left=False, right=True, bar=False):
+    @sign(name, cp) if cp else _sans(name)
     def draw(g, p):
         _, t, w, h, _ = arrow_geometry(p, double)
         shaft(g, p, 0, w * k, double, left, right)
         if bar:
             cy = M(p)[1]
             g.line((t / 2, cy - h * 0.95), (t / 2, cy + h * 0.95), w=t)
-        if k == 1.0:
-            g.tab = True
-        else:
-            side(g, GL.ARROW_SB)
+        side(g, GL.ARROW_SB)
 
 
-LONG = 1.75
+arrow('arrowright', None)  # ↔ is made of these two (symbols.composites)
+arrow('arrowleft', None, left=True, right=False)
 arrow('arrowdblright', 0x21D2, double=True)
 arrow('arrowdblleft', 0x21D0, double=True, left=True, right=False)
-arrow('arrowdblboth', 0x21D4, 1.16, double=True, left=True)
+arrow('arrowdblboth', 0x21D4, double=True, left=True)
 arrow('uni21A6', 0x21A6, bar=True)
 arrow('uni27F5', 0x27F5, LONG, left=True, right=False)
 arrow('uni27F6', 0x27F6, LONG)
 arrow('uni27F8', 0x27F8, LONG, double=True, left=True, right=False)
 arrow('uni27F9', 0x27F9, LONG, double=True)
-arrow('uni27FA', 0x27FA, LONG * 1.1, double=True, left=True)
+arrow('uni27FA', 0x27FA, LONG, double=True, left=True)
 
 
 sign('uni2196', 0x2196)(mirror_ne(False))
 sign('uni2198', 0x2198)(mirror_ne(True))
+
+
+def _harpoon_length(p):  # as long as →, whose flat tip stands out past its arms
+    _, t, w, _, _ = arrow_geometry(p)
+    return w * ARROW + t * 0.71
 
 
 def _harpoons(g, p, x0, x1, left=True, right=True):
@@ -741,7 +775,7 @@ def _harpoons(g, p, x0, x1, left=True, right=True):
 
 @sign('uni21CC', 0x21CC)
 def _equilibrium(g, p):
-    _harpoons(g, p, 0, arrow_geometry(p)[2] * 1.16)
+    _harpoons(g, p, 0, _harpoon_length(p))
     side(g, GL.ARROW_SB)
 
 
@@ -1085,6 +1119,48 @@ def _big_cup(size, down):
     return draw
 
 
+def _big_wedge(size, down):
+    def draw(g, p):
+        h = BIG[size]
+        w, t = h * (0.84 + 0.04 * p.heavy), _big_pen(p, size)[0]
+        half = w / 2 - t * 0.45
+        _wedge(g, p, w, h, t, M(p)[1], down, inset=half / math.hypot(half, h) / 2)  # its tip as high as ⋃'s ends
+        side(g, 0.5)
+    return draw
+
+
+def _big_square_cup(size):
+    def draw(g, p):
+        h, cy, t = BIG[size], M(p)[1], _big_pen(p, size)[0]
+        w = h * 0.84
+        for x in (t / 2, w - t / 2):
+            g.line((x, cy - h / 2), (x, cy + h / 2), w=t)
+        g.hbar(0, w, cy - h / 2, h=t)
+        side(g, 0.9)
+    return draw
+
+
+def _big_multiset_union(size):
+    def draw(g, p):
+        h, cy = BIG[size], M(p)[1]
+        t = _big_pen(p, size)[0] * (1 - 0.14 * p.heavy)
+        w = h * (0.86 + 0.06 * p.heavy)
+        _cup(g, p, w, h, t, cy)
+        c, r = cy + h * 0.06, w * 0.22
+        g.line((w / 2 - r, c), (w / 2 + r, c), w=t * 0.92).line((w / 2, c - r), (w / 2, c + r), w=t * 0.92)
+        side(g, 0.9)
+    return draw
+
+
+def _big_circled(size, inner):
+    def draw(g, p):  # a round or a cross in a ring has more strokes than ⋃ in the same room
+        d = BIG[size]
+        t = _big_pen(p, size)[0] * (0.96 - 0.22 * p.heavy)
+        _circle(g, M(p)[1], d, t, inner, d * p.dot / 675)
+        side(g, 0.6)
+    return draw
+
+
 def _integral(size, ring=False):
     def draw(g, p):
         h, cy = INTEGRAL[size], M(p)[1]
@@ -1112,6 +1188,12 @@ for size, stem in (('text', ''), ('display', '.v1')):
     sign('uni2210' + stem, *cp(0x2210))(_letter_operator(pi, size, 0.92, flip=True))
     sign('uni22C3' + stem, *cp(0x22C3))(_big_cup(size, False))
     sign('uni22C2' + stem, *cp(0x22C2))(_big_cup(size, True))
+    sign('uni22C0' + stem, *cp(0x22C0))(_big_wedge(size, False))
+    sign('uni22C1' + stem, *cp(0x22C1))(_big_wedge(size, True))
+    sign('uni2A06' + stem, *cp(0x2A06))(_big_square_cup(size))
+    sign('uni2A04' + stem, *cp(0x2A04))(_big_multiset_union(size))
+    for c, inner in ((0x2A00, '.'), (0x2A01, '+'), (0x2A02, 'x')):
+        sign(f'uni{c:04X}{stem}', *cp(c))(_big_circled(size, inner))
     sign('integral' + stem, *cp(0x222B))(_integral(size))
     sign('contourintegral' + stem, *cp(0x222E))(_integral(size, ring=True))
 
@@ -1289,14 +1371,14 @@ def _square_subset(flip=False, under=False):
     def draw(g, p):
         w, cy, _ = M(p)
         t = light(p, 0.3 if under else 0.15)
-        h, y = (w * 0.72, cy + w * 0.11 + t * 0.3) if under else (w * 0.84, cy)
+        h, y, yb = _over_bar(p, t) if under else (w * 0.84, cy, 0)
         n = len(g.strokes)
         g.line((t / 2, y - h / 2), (t / 2, y + h / 2), w=t)
         g.hbar(0, w * 0.96, y + h / 2 - t, h=t).hbar(0, w * 0.96, y - h / 2, h=t)
         if flip:
             turned(g, lambda q: (w - q[0], q[1]), n)
         if under:
-            g.hbar(0, w, y - h / 2 - w * 0.13 - t, h=t)
+            g.hbar(0, w, yb - t / 2, h=t)
         g.tab = True
     return draw
 
@@ -1529,13 +1611,14 @@ def _lone_harpoon(s):
     """⇀ ⇁: one of ⇌'s, on the axis."""
     def draw(g, p):
         cy, t, w, h, _ = arrow_geometry(p)
+        w = _harpoon_length(p)
         q = h * 0.86
         g.line((0, cy), (w, cy), w=t)
         up, run, e = s * (q + t / 2), -(q + t / 2), t * 1.3
         tip = (w, cy - s * t / 2)
         pts = [tip, (tip[0] + run, tip[1] + up), (tip[0] + run - e * 0.55, tip[1] + up - s * t * 0.72), (tip[0] - e * 1.25, tip[1])]
         _poly(g, pts if s > 0 else pts[::-1])
-        g.tab = True
+        side(g, GL.ARROW_SB)
     return draw
 
 
@@ -1554,12 +1637,13 @@ def _hooked(left):
     """↪ ↩: an arrow whose tail turns back over itself."""
     def draw(g, p):
         cy, t, w, h, _ = arrow_geometry(p)
+        w *= ARROW
         r = h * (0.36 + 0.08 * p.heavy)
         x0 = r + t / 2
-        shaft(g, p, x0, w * 1.08, False, False, True)
+        shaft(g, p, x0, w, False, False, True)
         g.stroke([L((x0 + r * 0.35, cy + 2 * r), (x0, cy + 2 * r))] + g.arc(x0, cy + r, r, r, 90, 270, 0.5523) + [L((x0, cy), (x0 + t, cy))], w=t)
         if left:
-            _mirrored(g, w * 1.08)
+            _mirrored(g, w)
         side(g, GL.ARROW_SB)
     return draw
 
@@ -1571,7 +1655,7 @@ sign('uni21A9', 0x21A9)(_hooked(True))
 @sign('uni21CB', 0x21CB)
 def _equilibrium_left(g, p):
     _equilibrium(g, p)
-    _mirrored(g, arrow_geometry(p)[2] * 1.16)
+    _mirrored(g, _harpoon_length(p))
 
 
 def _double_bracket(flip):
