@@ -7,6 +7,27 @@ Test: `python3 -I -m unittest discover -s fonts/cascivo-condensed/src` (loads, L
 of Sans at 100, 400 and 900, o e a B d g b p q & 6 8 9 0 counters open at 900 / opsz 14 and 48, OTS, woff2 budget).
 Specimen (Regular and Black, plus Black at 12/14/16 px): `python3 -I fonts/cascivo-condensed/src/specimen.py` -> `specimen.png`.
 
+## Round 31 (small figures, fractions, $ and ₩)
+
+Against Roboto Condensed (RC). All in `src/family.py`, gates in `src/test_r31_condensed.py`. Upright, opsz 14, 400 / 700 / 900; strokes are
+the outline's area over half its perimeter:
+
+|             | before          | after           | RC              |
+| ----------- | --------------- | --------------- | --------------- |
+| ² stroke    | 52 / 67 / 77    | 59 / 73 / 83    | 62 / 78 / 84    |
+| ² height    | 457             | 421             | 391             |
+| ¹ advance   | 281 / 310 / 331 | 225 / 240 / 251 | 330 / 335 / 338 |
+| ½ advance   | 813 / 893 / 951 | 638 / 650 / 660 | 678 / 663 / 652 |
+| $ stroke    | 69 / 95 / 114   | 69 / 96 / 117   | 79 / 111 / 123  |
+| ₩ stroke    | 68 / 74 / 79    | 68 / 82 / 91    |                 |
+
+- Every raised, lowered and fraction figure, and ⁺ ⁻ ⁼ ⁽ ⁾ ⁿ, are `SMALL_K` of the full ones, drawn at `SMALL_WGHT`; Black, which has no heavier
+  weight to draw from, takes `SMALL_PEN` on top. `_small_figures` sets these on the engine for this family's build only.
+- ¹ no longer stands in the other figures' cell, so `_fractions` sets every fraction on its figures' own advances, as `frac` sets a typed 1/2.
+- The fraction slash is shorter and steeper, and tucks in beside its figures (`FRAC_*`). ∕ U+2215 is the same glyph.
+- $ gains little: a fuller S closes its two counters at Black, opsz 8. Its bar is thinner instead, and the S a little wider.
+- ₩ keeps the figures' advance, so its weight goes into the two outer strokes. Its bar is higher and its middle tip taller at Black.
+
 ## Round 30 (quotes, apostrophes, i dots)
 
 Against Roboto Condensed (RC). All in `src/family.py`, gates in `src/test_r30_condensed.py`. At opsz 14, 400 / 700 / 900:

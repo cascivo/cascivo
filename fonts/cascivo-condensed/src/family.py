@@ -649,6 +649,8 @@ def _own_composites():
         return
     B.condensed_quotes, compose = True, B.add_composites
 
+    _small_figures(B)
+
     def add_composites(o):
         adv, lift = o.adv['quoteright'], _GL.lift_dots
         up = 0 if o.p.opsz == 8 and not o.p.italic else DOT_LIFT  # the engine lifts the upright's Caption dot already
@@ -658,6 +660,7 @@ def _own_composites():
         finally:
             _GL.lift_dots = lift
         _quotes(o, adv)
+        _fractions(o)
 
     B.add_composites = add_composites
 
@@ -688,3 +691,87 @@ def _quote_kerns():
 _kern.CHAR_GLYPH['…'] = 'ellipsis'
 for _style in KERN_OVERRIDES.values():
     _style.update(_quote_kerns())
+
+
+# Round 31: ¹ ² ³, the fractions and the other small figures had 0.84-0.9 of Roboto Condensed's stroke in a figure 1.17 times as tall, and ½ stood
+# 1.2 (Regular) to 1.46 times (Black) as wide: every figure in one cell, a long slash between them. Smaller, drawn at a heavier weight, with a
+# ¹ that has no empty cell around it and a short, steep slash the figures tuck in beside.
+SMALL_K = 0.59  # of the full figures (Sans 0.64, Roboto Condensed's 0.55)
+SMALL_WGHT = [(100, 180), (400, 620), (900, 900)]  # (weight, drawn from)
+SMALL_PEN = 1.12  # Black's pen on top of that: no heavier weight to draw from
+SMALL_OPEN = (10, 12, 4)  # units added to each one's advance
+SMALL_ONE = (0.55, 0.55, 0.5)  # share of the white beside ¹ in its cell that it keeps
+FRAC_RUN, FRAC_PEN = 0.34, (0.9, 0.8, 0.55)  # the slash's run, of the cap height, and its pen in stems
+FRAC_TUCK = (40, 50, 72)  # units the slash's advance is short of its ink on each side
+
+
+def _small_figures(B):
+    B.SMALL_K, B.SMALL_WGHT = _hooks.small = SMALL_K, SMALL_WGHT
+    draw, P = B.small_figures, B.P
+
+    def heavier(**kw):
+        p = P(**kw)
+        k = 1 + (SMALL_PEN - 1) * _GL.black_share(p)
+        p.V, p.H = p.V * k, p.H * k
+        return p
+
+    def small_figures(o):
+        B.P = heavier if o.p.wght > 400 else P  # the drawings small_figures asks for
+        try:
+            draw(o)
+        finally:
+            B.P = P
+        for n in [n for n in o.contours if n.endswith('.sups')]:
+            x0, y0, x1, y1 = o.bounds[n]
+            keep = _at(o.p, SMALL_ONE) if n == 'one.sups' else 1
+            left, right = (round(white * keep + _at(o.p, SMALL_OPEN) / 2 - white) for white in (x0, o.adv[n] - x1))
+            o.contours[n] = [B.transform_contour(c, lambda q, left=left: (q[0] + left, q[1])) for c in o.contours[n]]
+            o.bounds[n], o.topleft[n], o.adv[n] = (x0 + left, y0, x1 + left, y1), o.topleft[n] + left, o.adv[n] + left + right
+
+    B.small_figures = small_figures
+
+
+def _fractions(o):
+    """¼ ½ ¾ and the others as `frac` sets them, each figure on its own advance (the engine gives every one ¹'s)."""
+    for parts, name in [(c, n) for n, c in o.comps.items() if len(c) == 3 and c[1][0] == 'fraction']:
+        x, out = 0, []
+        for part, _, dy, k in parts:
+            out.append((part, x, dy, k))
+            x += o.adv[part]
+        o.comps[name], o.adv[name] = out, x
+
+
+@_hooks.override('fraction')
+def _fraction(g, p):
+    g.diag(0, 0, p.cap * FRAC_RUN, p.cap, 'l', 'r', ws=_at(p, FRAC_PEN))
+    g.sb = (-_at(p, FRAC_TUCK) / p.S,) * 2
+    g.ht = 'c'
+
+
+# Round 31: at Black the $'s S had 0.88 of the 5's stroke (Roboto Condensed's 0.98), and the ₩'s strokes fell under half a stem from 700 up.
+DOLLAR_W, DOLLAR_PEN, DOLLAR_BOWL, DOLLAR_BAR = 0.07, 0.97, 0.06, 0.45  # what Black adds to its width; its pen; its upper bowl; what the bar loses
+
+
+@_hooks.override('dollar')
+def _dollar(g, p):
+    w, k = _GL.fw(p) * (0.98 + DOLLAR_W * p.heavy), 1 - (1 - DOLLAR_PEN) * p.heavy
+    _GL._S(g, p, w, p.cap, p.ov, pen=(p.V * k, p.H * k), bowl=DOLLAR_BOWL)
+    g.line((w * 0.52, -p.ov - 90), (w * 0.52, p.cap + p.ov + 90), w=p.V * (0.72 - DOLLAR_BAR * p.heavy))
+    g.tab = True
+    g.ht = 'c'
+
+
+WON_W = (1.06, 1.06, 1.08)  # its width, in figures
+WON_OUT, WON_IN = (0.84, 0.74, 0.58), (0.84, 0.74, 0.375)  # its outer and inner strokes, in stems: the outer two have room
+WON_APEX = (0.9, 0.9, 1.0)  # its middle tip, of the cap height
+WON_BAR, WON_BAR_PEN = (0.5, 0.5, 0.58), (0.85, 0.85, 0.5)  # the middle of its bar, of the cap height, and its pen
+
+
+@_hooks.override('uni20A9')
+def _won(g, p):
+    w, apex, hb = _GL.fw(p) * _at(p, WON_W), p.cap * _at(p, WON_APEX), p.H * _at(p, WON_BAR_PEN)
+    for x0, x1, a in ((0, 0.26, 'l'), (0.5, 0.26, 'c'), (0.5, 0.74, 'c'), (1, 0.74, 'r')):
+        g.diag(w * x0, apex if x0 == 0.5 else p.cap, w * x1, 0, a, 'c', ws=_at(p, WON_IN if x0 == 0.5 else WON_OUT))
+    g.hbar(0, w, p.cap * _at(p, WON_BAR) - hb / 2, h=hb)
+    g.tab = True
+    g.ht = 'c'
