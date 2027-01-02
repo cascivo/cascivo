@@ -8,6 +8,7 @@ Rule that keeps the variable font valid: nothing here may branch on a master par
 that changes the *number* of strokes or segments. Parameters may only move points.
 """
 
+import copy
 import math
 
 from params import ITALIC_ANGLE, MID_WGHT
@@ -43,9 +44,57 @@ SANS_ROUND_21 = True
 R21 = bool(family.ACTIVE) or SANS_ROUND_21
 
 
+# Round 31: capitals as strong as the small letters. H and n shared one stem, and a capital is a fifth wider with a third more white, so a
+# heading's capitals stood paler than its small letters: 0.95x Inter's ink per advance at 400 and 0.93x at 900 (H 0.91x and 0.88x), where the small letters
+# stand at 0.99-1.0x. Capitals are drawn with a pen of their own: (units a stem gains at Regular, at Black), the shares their horizontals and
+# crossbars gain, and the units their counters give up at Black on top of what the stems take, so that H sets less wide there (1.11x Inter's
+# advance, now 1.04x). Thin is as it was: its stroke is Inter's. Sans and Math only, the sibling families draw their capitals themselves.
+CAP_STEM = (4, 4)
+CAP_H, CAP_BAR = (0.065, 0.10), (0.05, 0.18)
+CAP_NARROW = (48, 38)  # upright, italic (whose Bold is at the 2% a word may shrink from Regular)
+CAP_NARROW_OWN = {**dict.fromkeys('BDPR', 32), 'uni042F': 32, 'O': 22, 'Q': 22, 'C': 34, 'G': 34, 'S': 24,  # bowls close, rounds have less to give
+                  'uni0414': 0, 'uni0416': 0, 'AE': 0}  # Д Ж Æ: narrower and darker than Inter's already
+# The units a diagonal gains instead: no stem to match. Dark enough at Regular, 0.85-0.92x Inter's at Black; the A less, for its counter
+CAP_DIAG = {**dict.fromkeys(('V', 'W', 'X', 'uni0394', 'uni039B'), (1, 12)), 'A': (1, 5)}
+# Shares of the stem's gain, and at Black of the horizontals' and the crossbar's: where a counter is small (A B D G P R Я), a pen is already its
+# own (S), a diagonal is dark (Z), an arm came down on Greek Τή's tonos (T)
+CAP_SHARE = {'A': (1, 0), 'B': (1, 0.2), 'D': (1, 0), 'G': (1, 0.5), 'P': (1, 0.3), 'R': (1, 0.3), 'uni042F': (1, 0.3), 'S': (0.5, 0.5), 'T': (1, 0.3), 'Z': (1, 0.3)}
+CAP_SHARE_IT = CAP_SHARE | {'R': (1, 0), 'uni042F': (1, 0)}
+CAP_PARTS = {'slashcomp.cap', 'barcomp.D', 'barcomp.H', 'barcomp.T'}  # they are placed by the capital's width
+
+
+def cap_pen(p, name):
+    """The parameters a capital is drawn with."""
+    at = lambda reg, black: reg * thin_blend(p) + (black - reg) * black_share(p)  # noqa: E731
+    stem, flat = (CAP_SHARE_IT if p.italic else CAP_SHARE).get(name, (1, 1))
+    q = copy.copy(p)
+    q.lc_V = p.V  # p.heavy goes by the weight's stem, not by this pen
+    d = at(*CAP_DIAG.get(name, CAP_STEM)) * stem
+    q.V = p.V + d
+    q.H = p.H * (1 + at(CAP_H[0], CAP_H[1] * flat))
+    q.bar = p.bar * (1 + at(CAP_BAR[0], CAP_BAR[1] * flat))
+    q.cH = p.cH - 2 * d - CAP_NARROW_OWN.get(name, CAP_NARROW[p.italic]) * black_share(p)
+    q.cHd = p.cHd - 2 * d - CAP_NARROW_OWN.get(name, 0) * black_share(p)  # the diagonal ones keep their width
+    return q
+
+
+def capital(name, fn):
+    """`fn` drawn with a capital's pen. Each stroke carries it, as whoever expands the strokes holds the master's own."""
+    def draw(g, p):
+        q = g.p = cap_pen(p, name)
+        fn(g, q)
+        g.p = p
+        for s in g.strokes:
+            s.pen = s.pen or (q.V, q.H)
+    draw.plain = fn  # for a drawing that brings its own pen: Math's ∑ and ∏
+    return draw
+
+
 def glyph(name, *cps):
+    strong = not family.ACTIVE and (name in CAP_PARTS or any(c < 0x2000 and chr(c).isupper() for c in cps))  # not Math's ℕ and 𝐴, which bring their own
+
     def deco(fn):
-        GLYPHS[name] = (list(cps), fn)
+        GLYPHS[name] = (list(cps), capital(name, fn) if strong else fn)
         ORDER.append(name)
         return fn
 
@@ -427,7 +476,8 @@ def _Y(g, p):
     # A steep arm (Condensed's) has its 'v' end cut turned horizontal (geom._open_sides: a vertical cut along it is a sliver), and that
     # cut sat 3-11 units over yj: a white seam crossed the Y between arms and stem at every weight from 400 up. The stem reaches the
     # arms' lowest point, so it always runs into them (test_y_arms_meet_stem).
-    g.vstem(c - p.V / 2, 0, low + 2)
+    lap = 2 if family.ACTIVE or not p.italic else 2 + 18 * black_share(p)  # round 31: the italic's heavier arms cut a hair over `low`, which is read upright
+    g.vstem(c - p.V / 2, 0, low + lap)
     g.ht = 'c'
     g.sb = (0.08, 0.08)
 
@@ -527,7 +577,7 @@ def _C(g, p):
 
 
 G_SPUR = 0.04 if R7 else 0.12
-G_DROP = 1.2  # bars: see _G
+G_DROP = 1.2 if family.ACTIVE else 1.35  # bars: see _G. 1.2 until round 31, whose bar is heavier
 
 
 @glyph('G', 0x47)
@@ -590,16 +640,19 @@ def _P(g, p):
 
 
 R_BOWL_IT = 0.35
+# Round 31: the capitals' heavier, narrower Black closed the italic R's bowl to 0.66 of its white, a slit with a beak. It is this much wider,
+# and its foot this share of the cap height lower
+R_OPEN_IT = (0.03, 0.03) if not family.ACTIVE else (0.0, 0.0)
 
 
 @glyph('R', 0x52)
 def _R(g, p):
     w = p.Hw * (0.98 - BOWL_NARROW['R'] * p.heavy)
     if p.italic:  # as the italic A: Black's bowl closed to 0.86x the upright's
-        w *= 1 + 0.06 * p.heavy
+        w *= 1 + (0.06 + R_OPEN_IT[0]) * p.heavy
     V, H = p.V, p.H
     g.vstem(0, 0, p.cap)
-    ym = p.cap * 0.44 + H / 2
+    ym = p.cap * (0.44 - (R_OPEN_IT[1] * p.heavy if p.italic else 0)) + H / 2
     # Round 12: the italic's Black bowl turns wider. At 1.05 its inner edge had a radius of a fifth of a stem, which the slanted pen cut to a beak
     cx = _bowl_right(g, V / 2, w - V / 2 - w * 0.03, p.cap - H / 2, ym, 1.05 + (R_BOWL_IT * p.heavy if p.italic else 0))
     g.diag(cx - V * 0.1, ym, w, 0, 'c', 'r', ws=0.95, caps=('b', 'h'))

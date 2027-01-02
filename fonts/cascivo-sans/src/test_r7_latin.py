@@ -113,7 +113,9 @@ class R7BlackQ(unittest.TestCase):
         # Black's tail is held (its counter gate in quality.py keeps it out of the counter). Round 10 moved it nearer the line on purpose
         # (test_r10_design), and the old pins (37.4 deg, -138) went unnoticed: they sat behind the Inter skip below, though they need no Inter.
         a9, _, low9 = q_tail(VF, 900)
-        self.assertAlmostEqual(a9, 35.0, delta=0.5)
+        # Round 31: 35 -> 50. The capital's heavier pen makes the tail as thick as it is long, and the angle is its longer way, now its
+        # diagonal; the tail itself falls a few degrees steeper, as the bowl is narrower
+        self.assertAlmostEqual(a9, 50, delta=3)
         self.assertAlmostEqual(low9, -113, delta=1.5)
 
 

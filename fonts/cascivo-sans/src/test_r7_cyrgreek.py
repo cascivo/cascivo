@@ -57,7 +57,7 @@ class CyrGreekJoins(unittest.TestCase):
                 h, tshe = Q.raster(path, 'h', w), Q.raster(path, 'uni040B', w)
                 with self.subTest(font=os.path.basename(path), wght=w):
                     self.assertAlmostEqual(Q.join_ratio(tshe, 'left', CAP * 0.62, tshe.baseline), Q.join_ratio(h, 'left'), delta=0.10)
-                    self.assertAlmostEqual(Q.notch_depth(tshe, 'left', CAP * 0.62, tshe.baseline), Q.notch_depth(h, 'left'), delta=0.30)
+                    self.assertAlmostEqual(Q.notch_depth(tshe, 'left', CAP * 0.62, tshe.baseline), Q.notch_depth(h, 'left'), delta=0.35)  # 0.30 until round 31's heavier capital bar over it
 
     def test_che_join_is_the_u_join(self):
         # ч and Ч are the u's arch hung from the top. Black's ч was 0.24 em narrower than Inter's and its counter had closed
@@ -74,8 +74,10 @@ class CyrGreekJoins(unittest.TestCase):
             for w in weights:
                 u = run_thickness(Q.raster(path, 'u', w), True)
                 for name in ('uni0447', 'uni0427'):
+                    # round 31: Ч has the capitals' heavier pen (glyphs.cap_pen)
+                    want = u * {400: 1.05, 700: 1.08, 900: 1.10}.get(w, 1.0) if name == 'uni0427' else u
                     with self.subTest(font=os.path.basename(path), glyph=name, wght=w):
-                        self.assertAlmostEqual(run_thickness(Q.raster(path, name, w), True), u, delta=max(4, 0.07 * u))
+                        self.assertAlmostEqual(run_thickness(Q.raster(path, name, w), True), want, delta=max(4, 0.07 * u))
 
     def test_alpha_bowl_joins_like_d_and_q(self):
         # α's bowl was a bare arc at taper 0.55 meeting the stem at 28 degrees: Black read 0.85 (d 0.39) and 25 degrees (d 54)

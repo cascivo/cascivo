@@ -119,7 +119,7 @@ class Latin(unittest.TestCase):
                 m = upright(ink(path, '\u0152', wght, opsz), path)
                 h = m.shape[0]
                 right = []
-                for share in (0.34, 0.36, 0.38, 0.6, 0.63, 0.66):  # clear of the arms and Serif's spurs
+                for share in (0.34, 0.355, 0.37, 0.62, 0.64, 0.66):  # clear of the arms (round 31's are heavier: 0.38 and 0.6 met Caption Black's) and Serif's spurs
                     right.append(runs(m[round(h * share)])[-1][1])
                 self.assertLessEqual(max(right) - min(right), 3, right)
 

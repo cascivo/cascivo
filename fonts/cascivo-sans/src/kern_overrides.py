@@ -84,6 +84,7 @@ OVERRIDES = {
         'A’': (-80, None, None),
     },
     'italic': {
+        'Vc': (-42, None, None),  # round 31: the machine's value is a unit under 0.8 of Inter's 51
         # Thin W and V (JUDGING 9): the italic's W leans with the round letter after it, which the measure counts as looser still, so the
         # Thin pairs shipped -14 to -22 (Inter -51) and AW -3 (Inter -57). Closed as far as the white at Thin and ExtraLight allows: Inter's
         # white 0.88-0.95x. At Black the W pairs left 40-49 units beside a round letter (Inter 105-112): eased to Inter's -49 (Wa Wæ -52).

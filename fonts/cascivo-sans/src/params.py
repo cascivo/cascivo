@@ -108,6 +108,8 @@ THIN_OPEN_UPRIGHT = 0.235
 
 
 class P:
+    lc_V = None  # the small letters' stem, where V is a capital's (glyphs.cap_pen)
+
     def __init__(self, wght, opsz, italic=False, loose=False):
         # `loose`: spacing without HEAVY_TIGHTEN, the reference kern.py takes the Display and Caption masters' opening from
         self.wght, self.opsz, self.italic = wght, opsz, italic
@@ -195,7 +197,7 @@ class P:
     def heavy(self):
         """0 up to Regular, 1 at Black: how far a heavy-weight adjustment applies. The variable
         font has masters only at Regular and Black, so only those two values ever take effect."""
-        return max(0.0, (self.V - 90) / (BLACK_STEM - 90))
+        return max(0.0, ((self.V if self.lc_V is None else self.lc_V) - 90) / (BLACK_STEM - 90))
 
     @property
     def nw(self):

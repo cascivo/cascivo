@@ -1182,7 +1182,7 @@ def _integral(size, ring=False):
 LETTERS = {cp: name for name, (cps, _) in GL.GLYPHS.items() for cp in cps} | ALIAS | {0x3C6: 'uni03C6.open'}
 for size, stem in (('text', ''), ('display', '.v1')):
     cp = lambda c: () if stem else (c,)  # noqa: B023,E731
-    sigma, pi = (GL.GLYPHS[LETTERS[c]][1] for c in (0x3A3, 0x3A0))
+    sigma, pi = (GL.GLYPHS[LETTERS[c]][1].plain for c in (0x3A3, 0x3A0))  # not the capitals' pen: the operators have their own
     sign('summation' + stem, *cp(0x2211))(_letter_operator(sigma, size, 0.94))
     sign('product' + stem, *cp(0x220F))(_letter_operator(pi, size, 0.92))
     sign('uni2210' + stem, *cp(0x2210))(_letter_operator(pi, size, 0.92, flip=True))

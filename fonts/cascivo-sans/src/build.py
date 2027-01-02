@@ -593,7 +593,8 @@ def add_composites(o):
     # width that takes comes out of the sidebearings up to Regular, whose advance is pinned, and widens the heavier ones.
     b = GL.black_share(p)
     ox = o.bounds['O'][2] - p.V * 1.15 - o.bounds['E'][0]
-    wider = o.bounds['O'][2] - o.anchors['E']['stem'][0] - p.V / 2 - ox + (p.V * 0.05 if p.italic else 0)  # the italic's Bold O leans a little further out
+    cap_V = p.V if family.ACTIVE else GL.cap_pen(p, 'E').V
+    wider = o.bounds['O'][2] - o.anchors['E']['stem'][0] - cap_V / 2 - ox + (p.V * 0.05 if p.italic else 0)  # the italic's Bold O leans a little further out
     left = -wider / 2 * (1 - b)
     comp('OE', [('O', left, 0, 1), ('E', ox + left + wider, 0, 1)], ox + wider * b + ov('E'), 0x152)
     # Black's e stands a full stem over the o's side, not 1.2: each bit into the other's counter
@@ -1731,6 +1732,8 @@ BROTLI_TRIES = ({}, {'lgwin': 24}, {'lgwin': 24, 'lgblock': 16},
 def _save_woff2(font, fn):
     from fontTools.ttLib import woff2
     font.flavor = 'woff2'
+    if not family.ACTIVE:  # round 31: a left sidebearing that is the glyph's xMin is not stored, the decoder puts it back (WOFF2 5.4): 200-700 bytes a file
+        font.flavorData = woff2.WOFF2FlavorData(transformedTables={'glyf', 'loca', 'hmtx'})
     family.woff2(font)  # a no-op for Sans
     compress = woff2.brotli.compress
     if not family.ACTIVE or family.get('BROTLI_TRIES', False):  # the sibling families keep the stream they have unless they opt in

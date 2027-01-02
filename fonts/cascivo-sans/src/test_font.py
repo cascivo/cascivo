@@ -991,7 +991,7 @@ class Font(unittest.TestCase):
         # (Inter's reads 0.069 upright and 0.061 italic); o a g 8 0 were 1.0-1.2x already. quality.COUNTER_MIN_SHARE (0.70) stays the
         # floor for the rest. Round 4 untrimmed Black's counters: e 1.05x / 0.98x (upright / italic), 6 and 9 1.11x / 1.06x, b d p q
         # 1.17x / 1.08x (round 3: 0.98x / 0.93x), A 1.26x / 1.59x; the floors sit just under the italic's. Round 4's opened e
-        # (glyphs.E_RUN, E_WIDE): 1.11x / 1.05x, its floor 0.96 -> 1.03.
+        # (glyphs.E_RUN, E_WIDE): 1.11x / 1.05x, its floor 0.96 -> 1.03. Round 31's heavier capitals: the A's floor 1.2 -> 1.1.
         import quality
 
         for path, sfx, a_ref in ((VF, '', 0.069), (VFI, '_italic', 0.061)):
@@ -1001,7 +1001,7 @@ class Font(unittest.TestCase):
                     self.assertGreaterEqual(quality.counter_area(m, m.x_height), share * quality.REF['counter' + sfx][(g, 900)])
             m = quality.raster(path, 'A', 900)
             with self.subTest(font=os.path.basename(path), glyph='A'):
-                self.assertGreaterEqual(quality.counter_area(m, m.x_height), 1.2 * a_ref)
+                self.assertGreaterEqual(quality.counter_area(m, m.x_height), 1.1 * a_ref)
 
     def test_parentheses_bow_and_stand_with_the_brackets(self):
         # JUDGING.md defect 5: the parenthesis was 159 units wide at Regular (Inter 211, Geist 214), nearly straight, and 884 tall beside
@@ -1402,8 +1402,8 @@ class Font(unittest.TestCase):
         # Round 4 cycle 3: at 900 the o O Q 0 were near-ellipses, so their counters were pinched at the four diagonals next to Inter's
         # superelliptic Black, and the euro's two bars filled 64% of its box, a dark blot in a row of figures. The Black rounds are
         # squarer (glyphs.O_SQUARE, CAP_O_SQUARE): counter white per ink row o 42.4k -> 45.3k, O 125k -> 133k, 0 78k -> 84k
-        # (italic o 40.3k -> 43.2k, O 119k -> 125k, 0 77k -> 82k); the euro's bars are lighter: 0.50 of its box (Inter 0.52).
-        for path, floors in ((VF, (44_000, 130_000, 81_000)), (VFI, (42_000, 122_000, 80_000))):
+        # (italic o 40.3k -> 43.2k, O 119k -> 125k, 0 77k -> 82k). Round 31's stronger capitals: O 112k and 108k, Inter Black's 93k; the euro's bars are lighter: 0.50 of its box (Inter 0.52).
+        for path, floors in ((VF, (44_000, 109_000, 81_000)), (VFI, (42_000, 105_000, 80_000))):
             gs, cmap = self._glyphs(path, 900)
             for ch, least in zip('oO0', floors):
                 rows = dict(ink_rows(gs, cmap[ord(ch)]))
@@ -2242,7 +2242,7 @@ class Font(unittest.TestCase):
         for path in (VF, VFI):
             for wght, ratio in inter.items():
                 gs, cmap = self._glyphs(path, wght)
-                stem = (lambda r: r[1] - r[0])(ink_runs_at(gs, cmap[ord('H')], 200)[0])
+                stem = (lambda r: r[1] - r[0])(ink_runs_at(gs, cmap[ord('n')], 200)[0])  # round 31: H has a heavier one
                 for ch in '.:;!?':
                     boxes = self._contour_boxes(path, wght, ch)
                     dot = min(b[3] - b[1] for b in boxes)
@@ -2552,7 +2552,7 @@ class Font(unittest.TestCase):
             self.skipTest('pip install uharfbuzz')
         for path in (VF, VFI):
             gs, cmap = self._glyphs(path, 900)
-            stem = (lambda r: r[1] - r[0])(ink_runs_at(gs, cmap[ord('H')], 200)[0])
+            stem = (lambda r: r[1] - r[0])(ink_runs_at(gs, cmap[ord('n')], 200)[0])  # round 31: H has a heavier one
             g, hh = shaped_gaps(hb, path, '!()[]{}', 900)
             with self.subTest(font=os.path.basename(path)):
                 self.assertGreaterEqual((lambda r: r[1] - r[0])(ink_runs_at(gs, cmap[ord('(')], 295)[0]), 0.98 * stem)

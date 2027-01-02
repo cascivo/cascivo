@@ -54,7 +54,7 @@ def mouth(path, ch, wght, side='right', italic=False):
 # brackets): c 131 (169), e 89 (97), a 59 (84), C 309 (363), italic C 277 (363); after: 176, 98, 85, 366, 369.
 OPENED = (('c', 'right', False), ('e', 'right', False), ('a', 'left', False), ('C', 'right', False), ('C', 'right', True))
 # Regular's own mouths (per 1000 of the x-height), which the round leaves where they were
-REGULAR = {('c', False): 403, ('e', False): 199, ('a', False): 229, ('C', False): 422, ('C', True): 428}
+REGULAR = {('c', False): 403, ('e', False): 199, ('a', False): 229, ('C', False): 419, ('C', True): 423}  # C: 422 and 428 until round 31's heavier pen
 
 
 class Aperture(unittest.TestCase):

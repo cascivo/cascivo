@@ -66,7 +66,8 @@ def holes(m):
 
 
 def stem(path, wght, opsz=14):
-    return width(row(ink(path, 'H', wght, opsz), 0.3)[0])
+    # the small letters' (round 31: Sans's capitals have a heavier one of their own, and the signs stand with the text)
+    return width(row(ink(path, 'n', wght, opsz), 0.3)[0])
 
 
 def dip(m):
