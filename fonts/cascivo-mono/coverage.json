@@ -1,6 +1,6 @@
 {
-  "characters": 1744,
-  "glyphs": 1976,
+  "characters": 1773,
+  "glyphs": 2009,
   "blocks": {
     "Basic Latin": 95,
     "Latin-1 Supplement": 95,
@@ -16,18 +16,22 @@
     "General Punctuation": 28,
     "Superscripts and Subscripts": 28,
     "Currency Symbols": 12,
-    "Letterlike Symbols": 2,
+    "Letterlike Symbols": 3,
     "Number Forms": 12,
-    "Arrows": 17,
-    "Mathematical Operators": 13,
+    "Arrows": 21,
+    "Mathematical Operators": 14,
     "Miscellaneous Technical": 15,
+    "Control Pictures": 1,
     "Box Drawing": 128,
     "Block Elements": 32,
-    "Geometric Shapes": 20,
-    "Miscellaneous Symbols": 6,
-    "Dingbats": 14,
+    "Geometric Shapes": 34,
+    "Miscellaneous Symbols": 9,
+    "Dingbats": 15,
     "Braille Patterns": 256,
+    "Miscellaneous Mathematical Symbols-B": 1,
+    "Miscellaneous Symbols and Arrows": 2,
     "Private Use Area": 46,
-    "Alphabetic Presentation Forms": 2
+    "Alphabetic Presentation Forms": 2,
+    "Specials": 1
   }
 }

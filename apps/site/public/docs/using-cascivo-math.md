@@ -88,11 +88,14 @@ A long formula does not wrap. Put it in an element with `overflow-x: auto`.
 
 - calculus, sets, logic, relations, arrows, brackets, dots, `ℝ ℕ ℤ ℚ ℂ`, `ℏ ℓ ℵ`
 - italic Latin and Greek letters
-- larger forms of `∑ ∏ ∫ ∮ ⋃ ⋂`, and roots, brackets, arrows, braces and lines of any length
+- larger forms of `∑ ∏ ∐ ∫ ∬ ∭ ∮ ⋃ ⋂ ⋀ ⋁ ⨁ ⨂ ⨀ ⨆ ⨄`, and roots, brackets, arrows, braces and lines of any length
 - weights 100 to 900 and optical sizes 8 to 48, as in Cascivo Sans
 
 Not in the font: script, Fraktur and bold alphabets (`\mathcal`, `\mathfrak`, `\mathbf` for Greek). The
 browser takes those letters from another font.
+
+The raised and lowered signs `⁺ ⁻ ⁼ ⁽ ⁾ ⁿ ₊ ₋ ₌ ₍ ₎` are not in the web file. They come from Cascivo Sans. In a
+formula, use `<msup>` and `<msub>` instead.
 
 ## Browser differences
 
