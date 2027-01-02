@@ -1627,6 +1627,8 @@ class Font(unittest.TestCase):
         # Round 10 (engine, glyphs.BAR_SB): | and ¦ open their sidebearings (80 -> 109 units a side upright per a 728 cap; Inter 128)
         reopened['upright'].update({0x7C: 286, 0xA6: 286})
         reopened['italic'].update({0x7C: 300, 0xA6: 300})
+        # Round 30: м is as wide as the references' (0.86 of Inter's ink before)
+        reopened['upright'][0x43C], reopened['italic'][0x43C] = 737, 727
         # Round 13: the caron of ď ľ stands off the stem and inside the advance (Inter's do), and ¼ ½ ¾ are spaced as a typed 1/2 with frac
         opened |= {0x10F, 0x13E, 0xBC, 0xBD, 0xBE}
         # and the letters with an oxia are the canonically equal tonos letters' glyphs (ΐ set 187 units narrower than U+0390)
@@ -1642,7 +1644,7 @@ class Font(unittest.TestCase):
             self.assertEqual(set(cmap), {int(cp) for cp in ref[kind]} | added[kind], f'{kind}: codepoints gained or lost since a855b5e0')
             moved = {cp: (ref[kind][str(cp)], hmtx[n][0]) for cp, n in cmap.items() if str(cp) in ref[kind] and hmtx[n][0] != ref[kind][str(cp)] and cp not in allowed.get(kind, ())}
             self.assertEqual(moved, {}, f'{kind}: advances that moved since a855b5e0 (codepoint: was, now)')
-            self.assertEqual({cp: hmtx[cmap[cp]][0] for cp in reopened[kind]}, reopened[kind], f'{kind}: the reopened brackets')
+            self.assertEqual({cp: hmtx[cmap[cp]][0] for cp in reopened[kind]}, reopened[kind], f'{kind}: the reopened brackets, bars and м')
 
     def test_pairs_keep_their_clearance_at_the_black_corners(self):
         # Display Black is the tightest corner: Black's spacing plus Display's deltas. Dï and Bî must keep kern.py's

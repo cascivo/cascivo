@@ -154,12 +154,14 @@ def _ve(g, p):
 
 # Round 12, EM_BLACK (width, weight): Black's м is this share of its width wider and its four strokes this share lighter. An x-height
 # leaves M's diagonals two thirds of the room to part in: with M's pen the middle was one dark mass, 0.84 ink in its box (M 0.70).
+# Round 30: Sans's Regular is wider and lighter as well (EM_REGULAR): 532 units of ink beside Inter's 616, and 1.09 of н's stroke (0.98).
+EM_REGULAR = (0.13, 0.06) if family.NAME == 'sans' else (0.0, 0.0)
 EM_BLACK = (0.16, 0.08 if family.NAME == 'sans' else 0.15)  # round 21: Sans's was 0.89-0.92 of Inter's ink at 700-900
 
 
 @glyph('uni043C', 0x43C)
 def _em(g, p):
-    wide, light = (k * black_share(p) for k in EM_BLACK)
+    wide, light = (a + (b - a) * black_share(p) for a, b in zip(EM_REGULAR, EM_BLACK))
     pc = _small(p, 0.98)
     pc.cH = pc.Hw * (1 + wide) - 2 * p.V  # so pc.Hw is the wider width
     _M(g, pc)
