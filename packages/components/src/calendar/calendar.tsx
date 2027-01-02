@@ -19,13 +19,20 @@ import {
 } from './calendar-date'
 import styles from './calendar.module.css'
 
-const WEEKDAY_SHORT: Intl.DateTimeFormatOptions = { weekday: 'short' }
-const MONTH_YEAR: Intl.DateTimeFormatOptions = { month: 'long', year: 'numeric' }
+// Every day of the grid is midnight UTC: without the zone, everybody west of Greenwich reads the
+// month before, the weekday before and the day before.
+const WEEKDAY_SHORT: Intl.DateTimeFormatOptions = { weekday: 'short', timeZone: 'UTC' }
+const MONTH_YEAR: Intl.DateTimeFormatOptions = {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+}
 const DAY_LABEL: Intl.DateTimeFormatOptions = {
   weekday: 'long',
   year: 'numeric',
   month: 'long',
   day: 'numeric',
+  timeZone: 'UTC',
 }
 
 export interface CalendarLabels {

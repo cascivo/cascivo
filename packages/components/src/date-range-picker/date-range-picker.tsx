@@ -209,7 +209,7 @@ export function DateRangePicker({
     sameDay(date, activeEnd) || (highKey !== null && dayMs(date) === highKey)
 
   const fmt = (date: Date) =>
-    formatDate(date, { year: 'numeric', month: 'short', day: 'numeric' }, locale)
+    formatDate(date, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }, locale)
   const displayValue = range.value ? `${fmt(range.value.start)} → ${fmt(range.value.end)}` : ''
 
   const right = addMonths(viewYear.value, viewMonth.value, 1)
