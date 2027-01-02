@@ -10,7 +10,7 @@ Ranges:
                  bolt, terminal, code, rocket, database, wifi
   U+F233         server
   U+F401-F419    Octicons: repo, pull request, commit, branch, merge
-  SAME           codepoints of other sets that show one of these pictures
+  SAME           codepoints of other sets that show one of these pictures (U+26A1 is the bolt)
 
 No language or product logos: they cannot be told apart at cell size, and a terminal's fallback icon font shows the
 real ones, which a placeholder square here would block.
@@ -29,7 +29,7 @@ THIN = 90  # box.py's LIGHT: the pen of its thin divider
 OVER_X = 20  # past the flat edge: a terminal rounds cells to whole pixels, and a seam showed otherwise
 
 # {alias: source}: one drawing, two characters
-SAME = {0xE613: 0xF07B, 0xE617: 0xF015, 0xE702: 0xF418, 0xE760: 0xF120}
+SAME = {0x26A1: 0xF0E7, 0xE613: 0xF07B, 0xE617: 0xF015, 0xE702: 0xF418, 0xE760: 0xF120}
 
 
 def _closed(pts, outer=True):
