@@ -305,3 +305,18 @@ Measured as mean stroke (area over half the perimeter, over n's) against Source 
   to 25 at Black.
 - The web files are packed as Condensed's (`BROTLI_TRIES`, `woff2`): the same outlines, up to 1 KB less, which pays for all of this.
 - Gates: `test_r30_serif.py`.
+
+## Round 31
+
+- N, M and U have thin strokes from Regular up (`CAP_THIN`, 0.66 of the stem at Regular, 0.47 at Bold, 0.43 at Black; V's are 0.65 / 0.51 /
+  0.48): N 92-93-91 -> 60-107-60 units at Regular, 114-147-115 -> 77-171-77 at Bold (Source Serif 4: 59-111-58, 70-186-68). M's left stem, U's
+  right arm and Ŋ follow. Thin keeps its one hairline, and Regular's advances stay.
+- U is two stems on a bowl drawn as an outline: two half bowls of different pens met in a step under the italic's slanted pen.
+- N, Ŋ, M and U are narrowed before they are drawn (`THIN_W`, no longer `NARROW`): squeezed afterwards, the diagonal's corner came out behind a
+  thin stem.
+- Heavy capitals are narrower: HAMBURGEN 1.05 -> 1.02 of Source Serif 4 at Bold, 1.08 -> 1.02 at Black (italic 1.06 -> 1.02, 1.09 -> 1.03). Shorter
+  serifs (`CAP_REACH`), less white in N M U, and narrower rounds (`CAP_ROUND_K`).
+- The italic 1 has the roman's foot (`FULL_FOOT`), and ? ¿ carry the figures' ball.
+- Gates: `test_r31_serif.py`.
+- Left: O C Q are still 1.08 to 1.12 of Source Serif 4 at Bold and Black, J 1.45. The foot of the 1 is shorter than Source Serif's in both styles
+  (216 / 371 units at Regular). Cyrillic м keeps its full left stem at Regular.

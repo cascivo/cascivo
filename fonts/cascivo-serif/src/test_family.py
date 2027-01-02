@@ -122,7 +122,7 @@ class SerifFamily(unittest.TestCase):
         # The serif pass took the engine's dot (a short vertical stroke from the baseline) for a stem foot: . : ; ! ? and the ellipsis
         # carried a slab and brackets. Punctuation keeps Sans's contours, and every dot is one round contour.
         # Round 4: a comma (and every curly quote, built from it) adds one round head per comma, the period's dot.
-        heads = {'semicolon': 1, 'comma': 1, 'quoteright': 1, 'quotedblleft': 2}
+        heads = {'semicolon': 1, 'comma': 1, 'quoteright': 1, 'quotedblleft': 2, 'question': 1, 'questiondown': 1}  # round 31: the hook's ball
         for name in ('period', 'colon', 'semicolon', 'ellipsis', 'exclam', 'question', 'exclamdown', 'questiondown', 'quotesingle', 'quotedbl', 'bar', 'brokenbar', 'comma', 'quoteright', 'quotedblleft'):
             with self.subTest(name=name):
                 self.assertEqual(len(contours(TTF, name, 400)), len(contours(SANS, name, 400)) + heads.get(name, 0))

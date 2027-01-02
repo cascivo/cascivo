@@ -46,7 +46,8 @@ WEDGE = 0.6  # share of the slab a lowercase head serif's tip drops: a wedge, no
 ROUND_DOT = 1.12  # a round dot's diameter over Sans's square dot: 1.12^2 x pi/4 keeps its ink (0.985)
 SLAB, BRACKET = 1.12, 1.1  # round 4: slab over the hairline and bracket height over the reach (0.95, 0.9 until round 3): at 14-18 px the
 # thinner serifs and short fillets faded into the stems and text read as a sans beside Source Serif
-CAP_REACH = 1.2  # capitals carry longer serifs, as in Source Serif (and it moves I's stem off l's at 11 px)
+CAP_REACH = [(92, 1.2), (158, 0.95), (190, 0.9)]  # capitals carry longer serifs, as in Source Serif (and it moves I's stem off l's at 11 px).
+# Round 31: not the heavy ones, which set 7-9% wide of Source Serif's
 
 
 SB_K = [(24, 1.12), (84, 1.0), (194, 0.9)]  # round 7: Thin 1.01 -> 1.12, its letters set narrow beside Regular's and
@@ -57,7 +58,8 @@ CAP_SB_K = [(24, 0.95), (84, 0.82), (194, 0.8)]  # capitals' sidebearings, on to
 # Bold 0.95 -> 0.8 / 0.78. The italic's heavy capitals already sat at Source Serif 4 Italic's (HH 0.88 at 700): CAP_SB_IT gives it back.
 CAP_SB_IT = [(24, 1.0), (84, 1.015), (146, 1.09), (194, 1.03)]
 CAP_H_K = [(24, 0.96), (84, 0.94), (194, 0.83)]  # straight capitals' counter (H E N B ...)
-CAP_ROUND_K = [(24, 0.97), (84, 0.96), (194, 0.91)]  # round and diagonal capitals' (O C G S A V ...)
+CAP_ROUND_K = [(24, 0.97), (84, 0.96), (146, 0.89), (194, 0.84)]  # round and diagonal capitals' (O C G S A V ...). Round 31: Black 0.91 -> 0.84,
+# O C G set 1.14x Source Serif 4's (1.10 at Bold)
 LC_K = [(24, 0.95), (84, 0.92), (194, 0.89)]  # n's counter, which the lowercase follows
 
 
@@ -173,10 +175,13 @@ def _I(g, p):
 
 # Round 12: N and M at the heavy end. Their stems and thick diagonals all ran the full stem, so at 900 the joins at the top left and the
 # bottom right were one mass (the largest disc inside N 1.36 of H's, M's 1.40) and the white triangles slots. As in a heavy Source Serif,
-# N's stems and M's left stem are the thin strokes and the \\ diagonal carries the weight. Shares given up at Black; Regular is unchanged.
-N_STEM, N_DIAG = 0.36, 0.13
-M_STEMS, M_DIAG = (0.42, 0.14), 0.17
-K_STEM, K_LEG = 0.14, 0.17  # K's lower white triangle was a chink at 900
+# N's stems and M's left stem are the thin strokes and the \\ diagonal carries the weight.
+# Round 31: from Regular up, and U's right arm with them. Three full strokes made N and M dark spots in a line of capitals, and nothing in N
+# M U was thin: N 92-93-91 units at Regular, 114-147-115 at Bold (Source Serif 4 59-111-58, 70-186-68). Thin keeps its one hairline.
+CAP_THIN = [(100, 1.0), (400, 0.66), (700, 0.47), (900, 0.43)]  # the thin stroke over the stem; V's stands at 0.65 / 0.51 / 0.48
+N_DIAG = [(100, 0.95), (400, 1.1), (700, 1.05), (900, 0.97)]
+M_RIGHT, M_DIAG = [(400, 1.0), (900, 0.9)], [(100, 0.94), (400, 1.04), (700, 1.0), (900, 0.92)]
+K_STEM, K_LEG = [(400, 1.0), (900, 0.86)], 0.17  # K's lower white triangle was a chink at 900
 
 
 def _black(p):
@@ -184,27 +189,37 @@ def _black(p):
     return max(0.0, (p.wght - 400) / 500)
 
 
-def _thinned_stem(g, p, x, side, give):
-    """A cap-high stem `give` of its width thinner at Black, its outer edge kept at x (side -1: x is the left edge, 1: the right)."""
-    ws = 1 - give * _black(p)
+def _thinned_stem(g, p, x, side, share):
+    """A cap-high stem at a share of its width, its outer edge kept at x (side -1: x is the left edge, 1: the right)."""
+    ws = _pw(p.wght, share)
     xc = x - side * p.V * ws / 2
     g.line((xc, 0), (xc, p.cap), ws=ws)
 
 
+THIN_W = {'N': [(92, 0.9), (158, 0.855), (190, 0.837)], 'Eng': [(92, 0.91), (158, 0.865), (190, 0.846)],
+          'U': [(92, 0.9), (158, 0.855), (190, 0.837)], 'M': [(92, 0.95), (158, 0.92), (190, 0.9)]}
+
+
+def _thin_w(p, name, w):
+    """These letters' NARROW: taken off before the drawing. Squeezing the centre lines afterwards moved a thin stem further in than the
+    diagonal that ends on its corner, whose tip then stood out. Heavy, their thin strokes leave white to give."""
+    return (w - p.V) * _pw(p.V, THIN_W[name]) + p.V
+
+
 @_hook.override('N')
-def _N(g, p):
-    w = p.Hw
-    _thinned_stem(g, p, 0, -1, N_STEM)
-    _thinned_stem(g, p, w, 1, N_STEM)
-    g.diag(0, p.cap, w, 0, 'l', 'r', ws=0.95 - N_DIAG * _black(p))
+def _N(g, p, name='N'):
+    w = _thin_w(p, name, p.Hw)
+    _thinned_stem(g, p, 0, -1, CAP_THIN)
+    _thinned_stem(g, p, w, 1, CAP_THIN)
+    g.diag(0, p.cap, w, 0, 'l', 'r', ws=_pw(p.wght, N_DIAG))
     g.ht = 'c'
 
 
 @_hook.override('Eng')
 def _Eng(g, p):  # round 16: N, its right stem run on into the hook. Sans's full pen filled it in from 500 up
-    _N(g, p)
-    ws = 1 - N_STEM * _black(p)
-    x = p.Hw - p.V * ws / 2
+    _N(g, p, 'Eng')
+    ws = _pw(p.wght, CAP_THIN)
+    x = _thin_w(p, 'Eng', p.Hw) - p.V * ws / 2
     r = 70 + p.V * 0.3
     y = p.desc * 0.7 + p.H / 2  # the hook's foot
     ry = min(r * 1.1, -y)  # it turns below the line: from above it Black's stem left the diagonal's corner standing out
@@ -215,14 +230,36 @@ def _Eng(g, p):  # round 16: N, its right stem run on into the hook. Sans's full
 
 @_hook.override('M')
 def _M(g, p):
-    w = p.Hw * (1.24 + _G.M_BLACK * p.heavy)
-    _thinned_stem(g, p, 0, -1, M_STEMS[0])
-    _thinned_stem(g, p, w, 1, M_STEMS[1])
+    w = _thin_w(p, 'M', p.Hw * (1.24 + _G.M_BLACK * p.heavy))
+    _thinned_stem(g, p, 0, -1, CAP_THIN)
+    _thinned_stem(g, p, w, 1, M_RIGHT)
     ws = 0.94 - 0.04 * p.heavy
-    wd = ws - M_DIAG * _black(p)  # the thick one; _thin_slashes sets the other
+    wd = _pw(p.wght, M_DIAG)  # the thick one; _thin_slashes sets the other
     g.diag(_G.exact_shift(g, w / 2, -p.cap, wd), p.cap, w / 2, 0, 'l', 'c', ws=wd)
     g.diag(w - _G.exact_shift(g, -w / 2, -p.cap, ws), p.cap, w / 2 + _G._vertex_step(g, w / 2, p.cap, ws), 0, 'r', 'c', ws=ws)
     g.ht = 'c'
+
+
+@_hook.override('U')
+def _U(g, p):  # round 31: a stem and a thin arm on one bowl. Two half bowls, each of its own pen, met in a step under the italic's slanted pen
+    w, t = _thin_w(p, 'U', p.Hw), p.V * _pw(p.wght, CAP_THIN)
+    ry = min((w - p.V) / 2, p.cap * 0.42) + p.H / 2
+    cy = ry - p.ov
+    for x, v in ((p.V / 2, p.V), (w - t / 2, t)):
+        g.line((x, p.cap), (x, cy), pen=(v, p.H))
+    il, ir = (x + d * _hw(g, s, (x, 0), (x, cy)) for s, d in zip(g.strokes, (1, -1)) for x in (s.segs[0][1][0],))  # the white's two sides
+    ol, or_ = p.V - il, 2 * (w - t / 2) - ir  # and the ink's
+    xm, up = (il + ir) / 2, cy + 20  # the bowl runs up into the stems: no seam
+    outer = [L((ol, up), (ol, cy))] + _quarters(p, xm, cy, xm - ol, or_ - xm, ry) + [L((or_, cy), (or_, up)), L((or_, up), (ir, up)), L((ir, up), (ir, cy))]
+    inner = [(sg[0],) + tuple(reversed(sg[1:])) for sg in reversed(_quarters(p, xm, cy, xm - il, ir - xm, ry - p.H))]
+    g.raw.append(orient(outer + inner + [L((il, cy), (il, up)), L((il, up), (ol, up))], outer=True))
+    g.anchors['horn_x'], g.anchors['horn_y'] = w - t * 0.35, p.cap - p.V * 0.3
+    g.ht = 'c'
+
+
+def _quarters(p, xm, cy, left, right, ry):
+    """The lower half of an oval whose two quarters differ in width."""
+    return arc(xm, cy, left, ry, 180, 270, p.k) + arc(xm, cy, right, ry, 270, 360, p.k)
 
 
 # Round 14: the 4's bar ended a stub short of its own foot slab (0.63 / 0.20 / 0.14 of the stem past it at 400 / 700 / 900, Source Serif 4
@@ -691,6 +728,16 @@ _kern.CHAR_GLYPH.update({'\\': 'backslash', '_': 'underscore', '|': 'bar', '‚'
 # Round 30: the quotes stand nearer, and ï's dots, wider than their advance, met the ones the engine's rule leaves out (Swedish opens with ”,
 # Latvian closes with “)
 _kern.YI_SIBLING[2:4] = [('ï', '?)]!”’“‘'), ('“”(’‘\'', 'ï'), ('îĩīĭ', '“‘')]
+_pair_fixes = _kern.pair_fixes
+
+
+def _more_for_question(o, have):
+    """Round 31: the ?'s ball stands out further in Bold headlines than the engine reckons from Black's corners: ї? kept 11 units there, not 12."""
+    wide = {(o.cmap[ord(a)], o.cmap[ord('?')]) for a in 'їï'} if o.p.italic and o.p.wght > 400 else ()
+    return [(a, b, v + 3 * ((a, b) in wide)) for a, b, v in _pair_fixes(o, have)]
+
+
+_kern.pair_fixes = _more_for_question
 
 # The ball meets what reaches as low before it. (Thin, Regular, Black), units; the pairs inside words that the advance already clears stay out.
 # Round 23: \j _j |j (C:\jobs, user_json, | jq) and the italic's \f _f, whose f hangs below the line too
@@ -743,7 +790,7 @@ G2 = dict(bowl=(0.04, 0.74, 0.34), loop=(0.0, 0.94, 0.1), ear=(0.6, 1.0), link=0
 # Round 7: skeleton width factors (stroke weights kept) for the letters that set furthest past Source Serif 4 at 400 (advance
 # ratio before: B 1.15 P 1.17 U 1.16 N 1.15 S 1.13 D 1.09 E F 1.07 H 1.08 M 1.09 J 1.79). Sans's wide, even capitals
 # under serifs read as a slab face; a book serif's P B S are narrow. Kept a few percent wide of Source Serif: Cascivo's own build.
-NARROW = {'E.oe': 0.92, 'B': 0.86, 'P': 0.84, 'U': 0.9, 'N': 0.9, 'Eng': 0.91, 'S': 0.88, 'D': 0.93, 'E': 0.92, 'F': 0.92, 'H': 0.95, 'M': 0.95, 'R': 0.95,
+NARROW = {'E.oe': 0.92, 'B': 0.86, 'P': 0.84, 'S': 0.88, 'D': 0.93, 'E': 0.92, 'F': 0.92, 'H': 0.95, 'R': 0.95,
           'C': 0.95, 'K': 0.96, 'J': 0.8}
 # Weight-dependent factors (keyed by the stem, so each master gets its own and the outlines stay compatible): Sans's t is a
 # step wider at Regular than at its neighbours (349 / 411 / 407 at 300 / 400 / 500, score's wstep row).
@@ -1131,7 +1178,7 @@ def _terminals(g, name):
     return out
 
 
-def _terminal(g, p, kind, s, end, reach, wide=1.0):
+def _terminal(g, p, kind, s, end, reach, wide=1.0, swell=False):
     """A beak or a ball on a curved terminal, placed on the stroke's own end face (the engine turns and thins heavy cuts)."""
     seg = s.segs[0] if end == 0 else s.segs[-1]
     (x, y), (tx, ty) = _tangent(seg, end)
@@ -1166,7 +1213,7 @@ def _terminal(g, p, kind, s, end, reach, wide=1.0):
     nx, ny = (-ty, tx) if turn > 0 else (ty, -tx)
     out, inn = (f1, f2) if (f1[0] - x) * nx + (f1[1] - y) * ny < (f2[0] - x) * nx + (f2[1] - y) * ny else (f2, f1)
     r = p.V * _pw(p.V, BALL_R)
-    if g.tab:
+    if g.tab or swell:
         r = max(r, ((f1[0] - f2[0]) ** 2 + (f1[1] - f2[1]) ** 2) ** 0.5 / 2 * FIG_BALL_SWELL)
     cx, cy = out[0] + nx * r - tx * r * BALL_BACK, out[1] + ny * r - ty * r * BALL_BACK
     return orient(arc(cx, cy, r * wide, r, 90, 450), outer=True)
@@ -1249,6 +1296,7 @@ _COVERED = set()
 # b's flick. Source Serif 4's a has a tail to the right only, its italic b no foot.
 NO_LEFT_FOOT = {'a', 'uni0430'}
 NO_FOOT = {('b', True)}
+FULL_FOOT = {'one'}  # round 31: the italic 1 stood on an exit flick like an l; Source Serif 4 Italic's has the roman's foot
 BARE_LEFT = {'E.oe'}  # round 20: the O stands there
 # Round 12: η's right leg runs through the baseline to the descender. Its arch ends there, and took a slab, and the leg's own end a second one
 # with a bracket: a double hook. Source Serif's leg ends plain; only the left stem keeps its foot.
@@ -1580,6 +1628,8 @@ def glyph(g, p, name):
         _comma_heads(g, p)
     # Round 6: tabular figures (g.tab) take serifs too: skipped, 0-9 read as the Sans's beside serifed text (critique). Their
     # advance is fixed, so the serifs sit inside it.
+    if name.split('.')[0] == 'question':  # round 31: a flat cut beside the balled 2 and 3
+        g.raw.append(_terminal(g, p, 'ball', g.strokes[0], 0, 0, swell=True))
     if g.mark or (g.tab and not name.split('.')[0] in FIGS) or g.adv_fixed is not None or not g.strokes or not _serifed(name):
         return
     if p.italic:
@@ -1603,7 +1653,7 @@ def glyph(g, p, name):
         _squeeze(g, nk, (min(xs) + max(xs)) / 2)
     outer, inner, t, bf = _sizes(p)
     arm = None
-    k = CAP_REACH if is_cap(name) else 1.0
+    k = _pw(p.V, CAP_REACH) if is_cap(name) else 1.0
     if _DPLAN[key][0]:
         xs = [q[0] for s in g.strokes for seg in s.segs for q in seg[1:]]
         sides = {side for *_, side in _DPLAN[key][0]}
@@ -1679,22 +1729,22 @@ def glyph(g, p, name):
         s = g.strokes[i]
         seg = s.segs[0] if end == 0 else s.segs[-1]
         b = seg[1] if end == 0 else seg[2]
-        trim = _pw(p.V, HEAVY_TRIM) if k == 1.0 and not p.italic else 0.0
-        if p.opsz == 48 and _for_black and k == 1.0:
+        trim = _pw(p.V, HEAVY_TRIM) if not is_cap(name) and not p.italic else 0.0
+        if p.opsz == 48 and _for_black and not is_cap(name):
             r = {side: outer - trim - DISPLAY_REACH[0] if out else inner - DISPLAY_REACH[1] for side, out in sides}
         else:
             r = {side: k * (outer - trim if out else inner) for side, out in sides}
-        if p.italic and k == 1.0 and kind == 'base' and r:
+        if p.italic and not is_cap(name) and name.split('.')[0] not in FULL_FOOT and kind == 'base' and r:
             # Round 7: an italic lowercase foot is an exit flick to the right, not a slab (Source Serif 4 Italic): the left half
             # goes and the right shortens. Both sides stay in the contour (zero reach), so the masters stay compatible.
             r = {1: max(r.values()) * ITALIC_FOOT}
         tuck.update(side for side, out in sides if out)
         d = 1 if kind in ('base', 'desc') else -1
-        if p.italic and k == 1.0 and d < 0:
+        if p.italic and not is_cap(name) and d < 0:
             if any(side < 0 and out for side, out in sides):
                 head_back = max(head_back, r[-1] * (1 - ITALIC_HEAD) * HEAD_BACK)
             r = {side: v * ITALIC_HEAD for side, v in r.items()}
-        wedge = t * WEDGE if d < 0 and k == 1.0 and -1 in r else 0.0
+        wedge = t * WEDGE if d < 0 and not is_cap(name) and -1 in r else 0.0
         hw = _hw(g, s, *seg[1:])
         slabs.append(dict(Y=b[1], d=d, l=b[0] - hw, r=b[0] + hw, rl=r.get(-1, 0), rr=r.get(1, 0), at=len(g.raw),
                           draw=lambda rl, rr, x=b[0], y=b[1], hw=hw, d=d, wedge=wedge: _serif(x, hw, y, d, rl, rr, t, bf, wedge)))
