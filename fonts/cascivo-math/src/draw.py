@@ -12,6 +12,7 @@ import family
 import glyphs as GL
 import symbols
 from composites import ALIAS, is_cap
+from extras import arrow_geometry, mirror_ne, shaft, turned_ne
 from geom import L, Stroke, contour_bounds, expand, orient, transform_contour
 from params import P, _pw
 from symbols import _outline, _poly
@@ -240,9 +241,11 @@ def _circled(inner):
             g.line((c - r, cy), (c + r, cy), w=t)
         if inner == '+':
             g.line((c, cy - r), (c, cy + r), w=t)
-        if inner == 'x':
+        if inner in 'x/':
             q = r * math.sqrt(0.5)
-            g.line((c - q, cy - q), (c + q, cy + q), w=t).line((c - q, cy + q), (c + q, cy - q), w=t)
+            g.line((c - q, cy - q), (c + q, cy + q), w=t)
+            if inner == 'x':
+                g.line((c - q, cy + q), (c + q, cy - q), w=t)
         side(g, 0.6)
     return draw
 
@@ -690,33 +693,11 @@ def _varpi(g, p):
 # ---------------------------------------------------------------------------------------------
 
 
-def _arrow_geometry(p, double=False):
-    cy, t, w, h = GL._arrow_size(p)
-    if not double:
-        return cy, t, w, h, 0.0
-    t *= 0.9 - 0.16 * p.heavy
-    d = t / 2 + 46 - 8 * p.heavy  # ⇒: each shaft's middle from the axis
-    return cy, t, w, max(h, d + t * 0.95 + 60), d
-
-
-def _shaft(g, p, x0, x1, double, left=False, right=False):
-    """An arrow's shaft from x0 to x1 with heads where asked, its tips at x0 and x1."""
-    cy, t, _, h, d = _arrow_geometry(p, double)
-    a, b = x0 + (d if left else 0), x1 - (d if right else 0)
-    for y in ((cy + d, cy - d) if double else (cy,)):
-        g.line((a, y), (b, y), w=t)
-    for on, x, s in ((left, x0, 1), (right, x1, -1)):
-        if on:
-            tip, ends = (x, cy), ((x + s * h, cy + h), (x + s * h, cy - h))
-            g.line(ends[0], tip, w=t).line(tip, ends[1], w=t)
-            GL._tip(g, p, tip, ends, (-s, 0), t)
-
-
 def arrow(name, cp, k=1.0, double=False, left=False, right=True, bar=False):
     @sign(name, cp)
     def draw(g, p):
-        _, t, w, h, _ = _arrow_geometry(p, double)
-        _shaft(g, p, 0, w * k, double, left, right)
+        _, t, w, h, _ = arrow_geometry(p, double)
+        shaft(g, p, 0, w * k, double, left, right)
         if bar:
             cy = M(p)[1]
             g.line((t / 2, cy - h * 0.95), (t / 2, cy + h * 0.95), w=t)
@@ -738,21 +719,12 @@ arrow('uni27F9', 0x27F9, LONG, double=True)
 arrow('uni27FA', 0x27FA, LONG * 1.1, double=True, left=True)
 
 
-def _mirror_ne(vertical):
-    def draw(g, p):  # ↖ and ↘ are ↗ in a mirror; ↙ is ↗ turned (composites)
-        symbols._arrowne(g, p)
-        cy = M(p)[1]
-        f = (lambda q: (q[0], 2 * cy - q[1])) if vertical else (lambda q: (-q[0], q[1]))
-        g.raw = [orient(transform_contour(c, f), outer=True) for c in g.raw]
-    return draw
-
-
-sign('uni2196', 0x2196)(_mirror_ne(False))
-sign('uni2198', 0x2198)(_mirror_ne(True))
+sign('uni2196', 0x2196)(mirror_ne(False))
+sign('uni2198', 0x2198)(mirror_ne(True))
 
 
 def _harpoons(g, p, x0, x1, left=True, right=True):
-    cy, t, w, h, _ = _arrow_geometry(p)
+    cy, t, w, h, _ = arrow_geometry(p)
     t *= 0.95 - 0.15 * p.heavy
     d = t / 2 + 48 - 8 * p.heavy
     for s, on in ((1, right), (-1, left)):
@@ -769,7 +741,7 @@ def _harpoons(g, p, x0, x1, left=True, right=True):
 
 @sign('uni21CC', 0x21CC)
 def _equilibrium(g, p):
-    _harpoons(g, p, 0, _arrow_geometry(p)[2] * 1.16)
+    _harpoons(g, p, 0, arrow_geometry(p)[2] * 1.16)
     side(g, GL.ARROW_SB)
 
 
@@ -778,18 +750,18 @@ PART = 420
 for name, kw in (('arrow', dict(double=False)), ('arrowdbl', dict(double=True))):
     for part, ends in (('left', dict(left=True)), ('ext', {}), ('right', dict(right=True))):
         def _part(g, p, kw=kw, ends=ends):
-            _shaft(g, p, _tip_out(p, kw['double']) if 'left' in ends else 0, PART - (_tip_out(p, kw['double']) if 'right' in ends else 0), **kw, **ends)
+            shaft(g, p, _tip_out(p, kw['double']) if 'left' in ends else 0, PART - (_tip_out(p, kw['double']) if 'right' in ends else 0), **kw, **ends)
         sign(f'{name}.{part}', fixed=lambda p: PART)(_part)
 
 
 def _tip_out(p, double):
-    return _arrow_geometry(p, double)[1] * 0.355  # how far the flat tip stands out past the arms' middle
+    return arrow_geometry(p, double)[1] * 0.355  # how far the flat tip stands out past the arms' middle
 
 
 @sign('arrow.bar', fixed=lambda p: PART)
 def _mapsto_tail(g, p):
-    cy, t, _, h, _ = _arrow_geometry(p)
-    _shaft(g, p, 0, PART, False)
+    cy, t, _, h, _ = arrow_geometry(p)
+    shaft(g, p, 0, PART, False)
     g.line((t / 2, cy - h * 0.95), (t / 2, cy + h * 0.95), w=t)
 
 
@@ -1308,6 +1280,320 @@ _h = _italic('h')
 
 
 # ---------------------------------------------------------------------------------------------
+# round 29: orders, lattices, boxes, categories and semantics
+# ---------------------------------------------------------------------------------------------
+
+
+def _square_subset(flip=False, under=False):
+    """⊏ ⊐ ⊑ ⊒: ⊂ with corners."""
+    def draw(g, p):
+        w, cy, _ = M(p)
+        t = light(p, 0.3 if under else 0.15)
+        h, y = (w * 0.72, cy + w * 0.11 + t * 0.3) if under else (w * 0.84, cy)
+        n = len(g.strokes)
+        g.line((t / 2, y - h / 2), (t / 2, y + h / 2), w=t)
+        g.hbar(0, w * 0.96, y + h / 2 - t, h=t).hbar(0, w * 0.96, y - h / 2, h=t)
+        if flip:
+            turned(g, lambda q: (w - q[0], q[1]), n)
+        if under:
+            g.hbar(0, w, y - h / 2 - w * 0.13 - t, h=t)
+        g.tab = True
+    return draw
+
+
+for name, cp, kw in (('uni228F', 0x228F, {}), ('uni2290', 0x2290, dict(flip=True)), ('uni2291', 0x2291, dict(under=True)), ('uni2292', 0x2292, dict(flip=True, under=True))):
+    sign(name, cp)(_square_subset(**kw))
+
+
+def _square_cup(down):
+    """⊔ ⊓, as tall as ∪ ∩."""
+    def draw(g, p):
+        w, cy, t = M(p)
+        t = light(p, 0.1)
+        W, h = w * 0.96, w * 1.08
+        for x in (t / 2, W - t / 2):
+            g.line((x, cy - h / 2), (x, cy + h / 2), w=t)
+        g.hbar(0, W, cy + h / 2 - t if down else cy - h / 2, h=t)
+        side(g, 0.7)
+    return draw
+
+
+sign('uni2294', 0x2294)(_square_cup(False))
+sign('uni2293', 0x2293)(_square_cup(True))
+
+
+@sign('uni228E', 0x228E)
+def _multiset_union(g, p):
+    w, cy, _ = M(p)
+    t = light(p, 0.45)
+    W, h = w * (1.06 + 0.1 * p.heavy), w * 1.1
+    _cup(g, p, W, h, t, cy)
+    c, r = cy + h * 0.1, W * 0.19
+    g.line((W / 2 - r, c), (W / 2 + r, c), w=t * 0.9).line((W / 2, c - r), (W / 2, c + r), w=t * 0.9)
+    side(g, 0.7)
+
+
+def _boxed(inner):
+    """⊞ ⊟ ⊠ ⊡: ⊕'s family in a square."""
+    def draw(g, p):
+        w, cy, t = M(p)
+        t = light(p, 0.42)
+        d = w * (1.06 + 0.08 * p.heavy)
+        a, b, c = t / 2, d - t / 2, d / 2
+        g.hbar(0, d, cy + c - t, h=t).hbar(0, d, cy - c, h=t)
+        g.line((a, cy - c), (a, cy + c), w=t).line((b, cy - c), (b, cy + c), w=t)
+        if inner == '.':
+            e = max(p.dot * (1 - 0.15 * p.heavy), t * 1.5)
+            g.dot(c, cy - e / 2, e)
+        if inner in '+-':
+            g.line((a, cy), (b, cy), w=t)
+        if inner == '+':
+            g.line((c, cy - c + a), (c, cy + c - a), w=t)
+        if inner == 'x':
+            q = c - a
+            g.line((c - q, cy - q), (c + q, cy + q), w=t, caps=('b', 'b')).line((c - q, cy + q), (c + q, cy - q), w=t, caps=('b', 'b'))
+        side(g, 0.6)
+    return draw
+
+
+for name, cp, inner in (('uni229E', 0x229E, '+'), ('uni229F', 0x229F, '-'), ('uni22A0', 0x22A0, 'x'), ('uni22A1', 0x22A1, '.')):
+    sign(name, cp)(_boxed(inner))
+sign('uni2298', 0x2298)(_circled('/'))
+
+
+@sign('uni22A3', 0x22A3)
+def _left_tack(g, p):
+    _turnstile(1)(g, p)
+    w = M(p)[0]
+    turned(g, lambda q: (w - q[0], q[1]))
+
+
+@sign('uni22A9', 0x22A9)
+def _forces(g, p):
+    w, cy, t = M(p)
+    t = light(p, 0.25)
+    h, d = w * 1.1, t + w * (0.17 + 0.04 * p.heavy)
+    for x in (t / 2, t / 2 + d):
+        g.line((x, cy - h / 2), (x, cy + h / 2), w=t)
+    g.hbar(t / 2 + d, w * 1.08, cy - t / 2, h=t)
+    side(g, 0.6)
+
+
+@sign('uni2226', 0x2226)
+def _not_parallel(g, p):
+    _parallel(g, p)
+    t = light(p, 0.15)
+    c, cy, r = t + M(p)[0] * 0.12, M(p)[1], M(p)[0] * 0.44
+    g.line((c - r, cy - r * 0.62), (c + r, cy + r * 0.62), w=t * 0.9, caps=('b', 'b'))
+    side(g, 0.8)
+
+
+def _under(g, p, kind, flip, pen):
+    """The chevron's box and middle when a bar or a wave stands under it, and that bar or wave. Returns (height, middle)."""
+    w, cy, _ = M(p)
+    if not kind:
+        return w * 0.86, cy
+    h, y = w * 0.7, cy + w * 0.17 + pen * 0.2
+    low = y - h / 2 - w * 0.15 - pen * 0.5
+    if kind == 'bar':
+        g.hbar(0, w, low - pen / 2, h=pen)
+    elif kind == 'wave':
+        a = w * 0.09
+        g.stroke([('C', (0, low - a), (w * 0.2, low + a * 2.6), (w * 0.8, low - a * 2.6), (w, low + a))], w=pen)
+    elif kind == 'slant':
+        rise = h / 2
+        g.line((w * 0.04, low + (0 if flip else rise)), (w * 0.96, low + (rise if flip else 0)), w=pen, caps=('b', 'b'))
+    return h, y
+
+
+def _precedes(flip=False, kind=''):
+    """≺ ≼: < with arms that bend."""
+    def draw(g, p):
+        w, _, _ = M(p)
+        t = light(p, 0.3 if kind else 0.15)
+        h, y = _under(g, p, kind, flip, t)
+        r, n = h / 2 - t * 0.35, len(g.strokes)
+        for s in (1, -1):
+            g.stroke([('C', (0, y - s * t * 0.12), (w * 0.46, y), (w * 0.8, y + s * r * 0.34), (w * 0.94, y + s * r))], w=t, caps=('b', 'b'))
+        if flip:
+            turned(g, lambda q: (w - q[0], q[1]), n)
+        g.tab = True
+    return draw
+
+
+for name, cp, kw in (('uni227A', 0x227A, {}), ('uni227B', 0x227B, dict(flip=True)), ('uni227C', 0x227C, dict(kind='bar')), ('uni227D', 0x227D, dict(flip=True, kind='bar'))):
+    sign(name, cp)(_precedes(**kw))
+
+
+def _less_over(kind, flip=False):
+    """≲ and ⩽: < over a wave, or over a bar that follows its lower arm."""
+    def draw(g, p):
+        w, _, _ = M(p)
+        t = light(p, 0.3)
+        h, y = _under(g, p, kind, flip, t)
+        r = h / 2 - t * 0.3
+        at = (lambda x: w - x) if flip else (lambda x: x)
+        a, tip, b = (at(w * 0.96), y + r), (at(w * 0.04), y), (at(w * 0.96), y - r)
+        g.line(a, tip, w=t, caps=('b', 'b')).line(tip, b, w=t, caps=('b', 'b'))
+        GL._tip(g, p, tip, (a, b), (1 if flip else -1, 0), t)
+        g.tab = True
+    return draw
+
+
+for name, cp, kind, flip in (('uni2272', 0x2272, 'wave', False), ('uni2273', 0x2273, 'wave', True), ('uni2A7D', 0x2A7D, 'slant', False), ('uni2A7E', 0x2A7E, 'slant', True)):
+    sign(name, cp)(_less_over(kind, flip))
+
+
+@sign('uni2250', 0x2250)
+def _approaches(g, p):
+    GL._equal(g, p)
+    w, cy, t = M(p)
+    g.dot(w / 2, cy + w * 0.29 + t, p.dot * 0.9)
+    g.tab = True
+
+
+@sign('uni2255', 0x2255)
+def _assigned(g, p):
+    _assign(g, p)
+    w = max(b[2] for b in [contour_bounds(c) for c in [c for s in g.strokes for c in expand(s, p.V, p.H)] + g.raw])
+    turned(g, lambda q: (w - q[0], q[1]))
+
+
+def _ratio(columns):
+    def draw(g, p):
+        w, cy, t = M(p)
+        d, gap = p.dot * 0.95, M(p)[0] * 0.17 + M(p)[2] / 2
+        for i in range(columns):
+            for s in (1, -1):
+                g.dot(d / 2 + i * (d + w * 0.22), cy + s * (gap + t * 0.1) - d / 2, d)
+        side(g, 1.2)
+    return draw
+
+
+sign('uni2236', 0x2236)(_ratio(1))
+sign('uni2237', 0x2237)(_ratio(2))
+
+
+def _diamond(k, pen):
+    def draw(g, p):
+        w, cy, _ = M(p)
+        t = light(p, pen)
+        r = w * k
+        _ring_poly(g, [(r, cy + r), (2 * r, cy), (r, cy - r), (0, cy)], t)
+        side(g, 0.7)
+    return draw
+
+
+sign('uni22C4', 0x22C4)(_diamond(0.38, 0.35))
+sign('uni25C7', 0x25C7)(_diamond(0.62, 0.2))
+
+
+@sign('uni22C6', 0x22C6)
+def _star_operator(g, p):
+    w, cy, _ = M(p)
+    r = w * (0.36 + 0.06 * p.heavy)
+    pts = [(r + (r if i % 2 == 0 else r * 0.42) * math.sin(math.pi * i / 5), cy + (r if i % 2 == 0 else r * 0.42) * math.cos(math.pi * i / 5)) for i in range(10)]
+    _poly(g, pts)
+    side(g, 0.9)
+
+
+@sign('uni22C8', 0x22C8)
+def _bowtie(g, p):
+    w, cy, _ = M(p)
+    t = light(p, 0.35)
+    W, r = w * 1.2, w * 0.4
+    for x in (t / 2, W - t / 2):
+        g.line((x, cy - r), (x, cy + r), w=t)
+    g.line((t / 2, cy - r + t * 0.5), (W - t / 2, cy + r - t * 0.5), w=t, caps=('v', 'v')).line((t / 2, cy + r - t * 0.5), (W - t / 2, cy - r + t * 0.5), w=t, caps=('v', 'v'))
+    side(g, 0.6)
+
+
+def _normal(flip):
+    """⊲ ⊳: a normal subgroup."""
+    def draw(g, p):
+        w, cy, _ = M(p)
+        t = light(p, 0.45)
+        r, W = w * (0.48 + 0.06 * p.heavy), w * (0.96 + 0.1 * p.heavy)
+        x = (lambda v: W - v) if flip else (lambda v: v)
+        pts = [(x(0), cy), (x(W), cy + r), (x(W), cy - r)]
+        _ring_poly(g, pts[::-1] if flip else pts, t)
+        side(g, 0.6)
+    return draw
+
+
+sign('uni22B2', 0x22B2)(_normal(False))
+sign('uni22B3', 0x22B3)(_normal(True))
+
+
+def _lone_harpoon(s):
+    """⇀ ⇁: one of ⇌'s, on the axis."""
+    def draw(g, p):
+        cy, t, w, h, _ = arrow_geometry(p)
+        q = h * 0.86
+        g.line((0, cy), (w, cy), w=t)
+        up, run, e = s * (q + t / 2), -(q + t / 2), t * 1.3
+        tip = (w, cy - s * t / 2)
+        pts = [tip, (tip[0] + run, tip[1] + up), (tip[0] + run - e * 0.55, tip[1] + up - s * t * 0.72), (tip[0] - e * 1.25, tip[1])]
+        _poly(g, pts if s > 0 else pts[::-1])
+        g.tab = True
+    return draw
+
+
+sign('uni21C0', 0x21C0)(_lone_harpoon(1))
+sign('uni21C1', 0x21C1)(_lone_harpoon(-1))
+arrow('uni27F7', 0x27F7, LONG, left=True)
+
+
+def _mirrored(g, w):
+    f = lambda q: (w - q[0], q[1])  # noqa: E731
+    turned(g, f)
+    g.raw = [orient(transform_contour(c, f), outer=True) for c in g.raw]
+
+
+def _hooked(left):
+    """↪ ↩: an arrow whose tail turns back over itself."""
+    def draw(g, p):
+        cy, t, w, h, _ = arrow_geometry(p)
+        r = h * (0.36 + 0.08 * p.heavy)
+        x0 = r + t / 2
+        shaft(g, p, x0, w * 1.08, False, False, True)
+        g.stroke([L((x0 + r * 0.35, cy + 2 * r), (x0, cy + 2 * r))] + g.arc(x0, cy + r, r, r, 90, 270, 0.5523) + [L((x0, cy), (x0 + t, cy))], w=t)
+        if left:
+            _mirrored(g, w * 1.08)
+        side(g, GL.ARROW_SB)
+    return draw
+
+
+sign('uni21AA', 0x21AA)(_hooked(False))
+sign('uni21A9', 0x21A9)(_hooked(True))
+
+
+@sign('uni21CB', 0x21CB)
+def _equilibrium_left(g, p):
+    _equilibrium(g, p)
+    _mirrored(g, arrow_geometry(p)[2] * 1.16)
+
+
+def _double_bracket(flip):
+    def draw(g, p):
+        V, H, y0, y1, l, r, w = _square_sizes(p)
+        V *= 1 - 0.3 * p.heavy
+        d = V + 46 + 14 * p.heavy
+        W = w + d * 0.8
+        x = (lambda v: W - v) if flip else (lambda v: v)
+        for v in (V / 2, V / 2 + d):
+            g.line((x(v), y0), (x(v), y1), w=V)
+        for y in (y1 - H, y0):
+            g.hbar(min(x(V / 2), x(W)), max(x(V / 2), x(W)), y, h=H)
+        g.sb = (0.55, 1.0) if flip else (1.0, 0.55)
+    return draw
+
+
+sign('uni27E6', 0x27E6)(_double_bracket(False))
+sign('uni27E7', 0x27E7)(_double_bracket(True))
+
+
+# ---------------------------------------------------------------------------------------------
 # what repeats a drawing
 # ---------------------------------------------------------------------------------------------
 
@@ -1319,32 +1605,10 @@ def _invisible(g, p):
     g.adv_fixed = 0
 
 
-SMALL = ('plus', 'minus', 'equal', 'parenleft', 'parenright', 'n')
-
-
-def _superior(n):
-    def draw(g, p):  # as the superior figures (build.small_figures): a heavier master, scaled down
-        o = family.draw_master(P(_pw(p.wght, family.small[1]), p.opsz), only=(n,))
-        k = family.small[0]
-        g.raw = [transform_contour(c, lambda q: (q[0] * k, q[1] * k + p.cap * (1 - k))) for c in o.contours[n]]
-        draw.adv[id(p)] = o.adv[n] * k * 0.92
-    draw.adv = {}
-    return draw
-
-
-for n in SMALL:
-    fn = _superior(n)
-    sign(n + '.sups', fixed=lambda p, fn=fn: fn.adv[id(p)])(fn)
-
-
 def composites(o, comp):
     p = o.p
     for cp, name in ALIASES.items():
         o.cmap[cp] = name
-    for n, sup, sub in zip(SMALL, (0x207A, 0x207B, 0x207C, 0x207D, 0x207E, 0x207F), (0x208A, 0x208B, 0x208C, 0x208D, 0x208E, None)):
-        o.cmap[sup] = n + '.sups'
-        if sub:
-            comp(f'uni{sub:04X}', [(n + '.sups', 0, -p.cap * 0.5, 1)], o.adv[n + '.sups'], sub)
     # ∬ ∭: integrals standing closer than two in a row would
     for cut in ('', '.v1'):
         step = o.adv['integral' + cut] * (0.56 if cut else 0.6) + p.V * 0.25
@@ -1359,5 +1623,4 @@ def composites(o, comp):
     comp('uni2217', [('asterisk', 0, M(p)[1] - (a[1] + a[3]) / 2, 1)], o.adv['asterisk'], 0x2217)
     gap = o.adv['second'] - o.adv['minute']
     comp('uni2034', [('minute', i * gap, 0, 1) for i in range(3)], o.adv['second'] + gap, 0x2034)
-    b = o.bounds['uni2197']
-    comp('uni2199', [('uni2197', b[0] + b[2], b[1] + b[3], -1)], o.adv['uni2197'], 0x2199)
+    comp('uni2199', turned_ne(o), o.adv['uni2197'], 0x2199)

@@ -251,6 +251,36 @@ def _narrowed(name, f, about):
         g.strokes[n:] = [s.transformed(lambda q: (c + (q[0] - c) * f, q[1])) for s in g.strokes[n:]]
 
 
+def _scaled(name, attr, k):
+    """Draw Sans's glyph with one of its master numbers scaled."""
+    draw = _GL.GLYPHS[name][1]
+
+    @_hooks.override(name)
+    def scaled(g, p):
+        import copy
+
+        q = copy.copy(p)
+        setattr(q, attr, getattr(p, attr) * k(p))
+        real, g.p = g.p, q
+        try:
+            draw(g, q)
+        finally:
+            g.p = real
+
+
+# Round 27: at Black these signs kept Sans's pen on letters whose stems and counters are narrower: © 1.7, | 1.6, # 1.4, « » 1.36, ( ) " ' 1.2-1.3 of
+# Roboto Condensed's stroke, the darkest marks of a headline. Each keeps this share of its pen there; Regular and lighter are as they were.
+BLACK_PEN = {'ring.circle': 0.72, 'ring.circle.small': 0.84, 'copyright.c': 0.86, 'bar': 0.72, 'brokenbar': 0.72, 'numbersign': 0.88,
+             'quotesingle': 0.86, 'quotedbl': 0.86, 'parenleft': 0.84, 'parenright': 0.84}
+GUIL_BLACK = 0.78  # « » ‹ ›, which are outlines
+
+
+def _black_pen():
+    for name, k in BLACK_PEN.items():
+        for attr in ('V', 'H'):
+            _scaled(name, attr, lambda p, k=k: 1 + (k - 1) * _GL.black_share(p))
+
+
 def _paren_end(p):
     # the arc's ends (122 and 238 degrees on a 262-unit radius centred 262 + V/2 in): the bow shallows towards them
     import math
@@ -280,6 +310,8 @@ def _hyphen(g, p):
     g.sb = (0.55, 0.55)
 
 
+_black_pen()
+
 # Round 10: glyphs whose shape still carried Sans's width. At opsz 14 the slash and backslash were 0.98 of Sans's advance at
 # Regular and 0.99 at Black, the guillemets 0.96 and 0.93, the braces 0.93 and 0.88, against the letters' 0.79: "Read/Write",
 # "Home / Projects", "«Oui»" and "{name}" set loose, and the slash leaned flatter than the condensed letters' diagonals.
@@ -296,7 +328,7 @@ for _n, _a, _b in (('slash', 0, 1), ('backslash', 1, 0)):
         if p.italic and a:  # the slant took the backslash's lean back: Regular's all but stood, Black's leaned forward
             w += BACKSLASH_IT[0] + BACKSLASH_IT[1] * p.sans_heavy
         y = (p.desc * 0.6, p.cap)
-        g.diag(0, y[a], w, y[b], 'l', 'r', ws=0.8)
+        g.diag(0, y[a], w, y[b], 'l', 'r', ws=_GL.slash_pen(p))
         g.sb = (0.15, 0.15)
 
     _hooks.override(_n)(_sl)
@@ -307,7 +339,7 @@ def _guil_c(g, p, x0, flip):
     # as the condensed letters' diagonals do
     k = max(0.0, min(1.0, (p.wght - 400) / (_GL.MID_WGHT - 400)))
     run = (200.0 - _GL.GUIL_HEAVY[0] * k) * GUIL_RUN
-    th = 8 + p.V
+    th = 8 + p.V * (1 + (GUIL_BLACK - 1) * _GL.black_share(p))
     hh = 231 - _GL.GUIL_HEAVY[1] * k
     cy = p.xh * (0.5 + _GL.GUIL_HEAVY[2] * k)
     d = -1 if flip else 1
@@ -501,34 +533,21 @@ def _bullet(g, p):
 
 # The raised signs were the letters scaled, their strokes too: at Bold and Black ™ had 1.7 times Roboto Condensed's ink, ª filled in and
 # touched a 1 before it. As the engine's small figures, they are drawn at a weight of their own (master's weight -> theirs).
-TM_K, TM_WGHT = 0.42, [(100, 170), (400, 500), (900, 760)]  # was 0.5: Roboto Condensed's is 0.37 of the cap height
+TM_K, TM_WGHT = 0.42, [(100, 240), (400, 500), (900, 760)]  # was 0.5: Roboto Condensed's is 0.37 of the cap height
 ORD_K, ORD_WGHT = 0.7, [(100, 150), (400, 430), (900, 700)]
 ORD_OPEN = 10  # units added on each side at Black
 
 
-def _raised(o, name, letters, k, wghts, height, tail, side=0):
+def _raised(*a):
     import sys
 
-    from geom import transform_contour
-
-    B, p = sys.modules['__main__'], o.p
-    d = B.draw_master(B.P(wght=B.params_pw(p.wght, wghts), opsz=p.opsz, italic=p.italic), only=letters)
-    x, cs, boxes = side, [], []
-    for n in letters:
-        dy = p.cap - height(d.p) * k
-        cs += [transform_contour(c, lambda q, x=x: (q[0] * k + x, q[1] * k + dy)) for c in d.contours[n]]
-        x0, y0, x1, y1 = d.bounds[n]
-        boxes.append((x0 * k + x, y0 * k + dy, x1 * k + x, y1 * k + dy))
-        x += d.adv[n] * k
-    o.comps.pop(name, None)
-    o.contours[name] = cs
-    o.bounds[name] = (boxes[0][0], min(b[1] for b in boxes), boxes[-1][2], max(b[3] for b in boxes))
-    o.adv[name], o.topleft[name], o.kind[name], o.anchors[name] = round(x + side + tail), boxes[0][0], 'lerp', {}
+    sys.modules['__main__'].raised(*a)
 
 
 def _raised_signs(o):
     p = o.p
     _raised(o, 'trademark', ('T', 'M'), TM_K, TM_WGHT, lambda q: q.cap, p.S)
+    o.cmap[0x2122] = 'trademark'
     for name, letter in (('ordfeminine', 'a'), ('ordmasculine', 'o')):
         _raised(o, name, (letter,), ORD_K, ORD_WGHT, lambda q: q.xh, p.S * 0.3, ORD_OPEN * _GL.black_share(p))
 
@@ -555,7 +574,7 @@ def _keep_raised():
         compose(o)
         o.adv.update(adv)
         for n in RAISED:
-            del o.comps[n]
+            o.comps.pop(n, None)
 
     add_composites.keeps_raised = True
     B.add_composites = add_composites

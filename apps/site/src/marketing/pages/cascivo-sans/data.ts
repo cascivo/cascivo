@@ -1,5 +1,6 @@
-// No imports: `scripts/fonts/sync-site.ts` and `scripts/checks/font-site-sync.test.ts` load
-// this module directly under node, so it must stay framework-free.
+// `scripts/fonts/sync-site.ts` and `scripts/checks/font-site-sync.test.ts` load this module
+// directly under node, so it must stay framework-free.
+import { SYMBOL_RANGES } from '../fonts/ranges.generated.ts'
 
 export interface FontFile {
   name: string
@@ -28,6 +29,12 @@ export const FONT_FILES: readonly FontFile[] = [
     label: 'Upright — variable WOFF2, Latin',
   },
   {
+    name: 'CascivoSans-Symbols[opsz,wght].woff2',
+    source: `${BUILD}CascivoSans-Symbols[opsz,wght].woff2`,
+    kind: 'web',
+    label: 'Upright — variable WOFF2, symbols',
+  },
+  {
     name: 'CascivoSans[opsz,wght].woff2',
     source: `${BUILD}CascivoSans[opsz,wght].woff2`,
     kind: 'web',
@@ -38,6 +45,12 @@ export const FONT_FILES: readonly FontFile[] = [
     source: `${BUILD}CascivoSans-Italic-Latin[opsz,wght].woff2`,
     kind: 'web',
     label: 'Italic — variable WOFF2, Latin',
+  },
+  {
+    name: 'CascivoSans-Italic-Symbols[opsz,wght].woff2',
+    source: `${BUILD}CascivoSans-Italic-Symbols[opsz,wght].woff2`,
+    kind: 'web',
+    label: 'Italic — variable WOFF2, symbols',
   },
   {
     name: 'CascivoSans-Italic[opsz,wght].woff2',
@@ -88,23 +101,29 @@ export function downloadHref(name: string): string {
 }
 
 /**
- * How a page splits its text between a family's two web files. Letters beyond Latin-1 come from the
- * full file, which the browser downloads only when a page has one ("Łódź", Ελληνικά); everything else
- * comes from the Latin slice. Signs the slice lacks are left to the system font, so that one ↗ does
- * not cost a visitor 95 KB. The slice's rule must come last: where two ranges overlap (œ, €), the
- * last rule wins.
+ * How a page splits its text between a family's three web files. Most text needs the Latin slice alone.
+ * Letters beyond Latin-1 ("Łódź", Ελληνικά) come from the full file and the other signs (∞ ‰ ⅔ ★) from the
+ * small Symbols file; the browser downloads each only when a page has such a character. Where two ranges
+ * overlap (œ, €, ★), the last rule wins, so the full file's comes first and the Symbols file's, whose range
+ * is exact, last.
  */
 export const LATIN_RANGE =
   'U+0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2000-209F, U+20AC, U+2100-2BFF, U+E0B0-E0B3'
-export const LETTERS_RANGE = 'U+100-1FFF, U+20A0-20BF'
+export const LETTERS_RANGE = 'U+100-1FFF, U+20A0-20BF, U+FB01-FB02'
 
-const isSlice = (name: string): boolean => name.includes('-Latin')
+const webOrder = (name: string): number =>
+  name.includes('-Symbols') ? 2 : name.includes('-Latin') ? 1 : 0
+
+/** The `unicode-range` of a web file. */
+export function webRange(name: string): string {
+  return SYMBOL_RANGES[name] ?? (webOrder(name) === 1 ? LATIN_RANGE : LETTERS_RANGE)
+}
 
 /** The `@font-face` rules for a family's web files, in the order they must be written. */
 export function fontFaceRules(family: string, files: readonly FontFile[]): string {
   return files
     .filter((f) => f.kind === 'web')
-    .sort((a, b) => Number(isSlice(a.name)) - Number(isSlice(b.name)))
+    .sort((a, b) => webOrder(a.name) - webOrder(b.name))
     .map(
       (f) => `@font-face {
   font-family: '${family}';
@@ -112,7 +131,7 @@ export function fontFaceRules(family: string, files: readonly FontFile[]): strin
   font-weight: 100 900;
   font-style: ${f.name.includes('-Italic') ? 'italic' : 'normal'};
   font-display: swap;
-  unicode-range: ${isSlice(f.name) ? LATIN_RANGE : LETTERS_RANGE};
+  unicode-range: ${webRange(f.name)};
 }`,
     )
     .join('\n')

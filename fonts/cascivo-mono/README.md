@@ -32,7 +32,7 @@ everywhere; variable-font support differs by app.
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
-  unicode-range: U+100-1FFF, U+20A0-20BF;
+  unicode-range: U+100-1FFF, U+20A0-20BF, U+FB01-FB02;
 }
 @font-face {
   font-family: 'Cascivo Mono';
@@ -40,7 +40,7 @@ everywhere; variable-font support differs by app.
   font-weight: 100 900;
   font-style: italic;
   font-display: swap;
-  unicode-range: U+100-1FFF, U+20A0-20BF;
+  unicode-range: U+100-1FFF, U+20A0-20BF, U+FB01-FB02;
 }
 @font-face {
   font-family: 'Cascivo Mono';
@@ -60,6 +60,40 @@ everywhere; variable-font support differs by app.
   unicode-range:
     U+0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2000-209F, U+20AC, U+2100-2BFF, U+E0B0-E0B3;
 }
+@font-face {
+  font-family: 'Cascivo Mono';
+  src: url('CascivoMono-Symbols[opsz,wght].woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+2002-2003, U+2007, U+2009-200A, U+2010, U+2015, U+202F-2030, U+2070, U+2074-208E, U+2116,
+    U+2153-215E, U+2196, U+2198-2199, U+21B3, U+21D0, U+21D2, U+21E4-21E5, U+21E7, U+2202, U+2206,
+    U+220F, U+2211, U+2215, U+2219-221A, U+221E, U+2248, U+2303, U+2308-230B, U+2325, U+232B,
+    U+23BF, U+23CE, U+23F4-23F5, U+23F8-23FA, U+2500-25A1, U+25B3-25B4, U+25B6, U+25B8, U+25BD,
+    U+25C0, U+25C2, U+25C6-25C7, U+25C9, U+25CB, U+25CF, U+25EF, U+25FB-25FC, U+2605-2606,
+    U+2610-2612, U+2714, U+2716-2718, U+2722, U+2733, U+2736, U+273B, U+273D, U+276E-276F, U+279C,
+    U+2800-28FF, U+E0A0-E0A3, U+E0B0-E0B7, U+E613, U+E617, U+E702, U+E760, U+F002, U+F00C-F00D,
+    U+F011, U+F013, U+F015-F017, U+F023-F024, U+F060-F063, U+F07B-F07C, U+F0C2, U+F0E7, U+F120-F121,
+    U+F135, U+F15B, U+F1C0, U+F1EB, U+F233, U+F401, U+F407, U+F417-F419;
+}
+@font-face {
+  font-family: 'Cascivo Mono';
+  src: url('CascivoMono-Italic-Symbols[opsz,wght].woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+  unicode-range:
+    U+2002-2003, U+2007, U+2009-200A, U+2010, U+2015, U+202F-2030, U+2070, U+2074-208E, U+2116,
+    U+2153-215E, U+2196, U+2198-2199, U+21B3, U+21D0, U+21D2, U+21E4-21E5, U+21E7, U+2202, U+2206,
+    U+220F, U+2211, U+2215, U+2219-221A, U+221E, U+2248, U+2303, U+2308-230B, U+2325, U+232B,
+    U+23BF, U+23CE, U+23F4-23F5, U+23F8-23FA, U+2500-25A1, U+25B3-25B4, U+25B6, U+25B8, U+25BD,
+    U+25C0, U+25C2, U+25C6-25C7, U+25C9, U+25CB, U+25CF, U+25EF, U+25FB-25FC, U+2605-2606,
+    U+2610-2612, U+2714, U+2716-2718, U+2722, U+2733, U+2736, U+273B, U+273D, U+276E-276F, U+279C,
+    U+2800-28FF, U+E0A0-E0A3, U+E0B0-E0B7, U+E613, U+E617, U+E702, U+E760, U+F002, U+F00C-F00D,
+    U+F011, U+F013, U+F015-F017, U+F023-F024, U+F060-F063, U+F07B-F07C, U+F0C2, U+F0E7, U+F120-F121,
+    U+F135, U+F15B, U+F1C0, U+F1EB, U+F233, U+F401, U+F407, U+F417-F419;
+}
 
 code {
   font-family: 'Cascivo Mono', ui-monospace, monospace;
@@ -69,9 +103,9 @@ code {
 ```
 
 Keep this order. The browser takes the last rule that fits a character, so the Latin file serves
-everything it can, and the full file is downloaded only when a page has a letter beyond Latin-1 (Polish,
-Turkish, Vietnamese, Greek, Cyrillic). Signs that only the full file has, such as `●`, come from the system
-font; to use them too, serve the full file alone, without `unicode-range`.
+everything it can. The full file is downloaded only when a page has a letter beyond Latin-1 (Polish,
+Turkish, Vietnamese, Greek, Cyrillic), and the Symbols file only when it has one of the other signs
+(`● ✗ ⏎ ⠋`, icons).
 
 Optional features, set with `font-feature-settings`:
 
@@ -110,7 +144,7 @@ Tilde arrows: <~~ ~> <~
 39 signs on the standard Nerd Fonts codepoints, beside the Powerline shapes at U+E0A0-E0A2 and U+E0B0-E0B3. They are
 in the full upright and italic fonts, not the Latin web slices. Language and product logos are not included: a
 terminal takes them from its fallback icon font.
-For web use, serve the full file without a `unicode-range` that excludes Private Use Area codepoints.
+On the web they come from the Symbols file.
 
 | Range         | Contents                                                                                                                                              |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |

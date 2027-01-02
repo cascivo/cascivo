@@ -57,8 +57,8 @@ def pieces(p, mathy):
 
     # the stroke through != and !==, level cuts at both ends
     def slash(x, half):
-        lean = half * 0.55
-        k = t * math.hypot(lean, half) / half / 2
+        k = t * math.hypot(half * 0.55, half) / half / 2
+        lean = min(half * 0.55, W / 2 - 12 - k)  # round 28: Black's stroke, heavier now, left its cell in !==; 12 is what opsz 8 adds
         return (x - lean, x + lean, k)
 
     half = gap3 + t * 1.1

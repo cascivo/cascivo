@@ -92,7 +92,7 @@ def _wght_map():
 WGHT_MAP = _wght_map()
 
 
-MATH_K = [(22, 0.95), (92, 0.675), (158, 0.665), (190, 0.64)]  # + - = < > over the stem. The engine draws them with the hairline, which a serif's
+MATH_K = [(22, 1.05), (76, 0.738), (92, 0.675), (158, 0.665), (190, 0.64)]  # + - = < > over the stem. The engine draws them with the hairline, which a serif's
 # contrast thins: + and = stood 0.42 of H's stem at 700 beside figures at full weight (Sans 0.72). Round 23: Regular's, 55 units, were
 # hairlines beside the figures (± 0.71 of Source Serif's ink); its own are 65. At 65 the italic's ≤ left its advance at 48.
 _mathy = _G._mathy
@@ -337,7 +337,8 @@ _heavy_sign('uni2318')
 _heavy_sign('uni26A0')
 
 
-DASH_H = 1.18  # the dashes' and hyphen's height over Sans's: 55 units at Regular against Source Serif's 73
+DASH_H = [(20, 1.18), (92, 1.25), (200, 1.2)]  # the dashes' and hyphen's height over Sans's: 55 units at Regular against Source Serif's 73 (1.18 until round 29)
+UNDERSCORE_H = [(20, 1.2), (92, 1.42), (200, 1.25)]  # round 29: the _ of snake_case was 0.69 of Source Serif's stroke at Regular
 
 
 def _scaled(name, attr, k):
@@ -356,13 +357,29 @@ def _scaled(name, attr, k):
 
 
 for _name in ('hyphen', 'endash', 'emdash'):
-    _scaled(_name, 'H', lambda p: DASH_H)
+    _scaled(_name, 'H', lambda p: _pw(p.V, DASH_H))
+
+
+@_hook.override('underscore')
+def _underscore(g, p):
+    g.hbar(0, 500, -120 - p.H, h=p.H * _pw(p.V, UNDERSCORE_H))  # thicker upward: below lies the italic f's tail, in _f
+    g.sb = (0, 0)
 
 
 # Round 23: « » ‹ › carried 1.2-1.4 of Source Serif's ink at every weight: their arms were as wide as the stems
 GUIL_PEN = [(24, 0.95), (84, 0.74), (194, 0.76)]
 for _name in ('guillemotleft', 'guillemotright', 'guilsinglleft', 'guilsinglright'):
     _scaled(_name, 'V', lambda p: _pw(p.V, GUIL_PEN))
+
+# Round 26's measure, round 27's fix: | [ ] { } ¥ ¢ @ kept the stems' weight, which in a serif no sign has: 1.3-1.4 of Source Serif's stroke at
+# Black and 1.1-1.2 at Regular, the darkest marks of `{name}` and `a | b`.
+SIGN_PEN = {('bar', 'brokenbar'): [(24, 1.0), (92, 0.87), (190, 0.74)], ('braceleft', 'braceright'): [(24, 1.0), (92, 0.9), (190, 0.76)],
+            ('bracketleft', 'bracketright'): [(24, 1.0), (92, 0.93), (190, 0.8)], ('yen',): [(24, 1.0), (92, 1.0), (190, 0.82)],
+            ('cent',): [(24, 1.0), (92, 1.0), (190, 0.88)], ('at',): [(24, 1.0), (92, 0.96), (190, 0.84)],
+            ('numbersign',): [(24, 1.0), (92, 1.0), (190, 0.9)]}  # its two slits of white closed
+for _names, _pen in SIGN_PEN.items():
+    for _name in _names:
+        _scaled(_name, 'V', lambda p, k=_pen: _pw(p.V, k))
 
 # Round 23: … and · were small at Regular (128 units, Source Serif 143), full at Black
 DOT_K = [(24, 1.08), (84, 1.09), (194, 1.02)]
@@ -385,21 +402,19 @@ def _tittle(g, p):
 
 
 # Round 23: ~ was thin and flat at every weight, 0.7 of Source Serif's ink
-TILDE_PEN, TILDE_WAVE = 1.18, 0.17  # its pen over the other signs'; the wave's height, a share of its width
+TILDE_PEN, TILDE_WAVE = 1.05, 0.11  # its pen over the other signs'; the wave's height, a share of its width
 
 
 @_hook.override('asciitilde')
 def _tilde(g, p):
     w, cy, t = _math(p)
-    a, m = w * TILDE_WAVE, w * (0.025 + 0.08 * p.heavy)  # the heavier ends reach further out: ~a keeps its white
-    run = (w - 2 * m) * 0.2
-    g.stroke([('C', (m, cy - a), (m + run, cy + a * 2.6), (w - m - run, cy - a * 2.6), (w - m, cy + a))], w=t * TILDE_PEN)
+    _G.tilde(g, w, cy, t * TILDE_PEN, w * TILDE_WAVE, w * (0.01 + 0.06 * p.heavy))  # the heavier ends reach further out: ~a keeps its white
     g.tab = True
 
 
 # Round 20: the rings' strokes in units over the stem. As shares of Sans's (round 17) they grew with the weight almost as the letters do:
 # at Black © ® ° carried 1.33 / 1.68 / 1.50 of Source Serif's ink. A ring gains little: its 66 / 52 / 61 at 900 are 1.2-1.4 of its 400's.
-RING_C, RING_R, RING_DEG = [(24, 23), (92, 55), (190, 76)], [(24, 20), (92, 43), (190, 56)], [(24, 16), (92, 46), (190, 60)]
+RING_C, RING_R, RING_DEG = [(24, 23), (92, 55), (190, 76)], [(24, 20), (92, 43), (190, 56)], [(24, 24), (92, 46), (190, 60)]  # round 26: Thin's ° was 16
 RING_R_SIZE = 0.56  # ®'s ring over ©'s (Sans 0.68; Source Serif 0.58)
 
 
@@ -1339,7 +1354,7 @@ def _comma_heads(g, p):
     """Sans's comma (and every curly quote, built from it: glyphs.comma_shape) has a square head; a serif's is round, the period's
     dot with the tail leaving its foot. The head stroke starts at the dot's centre so its square corners stay inside the disc."""
     for s in g.strokes:
-        if s.closed or s.w is None or len(s.segs) != 2 or s.segs[0][0] != 'L' or s.segs[1][0] != 'C' or s.taper != (1, 0.15):
+        if s.closed or s.w is None or len(s.segs) != 2 or s.segs[0][0] != 'L' or s.segs[1][0] != 'C' or s.taper != (1, _G.comma_tail(p)):
             continue
         (x, ya), (_, yb) = s.segs[0][1], s.segs[0][2]
         if abs(s.segs[0][1][0] - s.segs[0][2][0]) > 0.5 or abs(yb - ya) < 1:

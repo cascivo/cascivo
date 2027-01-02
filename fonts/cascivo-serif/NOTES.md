@@ -279,3 +279,17 @@ Licence: SIL OFL 1.1, see [OFL.txt](./OFL.txt).
 - `\j _j |j` and the italic's `\f _f` are kerned apart (`KERN_OVERRIDES`): they overlapped by up to 66 units.
 - Gates: `test_r23_serif.py`.
 - Left: ^ is still small when heavy (0.80 of Source Serif's ink).
+
+## Rounds 25 to 29
+
+Measured as mean stroke (area over half the perimeter, over n's) against Source Serif 4.
+
+- Round 25: 200 characters more and a `Symbols` web file per style (Cascivo Sans CHANGELOG). Italic budget 123,000 bytes.
+- Round 26: `~` is the engine's outline with its own pen and wave, and ≈ stands further apart for it (`symbols.composites`). `/ \` keep
+  0.8 of the stem at Regular and take the full one at Thin; Thin's `+ °` are heavier. `™` is the serifed T and M from a heavier master
+  (`build.raised`).
+- Round 27: `| [ ] { } ¥ ¢ @ #` have a pen of their own (`SIGN_PEN`); they kept the stem's weight, 1.3 to 1.4 of Source Serif's at Black.
+- Round 29: `S` is 14% heavier at Regular. `_` was 0.69 and the dashes 0.85 (`UNDERSCORE_H`, `DASH_H`); `_` grows upward, the italic's f tail lies
+  below it. The R in ® comes from a heavier master at Thin, where its hairlines were 3 units and the screen dropped its stem.
+- `MATH_K` keeps its old value from 76 units of stem up (the third point): without it Regular's Display ≤ left its advance by a unit.
+- Gates: `cascivo-sans/src/test_r25_engine.py`, `test_r26_engine.py`.

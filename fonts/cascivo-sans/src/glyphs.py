@@ -79,6 +79,7 @@ class G:
         self.tab = False
         self.tab_dx = 0.0  # a tab glyph's step off the middle of its advance
         self.adv_fixed = None
+        self.upright = False  # raw outlines stay upright in the italic: bullets, legends
 
     # -- drawing primitives ------------------------------------------------------------------
     def stroke(self, segs, **kw):
@@ -772,6 +773,11 @@ S_RUN = (14, 0, 4, -2)
 S_STRAIGHT = -0.3
 
 
+# Round 29: curves and a spine thin a stroke more than stems do, and at Regular the S stood 0.83 (Serif) to 0.92 of the references' weight
+# beside its H in every family, a pale letter in each "Settings". Its pen gains this much there, nothing at Thin and Black.
+S_DARK = {'serif': 0.14, 'mono': 0.09, 'condensed': 0.06}.get(family.NAME, 0.08)
+
+
 @glyph('S', 0x53)
 def _S_(g, p):
     # capitals have room, so half the s's extra width; a heavier spine, as Geist's and Inter's S
@@ -780,8 +786,9 @@ def _S_(g, p):
     # (Regular's terminals sit 14° further round too: the S carried 0.80x their ink at Regular)
     # Black's upper terminal runs 20 degrees round, not 34: run on as far, its inner edge folded into a long beak (see S_BOWL)
     # Round 5, upright Black (the italic keeps round 4's): see CAP_S_UP
+    k = 1 + S_DARK * thin_blend(p) * (1 - p.heavy)
     hk, spine, flat, bowl, tilt, run_up, run, straight = (0.1, 0.3, 0.2, 0.03 - S_BOWL, CAP_S_TILT, CAP_S_RUN_UP, S_RUN_CAP, S_STRAIGHT) if p.italic else CAP_S_UP
-    _S(g, p, p.Hd * 0.94 + _s_extra(p) * 0.5, p.cap, p.ov, pen=(p.V, p.H * (1 + hk * p.heavy)), spine=spine, run=run, close=26, bowl=bowl, run_up=run_up, tilt=tilt, straight=straight, flat=flat, hold=not p.italic)
+    _S(g, p, p.Hd * 0.94 + _s_extra(p) * 0.5, p.cap, p.ov, pen=(p.V * k, p.H * k * (1 + hk * p.heavy)), spine=spine, run=run, close=26, bowl=bowl, run_up=run_up, tilt=tilt, straight=straight, flat=flat, hold=not p.italic)
     g.ht = 'c'
     g.sb = (0.5, 0.5)
 
@@ -2373,6 +2380,13 @@ def comma_depth(p):
 
 
 COMMA_HEAD = 0.5
+TAIL_THIN = 0.62
+
+
+def comma_tail(p):
+    """The tail's end over its start."""
+    return lerp(TAIL_THIN, 0.15, thin_blend(p))
+
 COMMA_STEM = (1.0, 16.0)  # the comma's widest head (stems, units): see comma_shape
 
 
@@ -2400,7 +2414,8 @@ def comma_shape(g, d, x, top, depth, swing=0.0, head=COMMA_HEAD):
     depth += d * (0.95 - head)
     end = (x - w * 0.6 - swing, neck - depth)
     tail = ('C', (x, neck), (x, neck - depth * 0.45), (x - w * 0.12 - swing * 0.3, neck - depth * 0.8), end)
-    g.stroke([L((x, top), (x, neck)), tail], w=w, taper=(1, 0.15), caps=('b', 'b'))
+    # Round 26: a Thin stem's tail at 0.15 of it is a hair that no screen draws, and “ ” , went half missing: TAIL_THIN there
+    g.stroke([L((x, top), (x, neck)), tail], w=w, taper=(1, comma_tail(p)), caps=('b', 'b'))
 
 
 @glyph('comma', 0x2C)
@@ -2673,12 +2688,29 @@ def _not(g, p):
     g.tab = True
 
 
+# Round 26: ~ was one pen stroke along one curve: 0.8 of the references' weight up to Regular (a crest is thinner than its pen), and at Black
+# the curve was tighter than the pen, so its inner side folded to a notch. Its two edges are drawn now: a crest, a trough, and ends cut flat.
+TILDE_PEN, TILDE_WAVE, TILDE_IN = (1.08, 0.78), (0.095, 0.09), 0.0  # the pen over the signs' and the wave (of the width) at Regular and Black; the ink's inset
+
+
+def tilde(g, w, cy, t, wave, m):
+    """~ on the width w: `t` its weight, `wave` from the middle to a crest's centre line, `m` the inset. A half turn maps it on itself."""
+    hi, lo, end = wave + t / 2, wave - t / 2, t * (1.02 - 0.12 * g.p.heavy)
+    x0, x3 = m, w - m - end
+    x1 = m + (w - 2 * m) * 0.3
+    x2 = min(w - x1 + t * 0.06, x3 - t * 0.28)
+    top = [('C', (x0, cy - hi * 0.9), (x0, cy + hi * 0.25), (x1 - (x1 - x0) * 0.55, cy + hi), (x1, cy + hi)),
+           ('C', (x1, cy + hi), (x1 + (x2 - x1) * 0.42, cy + hi), (x2 - (x2 - x1) * 0.36, cy - lo), (x2, cy - lo)),
+           ('C', (x2, cy - lo), (x2 + (x3 - x2) * 0.62, cy - lo), (x3, cy + hi * 0.3), (x3, cy + hi * 0.9))]
+    turn = [(c[0],) + tuple((w - x, 2 * cy - y) for x, y in c[1:]) for c in top]
+    side = [L(top[-1][-1], turn[0][1]), L(turn[-1][-1], top[0][1])]
+    g.raw.append(orient(top + side[:1] + turn + side[1:], outer=True))
+
+
 @glyph('asciitilde', 0x7E)
 def _tilde_ascii(g, p):
     w, cy, t = _mathy(p)
-    a = w * 0.14  # a deeper wave: it was 0.67x the references' height
-    m = w * 0.08 * p.heavy  # heavy weights draw it shorter: Black's ran 1.3x as wide
-    g.stroke([('C', (m, cy - a), (m + (w - 2 * m) * 0.2, cy + a * 2.6), (w - m - (w - 2 * m) * 0.2, cy - a * 2.6), (w - m, cy + a))], w=t)
+    tilde(g, w, cy, t * (TILDE_PEN[0] + (TILDE_PEN[1] - TILDE_PEN[0]) * p.heavy), w * (TILDE_WAVE[0] + (TILDE_WAVE[1] - TILDE_WAVE[0]) * p.heavy), w * TILDE_IN * p.heavy)
     g.tab = True
 
 
@@ -2694,14 +2726,24 @@ def _asciicircum(g, p):
     g.tab = True
 
 
+SLASH_PEN = {'serif': (0.8, 0.74), 'condensed': (0.84, 0.76)}.get(family.NAME, (0.9, 0.86))  # at Regular and Black, by each family's references
+SIGN_OPEN = family.NAME not in ('mono', 'condensed')  # whose ° (and Condensed's @) weighed enough from Regular up
+
+
+def slash_pen(p):
+    """Round 26: / and \\ were a fifth lighter than the letters at every weight; a hairline can give up nothing, a Black stroke a little."""
+    a, b = SLASH_PEN
+    return lerp(1.0, a, thin_blend(p)) + (b - a) * black_share(p)
+
+
 @glyph('slash', 0x2F)
 def _slash(g, p):
     w = p.cap * 0.42
-    g.diag(0, p.desc * 0.6, w, p.cap, 'l', 'r', ws=0.8)
+    g.diag(0, p.desc * 0.6, w, p.cap, 'l', 'r', ws=slash_pen(p))
     g.sb = (0.15, 0.15)
 
 
-BACKSLASH_IT = 80
+BACKSLASH_IT = 96  # 80 until round 26's heavier pen, whose cut ends took 6 units of the lean back
 
 
 @glyph('backslash', 0x5C)
@@ -2709,7 +2751,7 @@ def _backslash(g, p):
     w = p.cap * 0.42
     if R16 and p.italic:  # the slant undid its lean: Black Italic's stood upright, a second |
         w += BACKSLASH_IT * p.heavy
-    g.diag(0, p.cap, w, p.desc * 0.6, 'l', 'r', ws=0.8)
+    g.diag(0, p.cap, w, p.desc * 0.6, 'l', 'r', ws=slash_pen(p))
     g.sb = (0.15, 0.15)
 
 
@@ -2844,10 +2886,11 @@ def _braceright(g, p):
 @glyph('numbersign', 0x23)
 def _numbersign(g, p):
     w = p.fig_adv - 2 * p.Sfig * 0.6
-    t = p.H * 0.95
+    k = 1 - 0.13 * p.heavy  # round 27: Black's four whites were slits
+    t = p.H * 0.95 * k
     top = p.cap * 0.95
     for x in (w * 0.3, w * 0.68):
-        g.line((x + 30, top), (x - 30, 0), w=p.V * 0.85, caps=('h', 'h'))
+        g.line((x + 30, top), (x - 30, 0), w=p.V * 0.85 * k, caps=('h', 'h'))
     g.hbar(0, w, p.cap * 0.62 - t / 2, h=t).hbar(0, w, p.cap * 0.3 - t / 2, h=t)
     g.tab = True
     g.ht = 'c'
@@ -2994,7 +3037,8 @@ def _at(g, p):
     # @ is mostly counter: cap the pen at heavy weights. Black's cap rises (w 0.13 -> AT_PEN, H 0.8 -> 0.8 + AT_PEN_H of itself) and
     # its ring reaches AT_DEEP further down: at 128 x 108 under a 190 stem its ring was a hairline beside the letters (Inter's Black @
     # carries 1.68x its H's ink, ours 1.44x) and it stood 0.93x Inter's height, its foot high.
-    pen = (min(p.V * 0.8, w * (0.13 + AT_PEN * p.heavy)), min(p.H * (0.8 + AT_PEN_H * p.heavy), w * (0.11 + AT_PEN * p.heavy)))
+    light = lerp(1.0, 0.8 if family.NAME == 'condensed' else 0.9, thin_blend(p))  # round 26: 0.8 of a stem, a pale sign at Thin and Regular; Black's cap is its own
+    pen = (min(p.V * light, w * (0.13 + AT_PEN * p.heavy)), min(p.H * light, w * (0.11 + AT_PEN * p.heavy)))
     cx, cy, rx, ry = g.box(0, p.desc * (0.7 + AT_DEEP * p.heavy), w, p.cap + p.ov, V=pen[0], H=pen[1])
     # inner bowl. Black's reaches AT_BOWL of the cap height lower (Inter's runs 0.08 to 0.78), so its counter holds under the heavier
     # pen, and it sits AT_LEFT of the width further left and a little lower: where it was, the stem's top met the deeper ring
@@ -3031,7 +3075,7 @@ def _periodcentered(g, p):
 @glyph('degree', 0xB0)
 def _degree(g, p):
     d = 225 + p.V * 0.75  # 0.61-0.68x the references' size, at every weight
-    t = min(p.V * 0.72, d * 0.24)
+    t = min(p.V * lerp(1.0, 0.85 if SIGN_OPEN else 0.72, thin_blend(p)), d * (0.24 + (0.05 if SIGN_OPEN else 0) * p.heavy))  # round 26: 0.72 of a stem, 0.7-0.8 of Inter's
     g.oval(0, p.cap - d, d, p.cap, V=t, H=t)
     g.sb = (0.6, 0.6)
     g.ht = 'c'
@@ -3155,8 +3199,10 @@ def _yen(g, p):
     g.diag(0, p.cap, c, yj, 'l', 'c', ws=0.9)
     g.diag(w, p.cap, c, yj, 'r', 'c', ws=0.9)
     g.vstem(c - p.V / 2, 0, yj + 2)
-    g.hbar(w * 0.12, w * 0.88, p.cap * 0.32 - p.H / 2, h=p.H * 0.9)
-    g.hbar(w * 0.12, w * 0.88, p.cap * 0.14 - p.H / 2, h=p.H * 0.9)
+    # Round 27: Black's two bars left a hair of white between them (4 units in Condensed). They are thinner there and stand further apart.
+    h, d = p.H * (0.9 - 0.2 * p.heavy), p.cap * 0.02 * p.heavy
+    for y in (p.cap * 0.32 + d, p.cap * 0.14 - d):
+        g.hbar(w * 0.12, w * 0.88, y - p.H / 2 + (0.9 * p.H - h) / 2, h=h)
     g.tab = True
     g.ht = 'c'
 
@@ -3224,7 +3270,7 @@ def _paragraph(g, p):
     # One outline. The bowl was an oval penned so thick that it should have closed on itself, but G.oval caps the pen of a small ring:
     # it kept a hole in the middle and a notch at the stem, and the italic's bar stood out past its slanted stem.
     w = p.Hw * 0.82
-    V, s = p.V, p.V * 0.8
+    V, s = p.V, p.V * lerp(1.0, 0.8, thin_blend(p))
     xr, x0 = w - V * 0.1, w - V * 2 - 70
     xl = x0 - V * 0.4
     top, bot, foot = p.cap, p.cap * 0.42, p.desc * 0.6
@@ -3910,3 +3956,13 @@ def _Schwa(g, p):
     g.strokes = [st.transformed(lambda q: (w - q[0], top - q[1])) for st in g.strokes]
     g.sb = (0.477, 0.477)  # 0.62 of the lowercase unit, in the capitals' (1.3x)
     g.ht = 'c'
+
+
+if family.NAME != 'condensed':  # which registers its own raised signs
+
+    @glyph('trademark', 0x2122)
+    def _trademark(g, p):  # a place in the font: build.raised draws it from T and M
+        g.dot(0, 0)
+
+if family.NAME == 'serif':  # the serifed R in the ring of ®: drawn in build.add_composites
+    glyph('registered', 0xAE)(lambda g, p: g.dot(0, 0))

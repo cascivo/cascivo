@@ -27,7 +27,7 @@ TTF = os.path.join(HERE, '..', 'fonts', 'CascivoMath[opsz,wght].ttf')
 WOFF2 = os.path.join(HERE, '..', 'fonts', 'CascivoMath[opsz,wght].woff2')
 SANS = os.path.join(HERE, '..', '..', 'cascivo-sans', 'fonts', 'CascivoSans[opsz,wght].ttf')
 SPECIMEN = os.path.join(HERE, '..', 'specimens', 'formulas.html')
-WEB_BUDGET = 47_000  # bytes; the first full build was 45 KB, without hints
+WEB_BUDGET = 50_500  # bytes; the first full build was 45 KB, without hints; round 29's 41 signs took it to 49.7
 PLACES = [(100, 14), (400, 14), (700, 14), (900, 14), (400, 8), (400, 48)]
 
 
@@ -102,18 +102,30 @@ class MathTest(unittest.TestCase):
         self.assertEqual([hex(c) for c in signs.ITALIC | signs.INVISIBLE if c not in cmap], [])
         self.assertEqual([c for c in map(chr, cmap) if c.isascii() and c.isalnum()], [])
 
+    def test_signs_come_in_mirrored_pairs(self):
+        # round 29: what opens and what closes are one drawing, as tall, as wide and on the same line
+        font = self.files['ttf']
+        for wght, opsz in PLACES:
+            inst = instancer.instantiateVariableFont(TTFont(font.reader.file.name), {'wght': wght, 'opsz': opsz})
+            for a, b in ('⊏⊐', '⊑⊒', '⊢⊣', '≺≻', '≼≽', '≲≳', '⩽⩾', '⊲⊳', '⇌⇋', '↩↪', '⟦⟧', '≔≕'):
+                p, q = box(inst, ord(a)), box(inst, ord(b))
+                with self.subTest(wght=wght, opsz=opsz, pair=a + b):
+                    self.assertLessEqual(max(abs(p.yMin - q.yMin), abs(p.yMax - q.yMax), abs((p.xMax - p.xMin) - (q.xMax - q.xMin))), 2)
+
     def test_web_file_fits_its_budget(self):
         self.assertLessEqual(os.path.getsize(WOFF2), WEB_BUDGET)
 
     def test_shared_glyphs_are_sans(self):
-        """The page mixes this file's operators with Sans's letters and figures, so they are one drawing at every master. But ∑: Sans's is its Σ."""
+        """The page mixes this file's operators with Sans's letters and figures, so they are one drawing at every master. But ∑ ∏ ∂ ∙ □:
+        Sans's are its letters Σ П б, its · and a bullet, Math's are operators. And
+        √ ⇒ ⇐ ⇔ grow: they match their own longer cuts, which are one drawing at every optical size."""
         ours, theirs = self.files['ttf'], self.sans
         a, b = ours.getBestCmap(), theirs.getBestCmap()
         self.assertEqual(set(b) - set(a), set())
         self.assertLessEqual(set(a) - set(b), signs.WEB)
         for wght, opsz in PLACES:
             m, s = (instancer.instantiateVariableFont(TTFont(p), {'wght': wght, 'opsz': opsz}) for p in (TTF, SANS))
-            differ = [chr(c) for c in b if c != 0x2211 and (m['hmtx'][a[c]], m['glyf'][a[c]].getCoordinates(m['glyf'])[0]) != (s['hmtx'][b[c]], s['glyf'][b[c]].getCoordinates(s['glyf'])[0])]
+            differ = [chr(c) for c in b if chr(c) not in '∑∏∂∙□√⇒⇐⇔' and (m['hmtx'][a[c]], m['glyf'][a[c]].getCoordinates(m['glyf'])[0]) != (s['hmtx'][b[c]], s['glyf'][b[c]].getCoordinates(s['glyf'])[0])]
             with self.subTest(wght=wght, opsz=opsz):
                 self.assertEqual(differ, [])
 
