@@ -29,6 +29,7 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen  # noqa: E402
 from fontTools.ttLib import TTFont, newTable  # noqa: E402
 from fontTools.ttLib.removeOverlaps import removeOverlaps  # noqa: E402  (needs skia-pathops)
 from fontTools.ttLib.tables import ttProgram  # noqa: E402
+from fontTools.ttLib.tables._g_l_y_f import ROUND_XY_TO_GRID  # noqa: E402
 from fontTools.ttLib.tables.O_S_2f_2 import OS2_UNICODE_RANGES  # noqa: E402
 from fontTools.ttLib.tables.TupleVariation import TupleVariation  # noqa: E402
 from fontTools import varLib  # noqa: E402
@@ -56,7 +57,7 @@ from geom import contour_bounds, expand, flatten, transform_contour  # noqa: E40
 import kern  # noqa: E402
 from kern import kern_fea  # noqa: E402
 from fontTools.varLib.models import VariationModel  # noqa: E402
-from params import BOLD_SQUEEZE, BOLD_SQUEEZE_CAP, MID_WGHT, ITALIC_ANGLE, ITALIC_MASTERS, MASTERS, WGHT_MAP, P, _pw as params_pw  # noqa: E402
+from params import BLACK_STEM, BOLD_SQUEEZE, BOLD_SQUEEZE_CAP, MID_WGHT, ITALIC_ANGLE, ITALIC_MASTERS, MASTERS, WGHT_MAP, P, _pw as params_pw  # noqa: E402
 
 family.load()  # sibling families override drawings once glyphs.py is loaded; a no-op for Sans
 FAMILY = family.get('NAME', 'Cascivo Sans')
@@ -405,6 +406,7 @@ CARON_CLEAR = 0.25  # between the stem and the caron, which was fused with it
 CARON_RSB = 0.2  # the caron keeps this inside the advance
 HORN_OUT = 0.3  # a horn may reach this far out of it at Regular, not at all at Black
 LSLASH_LEFT = 0.2  # Black's bar stands this share of a stem further left, where it barely left the stem
+CAP_LSLASH_LEFT = 52  # units Black's Ł moves the bar left (Sans's; the siblings' by their stem)
 LSLASH_OUT = (0.5, -0.15)  # and ł's bar this far, at Regular and at Black
 
 BAR_D_SB = 18  # Đ's bar stays this far inside its advance
@@ -573,7 +575,8 @@ def add_composites(o):
     tx = o.bounds['t'][0] + p.nw * 0.6 * 0.24 + p.V * 0.12 + p.V / 2  # mirrors _t's stem position
     comp('tbar', [('t', 0, 0, 1), ('barcomp.t', tx, 0, 1)], ov('t'), 0x167)
     stem = o.bounds['L'][0] + p.V / 2
-    comp('Lslash', [('L', S * 0.5, 0, 1), ('lslash.comp', stem + S * 0.5, 0, 1)], ov('L') + S * 0.5, 0x141)
+    # Round 30: the growing stem swallowed the bar's left end (round 13 shortened it for the ł): gone at Black. It keeps Regular's reach.
+    comp('Lslash', [('L', S * 0.5, 0, 1), ('lslash.comp', stem + S * 0.5 - CAP_LSLASH_LEFT * p.V / BLACK_STEM * GL.black_share(p), 0, 1)], ov('L') + S * 0.5, 0x141)
     for sfx in ('', '.ss02'):
         stem = o.bounds['l' + sfx][0] + p.V / 2
         b = GL.black_share(p)
@@ -1828,6 +1831,26 @@ def _drop_idle_kerning(font):
     return font
 
 
+def _round_parts(font, on):
+    """Whether a composite's parts snap to whole pixels (ROUND_XY_TO_GRID). Hinted outlines need it. In a font without hints only the parts
+    would snap, where a rasterizer runs TrueType hinting: an i's dot or an accent jumped a whole pixel onto its letter at 10-16 px."""
+    for name in font.getGlyphOrder():
+        g = font['glyf'][name]
+        for c in g.components if g.isComposite() else ():
+            c.flags = c.flags | ROUND_XY_TO_GRID if on else c.flags & ~ROUND_XY_TO_GRID
+
+
+def _own_stat_names(font):
+    """STAT names its Regular and its Italic by name ID 2, which a static style is about to overwrite: the Bold Italic's italic value
+    read "Bold Italic". Give them IDs of their own."""
+    name, stat = font['name'], font['STAT'].table
+    own = lambda nid: nid if nid > 255 else name.addMultilingualName({'en': name.getDebugName(nid)}, minNameID=256, mac=False)  # noqa: E731
+    stat.ElidedFallbackNameID = own(stat.ElidedFallbackNameID)
+    for rec in [*stat.DesignAxisRecord.Axis, *stat.AxisValueArray.AxisValue]:
+        attr = 'AxisNameID' if hasattr(rec, 'AxisNameID') else 'ValueNameID'
+        setattr(rec, attr, own(getattr(rec, attr)))
+
+
 def _save_static(vf, style, wght):
     under = (vf['post'].underlinePosition, vf['post'].underlineThickness)  # one underline for the family
     font = instancer.instantiateVariableFont(vf, {'wght': wght, 'opsz': 14})
@@ -1845,6 +1868,8 @@ def _save_static(vf, style, wght):
     if 'Bold' in style:
         removeOverlaps(font, [font.getBestCmap()[ord('S')]])
     font['post'].underlinePosition, font['post'].underlineThickness = under
+    _round_parts(font, True)  # a sibling's variable font has the flag off
+    _own_stat_names(font)
     bold, italic = 'Bold' in style, 'Italic' in style
     ps = f'{PS}-{style.replace(" ", "")}'
     name = font['name']
@@ -1943,6 +1968,8 @@ def save_family(upright, italic=None):
         vf['OS/2'].usWinAscent, vf['OS/2'].usWinDescent = win
         path = os.path.join(DIST, f'{stem}[opsz,wght].ttf')
         vf.flavor = None
+        if 'fpgm' not in vf:  # Serif, Condensed and Mono have no hints (Sans's variable fonts do)
+            _round_parts(vf, False)
         vf.save(path)
         if family.get('WEB'):
             web = _subset_latin(TTFont(path), ','.join(f'U+{c:04X}' for c in sorted(family.get('WEB'))))

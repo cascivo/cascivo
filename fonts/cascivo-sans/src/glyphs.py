@@ -13,7 +13,7 @@ import math
 from params import ITALIC_ANGLE, MID_WGHT
 import family
 from composites import takes
-from geom import L, lerp, Stroke, _smooth, arc, contour_bounds, expand, norm, orient, pen_thickness, reverse_seg, seg_point, split_cubic
+from geom import L, lerp, Stroke, _open_sides, _smooth, arc, contour_bounds, expand, norm, orient, pen_thickness, reverse_seg, seg_point, split_cubic
 
 # Round 7 (G_DROP, Q_LIGHT, A_BOWL_UP, S_CAP8, SIX_CAP8, FIVE_LEAN) is Sans only: R7 is False for the sibling families (family.ACTIVE),
 # whose outlines stay as they were.
@@ -2024,7 +2024,8 @@ def _z_diag(g, xr, top, xl):
     # inside the bars' inner faces at every weight, so they run on along those ends. (Square to the bars, the ends stood where the
     # slant puts the bars' centrelines, and the anchors moved back along the slant to meet them; anchored at the centreline up to
     # Regular, the edge left a shelf under the bar's end at 400-800, the step JUDGING.md lists.)
-    k = (g.p.H / 2 - Z_LAP) * (1.0 if g.p.slant else g.p.heavy)
+    # Round 30: the upright's too, at every weight: from the centrelines its edge left a shelf of 23-25 units under each bar at Regular.
+    k = g.p.H / 2 - Z_LAP
     g.diag(xr, top - g.p.H / 2 - k, xl, g.p.H / 2 + k, 'r', 'l', ws=0.95, exact=(True, True))
 
 
@@ -2192,10 +2193,11 @@ def _four(g, p):
     xs = w * (0.79 if p.italic else 0.77)  # the slanted triangle runs smaller
     yb = p.cap * (0.23 - 0.05 * p.heavy)
     g.vstem(xs - V / 2, 0, p.cap)
-    g.hbar(0, w, yb)
+    g.hbar(0, w, yb, caps=z_caps(p))
     # heavier, the diagonal meets the stem's middle rather than its right edge, opening the counter
     x0 = xs + V / 2 - V * 0.5 * p.heavy
-    g.diag(x0, p.cap, exact_shift(g, x0, p.cap - yb - H / 2, 0.9 - 0.15 * p.heavy), yb + H / 2, 'r', 'l', ws=0.9 - 0.15 * p.heavy, caps=('h', 'h'))
+    # Round 30: it ends Z_LAP under the bar's top, its edge on the bar's corner (as Z's): from the centreline the bar stood out 20 units left of it
+    g.diag(x0, p.cap, 0, yb + H - Z_LAP, 'r', 'l', ws=0.9 - 0.15 * p.heavy, caps=('h', 'h'), exact=(False, True))
     g.tab = True
     g.ht = 'c'
 
@@ -2205,8 +2207,8 @@ def _four(g, p):
 # corner 187 up, and the face the full stroke thick (187 against Inter's 192). The end stays above -180, where the arc would gain a
 # segment, and 28 (-178) cost 140 bytes more in the full font.
 FIVE_TAIL = 24
-FIVE_FOOT, FIVE_START = 1.03, 0.15
-FIVE_LEAN = 0.2  # rise over run of Black's foot (Inter Black's 0.2): see _five
+FIVE_START = 0.15
+FIVE_LEAN = 0.2  # rise over run of the foot (Inter's 0.2): see _five
 
 
 @glyph('five', 0x35)
@@ -2216,40 +2218,35 @@ def _five(g, p):
     xl = w * 0.1
     # Black's stem runs up to the cap height and the bar starts inside it, by the half bar the slant leans the stem over: in the
     # italic the bar's square end and the slanted stem crossed at mid-bar, a notch of 12 units at the top left corner
-    g.hbar(xl + 10 + (H / 2 * p.slant + 2) * p.heavy, w * 0.93, p.cap - H)  # from the stem's own left edge: a square corner
+    g.hbar(xl + 10 + H / 2 * p.slant + 2, w * 0.93, p.cap - H)  # from the stem's own left edge: a square corner
     cx, cy, rx, ry = g.box(0, -p.ov, w, p.cap * 0.63)
-    # The bowl starts exactly under the stem, so the stem ends flat on it. With the bowl fixed at
-    # 150° and the stem at its own x, the stem's corner stuck out beside the bowl's start: a
-    # small step at Regular, a large one at Black. The angle stays in one quadrant.
+    # The bowl starts under the stem, Black's a third of a stem right of its middle: from the middle its thin start left a small hook
+    # below the foot. The angle stays in one quadrant.
     xsm = xl + V / 2
     a0 = math.degrees(math.acos(max(-1.0, min(1.0, (xsm + 0.3 * V * p.heavy - cx) / rx))))
-    ps = (cx + rx * math.cos(math.radians(a0)), cy + ry * math.sin(math.radians(a0)))
-    # lighter weights end the stem a little inside the bowl: flush, its foot showed as a small step
-    # (a visible face 36 thick, as a tongue reads) where the thin bowl start leaves it
-    # Black's stem runs down to the bowl's inner edge at its start (FIVE_FOOT of the way): ending on the bowl's centreline, its foot
-    # stood a step of 90 units above that edge, a ledge and a drop under the stem (Inter's stem edge runs straight into the counter)
-    a = math.radians(a0)
-    tn = norm((math.sin(a) * rx, -math.cos(a) * ry))
-    inner = (0.6 + FIVE_START * p.heavy) * pen_thickness(tn, V, H, p.slant) / 2 * abs(tn[0])
-    # Round 7: the stem is drawn as its outline so its foot can lean: Black's left corner stands FIVE_LEAN stems higher than its right,
-    # which stays on the counter's top. Cut flat, the foot ran level with the counter's top, a shelf as wide as the stem over a
-    # slit of white, and the stem's end and the bowl's start read as one swollen foot; Inter Black's foot rises to the left
-    # (11 degrees), so the white under it opens as a wedge. Regular's foot stays flat.
-    (xt, yt), (xb, yb) = (xsm + 10, p.cap - H / 2 + pen_thickness((1.0, 0.0), V, H, p.slant) / 2 * p.heavy), (xsm, ps[1] - 0.25 * V * (1 - p.heavy) - FIVE_FOOT * inner * p.heavy)
-    # The foot leans only up to the bowl's start (its centre line, xsm + 0.3 stems at Black) and runs flat from there, so the start
-    # stays hidden above it: leaning to the stem's right corner, the start's face hung under the raised foot as a 12-unit tooth,
-    # and leaning past it, the corner dropped into the counter as a spur.
-    hw = g.hw(xt - xb, yt - yb)
-    xp = xsm + 0.3 * V * p.heavy
-    yl = yb + FIVE_LEAN * p.heavy * (xp - xb + hw)
-    xl = xb - hw + (xt - xb) * (yl - yb) / (yt - yb)
-    if R7:
-        g.raw.append(orient([L((xl, yl), (xp, yb)), L((xp, yb), (xb + hw, yb)), L((xb + hw, yb), (xt + hw, yt)), L((xt + hw, yt), (xt - hw, yt)), L((xt - hw, yt), (xl, yl))], outer=True))
-    else:
-        g.line((xt, yt), (xb, yb), caps=('h', 'h'))
-    # Black's bowl starts a third of a stem right of the stem's centre: from the centre its thin start left a small hook
-    # below the stem's foot, from there it leaves a clean step under it (Inter's)
-    g.stroke(g.arc(cx, cy, rx, ry, a0, -150 + p.ap - (FIVE_TAIL + TERM_RUN) * p.heavy), taper=(0.6 + FIVE_START * p.heavy, term_taper(p)), caps=('h', 'b'), cut='h')
+    start = '-' if family.NAME == 'serif' else 'b'  # as square, but Serif hangs a ball on every curved 'b' end
+    bowl = Stroke(g.arc(cx, cy, rx, ry, a0, -150 + p.ap - (FIVE_TAIL + TERM_RUN) * p.heavy), taper=(0.6 + FIVE_START * p.heavy, term_taper(p)), caps=(start, 'b'), cut='h')
+    # Round 7: the stem is drawn as its outline so its foot can lean, its left corner FIVE_LEAN stems higher than its right. Cut flat, the
+    # foot ran level with the counter's top, a shelf as wide as the stem over a slit of white (Inter's foot rises to the left).
+    # Round 30: the foot runs from there through the lower corner of the bowl's start to the counter's own edge under the stem's right
+    # side, in every master. Placed apart from the bowl, it met that edge at Regular and at Black only: at 500-800 a tooth of up to 10
+    # units hung under the counter's top.
+    (xt, yt), xb = (xsm + 10, p.cap - H / 2 + pen_thickness((1.0, 0.0), V, H, p.slant) / 2), xsm
+    if family.NAME == 'serif':  # its bar is a thin stroke, no thicker in the italic
+        yt = p.cap
+    yc, k = p.xh / 2, p.slant  # the italic slants the centre line and then pens it: the edge is read off that and slanted back
+    _, edge = _open_sides(bowl.transformed(lambda q: (q[0] + (q[1] - yc) * k, q[1]), slant=k), V, H)
+    back = lambda q: (q[0] - (q[1] - yc) * k, q[1])  # noqa: E731
+    (xp, yp), hw = back(edge[0][1]), g.hw(xt - xb, yt - p.cap * 0.45)
+    t0, t1 = 0.0, 1.0
+    for _ in range(30):
+        t = (t0 + t1) / 2
+        t0, t1 = (t, t1) if back(seg_point(edge[0], t))[0] < xb + hw else (t0, t)
+    xr, yr = back(seg_point(edge[0], t0))
+    yl = yp + FIVE_LEAN * (xp - xb + hw)
+    xl = xb - hw + (xt - xb) * (yl - yp) / (yt - yp)
+    g.raw.append(orient([L((xl, yl), (xp, yp)), L((xp, yp), (xr, yr)), L((xr, yr), (xt + hw, yt)), L((xt + hw, yt), (xt - hw, yt)), L((xt - hw, yt), (xl, yl))], outer=True))
+    g.strokes.append(bowl)
     g.tab = True
     g.ht = 'c'
 
@@ -2901,8 +2898,10 @@ def _numbersign(g, p):
 # Round 20: Sans's S takes nearly the stems' pen, and is DOLLAR_WIDE wider at Black to keep its two counters at 5,000 units (Inter's).
 # Condensed's have 2,400 as it is and no room.
 R20_SANS = R20 and family.NAME == 'sans'
-DOLLAR_WIDE = 0.075 if R20_SANS else 0.0
-DOLLAR_LIGHT, DOLLAR_BAR = (0.04 if R20_SANS else 0.1, 0.42) if R11 else (0.2, 0.144)
+# Round 30: 0.88 of the 5's stroke at Black (Inter's 1.05): now the full pen and a bar of 0.38 of a stem, 0.95. A wider S whose upper bowl is
+# taller (DOLLAR_BOWL) keeps both counters over 5,000 units down to Caption; heavier, the upper one closes.
+DOLLAR_WIDE, DOLLAR_BOWL = (0.13, 0.08) if R20_SANS else (0.0, 0.03)
+DOLLAR_LIGHT, DOLLAR_BAR = (0.0 if R20_SANS else 0.1, 0.34 if R20_SANS else 0.42) if R11 else (0.2, 0.144)
 
 
 @glyph('dollar', 0x24)
@@ -2910,7 +2909,7 @@ def _dollar(g, p):
     w = fw(p) * (0.98 + DOLLAR_WIDE * p.heavy)
     # a bar through an S on a tabular width: both thin with weight, or the Black $ fills in
     k = 1 - DOLLAR_LIGHT * p.heavy
-    _S(g, p, w, p.cap, p.ov, pen=(p.V * k, p.H * k))
+    _S(g, p, w, p.cap, p.ov, pen=(p.V * k, p.H * k), bowl=DOLLAR_BOWL)
     g.line((w * 0.52, -p.ov - 90), (w * 0.52, p.cap + p.ov + 90), w=p.V * (0.72 - DOLLAR_BAR * p.heavy))
     g.tab = True
     g.ht = 'c'
@@ -3441,16 +3440,20 @@ def _Germandbls(g, p):
     flat top, a 7-like diagonal, and a bowl below (the round-shouldered B reads as a B)."""
     w = p.Hw * (1.0 + 0.08 * p.heavy)
     V, H = p.V, p.H
+    pen, end = flat_pen(p), z_caps(p)[0]
     a, yt = V / 2, p.cap - H / 2
     rc = w * 0.3
     xr = w * 0.88
-    g.stroke([L((a, 0), (a, yt - rc))] + g.arc(a + rc, yt - rc, rc, rc, 180, 90) + [L((a + rc, yt), (xr, yt))], caps=('b', 'b'))
+    g.stroke([L((a, 0), (a, yt - rc))] + g.arc(a + rc, yt - rc, rc, rc, 180, 90) + [L((a + rc, yt), (xr, yt))], caps=('b', end), pen=pen)
+    # Round 30: the diagonal ends on the corners of the two bars it joins, as the z's, and the foot stands clear of the stem. Its square
+    # ends stood out past both bars as spurs, and Black's foot ran into the stem.
     ym = p.cap * (0.56 - 0.04 * p.heavy)
-    g.diag(xr, yt, w * (0.42 + 0.04 * p.heavy), ym, 'r', 'c', ws=0.95, caps=('h', 'h'))
+    xm = w * (0.38 + 0.05 * p.heavy)
+    g.diag(xr, yt - H / 2 + 3, xm, ym + H / 2 - 3, 'r', 'l', ws=0.95 - 0.05 * p.heavy, caps=('h', 'h'), exact=(True, True))
     ry = (ym - H / 2) / 2
     rx = min(ry * 1.1, (w - V / 2 - w * 0.38) * 0.85)
     cx = w - V / 2 - rx
-    g.stroke([L((w * 0.38, ym), (cx, ym))] + g.arc(cx, (ym + H / 2) / 2, rx, ry, 90, -90) + [L((cx, H / 2), (w * 0.26, H / 2))], caps=('b', 'b'))
+    g.stroke([L((xm, ym), (cx, ym))] + g.arc(cx, (ym + H / 2) / 2, rx, ry, 90, -90) + [L((cx, H / 2), (max(w * 0.26, V + 45), H / 2))], caps=(end, end), pen=pen)
     g.ht = 'c'
     g.sb = (1, 0.6)
 
