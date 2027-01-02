@@ -14,9 +14,9 @@ MARK_OF = {
     0x300: 'gravecomb', 0x301: 'acutecomb', 0x302: 'circumflexcomb', 0x303: 'tildecomb',
     0x304: 'macroncomb', 0x306: 'brevecomb', 0x307: 'dotaccentcomb', 0x308: 'dieresiscomb',
     0x30A: 'ringcomb', 0x30B: 'hungarumlautcomb', 0x30C: 'caroncomb', 0x326: 'commaaccentcomb',
-    0x327: 'cedillacomb', 0x328: 'ogonekcomb', 0x309: 'hookabovecomb', 0x323: 'dotbelowcomb', 0x31B: 'horncomb',
+    0x331: 'uni0331', 0x32E: 'uni032E', 0x327: 'cedillacomb', 0x328: 'ogonekcomb', 0x309: 'hookabovecomb', 0x323: 'dotbelowcomb', 0x31B: 'horncomb',
 }
-BOTTOM = {'commaaccentcomb': 'bottom', 'cedillacomb': 'bottom', 'ogonekcomb': 'ogonek', 'dotbelowcomb': 'bottom'}
+BOTTOM = {'commaaccentcomb': 'bottom', 'cedillacomb': 'bottom', 'ogonekcomb': 'ogonek', 'dotbelowcomb': 'bottom', 'uni0331': 'bottom', 'uni032E': 'bottom'}
 
 # Latvian/Romanian convention: these "cedillas" are drawn as a comma below
 COMMA_BELOW = set('ĢģĶķĻļŅņŖŗ')
@@ -29,16 +29,13 @@ CARON_ALT = set('ďĽľť')
 SANS_ROUND_16 = ('typed', 'dialytika')
 # Round 17, the same way, each part on its own: 'anchors' (build.mark_fea: accents typed on ø æ ə ŋ and their capitals), 'tbar' (glyphs
 # barcomp.t: heavy ŧ keeps the left of its bar) and 'ogonek_join' (ą ų without a pinhole, a mark glyph more). The upright Sans takes those
-# listed; none fits its Italic (120 to 380 bytes over its limit, each alone). The siblings always take all three.
+# listed. Round 25 opened the full files' limits, and the Italic takes them too. The siblings always take all three.
 SANS_ROUND_17 = ('anchors', 'tbar')
 
 
 def takes(part, italic=False):
-    return family.ACTIVE or part in SANS_ROUND_16 or (part in SANS_ROUND_17 and not italic)
+    return family.ACTIVE or part in SANS_ROUND_16 or part in SANS_ROUND_17
 
-
-# With a mark above, only those that a typed ogonek or dot below meets first: ǫ́ (Navajo) arrives as ó and an ogonek, ṣ́ (Yoruba) as ś and a dot
-SANS_TYPED_ABOVE = set('ÓóŚś')
 
 SPECIAL = {
     'Ð': 'Eth', 'Đ': 'Dcroat', 'đ': 'dcroat', 'Ħ': 'Hbar', 'ħ': 'hbar', 'Ł': 'Lslash', 'ł': 'lslash',
@@ -65,7 +62,7 @@ GREEK_ALIAS = {
     0x3BF: 'o', 0x37E: 'semicolon',  # ano teleia (U+0387) is built: the colon's upper dot
 }
 ALIAS = {**CYR_ALIAS, **GREEK_ALIAS}
-# Signs that are only a second name for a glyph: ∂ ∆ ∏ ∕ ∙. Sibling families only: Sans has no bytes for them (108 and 136)
+# Signs that are only a second name for a glyph: ∂ ∆ ∏ ∕ ∙. Not for Math, which draws them as operators
 SIGN_ALIAS = {0x2202: 'uni0431.loclSRB', 0x2206: 'uni0394', 0x220F: 'uni041F', 0x2215: 'fraction', 0x2219: 'periodcentered'}
 # Monotonic Greek's accented letters: tonos, dialytika, and both (ΐ ΰ)
 GREEK_ACCENTED = [0x386, 0x388, 0x389, 0x38A, 0x38C, 0x38E, 0x38F, 0x390, 0x3AA, 0x3AB] + list(range(0x3AC, 0x3B1)) + list(range(0x3CA, 0x3CF))
@@ -140,6 +137,9 @@ def accented_chars():
     out = []
     cps = list(range(0xC0, 0x100)) + list(range(0x100, 0x180)) + [0x218, 0x219, 0x21A, 0x21B]
     cps += [0x1A0, 0x1A1, 0x1AF, 0x1B0] + list(range(0x1E80, 0x1E86)) + list(range(0x1EA0, 0x1EFA))
+    # Round 25: Pinyin, Skolt Sami, African and First Nations letters, and the romanizations of Arabic, Hebrew and the Indic scripts
+    cps += list(range(0x1CD, 0x1DD)) + [0x1E6, 0x1E7, 0x1E8, 0x1E9, 0x1EA, 0x1EB, 0x1EC, 0x1ED, 0x1F4, 0x1F5, 0x1F8, 0x1F9]
+    cps += list(range(0x1DE, 0x1E2)) + list(range(0x226, 0x234)) + list(range(0x1E00, 0x1E80)) + list(range(0x1E86, 0x1E9A))
     cps += list(range(0x400, 0x460)) + list(range(0x4C0, 0x500))  # Ё Ї Й Ў ..., Ӑ Ӓ Ӣ Ӧ Ӱ ...
     for cp in cps:
         ch = chr(cp)

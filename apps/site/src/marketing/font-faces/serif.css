@@ -1,27 +1,27 @@
 /* Site-wide "Aa" choice — imported only once the visitor picks Cascivo Serif. */
-/* The full file first, for letters beyond Latin-1 only: where ranges overlap, the last rule wins
-   (LATIN_RANGE in pages/cascivo-sans/data.ts). */
+/* The full file first, for letters beyond Latin-1 only, and the signs last: where ranges overlap, the
+   last rule wins (LATIN_RANGE in pages/cascivo-sans/data.ts). */
 @font-face {
   font-family: 'Cascivo Serif';
-  src: url('/fonts/cascivo-serif/CascivoSerif[opsz,wght].woff2?v=e88e844b6d') format('woff2');
+  src: url('/fonts/cascivo-serif/CascivoSerif[opsz,wght].woff2?v=40a123b15d') format('woff2');
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
-  unicode-range: U+100-1FFF, U+20A0-20BF;
+  unicode-range: U+100-1FFF, U+20A0-20BF, U+FB01-FB02;
 }
 
 @font-face {
   font-family: 'Cascivo Serif';
-  src: url('/fonts/cascivo-serif/CascivoSerif-Italic[opsz,wght].woff2?v=851defe6ee') format('woff2');
+  src: url('/fonts/cascivo-serif/CascivoSerif-Italic[opsz,wght].woff2?v=3037a5c3bb') format('woff2');
   font-weight: 100 900;
   font-style: italic;
   font-display: swap;
-  unicode-range: U+100-1FFF, U+20A0-20BF;
+  unicode-range: U+100-1FFF, U+20A0-20BF, U+FB01-FB02;
 }
 
 @font-face {
   font-family: 'Cascivo Serif';
-  src: url('/fonts/cascivo-serif/CascivoSerif-Latin[opsz,wght].woff2?v=83a8149ad3') format('woff2');
+  src: url('/fonts/cascivo-serif/CascivoSerif-Latin[opsz,wght].woff2?v=c6ab451eb2') format('woff2');
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
@@ -31,13 +31,41 @@
 
 @font-face {
   font-family: 'Cascivo Serif';
-  src: url('/fonts/cascivo-serif/CascivoSerif-Italic-Latin[opsz,wght].woff2?v=d1ba18bf97')
+  src: url('/fonts/cascivo-serif/CascivoSerif-Italic-Latin[opsz,wght].woff2?v=4dd538503a')
     format('woff2');
   font-weight: 100 900;
   font-style: italic;
   font-display: swap;
   unicode-range:
     U+0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2000-209F, U+20AC, U+2100-2BFF, U+E0B0-E0B3;
+}
+
+@font-face {
+  font-family: 'Cascivo Serif';
+  src: url('/fonts/cascivo-serif/CascivoSerif-Symbols[opsz,wght].woff2?v=0926789959')
+    format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+2002-2003, U+2007, U+2009-200A, U+2010, U+2015, U+202F-2030, U+2070, U+2074-208E, U+2116,
+    U+2153-215E, U+2196, U+2198-2199, U+21D0, U+21D2, U+21D4, U+2202, U+2206, U+220F, U+2211,
+    U+2215, U+2219-221A, U+221E, U+2248, U+25A0-25A1, U+25B6, U+25C0, U+25C6, U+25CB, U+25CF,
+    U+2605-2606, U+2717;
+}
+
+@font-face {
+  font-family: 'Cascivo Serif';
+  src: url('/fonts/cascivo-serif/CascivoSerif-Italic-Symbols[opsz,wght].woff2?v=88adade7e2')
+    format('woff2');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+  unicode-range:
+    U+2002-2003, U+2007, U+2009-200A, U+2010, U+2015, U+202F-2030, U+2070, U+2074-208E, U+2116,
+    U+2153-215E, U+2196, U+2198-2199, U+21D0, U+21D2, U+21D4, U+2202, U+2206, U+220F, U+2211,
+    U+2215, U+2219-221A, U+221E, U+2248, U+25A0-25A1, U+25B6, U+25C0, U+25C6, U+25CB, U+25CF,
+    U+2605-2606, U+2717;
 }
 
 /* Metric-matched stand-ins while the web font loads, so the swap moves no lines. size-adjust is the

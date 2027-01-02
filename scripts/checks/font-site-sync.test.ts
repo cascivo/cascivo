@@ -36,6 +36,20 @@ const ROOT = join(import.meta.dirname, '../..')
 const PUBLIC = join(ROOT, 'apps/site/public/fonts/cascivo-sans')
 const FIX = 'run `pnpm fonts:site:sync`'
 
+/** The unicode-range the font build wrote for a Symbols web file. */
+function builtRange(file: string): string {
+  const id = file.match(/^Cascivo([A-Z][a-z]+)/)?.[1]?.toLowerCase() ?? ''
+  const ranges: unknown = JSON.parse(
+    readFileSync(join(ROOT, `fonts/cascivo-${id}/fonts/web-ranges.json`), 'utf8'),
+  )
+  const range =
+    typeof ranges === 'object' && ranges !== null
+      ? (ranges as Record<string, unknown>)[file]
+      : undefined
+  assert.equal(typeof range, 'string', `${file} is not in web-ranges.json`)
+  return String(range)
+}
+
 describe('site copy of Cascivo Sans', () => {
   it('every FONT_FILES entry is in public and byte-identical to its source', () => {
     for (const f of FONT_FILES) {
@@ -107,7 +121,7 @@ describe('site copy of the family fonts', () => {
       )
       assert.equal(hasItalic(family), built, `${family.name}: italic build and site disagree`)
       const kinds = family.files.filter((f) => f.name.includes('Italic')).map((f) => f.kind)
-      assert.deepEqual(kinds, built ? ['web', 'web', 'desktop'] : [])
+      assert.deepEqual(kinds, built ? ['web', 'web', 'web', 'desktop'] : [])
     }
   })
 
@@ -265,14 +279,19 @@ describe('download list and snippet', () => {
     assert.ok(!snippet.includes('/fonts/'), 'snippet must not hard-code a server path')
   })
 
-  it('web files say whether they are Latin-only slices', () => {
+  it('web files say which characters they have', () => {
     for (const f of [...FONT_FILES, ...FAMILIES.flatMap((family) => family.files)]) {
       if (f.kind !== 'web') continue
-      assert.match(f.label, f.name.includes('-Latin') ? /Latin$/ : /all scripts$/, f.name)
+      const end = f.name.includes('-Latin')
+        ? /Latin$/
+        : f.name.includes('-Symbols')
+          ? /symbols$/
+          : /all scripts$/
+      assert.match(f.label, end, f.name)
     }
   })
 
-  it('the Latin slice wins every character it has, and other letters reach the full file', () => {
+  it('each character comes from the smallest file that has it', () => {
     // CSS takes the last matching @font-face. The full file last, or without a range, would be
     // downloaded for every “ and —; the slice alone set "Łódź" in two typefaces.
     const readme = (id: string) => readFileSync(join(ROOT, `fonts/cascivo-${id}/README.md`), 'utf8')
@@ -307,12 +326,23 @@ describe('download list and snippet', () => {
                 (char.codePointAt(0) ?? 0) >= from && (char.codePointAt(0) ?? 0) <= to,
             ),
           )
-        for (const char of 'aé“—…€œ™→−✓✕▲') {
+        // what Cascivo draws but the Latin slice lacks came from a system font until round 25
+        for (const char of '∞≈‰№⅔₂★✗⇒●') {
+          assert.match(pick(char) ?? '', /-Symbols\[/, `${name} ${style}: ${char}`)
+        }
+        const symbols = faces.find((body) => body.includes('-Symbols['))
+        const file = symbols?.match(/([^/']+-Symbols\[opsz,wght\]\.woff2)/)?.[1] ?? ''
+        assert.deepEqual(
+          parse(symbols?.match(/unicode-range:([^;]*)/)?.[1] ?? ''),
+          parse(builtRange(file)),
+          `${name} ${style}: the range is not the built file's — ${FIX}`,
+        )
+        for (const char of 'aé“—…€œ™→−✓') {
           assert.match(pick(char) ?? '', /-Latin\[/, `${name} ${style}: ${char}`)
         }
-        for (const char of 'łşŐəΩжệ₽') {
+        for (const char of 'łşŐəΩжệ₽ﬁǎḥ') {
           assert.match(pick(char) ?? '', /woff2/, `${name} ${style}: ${char}`)
-          assert.doesNotMatch(pick(char) ?? '', /-Latin\[/, `${name} ${style}: ${char}`)
+          assert.doesNotMatch(pick(char) ?? '', /-(Latin|Symbols)\[/, `${name} ${style}: ${char}`)
         }
       }
     }

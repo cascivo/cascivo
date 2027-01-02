@@ -38,6 +38,7 @@ from ttfautohint.options import StemWidthMode  # noqa: E402
 
 import glyphs as GL  # noqa: E402
 import symbols  # noqa: E402  (also registers the round-11 signs)
+import extras  # noqa: E402  (also registers the round-25 signs)
 import family  # noqa: E402
 import cyrillic  # noqa: E402  (also registers the Cyrillic drawings)
 import greek  # noqa: E402  (also registers the Greek drawings)
@@ -50,7 +51,7 @@ if ARMENIAN:
 HEBREW = os.environ.get('CASCIVO_HEBREW') == '1'  # a draft, not yet shipped (RESEARCH.md section 34)
 if HEBREW:
     import hebrew  # noqa: E402,F401  (registers the Hebrew drawings)
-from composites import ALIAS, BOTTOM, CYR_EXT, CYR_LOCL, GREEK_ACCENTED, GREEK_POLY, ITALIC_ONLY, MARK_OF, POLY_MARK, SANS_TYPED_ABOVE, SIGN_ALIAS, SPECIAL, accented_chars, glyph_name, is_cap, takes  # noqa: E402
+from composites import ALIAS, BOTTOM, CYR_EXT, CYR_LOCL, GREEK_ACCENTED, GREEK_POLY, ITALIC_ONLY, MARK_OF, POLY_MARK, SIGN_ALIAS, SPECIAL, accented_chars, glyph_name, is_cap, takes  # noqa: E402
 from geom import contour_bounds, expand, flatten, transform_contour  # noqa: E402
 import kern  # noqa: E402
 from kern import kern_fea  # noqa: E402
@@ -170,7 +171,7 @@ def draw_master(p, only=None):
         cs += g.raw
         # Spacing is measured on the upright drawing; the italic outlines replace it afterwards,
         # slanted around mid-x-height so that spacing carries over.
-        italic_cs = [c for s in italicize(g.strokes, p) for c in expand(s, p.V, p.H)] + italicize_raw(g.raw, p) if p.slant else None
+        italic_cs = [c for s in italicize(g.strokes, p) for c in expand(s, p.V, p.H)] + (g.raw if g.upright else italicize_raw(g.raw, p)) if p.slant else None
         for cp in cps:
             o.cmap[cp] = name
         if g.adv_fixed is not None:
@@ -215,6 +216,9 @@ def draw_master(p, only=None):
             'bottom': ((g.anchors['bottom_x'] + dx) if 'bottom_x' in g.anchors else cx, 0),
             'topright': ((g.anchors['topright_x'] + dx) if 'topright_x' in g.anchors else xmax + dx + p.S * 0.35, g.anchors.get('topright_y', p.asc if g.ht == 'a' else p.cap)),
         }
+        if name == 't':  # round 25: a mark stands over its stem, clear of its top, which is over the x-height (ṫ ẗ ran into it)
+            tip = [q[0] + dx for c in upright for sg in c for q in sg[1:] if q[1] > ymax - 12]
+            a['top'] = ((min(tip) + max(tip)) / 2, ymax + 48)
         a['ogonek'] = ogonek_anchor(name, upright, p, xmax, dx, a['bottom'][0])
         # the right edge of the stem at the ascender (or cap height): the caron of ď ľ ť Ľ stands clear of it
         a['edge'] = ((g.anchors['edge_x'] if 'edge_x' in g.anchors else max(top) if top else xmax) + dx, a['topright'][1])
@@ -248,9 +252,9 @@ family.small = SMALL_K, SMALL_WGHT
 def small_figures(o):
     """zero.sups to nine.sups as outlines; .sinf, .numr and .dnom are the same ones moved (add_composites)."""
     p, k = o.p, SMALL_K
-    d = draw_master(P(wght=params_pw(p.wght, SMALL_WGHT), opsz=p.opsz, italic=p.italic), only=FIGS)
+    d = draw_master(P(wght=params_pw(p.wght, SMALL_WGHT), opsz=p.opsz, italic=p.italic), only=FIGS + extras.SMALL)
     y = p.cap * (1 - k)
-    for f in FIGS:
+    for f in FIGS + extras.SMALL:
         n = f + '.sups'
         # heavy, ²³ and ⁴⁵ touched (round 16). Mono's stand in its cell
         adv = d.adv[f] * k * 0.92 + (SUP_OPEN * GL.black_share(p) if family.NAME != 'mono' else 0)
@@ -452,6 +456,9 @@ def add_composites(o):
     # turned comma above (ģ)
     cadv = o.adv['comma']
     comp('commaturnedabovecomb', [('commaaccentcomb', 0, -40, -1)], 0)
+    # ḏ ḫ: the macron and the breve, as far under the baseline as the dot below
+    for m, cp in (('macroncomb', 0x331), ('brevecomb', 0x32E)):
+        comp(f'uni{cp:04X}', [(m, 0, o.bounds['dotbelowcomb'][3] - o.bounds[m][3], 1)], 0, cp)
 
     # Every accented I and l also gets a plain variant, so ss02 switches Í and ľ along with I
     # and l instead of leaving a mixed word.
@@ -674,7 +681,7 @@ def add_composites(o):
         o.anchors[n] = o.anchors.get(latin) or o.anchors.get({'hbar': 'h'}.get(latin, latin), {})  # ; and · carry none
         if latin + '.ss02' in o.adv:
             comp(n + '.ss02', [(latin + '.ss02', 0, 0, 1)], o.adv[latin + '.ss02'])
-    for cp, n in (SIGN_ALIAS if family.ACTIVE else {}).items():
+    for cp, n in ({} if family.EXTENDS else SIGN_ALIAS).items():
         comp('uni%04X' % cp, [(n, 0, 0, 1)], o.adv[n], cp)
     for cp, latin in (armenian.ALIAS if ARMENIAN else {}).items():  # ։ and ֊: the colon and hyphen
         comp('uni%04X' % cp, [(latin, 0, 0, 1)], o.adv[latin], cp)
@@ -953,7 +960,7 @@ def _black_corners(outs, wght=900):
 
 
 def glyph_order(o):
-    order = ['.notdef'] + [n for n in GL.ORDER] + [f + '.sups' for f in FIGS] + [n for n in o.comps if n not in GL.GLYPHS]
+    order = ['.notdef'] + [n for n in GL.ORDER] + [f + '.sups' for f in FIGS + extras.SMALL] + [n for n in o.comps if n not in GL.GLYPHS]
     return order
 
 
@@ -1037,8 +1044,8 @@ def build_glyf(outs, order):
 
 def typed_marks_fea(o):
     """ccmp: a letter with a mark (ọ), before another typed one (ọ̀, ṓ), comes apart into the plain letter and its marks, which `mark` and
-    `mkmk` place; only plain letters carry anchors. Round 16: the second mark lay on the baseline. Sans takes the letters with a mark
-    below (Yoruba, Igbo, Lithuanian, Navajo) and those in SANS_TYPED_ABOVE, for its size; the siblings take all."""
+    `mkmk` place; only plain letters carry anchors. Round 16: the second mark lay on the baseline. Sans took a part of them, for its size,
+    until round 25."""
     if not takes('typed'):
         return ''
     low, high = {}, {}
@@ -1046,8 +1053,6 @@ def typed_marks_fea(o):
         if len(base) > 1 or glyph_name(ch) not in o.adv or any(m not in MARK_OF.values() for m in marks):  # Cyrillic; ď ľ ť, ģ
             continue
         above = any(m not in BOTTOM for m in marks)
-        if family.NAME == 'sans' and not (all(m in BOTTOM for m in marks) or ch in SANS_TYPED_ABOVE):
-            continue
         b = {'i': 'dotlessi', 'j': 'dotlessj'}.get(base, base)
         (high if above else low)[glyph_name(ch)] = ' '.join([b, *marks])
     subs = ''.join(f'  sub {g} by {parts};\n' for g, parts in sorted({**low, **high}.items()))
@@ -1061,7 +1066,7 @@ def mark_fea(o):
     """GPOS mark attachment for decomposed text (base + combining mark)."""
     mo = getattr(o, 'mark_origin', (0, 0))
     top = sorted(GL.TOP_MARKS) + greek.GREEK_TOP_MARKS
-    bot = ['cedillacomb', 'commaaccentcomb', 'dotbelowcomb', 'ypogegrammenicomb']
+    bot = ['cedillacomb', 'commaaccentcomb', 'dotbelowcomb', 'uni0331', 'uni032E', 'ypogegrammenicomb']
     lines = [
         f'markClass [{" ".join(top)}] <anchor {round(mo[0])} {round(mo[1])}> @MC_top;',
         f'markClass [{" ".join(bot)}] <anchor {round(mo[0])} {round(mo[1])}> @MC_bottom;',
@@ -1580,6 +1585,37 @@ if family.ACTIVE:  # round 19, the other signs an interface prints: ↔ ↕ ↗ 
     LATIN += ',U+2194-2195,U+2197,U+21B5,U+2318,U+25BE,U+26A0'
 
 
+# Round 25: a web page splits its text over three files. LETTERS come from the full file, the Latin slice has what most pages use, and the
+# Symbols file has every sign that is in neither: before it, a page's ∞ or ‰ came from a system font though Cascivo draws it. Its range is
+# exact, so a page that uses none of them never loads it.
+LETTERS = frozenset([*range(0x100, 0x2000), *range(0x20A0, 0x20C0), 0xFB01, 0xFB02])
+
+
+def _ranges(cps):
+    runs = []
+    for cp in sorted(cps):
+        if runs and cp == runs[-1][1] + 1:
+            runs[-1][1] = cp
+        else:
+            runs.append([cp, cp])
+    return ', '.join(f'U+{a:X}' + (f'-{b:X}' if b > a else '') for a, b in runs)
+
+
+def _save_symbols(path, stem, latin):
+    """The Symbols WOFF2; returns its name and its unicode-range."""
+    have = set(TTFont(path).getBestCmap())
+    signs = have - LETTERS - set(subset.parse_unicodes(latin)) - {0x200B}  # nothing to draw
+    name = f'{stem}-Symbols[opsz,wght].woff2'
+    _save_woff2(_subset_latin(TTFont(path), ','.join(f'U+{c:04X}' for c in sorted(signs))), name)
+    return name, _ranges(signs)
+
+
+def _save_ranges(ranges):
+    with open(os.path.join(DIST, 'web-ranges.json'), 'w', encoding='utf-8') as fh:  # read by the site and the READMEs' check
+        json.dump(dict(ranges), fh, indent=2)
+        fh.write('\n')
+
+
 def _roundtrip(font):
     """Instancer output keeps lazy tables the subsetter trips over; a save/load normalizes it."""
     buf = io.BytesIO()
@@ -1634,11 +1670,11 @@ def _subset_latin(font, unicodes=LATIN):
 
 
 def _without_ui(font):
-    """Take the signs of symbols.SANS_UI out: a file that has no bytes for them."""
+    """Take the signs of symbols.SANS_UI and round 25's characters out: a file that has no bytes for them."""
     opts = subset.Options()
     opts.layout_features, opts.name_IDs, opts.name_languages, opts.notdef_outline, opts.glyph_names = ['*'], ['*'], ['*'], True, True
     s = subset.Subsetter(opts)
-    s.populate(unicodes=set(font.getBestCmap()) - {int(n[3:], 16) for n in symbols.SANS_UI})
+    s.populate(unicodes=set(font.getBestCmap()) - {int(n[3:], 16) for n in symbols.SANS_UI} - extras.SIGNS - extras.SANS_SIGNS - extras.LETTERS)
     font = _roundtrip(font)
     s.subset(font)
     return font
@@ -1818,6 +1854,7 @@ def save_all(upright, italic):
         vf['OS/2'].usWinAscent, vf['OS/2'].usWinDescent = win
     for fn in os.listdir(DIST):  # outputs are fully regenerated; stale names must not linger
         os.remove(os.path.join(DIST, fn))
+    ranges = []
     for vf, stem in ((upright, PS), (italic, f'{PS}-Italic')):
         path = os.path.join(DIST, f'{stem}[opsz,wght].ttf')
         vf.flavor = None
@@ -1828,12 +1865,14 @@ def save_all(upright, italic):
         latin = LATIN if vf is upright else LATIN_ITALIC
         _save_woff2(_subset_latin(load(), latin), f'{stem}-Latin[opsz,wght].woff2')
         _save_woff2(_subset_latin(instancer.instantiateVariableFont(load(), {'opsz': 14}), latin), f'{stem}-Latin[wght].woff2')
+        ranges.append(_save_symbols(path, stem, latin))
         if GEORGIAN:
             _save_woff2(_subset_latin(load(), GEORGIAN_RANGE), f'{stem}-Georgian[opsz,wght].woff2')
         if ARMENIAN:
             _save_woff2(_subset_latin(load(), ARMENIAN_RANGE), f'{stem}-Armenian[opsz,wght].woff2')
         if HEBREW:
             _save_woff2(_subset_latin(load(), HEBREW_RANGE), f'{stem}-Hebrew[opsz,wght].woff2')
+    _save_ranges(ranges)
     # static Regular, full character set: the static-vs-static comparison. Without ✕ ▲ ▼, 86 bytes over its limit
     _save_woff2(_drop_idle_kerning(instancer.instantiateVariableFont(_without_ui(TTFont(os.path.join(DIST, f'{PS}[opsz,wght].ttf'))), {'wght': 400, 'opsz': 14})), f'{PS}-Regular.woff2')
     # static desktop styles: the four that style-linking apps (word processors) expect
@@ -1859,6 +1898,7 @@ def save_family(upright, italic=None):
     for fn in os.listdir(DIST):
         if fn.endswith(('.ttf', '.woff2')):
             os.remove(os.path.join(DIST, fn))
+    ranges = []
     faces = [(vf, stem) for vf, stem in ((upright, PS), (italic, f'{PS}-Italic')) if vf is not None]
     for vf, _ in faces:
         family.vf(vf)
@@ -1875,6 +1915,9 @@ def save_family(upright, italic=None):
             continue
         _save_woff2(TTFont(path), f'{stem}[opsz,wght].woff2')
         _save_woff2(_subset_latin(TTFont(path)), f'{stem}-Latin[opsz,wght].woff2')
+        ranges.append(_save_symbols(path, stem, LATIN))
+    if ranges:
+        _save_ranges(ranges)
     for style, wght in family.get('STATICS', ()):
         src = f'{PS}-Italic' if 'Italic' in style else PS
         _save_static(TTFont(os.path.join(DIST, f'{src}[opsz,wght].ttf')), style, wght)

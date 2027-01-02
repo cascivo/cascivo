@@ -41,6 +41,13 @@ function files(id: FamilyId, Name: string, italic = false): readonly FontFile[] 
     ),
     ...styles.map(([suffix, style]) =>
       face(
+        `Cascivo${Name}${suffix}-Symbols[opsz,wght].woff2`,
+        'web',
+        `${style} — variable WOFF2, symbols`,
+      ),
+    ),
+    ...styles.map(([suffix, style]) =>
+      face(
         `Cascivo${Name}${suffix}[opsz,wght].woff2`,
         'web',
         `${style} — variable WOFF2, all scripts`,
@@ -106,7 +113,7 @@ export const FAMILIES: readonly FontFamily[] = [
 
 /**
  * Cascivo Math, apart from FAMILIES: it is set on `<math>` only, so the header picker, the type tester
- * and the Latin/all-scripts pair of web files do not apply to it. Page: MathPage.tsx.
+ * and the split into three web files do not apply to it. Page: MathPage.tsx.
  */
 export const MATH: FontFamily = {
   id: 'math',

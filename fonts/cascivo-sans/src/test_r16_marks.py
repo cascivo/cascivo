@@ -21,7 +21,7 @@ except ImportError:
 
 # Yoruba and Igbo, Lithuanian, Navajo; the capitals too
 TYPED_BELOW = ('ọ̀', 'ọ́', 'ẹ́', 'ẹ̀', 'ị̀', 'ụ́', 'ṣ́', 'ą́', 'ų̃', 'ę̃', 'į̃', 'ǫ́', 'Ọ̀', 'Ẹ́', 'Ọ́', 'Ą́')
-TYPED_ABOVE = ('ṓ', 'ḗ', 'ė́', 'ū́', 'ǖ', 'ḯ', 'ế̄', 'ṍ', 'Ṓ', 'ọ̄́')
+TYPED_ABOVE = ('ṓ̀', 'ḗ̂', 'ė́', 'ū́', 'ǖ́', 'ḯ̄', 'ế̄', 'ṍ̀', 'Ṓ̀', 'ọ̄́')  # those of round 16 (ṓ, ǖ …) are characters of their own since round 25
 HEAVY = 25  # units of white between two raised figures at Black
 FIGURES = ('²³', '²⁰', '⁴⁵', '⁸⁸', '₃₉', '₂₀')
 
@@ -104,8 +104,7 @@ class Marks(unittest.TestCase):
 
     def test_accent_typed_on_an_accented_letter(self):
         for kind, path in self.each():
-            if not kind.startswith('Sans'):  # left out of Sans for its size (composites.SANS_TYPED_ABOVE)
-                self.typed(kind, path, TYPED_ABOVE)
+            self.typed(kind, path, TYPED_ABOVE)
 
     def test_letters_without_a_typed_mark_stay_whole(self):
         for kind, path in self.each():

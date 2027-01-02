@@ -309,7 +309,7 @@ class SerifFamily(unittest.TestCase):
         r = __import__('ots').sanitize(TTF_IT, os.devnull, capture_output=True) if __import__('importlib').util.find_spec('ots') else None
         if r is not None:
             self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertLess(os.path.getsize(os.path.join(FONTS, 'CascivoSerif-Italic[opsz,wght].woff2')), 120_000)
+        self.assertLess(os.path.getsize(os.path.join(FONTS, 'CascivoSerif-Italic[opsz,wght].woff2')), 123_000)  # 120_000 until round 25's 207 characters; only text beyond Latin-1 loads it
         self.assertLess(os.path.getsize(os.path.join(FONTS, 'CascivoSerif-Italic-Latin[opsz,wght].woff2')), 50_000)
 
     # Round 8 (NOTES.md): figure terminals, the italic's own serif plan, weight spacing.

@@ -399,6 +399,7 @@ def _triangle_down(g, p):
     w = GL.fw(p) * (0.7 + 0.06 * p.heavy)
     h = w * 0.68
     _poly(g, [(0, cy + h / 2), (w, cy + h / 2), (w / 2, cy - h / 2)])
+    g.upright = True
     g.tab = True
 
 
@@ -431,6 +432,7 @@ def _big_triangle(up):
         w = 580  # one size at every weight, so ▲ ▼ carry next to no deltas
         h, cy, s = 460, p.cap / 2, 1 if up else -1
         _poly(g, [(0, cy - s * h / 2), (w / 2, cy + s * h / 2), (w, cy - s * h / 2)])
+        g.upright = True
         g.sb = (UI_SIDE / p.S,) * 2
     return draw
 
@@ -456,6 +458,7 @@ def _star(g, p):
     cy = top - r
     pts = [(rr * math.sin(math.radians(36 * i)), cy + rr * math.cos(math.radians(36 * i))) for i, rr in zip(range(10), (r, inner) * 5)]
     _poly(g, pts)
+    g.upright = True
     g.ht = 'c'
     g.sb = (0.5, 0.5)
 
@@ -545,11 +548,11 @@ def _tenge(g, p):
 # ---------------------------------------------------------------------------------------------
 
 # What Sans takes of these, the most wanted first, while glyphs.R16 is on. Its size limits decide: √ (157 bytes over) and ₪ have no room.
-SANS_SIGNS = ('uni20B1', 'uni20A6', 'uni2211')
+SANS_SIGNS = ('uni20B1', 'uni20A6', 'uni2211', 'uni221A', 'uni20AA')  # round 25: √ ₪ too
 
 
 def _in_family(name):
-    return GL.R16 and (family.ACTIVE or name in SANS_SIGNS)
+    return GL.R16 and (family.ACTIVE or name in SANS_SIGNS) and not (family.EXTENDS and name == 'uni221A')  # Math's √ grows
 
 
 def _sign(name, cp):
@@ -672,7 +675,7 @@ def composites(o, comp, fraction_places):
     # ↔ is ← and → laid over each other, the two tips as far out as each arrow's own
     d = GL._arrow_size(p)[1] * math.sqrt(0.125) / (4 if p.italic else 2)  # the italic's right tip reached its advance
     comp('uni2194', [('arrowleft', -d, 0, 1), ('arrowright', d, 0, 1)], o.adv['arrowright'], 0x2194)
-    if family.ACTIVE and not MONO:  # ↕, a sortable column (round 19): ↑ and ↓ as ↔ is ← and →. Mono draws its own
+    if not family.EXTENDS and not MONO:  # ↕, a sortable column (round 19): ↑ and ↓ as ↔ is ← and →. Mono draws its own
         comp('uni2195', [('arrowup', 0, d, 1), ('arrowdown', 0, -d, 1)], o.adv['arrowup'], 0x2195)
 
     comp('second', [('minute', 0, 0, 1), ('minute', gap, 0, 1)], o.adv['minute'] + gap, 0x2033)
@@ -696,5 +699,12 @@ def composites(o, comp, fraction_places):
     fw, (slash, den) = o.adv['one.sups'], fraction_places  # as ¼ ½ ¾
     if slash < 0:  # Mono's, pulled together
         den += FRACTION_OPEN * p.heavy
-    for cp, a, b in FRACTIONS:
+
+    def fraction(cp, a, b):
         comp(f'uni{cp:04X}', [(a + '.numr', 0, 0, 1), ('fraction', fw + slash, 0, 1), (b + '.dnom', fw + den, 0, 1)], 2 * fw + den, cp)
+
+    for cp, a, b in FRACTIONS:
+        fraction(cp, a, b)
+    import extras  # it draws with this module's functions
+
+    extras.composites(o, comp, fraction)

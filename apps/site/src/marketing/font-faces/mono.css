@@ -1,22 +1,22 @@
 /* Site-wide "Aa" choice — imported only once the visitor picks Cascivo Mono. */
-/* The full file first, for letters beyond Latin-1 only: where ranges overlap, the last rule wins
-   (LATIN_RANGE in pages/cascivo-sans/data.ts). */
+/* The full file first, for letters beyond Latin-1 only, and the signs last: where ranges overlap, the
+   last rule wins (LATIN_RANGE in pages/cascivo-sans/data.ts). */
 @font-face {
   font-family: 'Cascivo Mono';
-  src: url('/fonts/cascivo-mono/CascivoMono[opsz,wght].woff2?v=2ef57806ae') format('woff2');
+  src: url('/fonts/cascivo-mono/CascivoMono[opsz,wght].woff2?v=70a583598e') format('woff2');
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
-  unicode-range: U+100-1FFF, U+20A0-20BF;
+  unicode-range: U+100-1FFF, U+20A0-20BF, U+FB01-FB02;
 }
 
 @font-face {
   font-family: 'Cascivo Mono';
-  src: url('/fonts/cascivo-mono/CascivoMono-Italic[opsz,wght].woff2?v=35cef3717e') format('woff2');
+  src: url('/fonts/cascivo-mono/CascivoMono-Italic[opsz,wght].woff2?v=e867ce125d') format('woff2');
   font-weight: 100 900;
   font-style: italic;
   font-display: swap;
-  unicode-range: U+100-1FFF, U+20A0-20BF;
+  unicode-range: U+100-1FFF, U+20A0-20BF, U+FB01-FB02;
 }
 
 @font-face {
@@ -31,13 +31,50 @@
 
 @font-face {
   font-family: 'Cascivo Mono';
-  src: url('/fonts/cascivo-mono/CascivoMono-Italic-Latin[opsz,wght].woff2?v=f85c357991')
+  src: url('/fonts/cascivo-mono/CascivoMono-Italic-Latin[opsz,wght].woff2?v=ca69548e46')
     format('woff2');
   font-weight: 100 900;
   font-style: italic;
   font-display: swap;
   unicode-range:
     U+0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2000-209F, U+20AC, U+2100-2BFF, U+E0B0-E0B3;
+}
+
+@font-face {
+  font-family: 'Cascivo Mono';
+  src: url('/fonts/cascivo-mono/CascivoMono-Symbols[opsz,wght].woff2?v=ff3d56f6f0') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+2002-2003, U+2007, U+2009-200A, U+2010, U+2015, U+202F-2030, U+2070, U+2074-208E, U+2116,
+    U+2153-215E, U+2196, U+2198-2199, U+21B3, U+21D0, U+21D2, U+21E4-21E5, U+21E7, U+2202, U+2206,
+    U+220F, U+2211, U+2215, U+2219-221A, U+221E, U+2248, U+2303, U+2308-230B, U+2325, U+232B,
+    U+23BF, U+23CE, U+23F4-23F5, U+23F8-23FA, U+2500-25A1, U+25B3-25B4, U+25B6, U+25B8, U+25BD,
+    U+25C0, U+25C2, U+25C6-25C7, U+25C9, U+25CB, U+25CF, U+25EF, U+25FB-25FC, U+2605-2606,
+    U+2610-2612, U+2714, U+2716-2718, U+2722, U+2733, U+2736, U+273B, U+273D, U+276E-276F, U+279C,
+    U+2800-28FF, U+E0A0-E0A3, U+E0B0-E0B7, U+E613, U+E617, U+E702, U+E760, U+F002, U+F00C-F00D,
+    U+F011, U+F013, U+F015-F017, U+F023-F024, U+F060-F063, U+F07B-F07C, U+F0C2, U+F0E7, U+F120-F121,
+    U+F135, U+F15B, U+F1C0, U+F1EB, U+F233, U+F401, U+F407, U+F417-F419;
+}
+
+@font-face {
+  font-family: 'Cascivo Mono';
+  src: url('/fonts/cascivo-mono/CascivoMono-Italic-Symbols[opsz,wght].woff2?v=d92fbfff8b')
+    format('woff2');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+  unicode-range:
+    U+2002-2003, U+2007, U+2009-200A, U+2010, U+2015, U+202F-2030, U+2070, U+2074-208E, U+2116,
+    U+2153-215E, U+2196, U+2198-2199, U+21B3, U+21D0, U+21D2, U+21E4-21E5, U+21E7, U+2202, U+2206,
+    U+220F, U+2211, U+2215, U+2219-221A, U+221E, U+2248, U+2303, U+2308-230B, U+2325, U+232B,
+    U+23BF, U+23CE, U+23F4-23F5, U+23F8-23FA, U+2500-25A1, U+25B3-25B4, U+25B6, U+25B8, U+25BD,
+    U+25C0, U+25C2, U+25C6-25C7, U+25C9, U+25CB, U+25CF, U+25EF, U+25FB-25FC, U+2605-2606,
+    U+2610-2612, U+2714, U+2716-2718, U+2722, U+2733, U+2736, U+273B, U+273D, U+276E-276F, U+279C,
+    U+2800-28FF, U+E0A0-E0A3, U+E0B0-E0B7, U+E613, U+E617, U+E702, U+E760, U+F002, U+F00C-F00D,
+    U+F011, U+F013, U+F015-F017, U+F023-F024, U+F060-F063, U+F07B-F07C, U+F0C2, U+F0E7, U+F120-F121,
+    U+F135, U+F15B, U+F1C0, U+F1EB, U+F233, U+F401, U+F407, U+F417-F419;
 }
 
 /* Metric-matched stand-ins while the web font loads, so the swap moves no lines. size-adjust is the

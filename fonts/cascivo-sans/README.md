@@ -54,7 +54,7 @@ optical sizing:
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
-  unicode-range: U+100-1FFF, U+20A0-20BF;
+  unicode-range: U+100-1FFF, U+20A0-20BF, U+FB01-FB02;
 }
 @font-face {
   font-family: 'Cascivo Sans';
@@ -62,7 +62,7 @@ optical sizing:
   font-weight: 100 900;
   font-style: italic;
   font-display: swap;
-  unicode-range: U+100-1FFF, U+20A0-20BF;
+  unicode-range: U+100-1FFF, U+20A0-20BF, U+FB01-FB02;
 }
 @font-face {
   font-family: 'Cascivo Sans';
@@ -82,6 +82,30 @@ optical sizing:
   unicode-range:
     U+0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2000-209F, U+20AC, U+2100-2BFF, U+E0B0-E0B3;
 }
+@font-face {
+  font-family: 'Cascivo Sans';
+  src: url('CascivoSans-Symbols[opsz,wght].woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+2002-2003, U+2007, U+2009-200A, U+2010, U+2015, U+202F-2030, U+2070, U+2074-208E, U+2116,
+    U+2153-215E, U+2194-2199, U+21B5, U+21D0, U+21D2, U+21D4, U+2202, U+2206, U+220F, U+2211,
+    U+2215, U+2219-221A, U+221E, U+2248, U+2318, U+25A0-25A1, U+25B6, U+25BE, U+25C0, U+25C6,
+    U+25CB, U+25CF, U+2605-2606, U+26A0, U+2717;
+}
+@font-face {
+  font-family: 'Cascivo Sans';
+  src: url('CascivoSans-Italic-Symbols[opsz,wght].woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+  unicode-range:
+    U+2002-2003, U+2007, U+2009-200A, U+2010, U+2015, U+202F-2030, U+2070, U+2074-208E, U+2116,
+    U+2153-215E, U+2194-2199, U+21B5, U+21D0, U+21D2, U+21D4, U+2202, U+2206, U+220F, U+2211,
+    U+2215, U+2219-221A, U+221E, U+2248, U+2318, U+25A0-25A1, U+25B2, U+25B6, U+25BC, U+25BE,
+    U+25C0, U+25C6, U+25CB, U+25CF, U+2605-2606, U+26A0, U+2715, U+2717;
+}
 
 body {
   font-family: 'Cascivo Sans', system-ui, sans-serif;
@@ -90,10 +114,10 @@ body {
 ```
 
 Keep this order. The browser takes the last rule that fits a character, so the Latin file serves
-everything it can, and the full file is downloaded only when a page has a letter beyond Latin-1 (Polish,
-Turkish, Vietnamese, Greek, Cyrillic). Signs that only the full file has, such as `↗`, come from the system
-font; to use them too, serve the full file alone, without `unicode-range`. Do the same for a site mostly
-in Greek or Cyrillic: letters and punctuation from two files are not kerned with each other.
+everything it can. The full file is downloaded only when a page has a letter beyond Latin-1 (Polish,
+Turkish, Vietnamese, Greek, Cyrillic), and the small Symbols file only when it has one of the other signs
+(`↗ ∞ ‰ ⅔ ● ★`). For a site mostly in Greek or Cyrillic, serve the full file alone, without
+`unicode-range`: letters and punctuation from two files are not kerned with each other.
 
 The italic is drawn, not slanted. It has a single-storey `a`, an `f` that descends, a `y` with a
 curved tail, and stress that follows the 10° angle. Without the italic `@font-face` rules, the

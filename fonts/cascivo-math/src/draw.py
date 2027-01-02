@@ -12,6 +12,7 @@ import family
 import glyphs as GL
 import symbols
 from composites import ALIAS, is_cap
+from extras import arrow_geometry, mirror_ne, shaft, turned_ne
 from geom import L, Stroke, contour_bounds, expand, orient, transform_contour
 from params import P, _pw
 from symbols import _outline, _poly
@@ -690,33 +691,11 @@ def _varpi(g, p):
 # ---------------------------------------------------------------------------------------------
 
 
-def _arrow_geometry(p, double=False):
-    cy, t, w, h = GL._arrow_size(p)
-    if not double:
-        return cy, t, w, h, 0.0
-    t *= 0.9 - 0.16 * p.heavy
-    d = t / 2 + 46 - 8 * p.heavy  # ⇒: each shaft's middle from the axis
-    return cy, t, w, max(h, d + t * 0.95 + 60), d
-
-
-def _shaft(g, p, x0, x1, double, left=False, right=False):
-    """An arrow's shaft from x0 to x1 with heads where asked, its tips at x0 and x1."""
-    cy, t, _, h, d = _arrow_geometry(p, double)
-    a, b = x0 + (d if left else 0), x1 - (d if right else 0)
-    for y in ((cy + d, cy - d) if double else (cy,)):
-        g.line((a, y), (b, y), w=t)
-    for on, x, s in ((left, x0, 1), (right, x1, -1)):
-        if on:
-            tip, ends = (x, cy), ((x + s * h, cy + h), (x + s * h, cy - h))
-            g.line(ends[0], tip, w=t).line(tip, ends[1], w=t)
-            GL._tip(g, p, tip, ends, (-s, 0), t)
-
-
 def arrow(name, cp, k=1.0, double=False, left=False, right=True, bar=False):
     @sign(name, cp)
     def draw(g, p):
-        _, t, w, h, _ = _arrow_geometry(p, double)
-        _shaft(g, p, 0, w * k, double, left, right)
+        _, t, w, h, _ = arrow_geometry(p, double)
+        shaft(g, p, 0, w * k, double, left, right)
         if bar:
             cy = M(p)[1]
             g.line((t / 2, cy - h * 0.95), (t / 2, cy + h * 0.95), w=t)
@@ -738,21 +717,12 @@ arrow('uni27F9', 0x27F9, LONG, double=True)
 arrow('uni27FA', 0x27FA, LONG * 1.1, double=True, left=True)
 
 
-def _mirror_ne(vertical):
-    def draw(g, p):  # ↖ and ↘ are ↗ in a mirror; ↙ is ↗ turned (composites)
-        symbols._arrowne(g, p)
-        cy = M(p)[1]
-        f = (lambda q: (q[0], 2 * cy - q[1])) if vertical else (lambda q: (-q[0], q[1]))
-        g.raw = [orient(transform_contour(c, f), outer=True) for c in g.raw]
-    return draw
-
-
-sign('uni2196', 0x2196)(_mirror_ne(False))
-sign('uni2198', 0x2198)(_mirror_ne(True))
+sign('uni2196', 0x2196)(mirror_ne(False))
+sign('uni2198', 0x2198)(mirror_ne(True))
 
 
 def _harpoons(g, p, x0, x1, left=True, right=True):
-    cy, t, w, h, _ = _arrow_geometry(p)
+    cy, t, w, h, _ = arrow_geometry(p)
     t *= 0.95 - 0.15 * p.heavy
     d = t / 2 + 48 - 8 * p.heavy
     for s, on in ((1, right), (-1, left)):
@@ -769,7 +739,7 @@ def _harpoons(g, p, x0, x1, left=True, right=True):
 
 @sign('uni21CC', 0x21CC)
 def _equilibrium(g, p):
-    _harpoons(g, p, 0, _arrow_geometry(p)[2] * 1.16)
+    _harpoons(g, p, 0, arrow_geometry(p)[2] * 1.16)
     side(g, GL.ARROW_SB)
 
 
@@ -778,18 +748,18 @@ PART = 420
 for name, kw in (('arrow', dict(double=False)), ('arrowdbl', dict(double=True))):
     for part, ends in (('left', dict(left=True)), ('ext', {}), ('right', dict(right=True))):
         def _part(g, p, kw=kw, ends=ends):
-            _shaft(g, p, _tip_out(p, kw['double']) if 'left' in ends else 0, PART - (_tip_out(p, kw['double']) if 'right' in ends else 0), **kw, **ends)
+            shaft(g, p, _tip_out(p, kw['double']) if 'left' in ends else 0, PART - (_tip_out(p, kw['double']) if 'right' in ends else 0), **kw, **ends)
         sign(f'{name}.{part}', fixed=lambda p: PART)(_part)
 
 
 def _tip_out(p, double):
-    return _arrow_geometry(p, double)[1] * 0.355  # how far the flat tip stands out past the arms' middle
+    return arrow_geometry(p, double)[1] * 0.355  # how far the flat tip stands out past the arms' middle
 
 
 @sign('arrow.bar', fixed=lambda p: PART)
 def _mapsto_tail(g, p):
-    cy, t, _, h, _ = _arrow_geometry(p)
-    _shaft(g, p, 0, PART, False)
+    cy, t, _, h, _ = arrow_geometry(p)
+    shaft(g, p, 0, PART, False)
     g.line((t / 2, cy - h * 0.95), (t / 2, cy + h * 0.95), w=t)
 
 
@@ -1319,32 +1289,10 @@ def _invisible(g, p):
     g.adv_fixed = 0
 
 
-SMALL = ('plus', 'minus', 'equal', 'parenleft', 'parenright', 'n')
-
-
-def _superior(n):
-    def draw(g, p):  # as the superior figures (build.small_figures): a heavier master, scaled down
-        o = family.draw_master(P(_pw(p.wght, family.small[1]), p.opsz), only=(n,))
-        k = family.small[0]
-        g.raw = [transform_contour(c, lambda q: (q[0] * k, q[1] * k + p.cap * (1 - k))) for c in o.contours[n]]
-        draw.adv[id(p)] = o.adv[n] * k * 0.92
-    draw.adv = {}
-    return draw
-
-
-for n in SMALL:
-    fn = _superior(n)
-    sign(n + '.sups', fixed=lambda p, fn=fn: fn.adv[id(p)])(fn)
-
-
 def composites(o, comp):
     p = o.p
     for cp, name in ALIASES.items():
         o.cmap[cp] = name
-    for n, sup, sub in zip(SMALL, (0x207A, 0x207B, 0x207C, 0x207D, 0x207E, 0x207F), (0x208A, 0x208B, 0x208C, 0x208D, 0x208E, None)):
-        o.cmap[sup] = n + '.sups'
-        if sub:
-            comp(f'uni{sub:04X}', [(n + '.sups', 0, -p.cap * 0.5, 1)], o.adv[n + '.sups'], sub)
     # ∬ ∭: integrals standing closer than two in a row would
     for cut in ('', '.v1'):
         step = o.adv['integral' + cut] * (0.56 if cut else 0.6) + p.V * 0.25
@@ -1359,5 +1307,4 @@ def composites(o, comp):
     comp('uni2217', [('asterisk', 0, M(p)[1] - (a[1] + a[3]) / 2, 1)], o.adv['asterisk'], 0x2217)
     gap = o.adv['second'] - o.adv['minute']
     comp('uni2034', [('minute', i * gap, 0, 1) for i in range(3)], o.adv['second'] + gap, 0x2034)
-    b = o.bounds['uni2197']
-    comp('uni2199', [('uni2197', b[0] + b[2], b[1] + b[3], -1)], o.adv['uni2197'], 0x2199)
+    comp('uni2199', turned_ne(o), o.adv['uni2197'], 0x2199)

@@ -79,6 +79,7 @@ class G:
         self.tab = False
         self.tab_dx = 0.0  # a tab glyph's step off the middle of its advance
         self.adv_fixed = None
+        self.upright = False  # raw outlines stay upright in the italic: bullets, legends
 
     # -- drawing primitives ------------------------------------------------------------------
     def stroke(self, segs, **kw):
